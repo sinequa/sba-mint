@@ -34,6 +34,12 @@
 /* Force dark mode to be used with .dark class */
 @custom-variant dark (&:where(.dark, .dark *));
 
+:root {
+  --border-color: darkgray;
+  --page-background: white;
+  --vivid-pink: deeppink;
+}
+
 @theme {
   --color-white: #f2f2f3;
   --color-black: #182021;

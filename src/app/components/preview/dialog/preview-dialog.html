@@ -26,21 +26,21 @@
               <Separator orientation="vertical" />
             }
             <Tabs [hidden]="!sidebarExpanded()">
-              <TabsList variant="ghost">
+              <TabList variant="ghost" [selectedTab]="activeTab()">
                 @if (displayChatWithDocContent()) {
-                  <Tab variant="secondary" class="w-fit" value="previewDialog-chat" [active]="activeTab() === 'chat'" (click)="activeTab.set('chat')">
+                  <Tab variant="secondary" class="w-fit" value="previewDialog-chat">
                     {{ "previewDialog.chat" | transloco }}
                   </Tab>
                 }
                 @if (displaySummaryContent()) {
-                  <Tab variant="secondary" class="w-fit" value="previewDialog-summary" [active]="activeTab() === 'summary'" (click)="activeTab.set('summary')">
+                  <Tab variant="secondary" class="w-fit" value="previewDialog-summary">
                     {{ "previewDialog.summary" | transloco }}
                   </Tab>
                 }
-                <Tab variant="secondary" class="w-fit" value="previewDialog-find" [active]="activeTab() === 'find'" (click)="activeTab.set('find')">
+                <Tab variant="secondary" class="w-fit" value="previewDialog-find">
                   {{ "previewDialog.find" | transloco }}
                 </Tab>
-              </TabsList>
+              </TabList>
             </Tabs>
           </div>
           <div class="relative overflow-hidden" [hidden]="!sidebarExpanded()">

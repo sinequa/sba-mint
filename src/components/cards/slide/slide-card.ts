@@ -4,7 +4,7 @@ import { TranslocoPipe } from '@jsverse/transloco';
 import { BookmarkButtonComponent, MetadataComponent, MissingTermsComponent, SourceComponent, TranslocoDateImpurePipe } from '@sinequa/atomic-angular';
 import { BadgeComponent, CalendarDayIcon, CardComponent, CardContentComponent, SquareCheckIcon, SquareIcon, UserIcon } from '@sinequa/ui';
 
-import { CardMenuComponent } from '../menu';
+import { CardMenuComponent } from '../card-menu';
 import { RecordCard } from '../record/record-card';
 
 @Component({

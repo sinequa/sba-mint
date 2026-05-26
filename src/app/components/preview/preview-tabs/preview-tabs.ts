@@ -1,10 +1,10 @@
 import { Component, computed, DestroyRef, effect, inject, signal, viewChild } from "@angular/core";
+import { TabComponent, TabListComponent, TabPanelComponent, TabsComponent } from "@galactik/angular";
 import { TranslocoPipe } from "@jsverse/transloco";
-
 import { getState } from "@ngrx/signals";
 import { Article, CCApp, Query } from "@sinequa/atomic";
 import { AppStore, SelectionStore } from "@sinequa/atomic-angular";
-import { CommentsIcon, SparklesIcon, SpinnerIcon, TabComponent, TabContent, TabsComponent, TabsListComponent } from "@sinequa/ui";
+import { CommentsIcon, SparklesIcon, SpinnerIcon } from "@sinequa/ui";
 import { AssistantComponent } from "../../assistant/assistant";
 import { PreviewContentComponent } from "../preview-content/preview-content";
 
@@ -27,12 +27,23 @@ export type PreviewTab = "summary" | "preview" | "discussion";
 @Component({
   selector: "preview-tabs, PreviewTabs, previewtabs",
   standalone: true,
-  imports: [TranslocoPipe, TabsComponent, TabsListComponent, TabComponent, TabContent, AssistantComponent, PreviewContentComponent, SpinnerIcon, SparklesIcon, CommentsIcon],
+  imports: [
+    TranslocoPipe,
+    AssistantComponent,
+    PreviewContentComponent,
+    SpinnerIcon,
+    SparklesIcon,
+    CommentsIcon,
+    TabsComponent,
+    TabListComponent,
+    TabComponent,
+    TabPanelComponent
+  ],
   template: `
     <Tabs class="contents">
       <!-- tabs list -->
-      <TabsList class="w-full px-6" variant="ghost">
-        <Tab variant="secondary" class="w-fit" value="preview" active>
+      <TabList class="w-full px-6" variant="ghost" selectedTab="preview">
+        <Tab variant="secondary" class="w-fit" value="preview">
           {{ 'preview.documentPreview' | transloco }}
         </Tab>
 
@@ -55,33 +66,33 @@ export type PreviewTab = "summary" | "preview" | "discussion";
             </Tab>
           }
         }
-      </TabsList>
+      </TabList>
       <!-- tabs content -->
       <div class="relative h-full grow overflow-auto">
         <!-- tab contents -->
         <!-- Summary Tab Content -->
         @if (displaySummaryContent() && summarizeInstanceId()) {
-          <TabContent value="summary" class="absolute inset-0">
+          <TabPanel value="summary" class="absolute inset-0">
             <assistant
               [instanceId]="summarizeInstanceId()"
               [query]="miniPreviewQuery()"
               [showAssistant]="showSummarizeAssistant()"
               (isStreaming)="handleStreaming($event)"
               class="grow" />
-          </TabContent>
+          </TabPanel>
         }
 
         <!-- Chat with Doc Tab Content -->
         @if (displayChatWithDocContent() && chatWithDocIntanceId()) {
-          <TabContent value="discussion" class="absolute inset-0">
+          <TabPanel value="discussion" class="absolute inset-0">
             <assistant [instanceId]="chatWithDocIntanceId()" [query]="chatWithDocQuery()" [showAssistant]="showChatWithDocAssistant()" class="grow" />
-          </TabContent>
+          </TabPanel>
         }
 
         <!-- Preview Tab Content -->
-        <TabContent value="preview" class="absolute inset-0">
+        <TabPanel value="preview" class="absolute inset-0">
           <preview-content class="px-6 pr-1" />
-        </TabContent>
+        </TabPanel>
       </div>
     </Tabs>
   `
@@ -94,14 +105,14 @@ export class PreviewTabsComponent {
   protected readonly appFeatures = this.appStore.general()?.features;
   protected readonly selectionStore = inject(SelectionStore);
 
-  /**
-   * A computed signal that returns the currently active preview tab value.
-   *
-   * @returns The active tab value cast as a PreviewTab type, or undefined if no tabs are available.
-   */
-  activeTabValue = computed<PreviewTab>(() => {
-    return this.tabs()?.activeTabValue() as PreviewTab;
-  });
+  // /**
+  //  * A computed signal that returns the currently active preview tab value.
+  //  *
+  //  * @returns The active tab value cast as a PreviewTab type, or undefined if no tabs are available.
+  //  */
+  // activeTabValue = computed<PreviewTab>(() => {
+  //   return this.tabs()?.activeTabValue() as PreviewTab;
+  // });
 
   readonly article = signal<Article | undefined>(undefined);
   readonly miniPreviewQuery = computed(() => {
@@ -151,12 +162,20 @@ export class PreviewTabsComponent {
     { name: "summary", enabled: false, visible: this.displaySummaryContent() },
     { name: "discussion", enabled: false, visible: this.displayChatWithDocContent() }
   ]);
-  showSummarizeAssistant = computed(() => this.showAssistants().find(assistant => assistant.name === "summary")?.enabled);
-  showChatWithDocAssistant = computed(() => this.showAssistants().find(assistant => assistant.name === "discussion")?.enabled);
+  showSummarizeAssistant = computed(
+    () => this.showAssistants().find((assistant) => assistant.name === "summary")?.enabled
+  );
+  showChatWithDocAssistant = computed(
+    () => this.showAssistants().find((assistant) => assistant.name === "discussion")?.enabled
+  );
 
   protected readonly isStreaming = signal<boolean>(false);
-  displaySummary = computed(() => this.showAssistants().some(assistant => assistant.name === "summary" && assistant.visible));
-  displayChatWithDoc = computed(() => this.showAssistants().some(assistant => assistant.name === "discussion" && assistant.visible));
+  displaySummary = computed(() =>
+    this.showAssistants().some((assistant) => assistant.name === "summary" && assistant.visible)
+  );
+  displayChatWithDoc = computed(() =>
+    this.showAssistants().some((assistant) => assistant.name === "discussion" && assistant.visible)
+  );
 
   constructor() {
     effect(() => {
@@ -165,16 +184,16 @@ export class PreviewTabsComponent {
     });
   }
 
-  setActiveTab(tab: PreviewTab) {
-    this.tabs()?.setActiveTab(tab);
-  }
+  // setActiveTab(tab: PreviewTab) {
+  //   this.tabs()?.setActiveTab(tab);
+  // }
 
   setSummaryAssistant() {
-    const assistants = this.showAssistants().filter(assistant => assistant.name !== "summary");
+    const assistants = this.showAssistants().filter((assistant) => assistant.name !== "summary");
     this.showAssistants.set([...assistants, { name: "summary", enabled: true, visible: true }]);
   }
   setChatWithDocAssistant() {
-    const assistants = this.showAssistants().filter(assistant => assistant.name !== "discussion");
+    const assistants = this.showAssistants().filter((assistant) => assistant.name !== "discussion");
     this.showAssistants.set([...assistants, { name: "discussion", enabled: true, visible: true }]);
   }
 

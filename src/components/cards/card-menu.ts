@@ -1,21 +1,9 @@
 import { Component, inject, input, model } from "@angular/core";
+import { MenuComponent, MenuContentComponent, MenuItemComponent, MenuTriggerDirective } from "@galactik/angular";
 import { TranslocoPipe } from "@jsverse/transloco";
-
 import { Article as A, error } from "@sinequa/atomic";
 import { AppStore, CollectionsDialog, LabelsEditDialog, SelectionStore } from "@sinequa/atomic-angular";
-import {
-  ButtonComponent,
-  DialogEvent,
-  DialogService,
-  EllipsisVerticalIcon,
-  IconButtonComponent,
-  InboxIcon,
-  MenuComponent,
-  MenuContentComponent,
-  MenuItemComponent,
-  PaperclipIcon,
-  TagIcon
-} from "@sinequa/ui";
+import { ButtonComponent, DialogEvent, DialogService, EllipsisVerticalIcon, IconButtonComponent, InboxIcon, PaperclipIcon, TagIcon } from "@sinequa/ui";
 import { QueryClient } from "@tanstack/angular-query-experimental";
 
 type Article = A & {
@@ -35,29 +23,36 @@ type Article = A & {
     TagIcon,
     InboxIcon,
     PaperclipIcon,
-    IconButtonComponent
+    IconButtonComponent,
+    MenuTriggerDirective
   ],
   template: `
-    <menu class="invisible ml-auto group-hover:visible" (click)="$event.stopImmediatePropagation()">
-      <button variant="none" icon-button [title]="'article.openMenu' | transloco" [attr.aria-label]="'article.openMenu' | transloco">
-        <span class="sr-only">{{ "article.openMenu" | transloco }}</span>
-        <EllipsisVerticalIcon />
-      </button>
+    @let buttonLabel = "article.openMenu" | transloco;
+    <button [menuTrigger]="menu" variant="none" icon-button [title]="buttonLabel" [attr.aria-label]="buttonLabel" (click)="$event.stopPropagation()">
+      <span class="sr-only">{{ buttonLabel }}</span>
+      <EllipsisVerticalIcon />
+    </button>
 
+    <Menu #menu="menu" (itemSelected)="handleClick($event)" placement="right-start" class="invisible group-hover:visible">
       <MenuContent>
         @if (appStore.allowLabels()) {
-          <MenuItem class="whitespace-nowrap" (click)="editLabels()"> <TagIcon /> {{ "article.editLabels" | transloco }} </MenuItem>
+          <MenuItem value="editLabels" class="whitespace-nowrap">
+            <TagIcon />
+            <span>{{ "article.editLabels" | transloco }}</span>
+          </MenuItem>
         }
-        <MenuItem class="whitespace-nowrap" (click)="addToCollection()">
-          <InboxIcon /> {{ "article.addToCollection" | transloco }}
+        <MenuItem value="addToCollection" class="whitespace-nowrap">
+          <InboxIcon />
+          <span>{{ "article.addToCollection" | transloco }}</span>
         </MenuItem>
         @if (allowAI()) {
-          <MenuItem class="whitespace-nowrap" variant="ai" (click)="attachToAssistant()">
-            <PaperclipIcon /> {{ "article.addToAIOverview" | transloco }}
+          <MenuItem value="attachToAssistant" class="whitespace-nowrap" variant="ai">
+            <PaperclipIcon />
+            <span>{{ "article.addToAIOverview" | transloco }}</span>
           </MenuItem>
         }
       </MenuContent>
-    </menu>
+    </Menu>
   `
 })
 export class CardMenuComponent {
@@ -71,14 +66,28 @@ export class CardMenuComponent {
   // by default add to assistant is disabled
   readonly allowAI = input(false);
 
+  handleClick(type: string) {
+    switch (type) {
+      case "editLabels":
+        this.editLabels();
+        break;
+      case "addToCollection":
+        this.addToCollection();
+        break;
+      case "attachToAssistant":
+        this.attachToAssistant();
+        break;
+    }
+  }
+
   editLabels(): void {
     this.dialogService
       .open<{ type: DialogEvent; article: Article }>(LabelsEditDialog, this.article())
-      .then((v) => {
+      .then(v => {
         // update the article with the new labels
         this.article.set({ ...v.article });
       })
-      .catch((e) => error("LabelsEditDialog error", e));
+      .catch(e => error("LabelsEditDialog error", e));
   }
 
   addToCollection(): void {
@@ -86,10 +95,10 @@ export class CardMenuComponent {
       .open(CollectionsDialog, this.article())
       .then((event: unknown) => {
         if (event === "dialog-confirm") {
-          this.queryClient.invalidateQueries().catch((e) => error("Error invalidating queries", e));
+          this.queryClient.invalidateQueries().catch(e => error("Error invalidating queries", e));
         }
       })
-      .catch((e) => error("CollectionsDialog error", e));
+      .catch(e => error("CollectionsDialog error", e));
   }
 
   attachToAssistant(): void {

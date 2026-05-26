@@ -9,6 +9,7 @@
 
 /* Sinequa UI tailwindcss configuration */
 @source "../node_modules/@sinequa/ui";
+@source "../node_modules/@galactik/angular";
 @source "../node_modules/@sinequa/atomic-angular";
 @source "../node_modules/@sinequa/agent";
 @source not "../docusaurus/";

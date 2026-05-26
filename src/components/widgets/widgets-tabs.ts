@@ -1,20 +1,14 @@
 import { NgComponentOutlet } from "@angular/common";
 import { Component, signal, Type } from "@angular/core";
+import { TabComponent, TabListComponent, TabPanelComponent, TabsComponent } from "@galactik/angular";
 import { TranslocoPipe } from "@jsverse/transloco";
-
-import { BookmarksComponent, CollectionsComponent, RecentSearchesComponent, SavedSearchesComponent } from "@sinequa/atomic-angular";
 import {
-  BookmarkIcon,
-  HistoryIcon,
-  InboxIcon,
-  Separator,
-  StarIcon,
-  TabComponent,
-  TabContent,
-  TabsComponent,
-  TabsListComponent,
-  TooltipDirective
-} from "@sinequa/ui";
+  BookmarksComponent,
+  CollectionsComponent,
+  RecentSearchesComponent,
+  SavedSearchesComponent
+} from "@sinequa/atomic-angular";
+import { BookmarkIcon, HistoryIcon, InboxIcon, Separator, StarIcon, TooltipDirective } from "@sinequa/ui";
 
 type HomeTab = {
   name: string;
@@ -69,25 +63,34 @@ const homeFeatures: HomeTab[] = [
  */
 @Component({
   selector: "widgets-tabs",
-  imports: [NgComponentOutlet, TranslocoPipe, TabsComponent, TabsListComponent, TabComponent, TabContent, Separator, TooltipDirective],
+  imports: [
+    NgComponentOutlet,
+    TranslocoPipe,
+    TabsComponent,
+    TabListComponent,
+    TabComponent,
+    TabPanelComponent,
+    Separator,
+    TooltipDirective
+  ],
   template: `
     <!-- Desktop view -->
     <Tabs class="hidden max-h-full grow flex-col overflow-hidden md:flex">
-      <TabsList class="flex w-full font-semibold" role="tablist" aria-label="widgets tabs">
-        @for (tab of tabs(); track tab.label) {
+      <TabList class="flex w-full font-semibold" [selectedTab]="tabs()[0].name" aria-label="widgets tabs">
+        @for (tab of tabs(); track tab.name) {
           @let label = tab.label | transloco;
-          <Tab tooltip="{{ label }}" role="tab" [value]="tab.label" class="w-fit overflow-hidden" [attr.disabled]="tab.disabled ?? null" [active]="$first">
+          <Tab tooltip="{{ label }}" [value]="tab.name" class="w-fit overflow-hidden" [attr.disabled]="tab.disabled ?? null">
             <ng-container *ngComponentOutlet="tab.icon" />
             <span class="truncate">{{ label }}</span>
           </Tab>
         }
-      </TabsList>
+      </TabList>
 
       <div class="scrollbar-thin my-2 overflow-y-auto">
-        @for (tab of tabs(); track tab.label) {
-          <TabContent [value]="tab.label">
+        @for (tab of tabs(); track tab.name) {
+          <TabPanel [value]="tab.name" [attr.data-name]="tab.name" class="h-full">
             <ng-container *ngComponentOutlet="tab.component; inputs: tab.inputs" />
-          </TabContent>
+          </TabPanel>
         }
       </div>
 
@@ -97,7 +100,7 @@ const homeFeatures: HomeTab[] = [
     <!-- Mobile view can be added here in the future -->
     <div class="md:hidden">
       <!-- Mobile view content -->
-      @for (tab of tabs(); track tab.label) {
+      @for (tab of tabs(); track tab.name) {
         <label class="my-4 flex items-center gap-2 border-b pb-2 font-semibold">
           <span class="truncate">{{ tab.label | transloco }}</span>
         </label>

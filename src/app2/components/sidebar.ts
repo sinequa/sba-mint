@@ -1,27 +1,18 @@
-import { Component, computed, effect, inject, linkedSignal, signal, viewChild } from "@angular/core";
+import { Component, computed, effect, inject, linkedSignal, signal } from "@angular/core";
 import { toSignal } from "@angular/core/rxjs-interop";
 import { NavigationEnd, Router } from "@angular/router";
 import { SidebarGroupAgentComponent } from "@components/sidebar-groups/sidebar-group-agent";
 import { SidebarGroupAssistantComponent } from "@components/sidebar-groups/sidebar-group-assistant";
 import { SidebarGroupNavigationComponent } from "@components/sidebar-groups/sidebar-group-navigation";
 import { SidebarUserMenuComponent } from "@components/sidebar-groups/sidebar-user-menu";
-import { provideTranslocoScope, TranslocoService, TranslocoPipe } from "@jsverse/transloco";
+import { provideTranslocoScope, TranslocoPipe, TranslocoService } from "@jsverse/transloco";
 import { getHelpIndexUrl } from "@sinequa/atomic";
-import {
-  AppStore,
-  OverrideUserDialogComponent,
-  PrincipalStore,
-  ResetUserSettingsDialogComponent,
-  UserProfileDialog,
-  UserProfileService
-} from "@sinequa/atomic-angular";
+import { AppStore, PrincipalStore, UserProfileService } from "@sinequa/atomic-angular";
 import {
   AvatarComponent,
   AvatarFallbackComponent,
   AvatarImageComponent,
   GearIcon,
-  MenuComponent,
-  MenuContentComponent,
   QuestionCircleIcon,
   Sidebar,
   SidebarContentComponent,
@@ -48,24 +39,19 @@ import { filter } from "rxjs";
     SidebarTriggerComponent,
     AvatarComponent,
     AvatarFallbackComponent,
-    MenuComponent,
-    MenuContentComponent,
     TooltipDirective,
     SidebarGroupNavigationComponent,
     SidebarGroupAgentComponent,
     SidebarGroupAssistantComponent,
     SidebarMenuComponent,
     SidebarMenuItemComponent,
-    SidebarUserMenuComponent,
-    UserProfileDialog,
-    OverrideUserDialogComponent,
-    ResetUserSettingsDialogComponent,
     AvatarImageComponent,
     UserIcon,
     GearIcon,
     QuestionCircleIcon,
-    TranslocoPipe
-],
+    TranslocoPipe,
+    SidebarUserMenuComponent
+  ],
   template: `
     <sidebar collapsible="icon" class="border-none h-full">
       <sidebar-header class="px-3 pt-6">
@@ -121,32 +107,28 @@ import { filter } from "rxjs";
           </sidebar-menu-item>
 
         @if (isAdminOrDelegatedAdmin()) {
-          <Menu>
+          <sidebar-user-menu-content>
           <sidebar-menu-item>
-              <sidebar-menu-button [tooltip]="isCollapsed() ? fullname() || email() : ''" tooltip-position="right" size="lg" class="group/avatar">
-                <Avatar class="size-8 dark:bg-sage-200 dark:text-sage-900 group-hover/avatar:bg-sage-300">
-                  <AvatarImage [src]="profilePhoto()" width="44" height="44" alt="avatar" />
-                  <AvatarFallback>
-                    @if (initials()) {
-                      <span>{{ initials() }}</span>
-                    } @else {
-                      <UserIcon />
-                    }
-                  </AvatarFallback>
+            <sidebar-menu-button [tooltip]="isCollapsed() ? fullname() || email() : ''" tooltip-position="right" size="lg" class="group/avatar">
+                <Avatar class="size-8">
+                    <AvatarImage [src]="profilePhoto()" width="44" height="44" alt="avatar" />
+                    <AvatarFallback>
+                      @if (initials()) {
+                        <span>{{ initials() }}</span>
+                      } @else {
+                        <UserIcon />
+                      }
+                    </AvatarFallback>
                 </Avatar>
+
 
                 <div class="grid flex-1 text-left text-sm leading-tight">
                   <span class="truncate font-medium">{{ fullname() }}</span>
                   <span class="truncate text-xs">{{ email() }}</span>
                 </div>
               </sidebar-menu-button>
-
-              <MenuContent position="top-end" class="border-menu-border bg-menu-bg rounded-3xl border p-3 shadow-lg min-w-max">
-                <!-- <Settings class="mt-auto" [debug]="true" /> -->
-                <sidebar-user-menu-content (onEventClick)="handleClick($event)" />
-              </MenuContent>
             </sidebar-menu-item>
-          </Menu>
+          </sidebar-user-menu-content>
         } @else {
           <sidebar-menu-item>
             <sidebar-menu-button [tooltip]="isCollapsed() ? fullname() || email() : ''" tooltip-position="right" size="lg">
@@ -172,21 +154,15 @@ import { filter } from "rxjs";
       </sidebar-footer>
 
     </sidebar>
-
-  <user-profile-dialog />
-  <override-user-dialog />
-  <reset-user-settings-dialog />
-
   `,
-  providers: [provideTranslocoScope("bookmarks", "searches", "collections", "alerts", "sort-selector", "article", "filters")]
+  providers: [
+    provideTranslocoScope("bookmarks", "searches", "collections", "alerts", "sort-selector", "article", "filters")
+  ]
 })
 export class MainSidebarComponent {
-  readonly userProfileDialog = viewChild(UserProfileDialog);
-  readonly overrideUserDialog = viewChild(OverrideUserDialogComponent);
-  readonly resetUserSettingsDialog = viewChild(ResetUserSettingsDialogComponent);
   private readonly transloco = inject(TranslocoService);
   private readonly userProfileService = inject(UserProfileService);
-  private readonly navigationEnd = toSignal(inject(Router).events.pipe(filter(e => e instanceof NavigationEnd)));
+  private readonly navigationEnd = toSignal(inject(Router).events.pipe(filter((e) => e instanceof NavigationEnd)));
 
   constructor() {
     effect(() => {
@@ -209,7 +185,9 @@ export class MainSidebarComponent {
   readonly fullname = computed(() => (this.principal.fullName() ? this.principal.fullName() : this.principal.name()));
 
   readonly enabledUserProfile = computed(() => this.appStore.general()?.features?.userProfile?.enabled);
-  protected userProfileResource = this.userProfileService.getUserProfile(!this.enabledUserProfile() ? signal(undefined) : this.principal.userId);
+  protected userProfileResource = this.userProfileService.getUserProfile(
+    !this.enabledUserProfile() ? signal(undefined) : this.principal.userId
+  );
   readonly userProfile = linkedSignal(() => {
     if (this.userProfileResource.hasValue()) {
       return this.userProfileResource.value();
@@ -223,7 +201,7 @@ export class MainSidebarComponent {
 
     return fullName
       .split(" ")
-      .map(word => word[0].toUpperCase())
+      .map((word) => word[0].toUpperCase())
       .join("");
   });
 
@@ -240,22 +218,5 @@ export class MainSidebarComponent {
 
   openAdmin() {
     window.open(`${window.location.origin}/admin`, "_blank", "noopener");
-  }
-
-  handleClick(e: string | undefined) {
-    switch (e) {
-      case "profile":
-        this.userProfileDialog()?.open();
-        break;
-      case "reset-user-settings":
-        this.resetUserSettingsDialog()?.open();
-        break;
-      case "override-user":
-        this.overrideUserDialog()?.open();
-        break;
-      case "revert-override-user":
-        this.overrideUserDialog()?.handleOverrideUser();
-        break;
-    }
   }
 }
