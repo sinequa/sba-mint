@@ -1,6 +1,5 @@
 import { NgComponentOutlet } from "@angular/common";
 import { Component, signal, Type } from "@angular/core";
-import { TabComponent, TabListComponent, TabPanelComponent, TabsComponent } from "@galactik/angular";
 import { TranslocoPipe } from "@jsverse/transloco";
 import {
   BookmarksComponent,
@@ -8,6 +7,7 @@ import {
   RecentSearchesComponent,
   SavedSearchesComponent
 } from "@sinequa/atomic-angular";
+import { TabComponent, TabListComponent, TabPanelComponent, TabsComponent } from "@sinequa/galactik";
 import { BookmarkIcon, HistoryIcon, InboxIcon, Separator, StarIcon, TooltipDirective } from "@sinequa/ui";
 
 type HomeTab = {

@@ -1,27 +1,9 @@
 import { Menu } from "@angular/aria/menu";
 import { NgComponentOutlet } from "@angular/common";
-import {
-  Component,
-  computed,
-  effect,
-  inject,
-  model,
-  signal,
-  Type,
-  untracked,
-  viewChild
-} from "@angular/core";
+import { Component, computed, effect, inject, model, signal, Type, untracked, viewChild } from "@angular/core";
 import { FormsModule } from "@angular/forms";
 import { Router } from "@angular/router";
 import { Placement } from "@floating-ui/dom";
-
-import {
-  MenuComponent,
-  MenuContentComponent,
-  MenuItemComponent,
-  MenuTriggerDirective,
-  SubMenuComponent
-} from "@galactik/angular";
 import { provideTranslocoScope, TranslocoPipe, TranslocoService } from "@jsverse/transloco";
 import { getState } from "@ngrx/signals";
 import { AGENT_INSTANCE_ID, AgentsStore } from "@sinequa/agent";
@@ -34,6 +16,13 @@ import {
   UserProfileDialog,
   UserSettingsStore
 } from "@sinequa/atomic-angular";
+import {
+  MenuComponent,
+  MenuContentComponent,
+  MenuItemComponent,
+  MenuTriggerDirective,
+  SubMenuComponent
+} from "@sinequa/galactik";
 import {
   ArrowRightFromBracketIcon,
   ArrowUpRightFromSquareIcon,
@@ -89,7 +78,7 @@ type SupportedLanguage = (typeof SUPPORTED_LANGUAGES)[number];
     UserProfileDialog,
     OverrideUserDialogComponent,
     ResetUserSettingsDialogComponent
-],
+  ],
   templateUrl: "./sidebar-user-menu.html",
   providers: [provideTranslocoScope("user-menu")]
 })
@@ -186,8 +175,8 @@ export class SidebarUserMenuComponent {
         this.overrideUserDialog()?.handleOverrideUser();
         break;
       case "about-sinequa":
-          this.openSinequa();
-          break;
+        this.openSinequa();
+        break;
       case "change-password":
         this.onChangePassword();
         break;

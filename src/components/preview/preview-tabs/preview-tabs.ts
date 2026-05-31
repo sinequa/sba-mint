@@ -1,10 +1,10 @@
 import { Component, computed, DestroyRef, effect, inject, model, output, signal, viewChild } from "@angular/core";
 import { FormsModule } from "@angular/forms";
-import { TabComponent, TabListComponent, TabPanelComponent, TabsComponent } from "@galactik/angular";
 import { TranslocoPipe } from "@jsverse/transloco";
 import { getState } from "@ngrx/signals";
 import { Article, CCApp, PreviewData, Query } from "@sinequa/atomic";
 import { AppStore, CConverter, SelectionStore } from "@sinequa/atomic-angular";
+import { TabComponent, TabListComponent, TabPanelComponent, TabsComponent } from "@sinequa/galactik";
 import { CommentsIcon, SparklesIcon, SpinnerIcon } from "@sinequa/ui";
 import { AssistantComponent } from "../../assistant/assistant";
 import { PreviewContentComponent } from "../preview-content/preview-content";

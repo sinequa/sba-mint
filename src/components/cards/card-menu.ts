@@ -1,9 +1,18 @@
 import { Component, inject, input, model } from "@angular/core";
-import { MenuComponent, MenuContentComponent, MenuItemComponent, MenuTriggerDirective } from "@galactik/angular";
 import { TranslocoPipe } from "@jsverse/transloco";
 import { Article as A, error } from "@sinequa/atomic";
 import { AppStore, CollectionsDialog, LabelsEditDialog, SelectionStore } from "@sinequa/atomic-angular";
-import { ButtonComponent, DialogEvent, DialogService, EllipsisVerticalIcon, IconButtonComponent, InboxIcon, PaperclipIcon, TagIcon } from "@sinequa/ui";
+import { MenuComponent, MenuContentComponent, MenuItemComponent, MenuTriggerDirective } from "@sinequa/galactik";
+import {
+  ButtonComponent,
+  DialogEvent,
+  DialogService,
+  EllipsisVerticalIcon,
+  IconButtonComponent,
+  InboxIcon,
+  PaperclipIcon,
+  TagIcon
+} from "@sinequa/ui";
 import { QueryClient } from "@tanstack/angular-query-experimental";
 
 type Article = A & {
@@ -83,11 +92,11 @@ export class CardMenuComponent {
   editLabels(): void {
     this.dialogService
       .open<{ type: DialogEvent; article: Article }>(LabelsEditDialog, this.article())
-      .then(v => {
+      .then((v) => {
         // update the article with the new labels
         this.article.set({ ...v.article });
       })
-      .catch(e => error("LabelsEditDialog error", e));
+      .catch((e) => error("LabelsEditDialog error", e));
   }
 
   addToCollection(): void {
@@ -95,10 +104,10 @@ export class CardMenuComponent {
       .open(CollectionsDialog, this.article())
       .then((event: unknown) => {
         if (event === "dialog-confirm") {
-          this.queryClient.invalidateQueries().catch(e => error("Error invalidating queries", e));
+          this.queryClient.invalidateQueries().catch((e) => error("Error invalidating queries", e));
         }
       })
-      .catch(e => error("CollectionsDialog error", e));
+      .catch((e) => error("CollectionsDialog error", e));
   }
 
   attachToAssistant(): void {

@@ -1,9 +1,9 @@
 import { Component, computed, effect, inject, signal, viewChild } from "@angular/core";
-import { TabComponent, TabListComponent, TabsComponent } from "@galactik/angular";
 import { TranslocoPipe } from "@jsverse/transloco";
 import { getState } from "@ngrx/signals";
 import { Article, CCApp, Query } from "@sinequa/atomic";
 import { AdvancedSearch, AppStore, PreviewService, SelectionStore } from "@sinequa/atomic-angular";
+import { TabComponent, TabListComponent, TabsComponent } from "@sinequa/galactik";
 import {
   ButtonComponent,
   ChevronLeftIconComponent,
