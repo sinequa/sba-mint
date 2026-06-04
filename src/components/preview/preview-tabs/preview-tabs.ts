@@ -53,11 +53,11 @@ export type PreviewTab = "summary" | "preview" | "discussion";
           @if (displaySummary()) {
             <Tab variant="secondary" shadow="none" value="summary" (click)="setSummaryAssistant()">
               @if (isStreaming()) {
-                <spinner-icon class="animate-spin" />
+                <SpinnerIcon class="size-4 animate-spin" />
               } @else {
                 <sparkles-icon />
               }
-              <span sr-only class="hidden @min-md:inline">{{ "preview.summarize" | transloco }}</span>
+              <span>{{ 'preview.summarize' | transloco }}</span>
             </Tab>
           }
 
