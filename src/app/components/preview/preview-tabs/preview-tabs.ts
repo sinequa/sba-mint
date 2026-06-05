@@ -42,7 +42,7 @@ export type PreviewTab = "summary" | "preview" | "discussion";
   template: `
     <Tabs class="contents">
       <!-- tabs list -->
-      <TabList class="w-full px-6" variant="ghost" selectedTab="preview">
+      <TabList class="w-full px-6" variant="tertiary" selectedTab="preview">
         <Tab variant="secondary" class="w-fit" value="preview">
           {{ 'preview.documentPreview' | transloco }}
         </Tab>
@@ -162,20 +162,12 @@ export class PreviewTabsComponent {
     { name: "summary", enabled: false, visible: this.displaySummaryContent() },
     { name: "discussion", enabled: false, visible: this.displayChatWithDocContent() }
   ]);
-  showSummarizeAssistant = computed(
-    () => this.showAssistants().find((assistant) => assistant.name === "summary")?.enabled
-  );
-  showChatWithDocAssistant = computed(
-    () => this.showAssistants().find((assistant) => assistant.name === "discussion")?.enabled
-  );
+  showSummarizeAssistant = computed(() => this.showAssistants().find(assistant => assistant.name === "summary")?.enabled);
+  showChatWithDocAssistant = computed(() => this.showAssistants().find(assistant => assistant.name === "discussion")?.enabled);
 
   protected readonly isStreaming = signal<boolean>(false);
-  displaySummary = computed(() =>
-    this.showAssistants().some((assistant) => assistant.name === "summary" && assistant.visible)
-  );
-  displayChatWithDoc = computed(() =>
-    this.showAssistants().some((assistant) => assistant.name === "discussion" && assistant.visible)
-  );
+  displaySummary = computed(() => this.showAssistants().some(assistant => assistant.name === "summary" && assistant.visible));
+  displayChatWithDoc = computed(() => this.showAssistants().some(assistant => assistant.name === "discussion" && assistant.visible));
 
   constructor() {
     effect(() => {
@@ -189,11 +181,11 @@ export class PreviewTabsComponent {
   // }
 
   setSummaryAssistant() {
-    const assistants = this.showAssistants().filter((assistant) => assistant.name !== "summary");
+    const assistants = this.showAssistants().filter(assistant => assistant.name !== "summary");
     this.showAssistants.set([...assistants, { name: "summary", enabled: true, visible: true }]);
   }
   setChatWithDocAssistant() {
-    const assistants = this.showAssistants().filter((assistant) => assistant.name !== "discussion");
+    const assistants = this.showAssistants().filter(assistant => assistant.name !== "discussion");
     this.showAssistants.set([...assistants, { name: "discussion", enabled: true, visible: true }]);
   }
 

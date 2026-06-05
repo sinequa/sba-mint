@@ -44,7 +44,7 @@ export type PreviewTab = "summary" | "preview" | "discussion";
   template: `
     <Tabs class="@container block h-full px-4">
       <!-- tabs list -->
-      <TabList class="w-fullhidden @min-lg:flex" variant="ghost" selectedTab="preview" aria-label="preview tabs">
+      <TabList class="w-fullhidden @min-lg:flex" variant="tertiary" selectedTab="preview" aria-label="preview tabs">
         <Tab variant="secondary" shadow="none" value="preview">
           <span sr-only>{{ "preview.documentPreview" | transloco }}</span>
         </Tab>
@@ -178,21 +178,13 @@ export class PreviewTabsComponent {
     { name: "summary", enabled: false, visible: this.displaySummaryContent() },
     { name: "discussion", enabled: false, visible: this.displayChatWithDocContent() }
   ]);
-  showSummarizeAssistant = computed(
-    () => this.showAssistants().find((assistant) => assistant.name === "summary")?.enabled
-  );
-  showChatWithDocAssistant = computed(
-    () => this.showAssistants().find((assistant) => assistant.name === "discussion")?.enabled
-  );
+  showSummarizeAssistant = computed(() => this.showAssistants().find(assistant => assistant.name === "summary")?.enabled);
+  showChatWithDocAssistant = computed(() => this.showAssistants().find(assistant => assistant.name === "discussion")?.enabled);
   previewMultiConversion = computed(() => this.appStore.general()?.features?.previewMultiConversion);
 
   protected readonly isStreaming = signal<boolean>(false);
-  displaySummary = computed(() =>
-    this.showAssistants().some((assistant) => assistant.name === "summary" && assistant.visible)
-  );
-  displayChatWithDoc = computed(() =>
-    this.showAssistants().some((assistant) => assistant.name === "discussion" && assistant.visible)
-  );
+  displaySummary = computed(() => this.showAssistants().some(assistant => assistant.name === "summary" && assistant.visible));
+  displayChatWithDoc = computed(() => this.showAssistants().some(assistant => assistant.name === "discussion" && assistant.visible));
 
   /** List of all available converters matching with previewData.conversions and the config defined general.converters */
   currentConversionIndex = model<number>(-1);
@@ -205,11 +197,8 @@ export class PreviewTabsComponent {
       : this.appStore
           .general()
           ?.converters?.filter(
-            (converter) =>
-              converter.display &&
-              this.previewData()?.conversions?.some(
-                (c) => c.converterName === converter.converter && c.format === converter.format
-              )
+            converter =>
+              converter.display && this.previewData()?.conversions?.some(c => c.converterName === converter.converter && c.format === converter.format)
           )
   );
 
@@ -222,10 +211,8 @@ export class PreviewTabsComponent {
     if (converters) {
       return (
         converters
-          .map((converter) => {
-            converter.conversion = this.previewData()?.conversions?.find(
-              (c) => c.converterName === converter.converter && c.format === converter.format
-            );
+          .map(converter => {
+            converter.conversion = this.previewData()?.conversions?.find(c => c.converterName === converter.converter && c.format === converter.format);
             return converter;
           })
           // sort to have defaults first, then primaries, then others
@@ -261,11 +248,11 @@ export class PreviewTabsComponent {
   // }
 
   setSummaryAssistant() {
-    const assistants = this.showAssistants().filter((assistant) => assistant.name !== "summary");
+    const assistants = this.showAssistants().filter(assistant => assistant.name !== "summary");
     this.showAssistants.set([...assistants, { name: "summary", enabled: true, visible: true }]);
   }
   setChatWithDocAssistant() {
-    const assistants = this.showAssistants().filter((assistant) => assistant.name !== "discussion");
+    const assistants = this.showAssistants().filter(assistant => assistant.name !== "discussion");
     this.showAssistants.set([...assistants, { name: "discussion", enabled: true, visible: true }]);
   }
 

@@ -26,7 +26,7 @@
               <Separator orientation="vertical" />
             }
             <Tabs [hidden]="!sidebarExpanded()">
-              <TabList variant="ghost" [selectedTab]="activeTab()">
+              <TabList variant="tertiary" [selectedTab]="activeTab()">
                 @if (displayChatWithDocContent()) {
                   <Tab variant="secondary" class="w-fit" value="previewDialog-chat">
                     {{ "previewDialog.chat" | transloco }}
