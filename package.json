@@ -46,12 +46,12 @@
     "@floating-ui/dom": "^1.6.3",
     "@flowjs/flow.js": "^2.14.1",
     "@flowjs/ngx-flow": "^0.6.0",
-    "@jsverse/transloco": "^7.6.1",
-    "@jsverse/transloco-messageformat": "^7.0.1",
+    "@jsverse/transloco": "^8.3.0",
+    "@jsverse/transloco-messageformat": "^8.3.0",
     "@microsoft/signalr": "^7.0.14",
     "@ngrx/signals": "^21.1.0",
     "@ngrx/store": "^21.1.0",
-    "@sinequa/agent": "4.0.3",
+    "@sinequa/agent": "^4.0.4-dev.1",
     "@sinequa/assistant": "4.0.3",
     "@sinequa/atomic": "^1.1.1",
     "@sinequa/atomic-angular": "file:../atomic-angular/dist/atomic-angular",
@@ -81,14 +81,15 @@
     "zone.js": "~0.15.0"
   },
   "overrides": {
-    "uuid": ">=14.0.0"
+    "uuid": ">=14.0.0",
+    "@jsverse/transloco": "$@jsverse/transloco"
   },
   "devDependencies": {
     "@angular/build": "^21.2.12",
     "@angular/cli": "^21.2.12",
     "@angular/compiler-cli": "^21.2.14",
     "@biomejs/biome": "2.3.14",
-    "@jsverse/transloco-scoped-libs": "^7.0.1",
+    "@jsverse/transloco-scoped-libs": "^8.3.0",
     "@shikijs/markdown-it": "^3.22.0",
     "@statelyai/inspect": "^0.4.0",
     "@tailwindcss/postcss": "^4.1.18",
