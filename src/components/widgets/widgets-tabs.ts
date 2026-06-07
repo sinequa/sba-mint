@@ -1,12 +1,7 @@
 import { NgComponentOutlet } from "@angular/common";
 import { Component, signal, Type } from "@angular/core";
 import { TranslocoPipe } from "@jsverse/transloco";
-import {
-  BookmarksComponent,
-  CollectionsComponent,
-  RecentSearchesComponent,
-  SavedSearchesComponent
-} from "@sinequa/atomic-angular";
+import { BookmarksComponent, CollectionsComponent, RecentSearchesComponent, SavedSearchesComponent } from "@sinequa/atomic-angular";
 import { TabComponent, TabListComponent, TabPanelComponent, TabsComponent } from "@sinequa/galactik";
 import { BookmarkIcon, HistoryIcon, InboxIcon, Separator, StarIcon, TooltipDirective } from "@sinequa/ui";
 
@@ -63,16 +58,7 @@ const homeFeatures: HomeTab[] = [
  */
 @Component({
   selector: "widgets-tabs",
-  imports: [
-    NgComponentOutlet,
-    TranslocoPipe,
-    TabsComponent,
-    TabListComponent,
-    TabComponent,
-    TabPanelComponent,
-    Separator,
-    TooltipDirective
-  ],
+  imports: [NgComponentOutlet, TranslocoPipe, TabsComponent, TabListComponent, TabComponent, TabPanelComponent, Separator, TooltipDirective],
   template: `
     <!-- Desktop view -->
     <Tabs class="hidden max-h-full grow flex-col overflow-hidden md:flex">
@@ -99,7 +85,7 @@ const homeFeatures: HomeTab[] = [
 
     <!-- Mobile view can be added here in the future -->
     <div class="md:hidden">
-      <!-- Mobile view content -->
+        <!-- Mobile view content -->
       @for (tab of tabs(); track tab.name) {
         <label class="my-4 flex items-center gap-2 border-b pb-2 font-semibold">
           <span class="truncate">{{ tab.label | transloco }}</span>
