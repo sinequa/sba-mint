@@ -13,12 +13,12 @@ If there is no session **and** an SSO provider is configured, `login()` **immedi
 
 ## 1. Bootstrap the library
 
-At startup you typically: set the app name, run `appInitializerFn()` (reads `backendUrl` + SSO providers from the server's pre-login config), then probe for an existing session with `getCsrfToken()`.
+At startup you typically: set the app name, run `initializeAppConfig()` (reads `backendUrl` + SSO providers from the server's pre-login config), then probe for an existing session with `getCsrfToken()`.
 
 ```js title="bootstrap.js"
 import {
   setGlobalConfig,
-  appInitializerFn,
+  initializeAppConfig,
   getCsrfToken,
   isAuthenticated,
   globalConfig,
@@ -30,7 +30,7 @@ export async function bootstrap() {
 
   try {
     // 2. Populates backendUrl + auto OAuth/SAML providers from the server.
-    await appInitializerFn();
+    await initializeAppConfig();
   } catch {
     // Pre-login may fail (e.g. app name not set); credential login still works.
   }
@@ -135,7 +135,7 @@ import {
   useState,
 } from 'react';
 import {
-  appInitializerFn,
+  initializeAppConfig,
   emitAuthenticatedEvent,
   fetchPrincipal,
   getCsrfToken,
@@ -174,7 +174,7 @@ export function AuthProvider({ children }) {
       setGlobalConfig({ app: import.meta.env.VITE_SINEQUA_APP });
 
       try {
-        await appInitializerFn();
+        await initializeAppConfig();
       } catch {
         /* pre-login optional */
       }
