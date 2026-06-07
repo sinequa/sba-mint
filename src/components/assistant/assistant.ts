@@ -10,8 +10,7 @@ import {
   output,
   signal,
   ViewEncapsulation,
-  viewChild,
-  ChangeDetectionStrategy
+  viewChild
 } from "@angular/core";
 import { takeUntilDestroyed } from "@angular/core/rxjs-interop";
 import { HubConnection } from "@microsoft/signalr";
@@ -77,7 +76,6 @@ import { catchError, of } from "rxjs";
   host: {
     "[attr.no-progress]": "noProgress"
   },
-  changeDetection: ChangeDetectionStrategy.Eager,
   encapsulation: ViewEncapsulation.None
 })
 export class AssistantComponent {

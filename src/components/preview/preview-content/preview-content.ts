@@ -9,8 +9,7 @@ import {
   output,
   resource,
   signal,
-  viewChild,
-  ChangeDetectionStrategy
+  viewChild
 } from "@angular/core";
 import { rxResource, takeUntilDestroyed } from "@angular/core/rxjs-interop";
 import { DomSanitizer } from "@angular/platform-browser";
@@ -64,7 +63,6 @@ import { PreviewActionsComponent } from "./preview-actions";
       </div>
     }
   `,
-  changeDetection: ChangeDetectionStrategy.Eager,
   host: {
     class: "block"
   }

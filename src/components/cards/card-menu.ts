@@ -1,4 +1,4 @@
-import { Component, inject, input, model, ChangeDetectionStrategy } from "@angular/core";
+import { Component, inject, input, model } from "@angular/core";
 import { TranslocoPipe } from "@jsverse/transloco";
 import { Article as A, error } from "@sinequa/atomic";
 import { AppStore, CollectionsDialog, LabelsEditDialog, SelectionStore } from "@sinequa/atomic-angular";
@@ -26,7 +26,6 @@ type Article = A & {
     IconButtonComponent,
     MenuTriggerDirective
   ],
-  changeDetection: ChangeDetectionStrategy.Eager,
   template: `
     @let buttonLabel = "article.openMenu" | transloco;
     <button [menuTrigger]="menu" variant="none" icon-button [title]="buttonLabel" [attr.aria-label]="buttonLabel" (click)="$event.stopPropagation()">

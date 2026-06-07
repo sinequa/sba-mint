@@ -1,4 +1,4 @@
-import { afterNextRender, Component, computed, DOCUMENT, ElementRef, effect, inject, output, signal, viewChild, ChangeDetectionStrategy } from "@angular/core";
+import { afterNextRender, Component, computed, DOCUMENT, ElementRef, effect, inject, output, signal, viewChild } from "@angular/core";
 import { EventManager } from "@angular/platform-browser";
 import { provideTranslocoScope } from "@jsverse/transloco";
 import { Article as A } from "@sinequa/atomic";
@@ -29,7 +29,6 @@ type Article = A & {
   providers: [provideTranslocoScope({ scope: "preview" })],
   imports: [PreviewNavbarComponent, PreviewTabsComponent, PreviewHeaderComponent, AdvancedSearch, PreviewContentComponent],
   templateUrl: "./preview.html",
-  changeDetection: ChangeDetectionStrategy.Eager,
   host: {
     "[class]": 'cn("w-full h-full grid transition-all ease-out duration-200", extended() ? "grid-cols-[1fr_.5fr]" : "grid-cols-[auto_0fr]")',
     tabindex: "1"

@@ -1,4 +1,4 @@
-import { Component, inject, signal, ChangeDetectionStrategy } from "@angular/core";
+import { Component, inject, signal } from "@angular/core";
 import { Router } from "@angular/router";
 import { getState } from "@ngrx/signals";
 import { QueryParamsStore } from "@sinequa/atomic-angular";
@@ -21,7 +21,6 @@ import { SearchComponent } from "./search.component";
 @Component({
   selector: "search-with-autocomplete",
   imports: [SearchComponent, AutocompleteComponent],
-  changeDetection: ChangeDetectionStrategy.Eager,
   template: `
     <app-search (debounced)="searchText.set($event)" (validated)="search($event)" (selected)="selected($event)">
       <app-autocomplete [text]="searchText()" />

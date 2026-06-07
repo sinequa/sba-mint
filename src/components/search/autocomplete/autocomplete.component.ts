@@ -12,8 +12,7 @@ import {
   resource,
   runInInjectionContext,
   signal,
-  Type,
-  ChangeDetectionStrategy
+  Type
 } from "@angular/core";
 import { EventManager } from "@angular/platform-browser";
 import { TranslocoPipe } from "@jsverse/transloco";
@@ -90,7 +89,6 @@ export type ActiveSuggestion = { id: string; item: S } | undefined;
     SlidersIcon,
     AdvancedFiltersComponent
   ],
-  changeDetection: ChangeDetectionStrategy.Eager,
   styles: [
     `
       :host {

@@ -1,5 +1,5 @@
 import { CdkDragDrop, DragDropModule } from "@angular/cdk/drag-drop";
-import { afterNextRender, ChangeDetectorRef, Component, ElementRef, effect, inject, signal, viewChild, ChangeDetectionStrategy } from "@angular/core";
+import { afterNextRender, ChangeDetectorRef, Component, ElementRef, effect, inject, signal, viewChild } from "@angular/core";
 import { FormsModule } from "@angular/forms";
 import { Router, RouterModule } from "@angular/router";
 import { TranslocoPipe, TranslocoService } from "@jsverse/transloco";
@@ -112,7 +112,6 @@ import { BarsIcon, ButtonComponent, InboxIcon, InputComponent, ListItemComponent
 
     <delete-collection-dialog />
   `,
-  changeDetection: ChangeDetectionStrategy.Eager,
   providers: [TranslocoDateImpurePipe]
 })
 export class CollectionsComponent {

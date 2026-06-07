@@ -1,4 +1,4 @@
-import { Component, computed, DestroyRef, effect, inject, input, model, signal, ChangeDetectionStrategy } from "@angular/core";
+import { Component, computed, DestroyRef, effect, inject, input, model, signal } from "@angular/core";
 import { DomSanitizer } from "@angular/platform-browser";
 import { TranslocoPipe } from "@jsverse/transloco";
 import { getState } from "@ngrx/signals";
@@ -68,7 +68,6 @@ const HIDDEN_METADATA = ["web", "htm", "html", "xhtm", "xhtml", "mht", "mhtml", 
   host: {
     "(document:keydown.shift.t)": "isLineClamped.set(!isLineClamped())"
   },
-  changeDetection: ChangeDetectionStrategy.Eager,
   hostDirectives: [
     {
       directive: SelectArticleDirective,

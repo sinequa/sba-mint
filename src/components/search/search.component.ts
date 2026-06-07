@@ -12,8 +12,7 @@ import {
   model,
   output,
   signal,
-  viewChild,
-  ChangeDetectionStrategy
+  viewChild
 } from "@angular/core";
 import { takeUntilDestroyed } from "@angular/core/rxjs-interop";
 import { FormControl, FormGroup, ReactiveFormsModule } from "@angular/forms";
@@ -70,7 +69,6 @@ import { SavedSearchPopover } from "./saved-search-popover/saved-search-popover"
       }
     `
   ],
-  changeDetection: ChangeDetectionStrategy.Eager,
   providers: [provideTranslocoScope("search-input")]
 })
 export class SearchComponent {

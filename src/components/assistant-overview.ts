@@ -1,4 +1,4 @@
-import { Component, computed, effect, inject, signal, untracked, ChangeDetectionStrategy } from "@angular/core";
+import { Component, computed, effect, inject, signal, untracked } from "@angular/core";
 import { AssistantComponent } from "@components/assistant/assistant";
 import { getState } from "@ngrx/signals";
 import { CCApp, debug } from "@sinequa/atomic";
@@ -8,7 +8,6 @@ import { CardComponent, CardContentComponent, CardHeaderComponent, ChevronRightI
 @Component({
   selector: "app-search-overview",
   imports: [ChevronRightIcon, CardContentComponent, AssistantComponent, CardComponent, CardHeaderComponent, SpinnerIcon, SparklesIcon],
-  changeDetection: ChangeDetectionStrategy.Eager,
   template: `
     @if (allowAI()) {
       <div class="h-full [--height:350px]">

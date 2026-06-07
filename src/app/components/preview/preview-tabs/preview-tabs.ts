@@ -1,4 +1,4 @@
-import { Component, computed, DestroyRef, effect, inject, signal, viewChild, ChangeDetectionStrategy } from "@angular/core";
+import { Component, computed, DestroyRef, effect, inject, signal, viewChild } from "@angular/core";
 import { TranslocoPipe } from "@jsverse/transloco";
 import { getState } from "@ngrx/signals";
 import { Article, CCApp, Query } from "@sinequa/atomic";
@@ -39,7 +39,6 @@ export type PreviewTab = "summary" | "preview" | "discussion";
     TabComponent,
     TabPanelComponent
   ],
-  changeDetection: ChangeDetectionStrategy.Eager,
   template: `
     <Tabs class="contents">
       <!-- tabs list -->

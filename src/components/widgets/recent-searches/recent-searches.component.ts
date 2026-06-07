@@ -1,4 +1,4 @@
-import { afterNextRender, Component, effect, inject, signal, untracked, ChangeDetectionStrategy } from "@angular/core";
+import { afterNextRender, Component, effect, inject, signal, untracked } from "@angular/core";
 import { Router, RouterModule } from "@angular/router";
 import { TranslocoPipe, TranslocoService } from "@jsverse/transloco";
 import { getRelativeDate } from "@sinequa/atomic";
@@ -57,7 +57,6 @@ import { toast } from "ngx-sonner";
       }
     </ul>
   `,
-  changeDetection: ChangeDetectionStrategy.Eager,
   providers: [TranslocoDateImpurePipe]
 })
 export class RecentSearchesComponent {

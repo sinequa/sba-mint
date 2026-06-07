@@ -1,4 +1,4 @@
-import { Component, computed, signal, ChangeDetectionStrategy } from "@angular/core";
+import { Component, computed, signal } from "@angular/core";
 import { TranslocoPipe } from "@jsverse/transloco";
 
 import { BookmarkButtonComponent, MetadataComponent, MissingTermsComponent, SourceComponent, TranslocoDateImpurePipe } from "@sinequa/atomic-angular";
@@ -26,7 +26,6 @@ import { RecordCard } from "../record/record-card";
     CalendarDayIcon
   ],
   templateUrl: "./slide-card.html",
-  changeDetection: ChangeDetectionStrategy.Eager,
   host: {
     "(document:keydown.shift.t)": "isLineClamped.set(!isLineClamped())"
   }

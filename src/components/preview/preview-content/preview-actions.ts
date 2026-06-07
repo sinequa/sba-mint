@@ -1,4 +1,4 @@
-import { Component, DestroyRef, effect, inject, input, signal, ChangeDetectionStrategy } from "@angular/core";
+import { Component, DestroyRef, effect, inject, input, signal } from "@angular/core";
 import { TranslocoPipe } from "@jsverse/transloco";
 import { getState } from "@ngrx/signals";
 
@@ -41,7 +41,6 @@ import {
     LightbulbSlashIcon,
     IconButtonComponent
   ],
-  changeDetection: ChangeDetectionStrategy.Eager,
   template: `
     <button variant="none" icon-button [attr.title]="'preview.zoomFit' | transloco" (click)="zoomFit()">
       <arrows-maximize-icon class="shrink-0" />

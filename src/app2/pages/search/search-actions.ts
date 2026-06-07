@@ -1,4 +1,4 @@
-import { Component, computed, inject, input, output, ChangeDetectionStrategy } from "@angular/core";
+import { Component, computed, inject, input, output } from "@angular/core";
 import { TranslocoPipe } from "@jsverse/transloco";
 import { Result } from "@sinequa/atomic";
 import {
@@ -24,7 +24,6 @@ import { ButtonComponent, SquareCheckBigIcon, SquareIcon, SquareMinusIcon } from
     SquareIcon,
     SortSelectorComponent
   ],
-  changeDetection: ChangeDetectionStrategy.Eager,
   template: `
     <!-- did you mean and sponsored links -->
     <div class="px-3">

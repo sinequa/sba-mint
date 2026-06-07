@@ -1,4 +1,4 @@
-import { Component, computed, effect, inject, linkedSignal, signal, ChangeDetectionStrategy } from "@angular/core";
+import { Component, computed, effect, inject, linkedSignal, signal } from "@angular/core";
 import { toSignal } from "@angular/core/rxjs-interop";
 import { NavigationEnd, Router } from "@angular/router";
 import { SidebarGroupAgentComponent } from "@components/sidebar-groups/sidebar-group-agent";
@@ -142,7 +142,6 @@ import { filter } from "rxjs";
       </sidebar-footer>
     </sidebar>
   `,
-  changeDetection: ChangeDetectionStrategy.Eager,
   providers: [provideTranslocoScope("bookmarks", "searches", "collections", "alerts", "sort-selector", "article", "filters")]
 })
 export class MainSidebarComponent {

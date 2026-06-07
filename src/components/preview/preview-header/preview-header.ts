@@ -1,4 +1,4 @@
-import { Component, computed, inject, input, signal, ChangeDetectionStrategy } from "@angular/core";
+import { Component, computed, inject, input, signal } from "@angular/core";
 import { TranslocoPipe } from "@jsverse/transloco";
 
 import { Article as A, LegacyFilter } from "@sinequa/atomic";
@@ -25,7 +25,6 @@ type Article = A & {
   standalone: true,
   imports: [TranslocoPipe, TranslocoDateImpurePipe, DocumentLocatorComponent, MetadataComponent, ChevronRightIcon, IconButtonComponent],
   templateUrl: "./preview-header.html",
-  changeDetection: ChangeDetectionStrategy.Eager,
   styles: [
     `
       tr {

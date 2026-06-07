@@ -1,5 +1,5 @@
 import { NgComponentOutlet } from "@angular/common";
-import { Component, signal, Type, ChangeDetectionStrategy } from "@angular/core";
+import { Component, signal, Type } from "@angular/core";
 import { TranslocoPipe } from "@jsverse/transloco";
 import { BookmarksComponent, CollectionsComponent, RecentSearchesComponent, SavedSearchesComponent } from "@sinequa/atomic-angular";
 import { TabComponent, TabListComponent, TabPanelComponent, TabsComponent } from "@sinequa/galactik";
@@ -59,7 +59,6 @@ const homeFeatures: HomeTab[] = [
 @Component({
   selector: "widgets-tabs",
   imports: [NgComponentOutlet, TranslocoPipe, TabsComponent, TabListComponent, TabComponent, TabPanelComponent, Separator, TooltipDirective],
-  changeDetection: ChangeDetectionStrategy.Eager,
   template: `
     <!-- Desktop view -->
     <Tabs class="hidden max-h-full grow flex-col overflow-hidden md:flex">

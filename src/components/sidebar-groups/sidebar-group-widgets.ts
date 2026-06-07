@@ -1,5 +1,5 @@
 import { NgComponentOutlet } from "@angular/common";
-import { Component, computed, inject, signal, Type, ChangeDetectionStrategy } from "@angular/core";
+import { Component, computed, inject, signal, Type } from "@angular/core";
 import { takeUntilDestroyed, toSignal } from "@angular/core/rxjs-interop";
 import { EventType, NavigationEnd, Router, RouterLink, RouterLinkActive } from "@angular/router";
 import { TranslocoPipe } from "@jsverse/transloco";
@@ -110,7 +110,6 @@ export type NavbarMenu = {
       </sidebar-group>
     }
   `,
-  changeDetection: ChangeDetectionStrategy.Eager,
   imports: [
     TranslocoPipe,
     TooltipDirective,

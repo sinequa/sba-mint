@@ -1,4 +1,4 @@
-import { Component, computed, inject, signal, ChangeDetectionStrategy } from "@angular/core";
+import { Component, computed, inject, signal } from "@angular/core";
 import { Router, RouterLink, RouterLinkActive } from "@angular/router";
 import { TranslocoPipe } from "@jsverse/transloco";
 import { AppStore } from "@sinequa/atomic-angular";
@@ -25,7 +25,6 @@ import { CommentIcon, SidebarMenuButtonComponent, SidebarMenuComponent, SidebarM
       </sidebar-menu>
     }
   `,
-  changeDetection: ChangeDetectionStrategy.Eager,
   imports: [
     SidebarMenuComponent,
     SidebarMenuItemComponent,

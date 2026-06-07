@@ -1,6 +1,6 @@
 import { Menu } from "@angular/aria/menu";
 import { NgComponentOutlet } from "@angular/common";
-import { Component, computed, effect, inject, model, signal, Type, untracked, viewChild, ChangeDetectionStrategy } from "@angular/core";
+import { Component, computed, effect, inject, model, signal, Type, untracked, viewChild } from "@angular/core";
 import { FormsModule } from "@angular/forms";
 import { Router } from "@angular/router";
 import { Placement } from "@floating-ui/dom";
@@ -74,7 +74,6 @@ type SupportedLanguage = (typeof SUPPORTED_LANGUAGES)[number];
     ResetUserSettingsDialogComponent
   ],
   templateUrl: "./sidebar-user-menu.html",
-  changeDetection: ChangeDetectionStrategy.Eager,
   providers: [provideTranslocoScope("user-menu")]
 })
 export class SidebarUserMenuComponent {

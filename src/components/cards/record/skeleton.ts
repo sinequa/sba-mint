@@ -1,4 +1,4 @@
-import { Component, ChangeDetectionStrategy } from "@angular/core";
+import { Component } from "@angular/core";
 import { cn } from "@sinequa/ui";
 
 @Component({
@@ -35,7 +35,6 @@ import { cn } from "@sinequa/ui";
       </div>
     </div>
   `,
-  changeDetection: ChangeDetectionStrategy.Eager,
   host: {
     "[class]": 'cn("flex flex-col p-2 gap-3 pointer-events-none", "[&_span]:bg-muted-foreground/50 [&_span]:animate-pulse [&_span]:rounded-full")'
   }

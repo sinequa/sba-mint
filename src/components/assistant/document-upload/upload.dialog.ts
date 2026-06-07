@@ -1,4 +1,4 @@
-import { Component, viewChild, ChangeDetectionStrategy } from "@angular/core";
+import { Component, viewChild } from "@angular/core";
 import { TranslocoPipe } from "@jsverse/transloco";
 import { DocumentListComponent, DocumentUploadComponent } from "@sinequa/assistant/chat";
 import {
@@ -67,7 +67,6 @@ import {
       </DialogContent>
     </div>
   `,
-  changeDetection: ChangeDetectionStrategy.Eager,
   host: {
     class: "block fixed z-1000"
   }

@@ -1,4 +1,4 @@
-import { Component, computed, effect, inject, output, signal, viewChild, ChangeDetectionStrategy } from "@angular/core";
+import { Component, computed, effect, inject, output, signal, viewChild } from "@angular/core";
 import { provideTranslocoScope } from "@jsverse/transloco";
 
 import { Article as A } from "@sinequa/atomic";
@@ -20,7 +20,6 @@ type Article = A & {
   providers: [provideTranslocoScope({ scope: "preview" })],
   imports: [PreviewNavbarComponent, PreviewTabsComponent, PreviewHeaderComponent, AdvancedSearch],
   templateUrl: "./preview.html",
-  changeDetection: ChangeDetectionStrategy.Eager,
   host: {
     "[class]":
       'cn("grow w-full h-full overflow-hidden grid transition-all ease-out duration-200", extended() ? "grid-cols-[1fr_.5fr]" : "grid-cols-[auto_0fr]")'

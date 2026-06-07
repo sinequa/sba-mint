@@ -1,4 +1,4 @@
-import { afterNextRender, ChangeDetectorRef, Component, effect, inject, signal, ChangeDetectionStrategy } from "@angular/core";
+import { afterNextRender, ChangeDetectorRef, Component, effect, inject, signal } from "@angular/core";
 import { Router } from "@angular/router";
 import { TranslocoPipe, TranslocoService } from "@jsverse/transloco";
 
@@ -9,7 +9,6 @@ import { ButtonComponent, StarIcon, TrashIcon } from "@sinequa/ui";
 @Component({
   selector: "SavedSearches",
   imports: [TranslocoPipe, ButtonComponent, TrashIcon, StarIcon],
-  changeDetection: ChangeDetectionStrategy.Eager,
   templateUrl: "./saved-searches.component.html"
 })
 export class SavedSearchesComponent {

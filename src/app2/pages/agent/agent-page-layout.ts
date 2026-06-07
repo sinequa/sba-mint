@@ -1,4 +1,4 @@
-import { Component, computed, effect, inject, input, signal, untracked, viewChild, ChangeDetectionStrategy } from "@angular/core";
+import { Component, computed, effect, inject, input, signal, untracked, viewChild } from "@angular/core";
 import { Router } from "@angular/router";
 import {
   AdminDirective,
@@ -125,7 +125,6 @@ type Panel = "chat" | "search" | "preview";
     </main>
   `,
   hostDirectives: [AgentGenerationDirective, CopyToClipboardDirective, FeedbackDirective, AdminDirective, ErrorDirective],
-  changeDetection: ChangeDetectionStrategy.Eager,
   host: {
     class: "flex h-screen text-foreground bg-background"
   }

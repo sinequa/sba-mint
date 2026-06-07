@@ -1,4 +1,4 @@
-import { Component, effect, Injector, inject, runInInjectionContext, signal, ChangeDetectionStrategy } from "@angular/core";
+import { Component, effect, Injector, inject, runInInjectionContext, signal } from "@angular/core";
 import { SheetPreviewerComponent } from "@components/preview/sheet-previewer";
 import { SearchWithAutocompleteComponent } from "@components/search/search-with-autocomplete";
 import { WidgetsTabsComponent } from "@components/widgets/widgets-tabs";
@@ -25,7 +25,6 @@ import { KeyboardNavigatorOptions } from "@sinequa/ui";
   `,
   imports: [SearchWithAutocompleteComponent, WidgetsTabsComponent, SheetPreviewerComponent],
   providers: [provideTranslocoScope("bookmarks", "searches", "collections")],
-  changeDetection: ChangeDetectionStrategy.Eager,
   host: {
     class: "block mt-16"
   }

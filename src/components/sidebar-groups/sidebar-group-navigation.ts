@@ -1,4 +1,4 @@
-import { Component, computed, inject, ChangeDetectionStrategy } from "@angular/core";
+import { Component, computed, inject } from "@angular/core";
 import { RouterLink, RouterLinkActive } from "@angular/router";
 import { TranslocoPipe } from "@jsverse/transloco";
 import { AppStore, QueryParamsStore } from "@sinequa/atomic-angular";
@@ -78,7 +78,6 @@ import { WidgetsSidebarGroupComponent } from "./sidebar-group-widgets";
     HomeIcon,
     MagnifyingGlassIcon
   ],
-  changeDetection: ChangeDetectionStrategy.Eager,
   host: {
     class: "contents"
   }

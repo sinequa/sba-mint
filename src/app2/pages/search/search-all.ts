@@ -1,5 +1,5 @@
 import { NgComponentOutlet, NgTemplateOutlet } from "@angular/common";
-import { Component, computed, DestroyRef, effect, Injector, inject, input, signal, Type, untracked, ChangeDetectionStrategy } from "@angular/core";
+import { Component, computed, DestroyRef, effect, Injector, inject, input, signal, Type, untracked } from "@angular/core";
 import { SearchOverviewComponent } from "@components/assistant-overview";
 import { CardSkeleton } from "@components/cards/record/skeleton";
 import { PreviewComponent } from "@components/preview/preview";
@@ -74,7 +74,6 @@ type Result = R & { nextPage?: number; previousPage?: number };
     "(keydown.enter)": "handleKeydownEnter($event)",
     "(window:resize)": "onResize($event)"
   },
-  changeDetection: ChangeDetectionStrategy.Eager,
   providers: [provideQueryClient(new QueryClient())]
 })
 export class SearchAllComponent {

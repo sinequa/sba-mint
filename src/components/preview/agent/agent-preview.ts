@@ -1,4 +1,4 @@
-import { Component, computed, effect, inject, output, signal, ChangeDetectionStrategy } from "@angular/core";
+import { Component, computed, effect, inject, output, signal } from "@angular/core";
 import { PreviewContentComponent } from "@components/preview/preview-content/preview-content";
 import { PreviewHeaderComponent } from "@components/preview/preview-header/preview-header";
 import { PreviewNavbarComponent } from "@components/preview/preview-navbar/preview-navbar";
@@ -12,7 +12,6 @@ type Article = A & {
 @Component({
   selector: "agent-preview",
   imports: [PreviewNavbarComponent, PreviewHeaderComponent, PreviewContentComponent],
-  changeDetection: ChangeDetectionStrategy.Eager,
   template: `
     <div class="flex size-full max-w-[inherit] flex-col">
       <preview-navbar

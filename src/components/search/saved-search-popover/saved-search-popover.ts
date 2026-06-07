@@ -1,4 +1,4 @@
-import { Component, computed, ElementRef, inject, input, output, signal, viewChild, ChangeDetectionStrategy } from "@angular/core";
+import { Component, computed, ElementRef, inject, input, output, signal, viewChild } from "@angular/core";
 import { TranslocoPipe, TranslocoService } from "@jsverse/transloco";
 import { notify } from "@sinequa/atomic";
 import { SavedSearchesService, type SearchItem, UserSettingsStore } from "@sinequa/atomic-angular";
@@ -61,7 +61,6 @@ import { ButtonComponent, DropdownComponent, IconButtonComponent, InputComponent
       </button>
     }
   `,
-  changeDetection: ChangeDetectionStrategy.Eager,
   host: {
     class: "flex"
   }
