@@ -1,4 +1,4 @@
-import { NgComponentOutlet } from '@angular/common';
+import { NgComponentOutlet } from "@angular/common";
 import {
   Component,
   computed,
@@ -12,12 +12,13 @@ import {
   resource,
   runInInjectionContext,
   signal,
-  Type
-} from '@angular/core';
-import { EventManager } from '@angular/platform-browser';
-import { TranslocoPipe } from '@jsverse/transloco';
+  Type,
+  ChangeDetectionStrategy
+} from "@angular/core";
+import { EventManager } from "@angular/platform-browser";
+import { TranslocoPipe } from "@jsverse/transloco";
 
-import { error, Suggestion as S } from '@sinequa/atomic';
+import { error, Suggestion as S } from "@sinequa/atomic";
 import {
   AdvancedFiltersComponent,
   AppStore,
@@ -27,7 +28,7 @@ import {
   HighlightWordPipe,
   signIn,
   UserSettingsStore
-} from '@sinequa/atomic-angular';
+} from "@sinequa/atomic-angular";
 
 import {
   BookmarkIcon,
@@ -46,20 +47,20 @@ import {
   SlidersIcon,
   StarIcon,
   UserIcon
-} from '@sinequa/ui';
+} from "@sinequa/ui";
 
-import { SearchComponent } from '../search.component';
+import { SearchComponent } from "../search.component";
 
 const AUTOCOMPLETE_CATEGORIES_SORT_PREFERENCES = new InjectionToken("Order by preference for suggestion's categories", {
-  factory: () => ['full-text', 'recent-search', 'saved-search', 'bookmark', 'title', 'concepts', 'people']
+  factory: () => ["full-text", "recent-search", "saved-search", "bookmark", "title", "concepts", "people"]
 });
 // Icons mapping for each category - returns SVG strings
-const AUTOCOMPLETE_CATEGORIES_ICONS = new InjectionToken<Record<string, Type<unknown>>>('Icons for each suggestion categories', {
+const AUTOCOMPLETE_CATEGORIES_ICONS = new InjectionToken<Record<string, Type<unknown>>>("Icons for each suggestion categories", {
   factory: () => ({
-    'recent-search': ClockIcon, // Clock icon
-    'saved-search': StarIcon, // Star icon
+    "recent-search": ClockIcon, // Clock icon
+    "saved-search": StarIcon, // Star icon
     bookmark: BookmarkIcon, // Bookmark icon
-    'full-text': SearchIcon, // Search icon
+    "full-text": SearchIcon, // Search icon
     title: FileIcon, // File icon
     concepts: LightbulbIcon, // Lightbulb icon
     people: UserIcon, // User icon
@@ -76,9 +77,20 @@ type Suggestion = Partial<S> & {
 export type ActiveSuggestion = { id: string; item: S } | undefined;
 
 @Component({
-  selector: 'app-autocomplete',
-  templateUrl: './autocomplete.component.html',
-  imports: [NgComponentOutlet, HighlightWordPipe, TranslocoPipe, ListItemComponent, Separator, ButtonComponent, SheetComponent, SlidersIcon, AdvancedFiltersComponent],
+  selector: "app-autocomplete",
+  templateUrl: "./autocomplete.component.html",
+  imports: [
+    NgComponentOutlet,
+    HighlightWordPipe,
+    TranslocoPipe,
+    ListItemComponent,
+    Separator,
+    ButtonComponent,
+    SheetComponent,
+    SlidersIcon,
+    AdvancedFiltersComponent
+  ],
+  changeDetection: ChangeDetectionStrategy.Eager,
   styles: [
     `
       :host {
@@ -92,7 +104,7 @@ export type ActiveSuggestion = { id: string; item: S } | undefined;
   ]
 })
 export class AutocompleteComponent {
-  readonly text = input<string>('');
+  readonly text = input<string>("");
   readonly onClick = output<S>();
   readonly activeDescendant = output<ActiveSuggestion>();
 
@@ -154,7 +166,7 @@ export class AutocompleteComponent {
     { el: { nativeElement } }: SearchComponent,
     private eventManager: EventManager
   ) {
-    this.eventManager.addEventListener(nativeElement, 'click', () => this.wasSearchClicked.set(true));
+    this.eventManager.addEventListener(nativeElement, "click", () => this.wasSearchClicked.set(true));
 
     effect(() => {
       if (!this.suggestions() || this.suggestions()?.length === 0) return;
@@ -175,7 +187,7 @@ export class AutocompleteComponent {
   }
 
   getIconForCategory(category: string | undefined): Type<unknown> {
-    return this.autocompleteIcons[category || ''] || SearchIcon; // Default search icon
+    return this.autocompleteIcons[category || ""] || SearchIcon; // Default search icon
   }
 
   // #region Keyboard navigation
@@ -196,7 +208,7 @@ export class AutocompleteComponent {
 
     this.currentSuggestIndex.set(index);
     this.elRef.nativeElement.querySelector(`#search-suggestion-${index}`)?.scrollIntoView({
-      block: 'nearest'
+      block: "nearest"
     });
   }
 
@@ -237,7 +249,7 @@ export class AutocompleteComponent {
     try {
       fromSuggestQueries = await this.autocompleteService.getFromSuggestQueriesForText(testText);
     } catch (err: unknown) {
-      error('Error getting suggestions from suggest queries', err);
+      error("Error getting suggestions from suggest queries", err);
       if ((err as { status?: number }).status === 401) {
         return runInInjectionContext(this.injector, () => signIn());
       }

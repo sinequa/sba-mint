@@ -1,6 +1,6 @@
 import { Menu } from "@angular/aria/menu";
 import { NgComponentOutlet } from "@angular/common";
-import { Component, computed, effect, inject, model, signal, Type, untracked, viewChild } from "@angular/core";
+import { Component, computed, effect, inject, model, signal, Type, untracked, viewChild, ChangeDetectionStrategy } from "@angular/core";
 import { FormsModule } from "@angular/forms";
 import { Router } from "@angular/router";
 import { Placement } from "@floating-ui/dom";
@@ -16,13 +16,7 @@ import {
   UserProfileDialog,
   UserSettingsStore
 } from "@sinequa/atomic-angular";
-import {
-  MenuComponent,
-  MenuContentComponent,
-  MenuItemComponent,
-  MenuTriggerDirective,
-  SubMenuComponent
-} from "@sinequa/galactik";
+import { MenuComponent, MenuContentComponent, MenuItemComponent, MenuTriggerDirective, SubMenuComponent } from "@sinequa/galactik";
 import {
   ArrowRightFromBracketIcon,
   ArrowUpRightFromSquareIcon,
@@ -80,6 +74,7 @@ type SupportedLanguage = (typeof SUPPORTED_LANGUAGES)[number];
     ResetUserSettingsDialogComponent
   ],
   templateUrl: "./sidebar-user-menu.html",
+  changeDetection: ChangeDetectionStrategy.Eager,
   providers: [provideTranslocoScope("user-menu")]
 })
 export class SidebarUserMenuComponent {
@@ -136,9 +131,7 @@ export class SidebarUserMenuComponent {
   readonly currentTheme = computed(() => this.userSettingsStore.userTheme());
   readonly debug = model(this.userSettingsStore.isDebugMode());
 
-  readonly menuPosition = computed<Placement>(() =>
-    this.breakpointService.isMobile() ? "bottom-start" : "left-start"
-  );
+  readonly menuPosition = computed<Placement>(() => (this.breakpointService.isMobile() ? "bottom-start" : "left-start"));
 
   constructor() {
     // enable agent's debug mode
@@ -146,7 +139,7 @@ export class SidebarUserMenuComponent {
       const debug = this.debug();
       this.agentsStore.setDebugMessages(debug);
       untracked(() => {
-        this.userSettingsStore.setDebugMode(debug).catch((err) => error("set debug mode failed", err));
+        this.userSettingsStore.setDebugMode(debug).catch(err => error("set debug mode failed", err));
       });
     });
   }
@@ -187,7 +180,7 @@ export class SidebarUserMenuComponent {
   }
 
   changeLanguage(lang: string) {
-    this.userSettingsStore.updateLanguage(lang).catch((err) => error("update langugage failed", err));
+    this.userSettingsStore.updateLanguage(lang).catch(err => error("update langugage failed", err));
 
     if (this.transloco.getActiveLang() !== lang) {
       this.transloco.setActiveLang(lang);
@@ -196,28 +189,26 @@ export class SidebarUserMenuComponent {
   }
 
   switchTheme(mode: Theme) {
-    const userTheme =
-      mode === "dark" ||
-      (mode === "system" && window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches);
+    const userTheme = mode === "dark" || (mode === "system" && window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches);
     document.documentElement.classList.toggle("dark", userTheme);
-    this.userSettingsStore.setUserTheme(mode).catch((err) => error("set user theme failed", err));
+    this.userSettingsStore.setUserTheme(mode).catch(err => error("set user theme failed", err));
   }
 
   onChangePassword() {
-    this.router.navigate(["/auth", "changepassword"]).catch((err) => error("navigation to /auth failed", err));
+    this.router.navigate(["/auth", "changepassword"]).catch(err => error("navigation to /auth failed", err));
   }
 
   handleLogout() {
     setGlobalConfig({ userOverrideActive: false, userOverride: undefined });
     logout()
-      .then((redirectUrl) => {
+      .then(redirectUrl => {
         if (redirectUrl) {
           window.location.href = redirectUrl;
         } else {
           this.router.navigate(["/logout"]);
         }
       })
-      .catch((err) => error("navigation to /logout failed", err));
+      .catch(err => error("navigation to /logout failed", err));
   }
 
   openSinequa() {

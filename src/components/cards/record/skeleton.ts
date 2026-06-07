@@ -1,8 +1,8 @@
-import { Component } from '@angular/core';
-import { cn } from '@sinequa/ui';
+import { Component, ChangeDetectionStrategy } from "@angular/core";
+import { cn } from "@sinequa/ui";
 
 @Component({
-  selector: 'card-skeleton, cardskeleton, CardSkeleton',
+  selector: "card-skeleton, cardskeleton, CardSkeleton",
   standalone: true,
   template: `
     <div class="flex items-center gap-2">
@@ -35,8 +35,9 @@ import { cn } from '@sinequa/ui';
       </div>
     </div>
   `,
+  changeDetection: ChangeDetectionStrategy.Eager,
   host: {
-    '[class]': 'cn("flex flex-col p-2 gap-3 pointer-events-none", "[&_span]:bg-muted-foreground/50 [&_span]:animate-pulse [&_span]:rounded-full")'
+    "[class]": 'cn("flex flex-col p-2 gap-3 pointer-events-none", "[&_span]:bg-muted-foreground/50 [&_span]:animate-pulse [&_span]:rounded-full")'
   }
 })
 export class CardSkeleton {

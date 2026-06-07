@@ -1,36 +1,19 @@
-import { Component, computed, ElementRef, inject, input, output, signal, viewChild } from "@angular/core";
+import { Component, computed, ElementRef, inject, input, output, signal, viewChild, ChangeDetectionStrategy } from "@angular/core";
 import { TranslocoPipe, TranslocoService } from "@jsverse/transloco";
 import { notify } from "@sinequa/atomic";
 import { SavedSearchesService, type SearchItem, UserSettingsStore } from "@sinequa/atomic-angular";
-import {
-  ButtonComponent,
-  DropdownComponent,
-  IconButtonComponent,
-  InputComponent,
-  PopoverComponent,
-  PopoverContentComponent,
-  StarIcon
-} from "@sinequa/ui";
+import { ButtonComponent, DropdownComponent, IconButtonComponent, InputComponent, PopoverComponent, PopoverContentComponent, StarIcon } from "@sinequa/ui";
 
 @Component({
   selector: "saved-search-popover, SavedSearchPopover, savedsearchpopover",
-  imports: [
-    TranslocoPipe,
-    ButtonComponent,
-    PopoverComponent,
-    PopoverContentComponent,
-    InputComponent,
-    StarIcon,
-    IconButtonComponent
-  ],
+  imports: [TranslocoPipe, ButtonComponent, PopoverComponent, PopoverContentComponent, InputComponent, StarIcon, IconButtonComponent],
   template: `
     @if (!savedSearch()) {
-      <Popover #popover class="flex!" >
+      <Popover #popover class="flex!">
         <button
           variant="none"
           icon-button
           size="sm"
-
           [title]="'searchInput.saveSearch' | transloco"
           [attr.aria-label]="'searchInput.saveSearch' | transloco"
           (click)="openSavedSearch($event)">
@@ -39,7 +22,7 @@ import {
 
         <PopoverContent class="min-w-xs" position="bottom-end" strategy="fixed">
           <div class="cursor-default">
-            <label class="text-xl font-bold">{{ 'searches.saved.saveYourSearch' | transloco }}</label>
+            <label class="text-xl font-bold">{{ "searches.saved.saveYourSearch" | transloco }}</label>
             <div class="py-4">
               <input
                 #savedNameInput
@@ -55,10 +38,10 @@ import {
             </div>
             <div class="ml-auto flex justify-end gap-2">
               <button variant="outline" [title]="'cancel' | transloco" (click)="popover.close()">
-                {{ 'cancel' | transloco }}
+                {{ "cancel" | transloco }}
               </button>
               <button [title]="'confirm' | transloco" (click)="saveQuery($event, savedNameInput.value)" [disabled]="!savedName().trim()">
-                {{ 'confirm' | transloco }}
+                {{ "confirm" | transloco }}
               </button>
             </div>
           </div>
@@ -69,7 +52,6 @@ import {
         variant="none"
         icon-button
         size="sm"
-
         class="transition-transform duration-200 ease-in-out peer-disabled:opacity-50 hover:scale-110"
         [attr.title]="'searchInput.saveSearch' | transloco"
         [attr.aria-label]="'searchInput.saveSearch' | transloco"
@@ -79,6 +61,7 @@ import {
       </button>
     }
   `,
+  changeDetection: ChangeDetectionStrategy.Eager,
   host: {
     class: "flex"
   }

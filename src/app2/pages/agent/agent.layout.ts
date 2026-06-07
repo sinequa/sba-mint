@@ -1,4 +1,4 @@
-import { Component, DestroyRef, inject } from "@angular/core";
+import { Component, DestroyRef, inject, ChangeDetectionStrategy } from "@angular/core";
 import { takeUntilDestroyed } from "@angular/core/rxjs-interop";
 import { RouterModule } from "@angular/router";
 import { AgentReconnectingDetail, NotificationsService } from "@sinequa/agent";
@@ -7,6 +7,7 @@ import { notify } from "@sinequa/atomic";
 @Component({
   selector: "app-agent-layout",
   imports: [RouterModule],
+  changeDetection: ChangeDetectionStrategy.Eager,
   template: `
     <div class="relative grid">
       <div class="h-full scrollbar-none overflow-y-auto">

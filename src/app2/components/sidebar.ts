@@ -1,4 +1,4 @@
-import { Component, computed, effect, inject, linkedSignal, signal } from "@angular/core";
+import { Component, computed, effect, inject, linkedSignal, signal, ChangeDetectionStrategy } from "@angular/core";
 import { toSignal } from "@angular/core/rxjs-interop";
 import { NavigationEnd, Router } from "@angular/router";
 import { SidebarGroupAgentComponent } from "@components/sidebar-groups/sidebar-group-agent";
@@ -53,52 +53,41 @@ import { filter } from "rxjs";
     SidebarUserMenuComponent
   ],
   template: `
-    <sidebar collapsible="icon" class="border-none h-full">
+    <sidebar collapsible="icon" class="h-full border-none">
       <sidebar-header class="px-3 pt-6">
         <div class="flex items-center justify-between group-data-[collapsible=icon]:justify-center">
-          <div
-            class="h-8 w-32 bg-contain bg-left bg-no-repeat group-data-[collapsible=icon]:hidden"
-            style="background-image: var(--logo-sidebar)"></div>
-          <div
-            class="logo-collapse-container relative hidden size-8 items-center justify-center group-data-[collapsible=icon]:flex">
-            <div
-              class="logo-small size-8 bg-contain bg-center bg-no-repeat transition-opacity"
-              style="background-image: var(--logo-small)"></div>
+          <div class="h-8 w-32 bg-contain bg-left bg-no-repeat group-data-[collapsible=icon]:hidden" style="background-image: var(--logo-sidebar)"></div>
+          <div class="logo-collapse-container relative hidden size-8 items-center justify-center group-data-[collapsible=icon]:flex">
+            <div class="logo-small size-8 bg-contain bg-center bg-no-repeat transition-opacity" style="background-image: var(--logo-small)"></div>
             <sidebar-trigger [tooltip]="'openSidebar' | transloco" tooltip-position="right" />
           </div>
-          <sidebar-trigger
-            [tooltip]="'closeSidebar' | transloco"
-            tooltip-position="right"
-            class="size-8 group-data-[collapsible=icon]:hidden" />
+          <sidebar-trigger [tooltip]="'closeSidebar' | transloco" tooltip-position="right" class="size-8 group-data-[collapsible=icon]:hidden" />
         </div>
       </sidebar-header>
 
       <sidebar-content>
         <!-- main navigation menu -->
         <app-sidebar-group-navigation>
-
           <!-- assistant menu -->
           <app-sidebar-group-assistant />
 
           <!-- agents and worksets menu -->
           <app-sidebar-group-agent />
-
         </app-sidebar-group-navigation>
-
       </sidebar-content>
 
       <sidebar-footer class="px-3 py-6">
         <sidebar-menu>
           @if (isAdminOrDelegatedAdmin()) {
-            @let administration = ('administration' | transloco);
+            @let administration = "administration" | transloco;
             <sidebar-menu-item [attr.aria-label]="administration" (click)="openAdmin()">
-              <sidebar-menu-button class="text-lg" [tooltip]="administration" tooltip-position="right" >
+              <sidebar-menu-button class="text-lg" [tooltip]="administration" tooltip-position="right">
                 <gear-icon aria-hidden="true" />
                 <span class="text-sm" sr-only>{{ administration }}</span>
               </sidebar-menu-button>
             </sidebar-menu-item>
           }
-          @let help = ('help' | transloco);
+          @let help = "help" | transloco;
           <sidebar-menu-item [attr.aria-label]="help" (click)="openHelp()">
             <sidebar-menu-button class="text-lg" [tooltip]="help" tooltip-position="right">
               <question-circle-icon aria-hidden="true" />
@@ -106,11 +95,11 @@ import { filter } from "rxjs";
             </sidebar-menu-button>
           </sidebar-menu-item>
 
-        @if (isAdminOrDelegatedAdmin()) {
-          <sidebar-user-menu-content>
-          <sidebar-menu-item>
-            <sidebar-menu-button [tooltip]="isCollapsed() ? fullname() || email() : ''" tooltip-position="right" size="lg" class="group/avatar">
-                <Avatar class="size-8">
+          @if (isAdminOrDelegatedAdmin()) {
+            <sidebar-user-menu-content>
+              <sidebar-menu-item>
+                <sidebar-menu-button [tooltip]="isCollapsed() ? fullname() || email() : ''" tooltip-position="right" size="lg" class="group/avatar">
+                  <Avatar class="size-8">
                     <AvatarImage [src]="profilePhoto()" width="44" height="44" alt="avatar" />
                     <AvatarFallback>
                       @if (initials()) {
@@ -119,20 +108,19 @@ import { filter } from "rxjs";
                         <UserIcon />
                       }
                     </AvatarFallback>
-                </Avatar>
+                  </Avatar>
 
-
-                <div class="grid flex-1 text-left text-sm leading-tight">
-                  <span class="truncate font-medium">{{ fullname() }}</span>
-                  <span class="truncate text-xs">{{ email() }}</span>
-                </div>
-              </sidebar-menu-button>
-            </sidebar-menu-item>
-          </sidebar-user-menu-content>
-        } @else {
-          <sidebar-menu-item>
-            <sidebar-menu-button [tooltip]="isCollapsed() ? fullname() || email() : ''" tooltip-position="right" size="lg">
-              <Avatar class="size-8">
+                  <div class="grid flex-1 text-left text-sm leading-tight">
+                    <span class="truncate font-medium">{{ fullname() }}</span>
+                    <span class="truncate text-xs">{{ email() }}</span>
+                  </div>
+                </sidebar-menu-button>
+              </sidebar-menu-item>
+            </sidebar-user-menu-content>
+          } @else {
+            <sidebar-menu-item>
+              <sidebar-menu-button [tooltip]="isCollapsed() ? fullname() || email() : ''" tooltip-position="right" size="lg">
+                <Avatar class="size-8">
                   <AvatarImage [src]="profilePhoto()" width="44" height="44" alt="avatar" />
                   <AvatarFallback>
                     @if (initials()) {
@@ -141,28 +129,26 @@ import { filter } from "rxjs";
                       <UserIcon />
                     }
                   </AvatarFallback>
-              </Avatar>
+                </Avatar>
 
-              <div class="grid flex-1 text-left text-sm leading-tight">
-                <span class="truncate font-medium">{{ fullname() }}</span>
-                <span class="truncate text-xs">{{ email() }}</span>
-              </div>
-            </sidebar-menu-button>
-          </sidebar-menu-item>
-        }
+                <div class="grid flex-1 text-left text-sm leading-tight">
+                  <span class="truncate font-medium">{{ fullname() }}</span>
+                  <span class="truncate text-xs">{{ email() }}</span>
+                </div>
+              </sidebar-menu-button>
+            </sidebar-menu-item>
+          }
         </sidebar-menu>
       </sidebar-footer>
-
     </sidebar>
   `,
-  providers: [
-    provideTranslocoScope("bookmarks", "searches", "collections", "alerts", "sort-selector", "article", "filters")
-  ]
+  changeDetection: ChangeDetectionStrategy.Eager,
+  providers: [provideTranslocoScope("bookmarks", "searches", "collections", "alerts", "sort-selector", "article", "filters")]
 })
 export class MainSidebarComponent {
   private readonly transloco = inject(TranslocoService);
   private readonly userProfileService = inject(UserProfileService);
-  private readonly navigationEnd = toSignal(inject(Router).events.pipe(filter((e) => e instanceof NavigationEnd)));
+  private readonly navigationEnd = toSignal(inject(Router).events.pipe(filter(e => e instanceof NavigationEnd)));
 
   constructor() {
     effect(() => {
@@ -185,9 +171,7 @@ export class MainSidebarComponent {
   readonly fullname = computed(() => (this.principal.fullName() ? this.principal.fullName() : this.principal.name()));
 
   readonly enabledUserProfile = computed(() => this.appStore.general()?.features?.userProfile?.enabled);
-  protected userProfileResource = this.userProfileService.getUserProfile(
-    !this.enabledUserProfile() ? signal(undefined) : this.principal.userId
-  );
+  protected userProfileResource = this.userProfileService.getUserProfile(!this.enabledUserProfile() ? signal(undefined) : this.principal.userId);
   readonly userProfile = linkedSignal(() => {
     if (this.userProfileResource.hasValue()) {
       return this.userProfileResource.value();
@@ -201,7 +185,7 @@ export class MainSidebarComponent {
 
     return fullName
       .split(" ")
-      .map((word) => word[0].toUpperCase())
+      .map(word => word[0].toUpperCase())
       .join("");
   });
 

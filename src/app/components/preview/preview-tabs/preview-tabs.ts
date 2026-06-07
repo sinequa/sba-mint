@@ -1,4 +1,4 @@
-import { Component, computed, DestroyRef, effect, inject, signal, viewChild } from "@angular/core";
+import { Component, computed, DestroyRef, effect, inject, signal, viewChild, ChangeDetectionStrategy } from "@angular/core";
 import { TranslocoPipe } from "@jsverse/transloco";
 import { getState } from "@ngrx/signals";
 import { Article, CCApp, Query } from "@sinequa/atomic";
@@ -39,12 +39,13 @@ export type PreviewTab = "summary" | "preview" | "discussion";
     TabComponent,
     TabPanelComponent
   ],
+  changeDetection: ChangeDetectionStrategy.Eager,
   template: `
     <Tabs class="contents">
       <!-- tabs list -->
       <TabList class="w-full px-6" variant="tertiary" selectedTab="preview">
         <Tab variant="secondary" class="w-fit" value="preview">
-          {{ 'preview.documentPreview' | transloco }}
+          {{ "preview.documentPreview" | transloco }}
         </Tab>
 
         @if (displaySummary() || displayChatWithDoc()) {
@@ -55,14 +56,14 @@ export type PreviewTab = "summary" | "preview" | "discussion";
               } @else {
                 <sparkles-icon />
               }
-              <span>{{ 'preview.summarize' | transloco }}</span>
+              <span>{{ "preview.summarize" | transloco }}</span>
             </Tab>
           }
 
           @if (displayChatWithDoc()) {
             <Tab class="w-fit" variant="secondary" value="discussion" (click)="setChatWithDocAssistant()">
               <comments-icon />
-              {{ 'preview.discussion' | transloco }}
+              {{ "preview.discussion" | transloco }}
             </Tab>
           }
         }

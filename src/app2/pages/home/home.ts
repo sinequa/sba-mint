@@ -1,4 +1,4 @@
-import { Component, effect, Injector, inject, runInInjectionContext, signal } from "@angular/core";
+import { Component, effect, Injector, inject, runInInjectionContext, signal, ChangeDetectionStrategy } from "@angular/core";
 import { SheetPreviewerComponent } from "@components/preview/sheet-previewer";
 import { SearchWithAutocompleteComponent } from "@components/search/search-with-autocomplete";
 import { WidgetsTabsComponent } from "@components/widgets/widgets-tabs";
@@ -10,21 +10,22 @@ import { KeyboardNavigatorOptions } from "@sinequa/ui";
 @Component({
   selector: "app-home",
   template: `
-  <div>
-    <header>
-      <img fetchpriority=high loading=lazy class="mx-auto mt-auto mb-8 w-64 content-[var(--logo-large)/var(--logo-alt-text)] md:mb-16" alt="logo" />
-    </header>
-    <div class="md:m-auto md:w-[80%]">
-      <div class="mx-2 flex flex-col gap-16">
-        <search-with-autocomplete />
-        <widgets-tabs />
+    <div>
+      <header>
+        <img fetchpriority="high" loading="lazy" class="mx-auto mt-auto mb-8 w-64 content-[var(--logo-large)/var(--logo-alt-text)] md:mb-16" alt="logo" />
+      </header>
+      <div class="md:m-auto md:w-[80%]">
+        <div class="mx-2 flex flex-col gap-16">
+          <search-with-autocomplete />
+          <widgets-tabs />
+        </div>
       </div>
     </div>
-  </div>
-  <sheet-previewer />
+    <sheet-previewer />
   `,
   imports: [SearchWithAutocompleteComponent, WidgetsTabsComponent, SheetPreviewerComponent],
   providers: [provideTranslocoScope("bookmarks", "searches", "collections")],
+  changeDetection: ChangeDetectionStrategy.Eager,
   host: {
     class: "block mt-16"
   }

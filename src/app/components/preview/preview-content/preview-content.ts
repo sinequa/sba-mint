@@ -1,4 +1,4 @@
-import { Component, computed, DestroyRef, effect, ElementRef, inject, input, resource, viewChild } from "@angular/core";
+import { Component, computed, DestroyRef, effect, ElementRef, inject, input, resource, viewChild, ChangeDetectionStrategy } from "@angular/core";
 import { DomSanitizer } from "@angular/platform-browser";
 import { TranslocoPipe } from "@jsverse/transloco";
 import { getState } from "@ngrx/signals";
@@ -30,7 +30,7 @@ import { PreviewActionsComponent } from "./preview-actions";
   template: `
     @if (previewDataResource.isLoading() || previewValidationResource.isLoading()) {
       <div class="flex h-full w-full items-center justify-center">
-        <spinner-icon class="animate-spin mb-6 text-6xl text-primary" />
+        <spinner-icon class="mb-6 animate-spin text-6xl text-primary" />
       </div>
     } @else if (previewValidationResource.hasValue() && previewUrl()) {
       <div class="relative flex h-[calc(100%-0.5rem)] flex-col gap-4">
@@ -42,11 +42,12 @@ import { PreviewActionsComponent } from "./preview-actions";
       <div class="flex h-full w-full items-center justify-center">
         <p class="text-center text-xl">
           <image-icon class="mb-6 text-6xl text-secondary" /><br />
-          {{ 'previewUnavailable' | transloco }}
+          {{ "previewUnavailable" | transloco }}
         </p>
       </div>
     }
   `,
+  changeDetection: ChangeDetectionStrategy.Eager,
   styles: [
     `
       :host {

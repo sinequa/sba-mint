@@ -1,4 +1,4 @@
-import { Component, DestroyRef, effect, inject, signal } from "@angular/core";
+import { Component, DestroyRef, effect, inject, signal, ChangeDetectionStrategy } from "@angular/core";
 import { TranslocoPipe } from "@jsverse/transloco";
 import { getState } from "@ngrx/signals";
 
@@ -41,34 +41,28 @@ import {
     LightbulbIcon,
     LightbulbSlashIcon
   ],
+  changeDetection: ChangeDetectionStrategy.Eager,
   template: `
-    <button variant="none" icon-button   [attr.title]="'preview.zoomFit' | transloco" (click)="zoomFit()">
+    <button variant="none" icon-button [attr.title]="'preview.zoomFit' | transloco" (click)="zoomFit()">
       <arrows-maximize-icon class="shrink-0" />
     </button>
 
-    <button variant="none" icon-button   [attr.title]="'preview.zoomIn' | transloco" (click)="zoomIn()">
+    <button variant="none" icon-button [attr.title]="'preview.zoomIn' | transloco" (click)="zoomIn()">
       <magnifying-glass-plus-icon class="shrink-0" />
     </button>
 
-    <button variant="none" icon-button   [attr.title]="'preview.zoomOut' | transloco" (click)="zoomOut()">
+    <button variant="none" icon-button [attr.title]="'preview.zoomOut' | transloco" (click)="zoomOut()">
       <magnifying-glass-minus-icon class="shrink-0" />
     </button>
 
-
     @if (hasAIDescription()) {
       @if (showAIDescription()) {
-        <button
-          variant="none" icon-button
-          [attr.title]="'preview.toggleAIDescription' | transloco"
-          (click)="toggleAIDescription()">
+        <button variant="none" icon-button [attr.title]="'preview.toggleAIDescription' | transloco" (click)="toggleAIDescription()">
           <sparkles-icon class="shrink-0" />
         </button>
       } @else {
-        <button
-          variant="none" icon-button
-          [attr.title]="'preview.toggleAIDescription' | transloco"
-          (click)="toggleAIDescription()">
-          <span class="relative shrink-0 inline-flex items-center justify-center">
+        <button variant="none" icon-button [attr.title]="'preview.toggleAIDescription' | transloco" (click)="toggleAIDescription()">
+          <span class="relative inline-flex shrink-0 items-center justify-center">
             <sparkles-icon />
             <slash-icon class="absolute" />
           </span>
@@ -77,18 +71,12 @@ import {
     }
 
     @if (extracts()) {
-      <button
-        variant="none" icon-button
-        [attr.title]="'preview.toggleExtracts' | transloco"
-        (click)="toggleExtracts()">
+      <button variant="none" icon-button [attr.title]="'preview.toggleExtracts' | transloco" (click)="toggleExtracts()">
         <flashlight-icon class="shrink-0" />
       </button>
     } @else {
-      <button
-        variant="none" icon-button
-        [attr.title]="'preview.toggleExtracts' | transloco"
-        (click)="toggleExtracts()">
-        <span class="relative shrink-0 inline-flex items-center justify-center">
+      <button variant="none" icon-button [attr.title]="'preview.toggleExtracts' | transloco" (click)="toggleExtracts()">
+        <span class="relative inline-flex shrink-0 items-center justify-center">
           <flashlight-icon />
           <slash-icon class="absolute" />
         </span>
@@ -96,17 +84,11 @@ import {
     }
 
     @if (entities()) {
-      <button
-        variant="none" icon-button
-        [title]="'preview.toggleEntities' | transloco"
-        (click)="toggleEntities()">
+      <button variant="none" icon-button [title]="'preview.toggleEntities' | transloco" (click)="toggleEntities()">
         <lightbulb-icon class="shrink-0" />
       </button>
     } @else {
-      <button
-        variant="none" icon-button
-        [attr.title]="'preview.toggleEntities' | transloco"
-        (click)="toggleEntities()">
+      <button variant="none" icon-button [attr.title]="'preview.toggleEntities' | transloco" (click)="toggleEntities()">
         <lightbulb-slash-icon class="shrink-0" />
       </button>
     }

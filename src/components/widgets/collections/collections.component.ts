@@ -1,5 +1,5 @@
 import { CdkDragDrop, DragDropModule } from "@angular/cdk/drag-drop";
-import { afterNextRender, ChangeDetectorRef, Component, ElementRef, effect, inject, signal, viewChild } from "@angular/core";
+import { afterNextRender, ChangeDetectorRef, Component, ElementRef, effect, inject, signal, viewChild, ChangeDetectionStrategy } from "@angular/core";
 import { FormsModule } from "@angular/forms";
 import { Router, RouterModule } from "@angular/router";
 import { TranslocoPipe, TranslocoService } from "@jsverse/transloco";
@@ -10,11 +10,24 @@ import { BarsIcon, ButtonComponent, InboxIcon, InputComponent, ListItemComponent
 
 @Component({
   selector: "Collections",
-  imports: [RouterModule, FormsModule, TranslocoPipe, DragDropModule, DeleteCollectionDialog, ButtonComponent, InputComponent, ListItemComponent, InboxIcon, PenToSquareIcon, TrashIcon, BarsIcon],
+  imports: [
+    RouterModule,
+    FormsModule,
+    TranslocoPipe,
+    DragDropModule,
+    DeleteCollectionDialog,
+    ButtonComponent,
+    InputComponent,
+    ListItemComponent,
+    InboxIcon,
+    PenToSquareIcon,
+    TrashIcon,
+    BarsIcon
+  ],
   template: `
     <h1 class="mt-6 mb-4 flex items-center gap-2 text-2xl font-semibold">
       <InboxIcon aria-hidden="true" />
-      {{ 'myCollections' | transloco }}
+      {{ "myCollections" | transloco }}
     </h1>
 
     @if (creating()) {
@@ -32,16 +45,16 @@ import { BarsIcon, ButtonComponent, InboxIcon, InputComponent, ListItemComponent
           (keydown.escape)="$event.preventDefault(); onCreate()" />
 
         <button variant="outline" class="w-fit" tabindex="0" [attr.title]="'collections.cancelCreation' | transloco" (click)="onCreate()">
-          {{ 'collections.cancelCreation' | transloco }}
+          {{ "collections.cancelCreation" | transloco }}
         </button>
         <button tabindex="1" [attr.title]="'collections.save' | transloco" [disabled]="!newCollectionName().trim()" (click)="postCreate()">
-          {{ 'collections.save' | transloco }}
+          {{ "collections.save" | transloco }}
         </button>
       </span>
     } @else {
       <div class="row-reverse flex">
         <button tabindex="0" [attr.title]="'collections.createCollection' | transloco" (click)="onCreate()">
-          {{ 'collections.createCollection' | transloco }}
+          {{ "collections.createCollection" | transloco }}
         </button>
       </div>
     }
@@ -62,7 +75,7 @@ import { BarsIcon, ButtonComponent, InboxIcon, InputComponent, ListItemComponent
             <button
               size="icon"
               variant="ghost"
-              class="text-primary invisible group-hover:visible"
+              class="invisible text-primary group-hover:visible"
               (click)="$event.stopPropagation(); onEdit(collection, $index)">
               <PenToSquareIcon />
             </button>
@@ -70,7 +83,7 @@ import { BarsIcon, ButtonComponent, InboxIcon, InputComponent, ListItemComponent
             <button
               size="icon"
               variant="ghost"
-              class="text-destructive invisible group-hover:visible"
+              class="invisible text-destructive group-hover:visible"
               (click)="$event.stopPropagation(); deleteCollection(collection, $index)">
               <TrashIcon />
             </button>
@@ -99,6 +112,7 @@ import { BarsIcon, ButtonComponent, InboxIcon, InputComponent, ListItemComponent
 
     <delete-collection-dialog />
   `,
+  changeDetection: ChangeDetectionStrategy.Eager,
   providers: [TranslocoDateImpurePipe]
 })
 export class CollectionsComponent {

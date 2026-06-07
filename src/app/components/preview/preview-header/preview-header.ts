@@ -1,11 +1,11 @@
-import { Component, computed, inject, input, signal } from '@angular/core';
-import { TranslocoPipe } from '@jsverse/transloco';
+import { Component, computed, inject, input, signal, ChangeDetectionStrategy } from "@angular/core";
+import { TranslocoPipe } from "@jsverse/transloco";
 
-import { Article as A, LegacyFilter } from '@sinequa/atomic';
-import { AppStore, DocumentLocatorComponent, MetadataComponent, QueryParamsStore, TranslocoDateImpurePipe } from '@sinequa/atomic-angular';
-import { ChevronRightIcon, IconButtonComponent } from '@sinequa/ui';
+import { Article as A, LegacyFilter } from "@sinequa/atomic";
+import { AppStore, DocumentLocatorComponent, MetadataComponent, QueryParamsStore, TranslocoDateImpurePipe } from "@sinequa/atomic-angular";
+import { ChevronRightIcon, IconButtonComponent } from "@sinequa/ui";
 
-export type PreviewTab = 'summary' | 'preview' | 'discussion';
+export type PreviewTab = "summary" | "preview" | "discussion";
 type Article = A & {
   [key: string]: string[] | undefined;
 };
@@ -21,10 +21,11 @@ type Article = A & {
  *
  */
 @Component({
-  selector: 'preview-header, PreviewHeader, previewheader',
+  selector: "preview-header, PreviewHeader, previewheader",
   standalone: true,
   imports: [TranslocoPipe, TranslocoDateImpurePipe, DocumentLocatorComponent, MetadataComponent, ChevronRightIcon, IconButtonComponent],
-  templateUrl: './preview-header.html',
+  templateUrl: "./preview-header.html",
+  changeDetection: ChangeDetectionStrategy.Eager,
   styles: [
     `
       tr {

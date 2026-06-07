@@ -1,5 +1,5 @@
 import { NgComponentOutlet } from "@angular/common";
-import { Component, signal, Type } from "@angular/core";
+import { Component, signal, Type, ChangeDetectionStrategy } from "@angular/core";
 import { TranslocoPipe } from "@jsverse/transloco";
 import { BookmarksComponent, CollectionsComponent, RecentSearchesComponent, SavedSearchesComponent } from "@sinequa/atomic-angular";
 import { TabComponent, TabListComponent, TabPanelComponent, TabsComponent } from "@sinequa/galactik";
@@ -59,6 +59,7 @@ const homeFeatures: HomeTab[] = [
 @Component({
   selector: "widgets-tabs",
   imports: [NgComponentOutlet, TranslocoPipe, TabsComponent, TabListComponent, TabComponent, TabPanelComponent, Separator, TooltipDirective],
+  changeDetection: ChangeDetectionStrategy.Eager,
   template: `
     <!-- Desktop view -->
     <Tabs class="hidden max-h-full grow flex-col overflow-hidden md:flex">
@@ -72,7 +73,7 @@ const homeFeatures: HomeTab[] = [
         }
       </TabList>
 
-      <div class="scrollbar-thin my-2 overflow-y-auto">
+      <div class="my-2 scrollbar-thin overflow-y-auto">
         @for (tab of tabs(); track tab.name) {
           <TabPanel [value]="tab.name" [attr.data-name]="tab.name" class="h-full">
             <ng-container *ngComponentOutlet="tab.component; inputs: tab.inputs" />
@@ -85,7 +86,7 @@ const homeFeatures: HomeTab[] = [
 
     <!-- Mobile view can be added here in the future -->
     <div class="md:hidden">
-        <!-- Mobile view content -->
+      <!-- Mobile view content -->
       @for (tab of tabs(); track tab.name) {
         <label class="my-4 flex items-center gap-2 border-b pb-2 font-semibold">
           <span class="truncate">{{ tab.label | transloco }}</span>

@@ -1,4 +1,4 @@
-import { Component, DestroyRef, computed, inject } from "@angular/core";
+import { Component, DestroyRef, computed, inject, ChangeDetectionStrategy } from "@angular/core";
 import { RouterOutlet } from "@angular/router";
 import { TranslocoService } from "@jsverse/transloco";
 import { LoggerService } from "@sinequa/agent";
@@ -21,6 +21,7 @@ import { injectCurrentUrl } from "../utils/routing";
     SidebarTriggerComponent
   ],
   providers: [LoggerService],
+  changeDetection: ChangeDetectionStrategy.Eager,
   templateUrl: "./app.component.html"
 })
 export class AppComponent {

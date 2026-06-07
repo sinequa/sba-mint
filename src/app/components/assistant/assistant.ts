@@ -9,7 +9,8 @@ import {
   output,
   signal,
   ViewEncapsulation,
-  viewChild
+  viewChild,
+  ChangeDetectionStrategy
 } from "@angular/core";
 import { takeUntilDestroyed } from "@angular/core/rxjs-interop";
 import { HubConnection } from "@microsoft/signalr";
@@ -45,7 +46,7 @@ import { catchError, of } from "rxjs";
     @if (isChatInitialized() || showAssistant()) {
       @for (key of [assistantKey()]; track key) {
         <sq-chat-v3
-          [class]="cn('prose dark:prose-invert prose-sm prose-p:m-0 prose-ul:gap-1! prose-ol:gap-1! prose-li:m-0 prose-li:p-0', class())"
+          [class]="cn('prose prose-sm dark:prose-invert prose-p:m-0 prose-ol:gap-1! prose-ul:gap-1! prose-li:m-0 prose-li:p-0', class())"
           #sqChat
           [query]="_query"
           [chat]="initChat"
@@ -72,6 +73,7 @@ import { catchError, of } from "rxjs";
   host: {
     "[attr.no-progress]": "noProgress"
   },
+  changeDetection: ChangeDetectionStrategy.Eager,
   encapsulation: ViewEncapsulation.None
 })
 export class AssistantComponent {
@@ -129,7 +131,7 @@ export class AssistantComponent {
   assistantKey = signal(0);
   // Call this method when you need to recreate
   protected recreateAssistant() {
-    this.assistantKey.update((v) => v + 1);
+    this.assistantKey.update(v => v + 1);
   }
   /* End of assistant recreation code */
 
@@ -158,26 +160,26 @@ export class AssistantComponent {
       this.sqChat()
         ?.chatService?.streaming$.pipe(
           takeUntilDestroyed(this.destroyRef),
-          catchError((err) => {
+          catchError(err => {
             error("Unhandled error in streaming", err);
             return [];
           })
         )
         .subscribe({
-          next: (streaming) => this.isStreaming.emit(streaming),
-          error: (err) => error("Error in streaming", err)
+          next: streaming => this.isStreaming.emit(streaming),
+          error: err => error("Error in streaming", err)
         });
 
       this.sqChat()
         ?.chatService?.initProcess$.pipe(
           takeUntilDestroyed(this.destroyRef),
-          catchError((err) => {
+          catchError(err => {
             error("Unhandled error in init process", err);
             return of(false);
           })
         )
         .subscribe({
-          next: (value) => this.onReady.emit(value)
+          next: value => this.onReady.emit(value)
         });
     });
 

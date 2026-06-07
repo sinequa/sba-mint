@@ -1,4 +1,4 @@
-import { Component, computed, DestroyRef, effect, inject, model, output, signal, viewChild } from "@angular/core";
+import { Component, computed, DestroyRef, effect, inject, model, output, signal, viewChild, ChangeDetectionStrategy } from "@angular/core";
 import { FormsModule } from "@angular/forms";
 import { TranslocoPipe } from "@jsverse/transloco";
 import { getState } from "@ngrx/signals";
@@ -41,6 +41,7 @@ export type PreviewTab = "summary" | "preview" | "discussion";
     CommentsIcon,
     TabComponent
   ],
+  changeDetection: ChangeDetectionStrategy.Eager,
   template: `
     <Tabs class="@container block h-full px-4">
       <!-- tabs list -->
@@ -57,7 +58,7 @@ export type PreviewTab = "summary" | "preview" | "discussion";
               } @else {
                 <sparkles-icon />
               }
-              <span>{{ 'preview.summarize' | transloco }}</span>
+              <span>{{ "preview.summarize" | transloco }}</span>
             </Tab>
           }
 

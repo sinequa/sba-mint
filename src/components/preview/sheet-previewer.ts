@@ -1,4 +1,4 @@
-import { Component, computed, effect, inject, input, signal } from "@angular/core";
+import { Component, computed, effect, inject, input, signal, ChangeDetectionStrategy } from "@angular/core";
 import { getState } from "@ngrx/signals";
 import { Article as A } from "@sinequa/atomic";
 import { ApplicationService, SelectionService, SelectionStore } from "@sinequa/atomic-angular";
@@ -41,6 +41,7 @@ type Article = A & {
 @Component({
   selector: "sheet-previewer",
   imports: [SheetComponent, SheetHeaderComponent, SheetTitleComponent, PreviewContentComponent, PreviewComponent],
+  changeDetection: ChangeDetectionStrategy.Eager,
   template: `
     <sheet
       [class]="cn('max-w-full min-w-[75%]', breakpointService.isMobile() ? 'w-full' : 'p-0')"

@@ -1,12 +1,11 @@
-import { Component, DestroyRef, effect, inject } from "@angular/core";
+import { Component, DestroyRef, effect, inject, ChangeDetectionStrategy } from "@angular/core";
 import { RouterModule } from "@angular/router";
 import { ApplicationService, SelectionStore } from "@sinequa/atomic-angular";
 
 @Component({
   selector: "app-search-layout",
-  template: `
-  <router-outlet />
-  `,
+  template: ` <router-outlet /> `,
+  changeDetection: ChangeDetectionStrategy.Eager,
   imports: [RouterModule]
 })
 export class SearchLayoutComponent {

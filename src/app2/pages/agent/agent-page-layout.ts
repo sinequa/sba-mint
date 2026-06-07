@@ -1,4 +1,4 @@
-import { Component, computed, effect, inject, input, signal, untracked, viewChild } from "@angular/core";
+import { Component, computed, effect, inject, input, signal, untracked, viewChild, ChangeDetectionStrategy } from "@angular/core";
 import { Router } from "@angular/router";
 import {
   AdminDirective,
@@ -74,7 +74,7 @@ type Panel = "chat" | "search" | "preview";
                 </button>
               </div>
               <!-- content -->
-              <div class="scrollbar-thin flex-1 overflow-y-auto">
+              <div class="flex-1 scrollbar-thin overflow-y-auto">
                 <SavedChat class="gap-3 empty:hidden" />
               </div>
             </div>
@@ -110,26 +110,22 @@ type Panel = "chat" | "search" | "preview";
           </div>
         </ResizablePanel>
 
-
         <!-- preview -->
         <ResizableHandle [withHandle]="true" [class]="previewCollapsed() ? 'hidden' : ''" />
         <ResizablePanel [defaultSize]="0" [minSize]="25">
-          <div class="sticky top-14 h-full mx-4">
-            <div class="relative h-full mx-4">
-              <agent-preview class="absolute inset-4 w-full h-[calc(100%-2rem)] bg-tool-card-widget border-tool-card-border flex flex-col gap-2 rounded-2xl border" (onClose)="closePreview()" />
+          <div class="sticky top-14 mx-4 h-full">
+            <div class="relative mx-4 h-full">
+              <agent-preview
+                class="absolute inset-4 flex h-[calc(100%-2rem)] w-full flex-col gap-2 rounded-2xl border border-tool-card-border bg-tool-card-widget"
+                (onClose)="closePreview()" />
             </div>
           </div>
         </ResizablePanel>
       </ResizablePanelGroup>
     </main>
   `,
-  hostDirectives: [
-    AgentGenerationDirective,
-    CopyToClipboardDirective,
-    FeedbackDirective,
-    AdminDirective,
-    ErrorDirective
-  ],
+  hostDirectives: [AgentGenerationDirective, CopyToClipboardDirective, FeedbackDirective, AdminDirective, ErrorDirective],
+  changeDetection: ChangeDetectionStrategy.Eager,
   host: {
     class: "flex h-screen text-foreground bg-background"
   }
@@ -260,6 +256,6 @@ export class AgentPageLayoutComponent {
   startNewChat() {
     const event = createAgentNewChatEvent(this.instanceId);
     document.dispatchEvent(event);
-    this.router.navigate(["/chat/new"]).catch((err) => error("navigation to chat/new failed!", err));
+    this.router.navigate(["/chat/new"]).catch(err => error("navigation to chat/new failed!", err));
   }
 }

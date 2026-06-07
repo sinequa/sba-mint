@@ -1,5 +1,5 @@
 import { NgComponentOutlet } from "@angular/common";
-import { afterNextRender, ChangeDetectorRef, Component, computed, effect, inject, signal, Type } from "@angular/core";
+import { afterNextRender, ChangeDetectorRef, Component, computed, effect, inject, signal, Type, ChangeDetectionStrategy } from "@angular/core";
 import { TranslocoPipe, TranslocoService } from "@jsverse/transloco";
 import { Article, LegacyFilter, Query } from "@sinequa/atomic";
 import { ApplicationService, AppStore, Bookmark, QueryService, UserSettingsStore } from "@sinequa/atomic-angular";
@@ -16,6 +16,7 @@ interface BookmarkArticle {
 @Component({
   selector: "Bookmarks",
   imports: [TranslocoPipe, NgComponentOutlet, BookmarkIcon, TrashCanIcon],
+  changeDetection: ChangeDetectionStrategy.Eager,
   templateUrl: "./bookmarks.component.html"
 })
 export class BookmarksComponent {

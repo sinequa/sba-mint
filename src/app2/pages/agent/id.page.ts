@@ -1,4 +1,4 @@
-import { Component, computed, inject } from "@angular/core";
+import { Component, computed, inject, ChangeDetectionStrategy } from "@angular/core";
 import { toSignal } from "@angular/core/rxjs-interop";
 import { ActivatedRoute } from "@angular/router";
 import { checkUUID } from "@sinequa/agent";
@@ -8,6 +8,7 @@ import { AgentPageLayoutComponent } from "./agent-page-layout";
   selector: "app-chat-id",
   imports: [AgentPageLayoutComponent],
   template: `<app-agent-page-layout [chatId]="chatId()" />`,
+  changeDetection: ChangeDetectionStrategy.Eager,
   host: { class: "contents" }
 })
 export class ChatIdPage {

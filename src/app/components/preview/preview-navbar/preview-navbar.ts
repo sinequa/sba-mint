@@ -1,5 +1,5 @@
 import { Location, NgTemplateOutlet } from "@angular/common";
-import { Component, computed, DestroyRef, Input, inject, input, model, signal, viewChild } from "@angular/core";
+import { Component, computed, DestroyRef, Input, inject, input, model, signal, viewChild, ChangeDetectionStrategy } from "@angular/core";
 import { takeUntilDestroyed } from "@angular/core/rxjs-interop";
 import { Event, NavigationEnd, Router } from "@angular/router";
 import { TranslocoPipe, TranslocoService } from "@jsverse/transloco";
@@ -59,6 +59,7 @@ const DEFAULT_CONFIG: PreviewNavbarConfig = {
     EyeIcon
   ],
   templateUrl: "./preview-navbar.html",
+  changeDetection: ChangeDetectionStrategy.Eager,
   providers: [DrawerService]
 })
 export class PreviewNavbarComponent {

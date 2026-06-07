@@ -1,4 +1,4 @@
-import { Component, viewChild } from "@angular/core";
+import { Component, viewChild, ChangeDetectionStrategy } from "@angular/core";
 import { TranslocoPipe } from "@jsverse/transloco";
 import { DocumentListComponent, DocumentUploadComponent } from "@sinequa/assistant/chat";
 import {
@@ -34,16 +34,16 @@ import {
     <div dialog #uploadDialog="dialog">
       <DialogContent class="mt-4 flex flex-col gap-4">
         <DialogHeader>
-          <DialogTitle>{{ 'assistant.upload' | transloco }}</DialogTitle>
+          <DialogTitle>{{ "assistant.upload" | transloco }}</DialogTitle>
         </DialogHeader>
 
         <sq-document-upload #sqDocumentUpload />
 
-        <div class="dark:bg-menu rounded-2xl border border-gray-200 p-4 shadow">
-          <div class="text-muted-foreground flex items-center">
+        <div class="rounded-2xl border border-gray-200 p-4 shadow dark:bg-menu">
+          <div class="flex items-center text-muted-foreground">
             <h3 class="pointer-events-none grow text-sm font-semibold">
               <FolderOpenIcon class="me-1" />
-              {{ 'assistant.uploaded' | transloco }}
+              {{ "assistant.uploaded" | transloco }}
             </h3>
             <button variant="ghost" [title]="'assistant.refresh' | transloco" [attr.aria-label]="'assistant.refresh' | transloco">
               <SyncIcon />
@@ -61,12 +61,13 @@ import {
 
         <DialogFooter class="mt-4">
           <button variant="outline" (click)="uploadDialog.close()">
-            {{ 'close' | transloco }}
+            {{ "close" | transloco }}
           </button>
         </DialogFooter>
       </DialogContent>
     </div>
   `,
+  changeDetection: ChangeDetectionStrategy.Eager,
   host: {
     class: "block fixed z-1000"
   }
