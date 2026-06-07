@@ -15,10 +15,7 @@
       @for (row of allRows(); track row.id) {
         @let article = row;
         <ng-container
-          *ngComponentOutlet="
-            getArticleType($safeNavigationMigration(article?.docformat));
-            inputs: { article, strategy: 'replace', allowAI: allowAI() && enabledUserInput() }
-          " />
+          *ngComponentOutlet="getArticleType(article?.docformat); inputs: { article, strategy: 'replace', allowAI: allowAI() && enabledUserInput() }" />
       }
     </ul>
 
@@ -30,7 +27,7 @@
     <feedback
       variant="secondary"
       [class]="cn('fixed right-8 bottom-3 z-9 hidden lg:block', hideFeedback() && '-bottom-12')"
-      [pages]="$safeNavigationMigration(query.data()?.pages)"
+      [pages]="query.data()?.pages"
       (onClose)="onFeedbackClose()" />
   }
   <!-- if no results have been found -->
