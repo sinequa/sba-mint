@@ -51,7 +51,7 @@
     "@microsoft/signalr": "^7.0.14",
     "@ngrx/signals": "^21.1.0",
     "@ngrx/store": "^21.1.0",
-    "@sinequa/agent": "^4.0.4-dev.1",
+    "@sinequa/agent": "^4.0.4-dev.2",
     "@sinequa/assistant": "4.0.3",
     "@sinequa/atomic": "^1.1.1",
     "@sinequa/atomic-angular": "file:../atomic-angular/dist/atomic-angular",
