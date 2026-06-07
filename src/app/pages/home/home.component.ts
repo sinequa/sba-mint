@@ -12,7 +12,6 @@ import {
   CollectionsComponent,
   DrawerStackService,
   FiltersBarComponent,
-  KeyboardNavigatorOptions,
   QueryParamsStore,
   RecentSearchesComponent,
   SavedSearchesComponent,
@@ -22,8 +21,8 @@ import { BookmarkIcon, HistoryIcon, InboxIcon, Separator, StarIcon, TabComponent
 
 import { getState } from '@ngrx/signals';
 import { error, fetchQuery } from '@sinequa/atomic';
-import { AutocompleteComponent } from '../../components/search/autocomplete/autocomplete.component';
-import { SearchComponent, SearchFooter } from '../../components/search/search.component';
+import { AutocompleteComponent } from '@components/search/autocomplete/autocomplete.component';
+import { SearchComponent, SearchFooter } from '@components/search/search.component';
 import { AppSidebarComponent } from '../../components/sidebar/sidebar.component';
 import { UserMenuComponent } from '../../components/user-menu/user-menu';
 
@@ -122,14 +121,6 @@ export class HomeComponent {
     // by default, filters are not allowed on the homepage
     const { filters: { homepage = false } = {} } = this.generalSettings?.features || {};
     return homepage;
-  });
-
-  navigatorOptions = signal<KeyboardNavigatorOptions>({
-    name: 'tabsNavigator',
-    optionSelector: '[role="tab"]:not([aria-disabled="true"])',
-    direction: 'horizontal',
-    selectOnFocus: true,
-    resetSelectionOnBlur: true
   });
 
   defaultUserFeatures = {

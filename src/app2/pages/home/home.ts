@@ -1,11 +1,10 @@
-import { Component, effect, Injector, inject, runInInjectionContext, signal } from "@angular/core";
+import { Component, effect, Injector, inject, runInInjectionContext } from "@angular/core";
 import { SheetPreviewerComponent } from "@components/preview/sheet-previewer";
 import { SearchWithAutocompleteComponent } from "@components/search/search-with-autocomplete";
 import { WidgetsTabsComponent } from "@components/widgets/widgets-tabs";
 import { provideTranslocoScope } from "@jsverse/transloco";
 import { error, fetchQuery } from "@sinequa/atomic";
 import { AggregationsStore, ApplicationService, AppStore, SelectionStore, signIn } from "@sinequa/atomic-angular";
-import { KeyboardNavigatorOptions } from "@sinequa/ui";
 
 @Component({
   selector: "app-home",
@@ -35,14 +34,6 @@ export class HomeComponent {
   readonly applicationService = inject(ApplicationService);
   readonly aggregationStore = inject(AggregationsStore);
   readonly selectionStore = inject(SelectionStore);
-
-  navigatorOptions = signal<KeyboardNavigatorOptions>({
-    name: "tabsNavigator",
-    optionSelector: '[role="tab"]:not([aria-disabled="true"])',
-    direction: "horizontal",
-    selectOnFocus: true,
-    resetSelectionOnBlur: true
-  });
 
   defaultUserFeatures = {
     bookmarks: true,

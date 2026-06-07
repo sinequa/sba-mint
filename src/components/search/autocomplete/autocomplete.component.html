@@ -1,48 +1,65 @@
-@if (suggestions()) {
-  <ul
-    id="search-suggestions"
-    class="z-10 mb-2 max-h-80 overflow-auto overscroll-contain rounded-b-lg bg-menu px-2 pb-1 text-foreground"
-    role="listbox"
-    aria-label="suggestions list">
-    @for (suggest of suggestions(); track $index) {
-      @if (suggest.$isDivider) {
-        <Separator />
-      } @else if (suggest.$isTitle) {
-        <li role="presentation" class="sticky top-0 cursor-pointer bg-inherit p-2 text-xs font-semibold text-muted-foreground">
-          {{ suggest.category | transloco }}
-        </li>
-      } @else {
-        <li
-          role="option"
-          class="data-list-item flex cursor-pointer items-center gap-2 p-2 aria-selected:bg-foreground/10"
-          [id]="'search-suggestion-' + $index"
-          [attr.data-text]="suggest.display"
-          [attr.aria-label]="suggest.display">
-          <ng-container *ngComponentOutlet="getIconForCategory(suggest.category); inputs: { class: 'size-4' }"></ng-container>
+@if (combobox(); as cb) {
+  <ng-template ngComboboxPopup [combobox]="cb">
+    <!-- pointerdown is prevented so clicks inside the popup never blur the input
+         (a blur would collapse the popup before the click handlers run) -->
+    <div class="absolute inset-x-0 top-full z-20 mt-1 overflow-hidden rounded-lg bg-menu shadow-lg" (pointerdown)="$event.preventDefault()">
+      @if (suggestions()) {
+        <ul
+          ngComboboxWidget
+          ngListbox
+          #lb="ngListbox"
+          focusMode="activedescendant"
+          id="search-suggestions"
+          class="my-2 max-h-80 scroll-pt-8 overflow-auto overscroll-contain bg-menu px-2 pb-1 text-foreground"
+          aria-label="suggestions list"
+          [activeDescendant]="lb.activeDescendant()"
+          (valueChange)="onListboxValueChange($event)">
+          @for (suggest of suggestions(); track $index) {
+            @if (suggest.$isDivider) {
+              <!-- decorative: hidden from AT, a separator is not a valid listbox child -->
+              <Separator aria-hidden="true" />
+            } @else if (suggest.$isTitle) {
+              <li role="presentation" class="sticky top-0 cursor-pointer bg-inherit p-2 text-xs font-semibold text-muted-foreground capitalize">
+                {{ suggest.category | transloco }}
+              </li>
+            } @else {
+              <li
+                ngOption
+                [value]="suggest"
+                [label]="suggest.display ?? ''"
+                class="data-list-item flex cursor-pointer items-center gap-2 rounded-md p-2 data-[active=true]:bg-foreground/10"
+                [attr.data-text]="suggest.display"
+                [attr.aria-label]="suggest.display"
+                (click)="commitSuggestion(suggest, $event)">
+                <ng-container *ngComponentOutlet="getIconForCategory(suggest.category); inputs: { class: 'size-4' }"></ng-container>
 
-          <p class="line-clamp-1 text-ellipsis">
-            @for (chunk of suggest.display! | highlightWord: text() : 10; track $index) {
-              <span [class]="{ 'font-bold': chunk.match }">{{ chunk.text }}</span>
+                <p class="line-clamp-1 text-ellipsis">
+                  @for (chunk of suggest.display! | highlightWord: text() : 10; track $index) {
+                    <span [class]="{ 'font-bold': chunk.match }">{{ chunk.text }}</span>
+                  }
+                </p>
+              </li>
             }
-          </p>
-        </li>
+          } @empty {
+            <li role="presentation" class="px-2 text-muted-foreground">
+              {{ "searchInput.noSuggestions" | transloco }}
+            </li>
+          }
+        </ul>
       }
-    } @empty {
-      <span class="px-2 text-muted-foreground">
-        {{ "searchInput.noSuggestions" | transloco }}
-      </span>
-    }
-  </ul>
-}
-@if (advancedSearch()) {
-  <Separator />
-  <button class="m-2 h-7 text-xs" (click)="openAdvancedSearch()">
-    <sliders-icon />
-    {{ "searchInput.advancedSearch" | transloco }}
-  </button>
+      @if (advancedSearch()) {
+        <Separator />
+        <button class="m-2 h-7 text-xs" (click)="openAdvancedSearch()">
+          <sliders-icon />
+          {{ "searchInput.advancedSearch" | transloco }}
+        </button>
+      }
+    </div>
+  </ng-template>
 }
 
-<!-- advanced filters -->
+<!-- advanced filters: outside the deferred popup template so the sheet
+     survives the popup collapsing -->
 <sheet
   [class]="cn('max-w-full py-2 md:min-w-[75%] lg:min-w-[50%]', breakpointService.isMobile() && 'w-full')"
   [open]="isAdvancedSearchOpen()"

@@ -20,8 +20,8 @@ import {
 } from '@sinequa/atomic-angular';
 import { BellIcon, BookmarkIcon, ButtonComponent, cn, HistoryIcon, InboxIcon, PopoverComponent, PopoverContentComponent, StarIcon } from '@sinequa/ui';
 
-import { AutocompleteComponent } from '../search/autocomplete/autocomplete.component';
-import { SearchComponent } from '../search/search.component';
+import { AutocompleteComponent } from '@components/search/autocomplete/autocomplete.component';
+import { SearchComponent } from '@components/search/search.component';
 import { UserMenuComponent } from '../user-menu/user-menu';
 
 export type NavbarMenu = {

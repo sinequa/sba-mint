@@ -2,7 +2,15 @@ import { Component, computed, ElementRef, inject, input, output, signal, viewChi
 import { TranslocoPipe, TranslocoService } from "@jsverse/transloco";
 import { notify } from "@sinequa/atomic";
 import { SavedSearchesService, type SearchItem, UserSettingsStore } from "@sinequa/atomic-angular";
-import { ButtonComponent, DropdownComponent, IconButtonComponent, InputComponent, PopoverComponent, PopoverContentComponent, StarIcon } from "@sinequa/ui";
+import {
+  ButtonComponent,
+  IconButtonComponent,
+  InputComponent,
+  PopoverComponent,
+  PopoverContentComponent,
+  SearchInputComponent,
+  StarIcon
+} from "@sinequa/ui";
 
 @Component({
   selector: "saved-search-popover, SavedSearchPopover, savedsearchpopover",
@@ -68,8 +76,9 @@ import { ButtonComponent, DropdownComponent, IconButtonComponent, InputComponent
 export class SavedSearchPopover {
   // "saved search" popover reference
   protected readonly popoverComponent = viewChild.required(PopoverComponent);
-  // autocomplete dropdown reference
-  protected readonly dropdownComponent = inject(DropdownComponent);
+  // host search input (the popover is projected inside <SearchInput>) —
+  // used to collapse the suggestions popup when opening the popover
+  protected readonly searchInput = inject(SearchInputComponent);
   protected readonly savedNameInputRef = viewChild<ElementRef<HTMLInputElement>>("savedNameInput");
 
   protected readonly userSettingsStore = inject(UserSettingsStore);
@@ -89,8 +98,8 @@ export class SavedSearchPopover {
   openSavedSearch(e: Event): void {
     // stop propagation to avoid the parent to manage the click event
     e.stopPropagation();
-    // close the autocomplete dropdown
-    this.dropdownComponent.close();
+    // close the autocomplete popup
+    this.searchInput.combobox().expanded.set(false);
 
     // set the saved name to the current search input text
     this.savedName.set(this.queryText());

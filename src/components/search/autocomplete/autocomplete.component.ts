@@ -1,18 +1,20 @@
 import { NgComponentOutlet } from "@angular/common";
+import { ComboboxPopup, ComboboxWidget } from "@angular/aria/combobox";
+import { Listbox, Option } from "@angular/aria/listbox";
 import {
+  afterRenderEffect,
   Component,
   computed,
-  ElementRef,
-  effect,
   InjectionToken,
   Injector,
   inject,
   input,
-  output,
   resource,
   runInInjectionContext,
   signal,
-  Type
+  Type,
+  untracked,
+  viewChild
 } from "@angular/core";
 import { EventManager } from "@angular/platform-browser";
 import { TranslocoPipe } from "@jsverse/transloco";
@@ -38,7 +40,6 @@ import {
   cn,
   FileIcon,
   LightbulbIcon,
-  ListItemComponent,
   MapPinIcon,
   SearchIcon,
   Separator,
@@ -80,9 +81,12 @@ export type ActiveSuggestion = { id: string; item: S } | undefined;
   templateUrl: "./autocomplete.component.html",
   imports: [
     NgComponentOutlet,
+    ComboboxPopup,
+    ComboboxWidget,
+    Listbox,
+    Option,
     HighlightWordPipe,
     TranslocoPipe,
-    ListItemComponent,
     Separator,
     ButtonComponent,
     SheetComponent,
@@ -103,11 +107,13 @@ export type ActiveSuggestion = { id: string; item: S } | undefined;
 })
 export class AutocompleteComponent {
   readonly text = input<string>("");
-  readonly onClick = output<S>();
-  readonly activeDescendant = output<ActiveSuggestion>();
 
   readonly wasSearchClicked = signal(false);
-  readonly currentSuggestIndex = signal(-1);
+
+  /** The `ngCombobox` of the host search input — the popup template binds to it. */
+  protected readonly combobox = computed(() => this.search.combobox());
+  /** The suggestions listbox, rendered inside the deferred popup template. */
+  protected readonly listbox = viewChild(Listbox);
 
   readonly autocompleteService = inject(AutocompleteService);
   readonly auditService = inject(AuditService);
@@ -118,8 +124,6 @@ export class AutocompleteComponent {
   readonly autocompleteCategories = inject(AUTOCOMPLETE_CATEGORIES_SORT_PREFERENCES);
   // Icons mapping for each category
   readonly autocompleteIcons = inject(AUTOCOMPLETE_CATEGORIES_ICONS);
-  // used to scroll the selected suggest in view
-  private readonly elRef = inject(ElementRef);
   private readonly injector = inject(Injector);
 
   cn = cn;
@@ -161,23 +165,54 @@ export class AutocompleteComponent {
   });
 
   constructor(
-    { el: { nativeElement } }: SearchComponent,
+    private search: SearchComponent,
     private eventManager: EventManager
   ) {
+    const { nativeElement } = this.search.el;
+
     this.eventManager.addEventListener(nativeElement, "click", () => this.wasSearchClicked.set(true));
 
-    effect(() => {
-      if (!this.suggestions() || this.suggestions()?.length === 0) return;
-
-      const index = this.currentSuggestIndex();
-
-      if (index < 0 || index >= this.suggestions()?.length) this.activeDescendant.emit(undefined);
-      else
-        this.activeDescendant.emit({
-          id: `search-suggestion-${index}`,
-          item: this.suggestions()?.[index] as S
-        });
+    // Keep the active suggestion in view while navigating with the keyboard.
+    afterRenderEffect(() => {
+      this.listbox()?.activeDescendant();
+      this.listbox()?.scrollActiveItemIntoView();
     });
+
+    // URL-bar behavior: no suggestion is pre-activated when the popup
+    // (re)renders — the FIRST ArrowDown must land on the FIRST suggestion.
+    // The listbox auto-activates its first option on every render until it
+    // has been interacted with (`setDefaultStateEffect`, `write` phase);
+    // undo it as long as the user has not navigated with the arrow keys.
+    // Tracking `activeDescendant` re-runs this after every (re)activation;
+    // `unfocus` only touches `activeItem`, which the listbox default-state
+    // effects do not track, so this converges instead of ping-ponging.
+    afterRenderEffect(() => {
+      const listbox = this.listbox();
+      if (!listbox) return;
+      listbox.activeDescendant();
+      this.suggestions();
+      if (untracked(() => this.search.navigatedSinceTyping())) return;
+      untracked(() => listbox._pattern.listBehavior.unfocus());
+    });
+  }
+
+  /**
+   * `follow` selection handler: previews the selected suggestion in the
+   * search input while the user navigates with the arrow keys. Selections
+   * triggered programmatically (first option auto-selected when the
+   * suggestions render) are ignored so they never overwrite the typed text.
+   */
+  onListboxValueChange(values: readonly Suggestion[]): void {
+    if (!this.search.navigatedSinceTyping()) return;
+
+    const suggestion = values.at(-1);
+    if (suggestion?.display) this.search.previewSuggestion(suggestion.display);
+  }
+
+  /** Commits a clicked suggestion: writes it into the input and emits `selected`. */
+  commitSuggestion(suggestion: Suggestion, event: Event): void {
+    if (!suggestion.display) return;
+    this.search.commitSuggestion(suggestion.display, event.currentTarget as HTMLElement);
   }
 
   openAdvancedSearch(): void {
@@ -187,30 +222,6 @@ export class AutocompleteComponent {
   getIconForCategory(category: string | undefined): Type<unknown> {
     return this.autocompleteIcons[category || ""] || SearchIcon; // Default search icon
   }
-
-  // #region Keyboard navigation
-
-  nextSuggestion = () => this.findSuggestion(1);
-  previousSuggestion = () => this.findSuggestion(-1);
-
-  private findSuggestion(direction: number): void {
-    if (!this.suggestions() || this.suggestions()?.length === 0) return;
-
-    let index = this.currentSuggestIndex();
-
-    do {
-      index += direction;
-      if (index < 0) index = this.suggestions()?.length - 1;
-      else if (index >= this.suggestions()?.length) index = 0;
-    } while (this.suggestions()?.[index].$isDivider || this.suggestions()?.[index].$isTitle);
-
-    this.currentSuggestIndex.set(index);
-    this.elRef.nativeElement.querySelector(`#search-suggestion-${index}`)?.scrollIntoView({
-      block: "nearest"
-    });
-  }
-
-  // #endregion Keyboard navigation
 
   /**
    * Fetches autocomplete suggestions based on the provided text input.
@@ -235,7 +246,6 @@ export class AutocompleteComponent {
    * @throws Will log errors from suggest queries API but won't throw, returning empty array instead
    */
   private fetchSuggestions = async ({ text, autocomplete = 3 }: { text: string; autocomplete?: number | Autocomplete }) => {
-    this.currentSuggestIndex.set(-1);
     const testText = text;
     const fromUserSettings = this.autocompleteService.getFromUserSettingsForText(testText, autocomplete);
 
