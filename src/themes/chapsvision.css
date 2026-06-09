@@ -171,8 +171,11 @@
   --card: var(--color-almond-50);
   --card-foreground: var(--color-almond-950);
 
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.141 0.005 285.823);
+  /* Conteneur du Menu */
+  --popover: #ffffff;                  /* Fond du menu */
+  --popover-foreground: #0f172a;       /* Texte par défaut dans le menu */
+  --popover-border: #e2e8f0;           /* Bordure du menu */
+  --border: var(--stroke-neutral-disabled);                    /* Couleur de bordure générique */
 
   --primary: var(--color-sage-800);
   --primary-foreground: var(--color-sage-50);
