@@ -1,9 +1,9 @@
-import { Component, inject, input, model } from "@angular/core";
+import { Component, inject, Injector, input, model } from "@angular/core";
 import { TranslocoPipe } from "@jsverse/transloco";
 import { Article as A, error } from "@sinequa/atomic";
-import { AppStore, CollectionsDialog, LabelsEditDialog, SelectionStore } from "@sinequa/atomic-angular";
+import { AddToCollection, AppStore, EditLabels, SelectionStore } from "@sinequa/atomic-angular";
 import { MenuComponent, MenuContentComponent, MenuItemComponent, MenuTriggerDirective } from "@sinequa/galactik";
-import { ButtonComponent, DialogEvent, DialogService, EllipsisVerticalIcon, IconButtonComponent, InboxIcon, PaperclipIcon, TagIcon } from "@sinequa/ui";
+import { ButtonComponent, EllipsisVerticalIcon, IconButtonComponent, InboxIcon, PaperclipIcon, TagIcon } from "@sinequa/ui";
 import { QueryClient } from "@tanstack/angular-query-experimental";
 
 type Article = A & {
@@ -56,7 +56,7 @@ type Article = A & {
   `
 })
 export class CardMenuComponent {
-  dialogService = inject(DialogService);
+  private readonly injector = inject(Injector);
   selectionStore = inject(SelectionStore);
   appStore = inject(AppStore);
   queryClient = inject(QueryClient);
@@ -81,19 +81,21 @@ export class CardMenuComponent {
   }
 
   editLabels(): void {
-    this.dialogService
-      .open<{ type: DialogEvent; article: Article }>(LabelsEditDialog, this.article())
+    const article = this.article();
+    if (!article) return;
+    EditLabels.call(article, { injector: this.injector })
       .then(v => {
         // update the article with the new labels
-        this.article.set({ ...v.article });
+        this.article.set({ ...v.article } as Article);
       })
       .catch(e => error("LabelsEditDialog error", e));
   }
 
   addToCollection(): void {
-    this.dialogService
-      .open(CollectionsDialog, this.article())
-      .then((event: unknown) => {
+    const article = this.article();
+    if (!article) return;
+    AddToCollection.call(article, { injector: this.injector })
+      .then((event) => {
         if (event === "dialog-confirm") {
           this.queryClient.invalidateQueries().catch(e => error("Error invalidating queries", e));
         }

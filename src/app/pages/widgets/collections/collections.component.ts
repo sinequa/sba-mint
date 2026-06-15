@@ -1,16 +1,16 @@
 import { CdkDragDrop, DragDropModule } from "@angular/cdk/drag-drop";
-import { afterNextRender, ChangeDetectorRef, Component, ElementRef, effect, inject, signal, viewChild } from "@angular/core";
+import { afterNextRender, ChangeDetectorRef, Component, ElementRef, effect, inject, Injector, signal, viewChild } from "@angular/core";
 import { FormsModule } from "@angular/forms";
 import { Router, RouterModule } from "@angular/router";
 import { TranslocoPipe, TranslocoService } from "@jsverse/transloco";
 
 import { error } from "@sinequa/atomic";
-import { ApplicationService, Basket, DeleteCollectionDialog, TranslocoDateImpurePipe, UserSettingsStore } from "@sinequa/atomic-angular";
+import { ApplicationService, Basket, DeleteCollection, TranslocoDateImpurePipe, UserSettingsStore } from "@sinequa/atomic-angular";
 import { BarsIcon, ButtonComponent, InboxIcon, InputComponent, ListItemComponent, PenToSquareIcon, TrashIcon } from "@sinequa/ui";
 
 @Component({
   selector: "Collections",
-  imports: [RouterModule, FormsModule, TranslocoPipe, DragDropModule, DeleteCollectionDialog, ButtonComponent, InputComponent, ListItemComponent, InboxIcon, PenToSquareIcon, TrashIcon, BarsIcon],
+  imports: [RouterModule, FormsModule, TranslocoPipe, DragDropModule, ButtonComponent, InputComponent, ListItemComponent, InboxIcon, PenToSquareIcon, TrashIcon, BarsIcon],
   template: `
     <div class="layout-search overflow-auto">
       <div class="col-span-2 col-start-2">
@@ -100,8 +100,6 @@ import { BarsIcon, ButtonComponent, InboxIcon, InputComponent, ListItemComponent
         </ul>
       </div>
     </div>
-
-    <delete-collection-dialog />
   `,
   host: {
     class: "flex flex-col h-full w-full"
@@ -113,6 +111,7 @@ export class CollectionsComponent {
   readonly userSettingsStore = inject(UserSettingsStore);
   readonly transloco = inject(TranslocoService);
   readonly applicationService = inject(ApplicationService);
+  private readonly injector = inject(Injector);
 
   readonly renameInput = viewChild<ElementRef>("renameInput");
   readonly createInput = viewChild<ElementRef>("createInput");
@@ -121,8 +120,6 @@ export class CollectionsComponent {
   newCollectionName = signal<string>("");
   creating = signal<boolean>(false);
   modifiedIndex = signal<number | undefined>(undefined);
-
-  readonly deleteCollectionDialog = viewChild(DeleteCollectionDialog);
 
   tmpCollections: Basket[] = [];
 
@@ -195,7 +192,7 @@ export class CollectionsComponent {
   }
 
   deleteCollection(collection: Basket, index: number) {
-    this.deleteCollectionDialog()?.open(collection, index);
+    DeleteCollection.call({ collection, index }, { injector: this.injector });
   }
 
   async create(): Promise<void> {

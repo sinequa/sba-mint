@@ -1,5 +1,5 @@
 import { NgComponentOutlet } from "@angular/common";
-import { Component, computed, inject, signal, viewChild, viewChildren, Type } from "@angular/core";
+import { Component, computed, inject, Injector, signal, viewChildren, Type } from "@angular/core";
 import { FormsModule } from "@angular/forms";
 import { Router } from "@angular/router";
 import { bootstrapNewApp } from "@config/bootstrap-new-app";
@@ -8,10 +8,11 @@ import { getState } from "@ngrx/signals";
 import { globalConfig, logout, setGlobalConfig } from "@sinequa/atomic";
 import {
   AppStore,
-  OverrideUserDialogComponent,
+  OverrideUser,
   PrincipalStore,
-  ResetUserSettingsDialogComponent,
-  UserProfileDialog,
+  ResetUserSettings,
+  UserOverrideService,
+  UserProfile,
   UserSettingsStore
 } from "@sinequa/atomic-angular";
 import {
@@ -57,8 +58,6 @@ type SupportedLanguage = (typeof SUPPORTED_LANGUAGES)[number];
     MenuContentComponent,
     MenuItemComponent,
     TranslocoPipe,
-    OverrideUserDialogComponent,
-    ResetUserSettingsDialogComponent,
     UserIcon,
     UserSecretIcon,
     ChevronRightIcon,
@@ -71,7 +70,6 @@ type SupportedLanguage = (typeof SUPPORTED_LANGUAGES)[number];
     AvatarImageComponent,
     AvatarFallbackComponent,
     Separator,
-    UserProfileDialog,
     NgComponentOutlet
   ],
   templateUrl: "./user-menu.html",
@@ -90,10 +88,9 @@ export class UserMenuComponent {
   ] as const;
 
   readonly menus = viewChildren(MenuComponent);
-  readonly overrideUserDialog = viewChild(OverrideUserDialogComponent);
-  readonly resetUserSettingsDialog = viewChild(ResetUserSettingsDialogComponent);
-  readonly userProfileDialog = viewChild(UserProfileDialog);
 
+  private readonly injector = inject(Injector);
+  private readonly userOverride = inject(UserOverrideService);
   private readonly router = inject(Router);
   private readonly principalStore = inject(PrincipalStore);
   private readonly userSettingsStore = inject(UserSettingsStore);
@@ -168,19 +165,19 @@ export class UserMenuComponent {
   }
 
   handleOverride() {
-    this.overrideUserDialog()?.open();
+    OverrideUser.call(undefined, { injector: this.injector });
   }
 
   handleUserProfile() {
-    this.userProfileDialog()?.open();
+    UserProfile.call(undefined, { injector: this.injector });
   }
 
   handleOverrideUser() {
-    this.overrideUserDialog()?.handleOverrideUser();
+    this.userOverride.override();
   }
 
   handleResetUserSettings() {
-    this.resetUserSettingsDialog()?.open();
+    ResetUserSettings.call(undefined, { injector: this.injector });
   }
 
   handleNewLayout() {

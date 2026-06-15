@@ -1,6 +1,6 @@
 import { Menu } from "@angular/aria/menu";
 import { NgComponentOutlet } from "@angular/common";
-import { Component, computed, effect, inject, model, signal, Type, untracked, viewChild } from "@angular/core";
+import { Component, computed, effect, inject, Injector, model, signal, Type, untracked } from "@angular/core";
 import { FormsModule } from "@angular/forms";
 import { Router } from "@angular/router";
 import { Placement } from "@floating-ui/dom";
@@ -10,10 +10,11 @@ import { AGENT_INSTANCE_ID, AgentsStore } from "@sinequa/agent";
 import { error, globalConfig, logout, setGlobalConfig } from "@sinequa/atomic";
 import {
   AppStore,
-  OverrideUserDialogComponent,
+  OverrideUser,
   PrincipalStore,
-  ResetUserSettingsDialogComponent,
-  UserProfileDialog,
+  ResetUserSettings,
+  UserOverrideService,
+  UserProfile,
   UserSettingsStore
 } from "@sinequa/atomic-angular";
 import { MenuComponent, MenuContentComponent, MenuItemComponent, MenuTriggerDirective, SubMenuComponent } from "@sinequa/galactik";
@@ -68,10 +69,7 @@ type SupportedLanguage = (typeof SUPPORTED_LANGUAGES)[number];
     PaletteIcon,
     TrashIcon,
     SubMenuComponent,
-    MenuTriggerDirective,
-    UserProfileDialog,
-    OverrideUserDialogComponent,
-    ResetUserSettingsDialogComponent
+    MenuTriggerDirective
   ],
   templateUrl: "./sidebar-user-menu.html",
   providers: [provideTranslocoScope("user-menu")]
@@ -88,9 +86,8 @@ export class SidebarUserMenuComponent {
     { code: "fr", label: "Français", icon: FlagFrenchIconComponent }
   ] as const;
 
-  readonly userProfileDialog = viewChild(UserProfileDialog);
-  readonly overrideUserDialog = viewChild(OverrideUserDialogComponent);
-  readonly resetUserSettingsDialog = viewChild(ResetUserSettingsDialogComponent);
+  private readonly injector = inject(Injector);
+  private readonly userOverride = inject(UserOverrideService);
 
   protected readonly principalStore = inject(PrincipalStore);
   protected readonly agentsStore = inject(AgentsStore);
@@ -155,16 +152,16 @@ export class SidebarUserMenuComponent {
         this.changeLanguage(e);
         break;
       case "profile":
-        this.userProfileDialog()?.open();
+        UserProfile.call(undefined, { injector: this.injector });
         break;
       case "reset-user-settings":
-        this.resetUserSettingsDialog()?.open();
+        ResetUserSettings.call(undefined, { injector: this.injector });
         break;
       case "override-user":
-        this.overrideUserDialog()?.open();
+        OverrideUser.call(undefined, { injector: this.injector });
         break;
       case "revert-override-user":
-        this.overrideUserDialog()?.handleOverrideUser();
+        this.userOverride.override();
         break;
       case "about-sinequa":
         this.openSinequa();

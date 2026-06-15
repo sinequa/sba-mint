@@ -1,18 +1,16 @@
-import { Component, computed, inject, input, model } from "@angular/core";
+import { Component, computed, inject, Injector, input, model } from "@angular/core";
 import { TranslocoPipe } from "@jsverse/transloco";
 
 import { Article as A, error } from "@sinequa/atomic";
 import {
+  AddToCollection,
   AppStore,
-  CollectionsDialog,
   DrawerStackService,
-  LabelsEditDialog,
+  EditLabels,
   SelectionStore
 } from "@sinequa/atomic-angular";
 import {
   ButtonComponent,
-  DialogEvent,
-  DialogService,
   EllipsisVerticalIcon,
   IconButtonComponent,
   InboxIcon,
@@ -63,7 +61,7 @@ type Article = A & {
   `
 })
 export class CardMenuComponent {
-  dialogService = inject(DialogService);
+  private readonly injector = inject(Injector);
   drawerStack = inject(DrawerStackService);
   selectionStore = inject(SelectionStore);
   appStore = inject(AppStore);
@@ -76,19 +74,21 @@ export class CardMenuComponent {
   readonly drawerOpened = computed(() => this.drawerStack.isOpened());
 
   editLabels(): void {
-    this.dialogService
-      .open<{ type: DialogEvent; article: Article }>(LabelsEditDialog, this.article())
+    const article = this.article();
+    if (!article) return;
+    EditLabels.call(article, { injector: this.injector })
       .then((v) => {
         // update the article with the new labels
-        this.article.set({ ...v.article });
+        this.article.set({ ...v.article } as Article);
       })
       .catch((e) => error("LabelsEditDialog error", e));
   }
 
   addToCollection(): void {
-    this.dialogService
-      .open(CollectionsDialog, this.article())
-      .then((event: unknown) => {
+    const article = this.article();
+    if (!article) return;
+    AddToCollection.call(article, { injector: this.injector })
+      .then((event) => {
         if (event === "dialog-confirm" || event === "dialog-no") {
           this.queryClient.invalidateQueries().catch((e) => error("Invalidate queries error", e));
         }
