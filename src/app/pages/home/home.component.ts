@@ -22,7 +22,7 @@ import { BookmarkIcon, HistoryIcon, InboxIcon, Separator, StarIcon, TabComponent
 import { getState } from '@ngrx/signals';
 import { error, fetchQuery } from '@sinequa/atomic';
 import { AutocompleteComponent } from '@components/search/autocomplete/autocomplete.component';
-import { SearchComponent, SearchFooter } from '@components/search/search.component';
+import { SearchComponent } from '@components/search/search.component';
 import { AppSidebarComponent } from '../../components/sidebar/sidebar.component';
 import { UserMenuComponent } from '../../components/user-menu/user-menu';
 
@@ -81,7 +81,6 @@ const homeFeatures: HomeTab[] = [
     TabComponent,
     TabContent,
     AppSidebarComponent,
-    SearchFooter,
     FiltersBarComponent,
     TabsListComponent,
     Separator
@@ -141,18 +140,14 @@ export class HomeComponent {
       }
     });
 
-    effect(() => {
-      const state = getState(this.queryParamsStore);
-      if (state.filters !== undefined && state.filters.length > 0) {
-        this.search(this.searchText());
-      }
-    });
-
     // when the component is destroyed, close all drawers
     this.destroyRef.onDestroy(() => this.drawerStack.closeAll());
 
-    // this is needed to populate the aggregation with the sources as no query is sent to the server
-    this.getFirstPageQuery();
+    // this is needed to populate the aggregation with the sources as no query is sent to the server.
+    // Run it after the next render so the filters bar is already mounted when the aggregations
+    // land in the store — otherwise a fast response could resolve before the component is mounted
+    // and the filters would not show.
+    afterNextRender(() => this.getFirstPageQuery());
   }
 
   async getFirstPageQuery() {

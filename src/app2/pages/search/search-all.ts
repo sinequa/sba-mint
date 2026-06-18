@@ -128,6 +128,10 @@ export class SearchAllComponent {
     return state.userOverrideActive;
   });
 
+  // Keys of the last search recorded as a recent search, so we only record on a
+  // genuine new search — not when the query re-fires (e.g. user override toggle). ES-32053.
+  private lastRecordedKeys: string | undefined;
+
   // Whether the feedback button is to hide
   hideFeedback = signal(false);
 
@@ -317,8 +321,11 @@ export class SearchAllComponent {
       // this.assistantQuery = { ...this.assistantQuery, ...query };
 
       untracked(() => {
-        // Add the current search to the user settings when the text is not empty
-        if (text && text !== "") {
+        // Record only on a genuine new search (params changed), non-empty text.
+        // Prevents re-recording when the query re-fires purely due to a user-override toggle. ES-32053.
+        const keys = JSON.stringify(this.currentKeys());
+        if (text && text !== "" && keys !== this.lastRecordedKeys) {
+          this.lastRecordedKeys = keys;
           void this.userSettingsStore.addCurrentSearch(query as QueryParams);
         }
 

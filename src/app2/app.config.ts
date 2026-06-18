@@ -4,10 +4,10 @@ import localeDe from "@angular/common/locales/de";
 import localeFr from "@angular/common/locales/fr";
 import { ApplicationConfig, LOCALE_ID, provideAppInitializer, provideZonelessChangeDetection } from "@angular/core";
 import { provideRouter, RouteReuseStrategy, withComponentInputBinding, withHashLocation } from "@angular/router";
-import { provideAgent } from "@config/agent.providers";
-import { provideAssistant } from "@config/assistant.providers";
 import { CustomReuseStrategy } from "@config/custom-reuse-strategy";
-import { provideTranslocoProviders } from "@config/transloco-providers";
+import { provideAgent } from "@config/providers/agent.providers";
+import { provideAssistant } from "@config/providers/assistant.providers";
+import { provideTranslocoProviders } from "@config/transloco/transloco-providers";
 import { getComponentsForDocumentType } from "@registry/document-type-registry";
 import {
   auditInterceptorFn,
@@ -15,6 +15,7 @@ import {
   BOOKMARKS_CONFIG,
   BOOKMARKS_OPTIONS,
   bodyInterceptorFn,
+  bootstrapApp,
   COLLECTIONS_CONFIG,
   COLLECTIONS_OPTIONS,
   COMPONENTS_FOR_DOCUMENT_TYPE,
@@ -27,8 +28,7 @@ import {
   ROUTE_COMPONENTS,
   SAVED_SEARCHES_CONFIG,
   SAVED_SEARCHES_OPTIONS,
-  toastInterceptorFn,
-  bootstrapApp
+  toastInterceptorFn
 } from "@sinequa/atomic-angular";
 import { provideTanStackQuery, QueryClient } from "@tanstack/angular-query-experimental";
 import { PREVIEW_HIGHLIGHTS } from "../config/highlight.config";

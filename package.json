@@ -51,8 +51,8 @@
     "@microsoft/signalr": "^7.0.14",
     "@ngrx/signals": "^21.1.0",
     "@ngrx/store": "^21.1.0",
-    "@sinequa/agent": "^4.0.4-dev.2",
-    "@sinequa/assistant": "4.0.3",
+    "@sinequa/agent": "^4.0.4",
+    "@sinequa/assistant": "^4.0.4",
     "@sinequa/atomic": "file:../atomic",
     "@sinequa/atomic-angular": "file:../atomic-angular/dist/atomic-angular",
     "@sinequa/galactik": "file:../atomic-angular/dist/galactik",
@@ -81,7 +81,9 @@
     "zone.js": "~0.15.0"
   },
   "overrides": {
+    "ajv": "8.18.0",
     "uuid": ">=14.0.0",
+    "@babel/core": ">=7.29.7 <8",
     "@jsverse/transloco": "$@jsverse/transloco"
   },
   "devDependencies": {
