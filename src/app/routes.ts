@@ -1,6 +1,6 @@
 import { Data, Route } from '@angular/router';
 
-import { AuthGuard, AuthPageComponent, ErrorComponent, LoadingComponent, queryNameResolver } from '@sinequa/atomic-angular';
+import { AuthGuard, AuthPageComponent, ErrorComponent, queryNameResolver } from '@sinequa/atomic-angular';
 
 import { HomeComponent } from './pages/home/home.component';
 import { SearchAllComponent } from './pages/search/all/search-all.component';
@@ -67,7 +67,6 @@ export const routes: ExtendedRoutes = [
       }
     ]
   },
-  { path: 'loading', component: LoadingComponent },
   { path: 'error', component: ErrorComponent },
   { path: '**', redirectTo: 'home', pathMatch: 'full' }
 ];
