@@ -1,9 +1,9 @@
-import { Component, DestroyRef, computed, inject } from "@angular/core";
+import { Component, DestroyRef, Injector, computed, inject } from "@angular/core";
 import { RouterOutlet } from "@angular/router";
 import { TranslocoService } from "@jsverse/transloco";
 import { LoggerService } from "@sinequa/agent";
-import { ApplicationStore, FeatureFlagsDialogComponent, MultiSelectionToolbarComponent, UserSettingsStore } from "@sinequa/atomic-angular";
-import { DialogService, SidebarInsetComponent, SidebarProviderComponent, SidebarTriggerComponent } from "@sinequa/ui";
+import { ApplicationStore, FeatureFlags, MultiSelectionToolbarComponent, UserSettingsStore } from "@sinequa/atomic-angular";
+import { SidebarInsetComponent, SidebarProviderComponent, SidebarTriggerComponent } from "@sinequa/ui";
 import { QueryClient } from "@tanstack/angular-query-experimental";
 import { ExternalToast, NgxSonnerToaster, toast } from "ngx-sonner";
 import { MainSidebarComponent } from "./components/sidebar";
@@ -29,7 +29,7 @@ export class AppComponent {
   private readonly applicationStore = inject(ApplicationStore);
   private readonly destroyRef = inject(DestroyRef);
   private readonly queryClient = inject(QueryClient);
-  private readonly dialogService = inject(DialogService);
+  private readonly injector = inject(Injector);
 
   private readonly currentUrl = injectCurrentUrl();
   // Routes that render without the application chrome (no sidebar): auth screens and the error page.
@@ -70,7 +70,7 @@ export class AppComponent {
       (event: KeyboardEvent) => {
         if (event.ctrlKey && event.shiftKey && !event.altKey && event.key.toLowerCase() === "f") {
           event.preventDefault();
-          void this.dialogService.open(FeatureFlagsDialogComponent);
+          void FeatureFlags.call(undefined, { injector: this.injector });
         }
       },
       { signal: controller.signal }

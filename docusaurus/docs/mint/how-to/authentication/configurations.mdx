@@ -20,6 +20,22 @@ However, you can also set the configuration manually in your application.
 Make sure to set the configuration before bootstrapping the application in the `main.ts` file.
 :::
 
+### Key fields
+
+| Field | Required | Notes |
+| --- | --- | --- |
+| `app` | No | The Sinequa application name. If omitted, it is parsed from the URL (`/app/<name>` or `/app-debug/<name>`). |
+| `backendUrl` | No | The Sinequa backend URL. If omitted, defaults to `window.location.origin`. |
+| `autoOAuthProvider` / `autoSAMLProvider` | No | Auto-redirect to the named provider (see below). |
+| `bearerToken` | No | Server-to-server authentication (rarely used in browser apps). |
+| `useCredentials` | No | `true` forces the username/password form (deprecated — resolves to `authMode: credentials`). |
+| `loginPath` | No | Route of the login page. Defaults to `/login`; set it if your login route differs. |
+
+:::note
+`app`, `backendUrl` and the authentication fields are usually provided by the **backend** at startup
+(pre-login). You only set them manually for local development or to override the server.
+:::
+
 ### Example: OAuth Provider
 
 Here's how you can do it with an OAuth provider:
@@ -31,9 +47,15 @@ setGlobalConfig({
   app: 'your-app-name', // Replace with your application name (optional)
   backendUrl: 'https://your-sinequa-backend.com', // Replace with your Sinequa backend URL (optional)
   // add
-  autoOauthProvider: 'your-oauth-provider', // Replace with your OAuth provider
+  autoOAuthProvider: 'your-oauth-provider', // Replace with your OAuth provider
 });
 ```
+
+:::caution Provider names must exist on the backend
+`autoOAuthProvider` / `autoSAMLProvider` must match an authentication provider configured in the
+**Sinequa Administration**. An unknown provider makes `security.oauth` / `security.saml` return
+**500** (e.g. `OAuth provider not found: …`); the app then stops on the error page showing the reason.
+:::
 
 ### Example: SAML Provider
 
@@ -61,7 +83,7 @@ setGlobalConfig({
   app: 'your-app-name', // Replace with your application name (optional)
   backendUrl: 'https://your-sinequa-backend.com', // Replace with your Sinequa backend URL (optional)
   // add
-  autoBearerToken: 'your-bearer-token', // Replace with your Bearer Token
+  bearerToken: 'your-bearer-token', // Replace with your Bearer Token
 });
 
 ```
@@ -79,6 +101,42 @@ setGlobalConfig({
   // add
   useCredentials: true, // Set to true to use credentials for authentication
 });
+```
+
+:::note Authentication mode (`AuthMode`)
+Since `@sinequa/atomic` 2.0, the authentication method is represented by a single typed
+`globalConfig.authMode` (the source of truth). The fields above are **inputs** that resolve into it:
+`autoOAuthProvider` → `oauth`, `autoSAMLProvider` → `saml`, `bearerToken` → `bearer`,
+`useCredentials: true` → `credentials`. When none is set, the mode is resolved from the **backend
+pre-login** response (or `unknown` → "try SSO, then fall back to credentials").
+
+`useCredentials` / `useSSO` / `useSAML` are now **deprecated read-only getters** derived from
+`authMode` (writing them still works — they are translated). Prefer reading `authMode.kind`. See the
+`@sinequa/atomic` doc *Authentication mode (`AuthMode`)* for details.
+:::
+
+### Per-environment configuration
+
+In practice the configuration lives in Angular environment files (`src/environments/environment*.ts`)
+typed as `Partial<AppGlobalConfig>`, and is applied once in `main.ts` with `setGlobalConfig(environment)`.
+Each build target (default, production, assistant, insight…) has its own file, so you can ship a
+different `app` / provider per build without touching the code.
+
+```ts title="src/environments/environment.ts"
+import { Environment } from './env.model';
+
+export const environment: Environment = {
+  production: false,
+  app: 'mint_rnd',
+  // autoOAuthProvider: 'identity-dev', // uncomment to use an OAuth provider
+};
+```
+
+```ts title="src/main.ts"
+import { setGlobalConfig } from '@sinequa/atomic';
+import { environment } from './environments/environment';
+
+setGlobalConfig(environment); // before bootstrapApplication(...)
 ```
 
 ## Proxy Configuration
@@ -114,49 +172,42 @@ ng serve --ssl=true --proxy-config proxy.conf.json
 
 ## Local vs Production Configuration
 
-The configurations above are generally set when you serve your application locally.
-In production you can provide automatically the configuration from the Sinequa backend by using the `appInitializerFn`
-function like this:
+The configurations above are generally set when you serve your application locally. In production the
+configuration (including the available authentication providers) is provided by the Sinequa backend
+and fetched at startup by `initializeAppConfig()` (the pre-login call).
 
-```ts title="main.ts"
-import { appInitializerFn } from '@sinequa/atomic';
+:::caution Don't register `initializeAppConfig` (or `appInitializerFn`) as a separate initializer
+`bootstrapApp` already calls `initializeAppConfig()` **internally, before signing in**. Registering it
+again as its own `provideAppInitializer(...)` runs detection a second time and concurrently — which
+previously caused a bootstrap race and requests to `/undefined/api/v1/...`. Use a **single**
+`provideAppInitializer(() => bootstrapApp({ createRoutes: true }))` (see below).
 
-bootstrapApplication(App, {
-  providers: [
-    /* ... */,
-    // add-start
-    provideAppInitializer(appInitializerFn),  // This will automatically fetch the configuration
-                                              // from the Sinequa backend
-    //add-end
-  ],
-});
-```
-
-:::note
-The `appInitializerFn` function is used to bootstrap the application with the necessary providers.
-It initializes the application by fetching the configuration from the Sinequa backend.
+`appInitializerFn` is a deprecated alias of `initializeAppConfig` — kept only for backward compatibility.
 :::
 
 ## Application, routes initialization and authentication
 
-The `bootstrapApp` function is used to initialize the application and set up the routes. It takes the `Router` and
-`ApplicationService` as parameters, along with an options object that can specify whether to create routes or not.
+The `bootstrapApp` function initializes the application and sets up the routes. It takes a single
+options object. Under the hood it:
+
+1. resolves the authentication mode via `initializeAppConfig()` (server pre-login),
+2. injects `ApplicationService` (after `backendUrl` is set),
+3. signs the user in (`signIn()`), and
+4. initializes the stores/routes **only when the user is authenticated**.
 
 :::tip
-The `bootstrapApp` function, under the hood sets up the authentication mechanism, which can be done using OAuth, SAML,
-or other methods. The authentication credentials can be provided in the `setGlobalConfig` function or through the `appInitializerFn`.
+`bootstrapApp` sets up the authentication mechanism (OAuth, SAML, SSO, bearer or credentials). The
+method is determined from `setGlobalConfig` and/or the backend pre-login response — you don't pass it
+to `bootstrapApp`.
 :::
 
 ```ts title="main.ts"
-import { Router } from '@angular/router';
-import { ApplicationService } from '@sinequa/atomic-angular';
-
 bootstrapApplication(App, {
   providers: [
     /*...*/
     // add-start
     provideAppInitializer(() =>
-      bootstrapApp(inject(Router), inject(ApplicationService), {
+      bootstrapApp({
         createRoutes: true, // Set to true to create routes automatically
       })
     ),
@@ -164,6 +215,14 @@ bootstrapApplication(App, {
   ],
 });
 ```
+
+:::caution Do not inject `ApplicationService` in the factory
+`bootstrapApp` injects `ApplicationService` itself, **after** the configuration is resolved. Injecting
+it eagerly in the factory (the old `bootstrapApp(inject(Router), inject(ApplicationService), …)` /
+`withBootstrapApp(inject(ApplicationService), …)` form) constructs it — and its dependent stores —
+before `backendUrl` is set, producing requests to `/undefined/api/v1/...`. The deprecated
+`withBootstrapApp(applicationService, options)` still exists but should be replaced by `bootstrapApp(options)`.
+:::
 
 :::note
 The `bootstrapApp` function is essential for setting up the application and its routes. The `createRoutes` option determines
@@ -180,8 +239,8 @@ Uses the `routes.ts` file to define the routes for your application.
 ```ts title="routes.ts"
 import { Routes } from '@angular/router';
 export const routes: ExtendedRoutes = [
-  { path: 'login', component: SignInComponent },
-  { path: 'logout', component: SignInComponent },
+  { path: 'login', component: AuthPageComponent },
+  { path: 'logout', component: AuthPageComponent },
   {
     path: 'assistant',
     loadComponent: () => import('./pages/assistant/assistant.layout').then(m => m.AssistantLayoutComponent),
@@ -224,13 +283,23 @@ export const routes: ExtendedRoutes = [
       }
     ]
   },
-  { path: 'loading', component: LoadingComponent },
   { path: 'error', component: ErrorComponent },
   { path: '**', redirectTo: 'home', pathMatch: 'full' }
 ];
 ```
 
 </details>
+
+## Required interceptors
+
+Authentication relies on two HTTP interceptors being registered in `provideHttpClient(withInterceptors([...]))`:
+
+- **`authInterceptorFn`** — adds the auth headers (`Sinequa-csrf-token`, `Authorization: Bearer …`,
+  user-override headers). Without it, requests go out **unauthenticated**.
+- **`errorInterceptorFn`** — handles **401** responses (refresh + single retry) and **403**.
+
+`bodyInterceptorFn`, `auditInterceptorFn` and `toastInterceptorFn` are also recommended. See
+[Flow → HTTP interceptors](./flow.md#http-interceptors) for their roles and ordering.
 
 ## Example of a complete main.ts file
 
@@ -239,26 +308,25 @@ import {
   provideAppInitializer,
   provideZonelessChangeDetection,
 } from '@angular/core';
-import { Router, provideRouter } from '@angular/router';
+import { provideRouter } from '@angular/router';
 import {
-  httpResource,
   provideHttpClient,
   withInterceptors,
 } from '@angular/common/http';
 import { bootstrapApplication } from '@angular/platform-browser';
 
+import { setGlobalConfig } from '@sinequa/atomic';
 import {
-  appInitializerFn,
-  setGlobalConfig,
-} from '@sinequa/atomic';
-import {
-  ApplicationService,
   auditInterceptorFn,
+  authInterceptorFn,
   bodyInterceptorFn,
   bootstrapApp,
   errorInterceptorFn,
   toastInterceptorFn,
 } from '@sinequa/atomic-angular';
+
+// Set the configuration BEFORE bootstrapping (see "Global Configuration" above).
+setGlobalConfig(environment);
 
 bootstrapApplication(App, {
   providers: [
@@ -273,12 +341,9 @@ bootstrapApplication(App, {
         toastInterceptorFn,
       ])
     ),
-    // provideAppInitializer(appInitializerFn),
-    provideAppInitializer(() =>
-      bootstrapApp(inject(Router), inject(ApplicationService), {
-        createRoutes: true,
-      })
-    ),
+    // A SINGLE initializer: bootstrapApp resolves the config (initializeAppConfig),
+    // signs in, and initializes the app. Do NOT also register appInitializerFn.
+    provideAppInitializer(() => bootstrapApp({ createRoutes: true })),
   ],
 });
 ```

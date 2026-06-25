@@ -51,64 +51,64 @@ export type NavbarMenu = {
 @Component({
   selector: "widgets-sidebar-group,app-sidebar-group-widgets",
   template: `
-  @if(showWidgetsGroup()){
-    <sidebar-group>
-      <sidebar-group-label>Widgets</sidebar-group-label>
-      <sidebar-group-content>
-        <sidebar-menu>
-          @for (menu of menus(); track menu.name) {
-            @let isMobile = breakpointService.isMobile();
-            <sidebar-menu-item [attr.aria-label]="menu.display | transloco">
-              @if (isMobile) {
-                <!-- On mobile, navigate to a dedicated route -->
-                @if (menu.name !== "alerts") {
-                  <sidebar-menu-button
-                    class="text-lg"
-                    [routerLink]="menu.routerLink"
-                    routerLinkActive="active"
-                    #rla="routerLinkActive"
-                    [attr.data-active]="rla.isActive || null">
-                    <span [tooltip]="menu.display | transloco" tooltip-position="right" aria-hidden="true">
-                      <ng-container *ngComponentOutlet="menu.icon" />
-                    </span>
-                    <span class="text-sm" sr-only>{{ menu.display | transloco }}</span>
-                  </sidebar-menu-button>
+    @if (showWidgetsGroup()) {
+      <sidebar-group>
+        <sidebar-group-label>Widgets</sidebar-group-label>
+        <sidebar-group-content>
+          <sidebar-menu>
+            @for (menu of menus(); track menu.name) {
+              @let isMobile = breakpointService.isMobile();
+              <sidebar-menu-item [attr.aria-label]="menu.display | transloco">
+                @if (isMobile) {
+                  <!-- On mobile, navigate to a dedicated route -->
+                  @if (menu.name !== "alerts") {
+                    <sidebar-menu-button
+                      class="text-lg"
+                      [routerLink]="menu.routerLink"
+                      routerLinkActive="active"
+                      #rla="routerLinkActive"
+                      [attr.data-active]="rla.isActive || null">
+                      <span [tooltip]="menu.display | transloco" tooltip-position="right" aria-hidden="true">
+                        <ng-container *ngComponentOutlet="menu.icon" />
+                      </span>
+                      <span class="text-sm" sr-only>{{ menu.display | transloco }}</span>
+                    </sidebar-menu-button>
+                  }
+                } @else if (menu.name === "alerts") {
+                  <Popover class="w-full rounded-lg border-neutral-300">
+                    <sidebar-menu-button class="text-lg">
+                      <span [tooltip]="menu.display | transloco" tooltip-position="right" aria-hidden="true">
+                        <ng-container *ngComponentOutlet="menu.icon" />
+                      </span>
+                      <span class="text-sm" sr-only>{{ menu.display | transloco }}</span>
+                    </sidebar-menu-button>
+                    <PopoverContent class="w-95 max-w-md min-w-sm" strategy="fixed" position="right-start">
+                      <ng-container [ngComponentOutlet]="menu.component"></ng-container>
+                    </PopoverContent>
+                  </Popover>
+                } @else {
+                  <Dropdown class="w-full rounded-lg border-neutral-300">
+                    <sidebar-menu-button class="text-lg" [attr.data-active]="rla.isActive || null">
+                      <span [tooltip]="menu.display | transloco" tooltip-position="right" aria-hidden="true">
+                        <ng-container *ngComponentOutlet="menu.icon" />
+                      </span>
+                      <span class="text-sm" sr-only>{{ menu.display | transloco }}</span>
+                    </sidebar-menu-button>
+                    <DropdownContent class="w-95 max-w-md min-w-sm" strategy="fixed" position="right-start">
+                      <ng-container [ngComponentOutlet]="menu.component"></ng-container>
+                    </DropdownContent>
+                  </Dropdown>
+                  <sidebar-menu-action [routerLink]="menu.routerLink" routerLinkActive="active" #rla="routerLinkActive">
+                    <arrow-up-right-from-square-icon aria-hidden="true" />
+                    <span class="sr-only">Move to {{ menu.display | transloco }}</span>
+                  </sidebar-menu-action>
                 }
-              } @else if (menu.name === "alerts") {
-                <Popover class="w-full rounded-lg border-neutral-300">
-                  <sidebar-menu-button class="text-lg">
-                    <span [tooltip]="menu.display | transloco" tooltip-position="right" aria-hidden="true">
-                      <ng-container *ngComponentOutlet="menu.icon" />
-                    </span>
-                    <span class="text-sm" sr-only>{{ menu.display | transloco }}</span>
-                  </sidebar-menu-button>
-                  <PopoverContent class="w-95 max-w-md min-w-sm" strategy="fixed" position="right-start">
-                    <ng-container [ngComponentOutlet]="menu.component"></ng-container>
-                  </PopoverContent>
-                </Popover>
-              } @else {
-                <Dropdown class="w-full rounded-lg border-neutral-300">
-                  <sidebar-menu-button class="text-lg" [attr.data-active]="rla.isActive || null">
-                    <span [tooltip]="menu.display | transloco" tooltip-position="right" aria-hidden="true">
-                      <ng-container *ngComponentOutlet="menu.icon" />
-                    </span>
-                    <span class="text-sm" sr-only>{{ menu.display | transloco }}</span>
-                  </sidebar-menu-button>
-                  <DropdownContent class="w-95 max-w-md min-w-sm" strategy="fixed" position="right-start">
-                    <ng-container [ngComponentOutlet]="menu.component"></ng-container>
-                  </DropdownContent>
-                </Dropdown>
-                <sidebar-menu-action [routerLink]="menu.routerLink" routerLinkActive="active" #rla="routerLinkActive">
-                  <arrow-up-right-from-square-icon />
-                  <span class="sr-only">Move to {{ menu.display | transloco }}</span>
-                </sidebar-menu-action>
-              }
-            </sidebar-menu-item>
-          }
-        </sidebar-menu>
-      </sidebar-group-content>
-    </sidebar-group>
-  }
+              </sidebar-menu-item>
+            }
+          </sidebar-menu>
+        </sidebar-group-content>
+      </sidebar-group>
+    }
   `,
   imports: [
     TranslocoPipe,

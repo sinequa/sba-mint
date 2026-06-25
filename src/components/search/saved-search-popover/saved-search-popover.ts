@@ -2,35 +2,18 @@ import { Component, computed, ElementRef, inject, input, output, signal, viewChi
 import { TranslocoPipe, TranslocoService } from "@jsverse/transloco";
 import { notify } from "@sinequa/atomic";
 import { SavedSearchesService, type SearchItem, UserSettingsStore } from "@sinequa/atomic-angular";
-import {
-  ButtonComponent,
-  DropdownComponent,
-  IconButtonComponent,
-  InputComponent,
-  PopoverComponent,
-  PopoverContentComponent,
-  StarIcon
-} from "@sinequa/ui";
+import { ButtonComponent, IconButtonComponent, InputComponent, PopoverComponent, PopoverContentComponent, SearchInputComponent, StarIcon } from "@sinequa/ui";
 
 @Component({
   selector: "saved-search-popover, SavedSearchPopover, savedsearchpopover",
-  imports: [
-    TranslocoPipe,
-    ButtonComponent,
-    PopoverComponent,
-    PopoverContentComponent,
-    InputComponent,
-    StarIcon,
-    IconButtonComponent
-  ],
+  imports: [TranslocoPipe, ButtonComponent, PopoverComponent, PopoverContentComponent, InputComponent, StarIcon, IconButtonComponent],
   template: `
     @if (!savedSearch()) {
-      <Popover #popover class="flex!" >
+      <Popover #popover class="flex!">
         <button
           variant="none"
           icon-button
           size="sm"
-
           [title]="'searchInput.saveSearch' | transloco"
           [attr.aria-label]="'searchInput.saveSearch' | transloco"
           (click)="openSavedSearch($event)">
@@ -39,7 +22,7 @@ import {
 
         <PopoverContent class="min-w-xs" position="bottom-end" strategy="fixed">
           <div class="cursor-default">
-            <label class="text-xl font-bold">{{ 'searches.saved.saveYourSearch' | transloco }}</label>
+            <label class="text-xl font-bold">{{ "searches.saved.saveYourSearch" | transloco }}</label>
             <div class="py-4">
               <input
                 #savedNameInput
@@ -55,10 +38,10 @@ import {
             </div>
             <div class="ml-auto flex justify-end gap-2">
               <button variant="outline" [title]="'cancel' | transloco" (click)="popover.close()">
-                {{ 'cancel' | transloco }}
+                {{ "cancel" | transloco }}
               </button>
               <button [title]="'confirm' | transloco" (click)="saveQuery($event, savedNameInput.value)" [disabled]="!savedName().trim()">
-                {{ 'confirm' | transloco }}
+                {{ "confirm" | transloco }}
               </button>
             </div>
           </div>
@@ -69,7 +52,6 @@ import {
         variant="none"
         icon-button
         size="sm"
-
         class="transition-transform duration-200 ease-in-out peer-disabled:opacity-50 hover:scale-110"
         [attr.title]="'searchInput.saveSearch' | transloco"
         [attr.aria-label]="'searchInput.saveSearch' | transloco"
@@ -86,8 +68,9 @@ import {
 export class SavedSearchPopover {
   // "saved search" popover reference
   protected readonly popoverComponent = viewChild.required(PopoverComponent);
-  // autocomplete dropdown reference
-  protected readonly dropdownComponent = inject(DropdownComponent);
+  // host search input (the popover is projected inside <SearchInput>) —
+  // used to collapse the suggestions popup when opening the popover
+  protected readonly searchInput = inject(SearchInputComponent);
   protected readonly savedNameInputRef = viewChild<ElementRef<HTMLInputElement>>("savedNameInput");
 
   protected readonly userSettingsStore = inject(UserSettingsStore);
@@ -107,8 +90,8 @@ export class SavedSearchPopover {
   openSavedSearch(e: Event): void {
     // stop propagation to avoid the parent to manage the click event
     e.stopPropagation();
-    // close the autocomplete dropdown
-    this.dropdownComponent.close();
+    // close the autocomplete popup
+    this.searchInput.combobox().expanded.set(false);
 
     // set the saved name to the current search input text
     this.savedName.set(this.queryText());

@@ -1,14 +1,58 @@
 /* You can add global styles to this file, and also import other style files */
 @import "tailwindcss";
 /* Application specific styles */
-@import "./themes/chapsvision.css";
-@import "./theme.css";
+@import "./themes/galactik-tokens.css";
+/* @import "./themes/chapsvision.css";
+@import "./theme.css"; */
+:root {
+  /* --family-base */
 
+  /* Éléments de structure (Layout) */
+  --background: #ffffff;
+  --foreground: #0f172a;
+
+  /* Texte principal */
+  --primary: var(--bg-primary-base);
+  --primary-foreground: var(--font-primary-base);
+
+  /* États / Feedback */
+  --accent: var(--bg-accent-base);
+  --accent-foreground: var(--font-accent-base);
+
+  /* Textes secondaires et raccourcis clavier */
+  --muted: #f1f5f9;
+  --muted-foreground: #64748b;
+
+  /* Conteneur du Menu */
+  --popover: #ffffff; /* Fond du menu */
+  --popover-foreground: #0f172a; /* Texte par défaut dans le menu */
+  --popover-border: #e2e8f0; /* Bordure du menu */
+
+  --border: var(--stroke-neutral-disabled); /* Couleur de bordure générique */
+  --card: var(--sage-50); /* Fond des cartes et conteneurs */
+
+  /* Arrondi partagé */
+  --radius-popover: 0.5rem;
+
+  --ring: var(--stroke-focus);
+
+  --sidebar: var(--sage-950);
+  --sidebar-foreground: var(--sage-200);
+  --sidebar-primary: oklch(0.648 0.2 131.684);
+  --sidebar-primary-foreground: oklch(0.986 0.031 120.757);
+  --sidebar-accent: var(--sage-200);
+  --sidebar-accent-foreground: var(--sage-950);
+  --sidebar-active: var(--sage-700);
+  --sidebar-active-foreground: var(--white);
+  --sidebar-border: var(--sage-900);
+  --sidebar-ring: var(--pink-400);
+}
 
 @plugin "@tailwindcss/typography";
 
 /* Sinequa UI tailwindcss configuration */
 @source "../node_modules/@sinequa/ui";
+@source "../node_modules/@sinequa/galactik";
 @source "../node_modules/@sinequa/atomic-angular";
 @source "../node_modules/@sinequa/agent";
 @source not "../docusaurus/";

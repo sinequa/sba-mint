@@ -1,5 +1,6 @@
 ---
 title: Configurations
+sidebar_class_name: update
 ---
 
 This module manages the global configuration settings required to connect to the Sinequa platform. It provides:
@@ -21,7 +22,7 @@ The global configuration object used by all modules (authentication, API calls, 
 }
 ```
 
-The `backendUrl` is automatically set to `window.location.origin` by [`appInitializerFn()`](../api/app#appinitializerfn) if not specified.
+The `backendUrl` is automatically set to `window.location.origin` by [`initializeAppConfig()`](../api/app#initializeappconfig) if not specified.
 :::
 
 **Type**

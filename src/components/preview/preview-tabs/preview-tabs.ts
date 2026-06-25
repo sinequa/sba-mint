@@ -4,15 +4,8 @@ import { TranslocoPipe } from "@jsverse/transloco";
 import { getState } from "@ngrx/signals";
 import { Article, CCApp, PreviewData, Query } from "@sinequa/atomic";
 import { AppStore, CConverter, SelectionStore } from "@sinequa/atomic-angular";
-import {
-  CommentsIcon,
-  SparklesIcon,
-  SpinnerIcon,
-  TabComponent,
-  TabContent,
-  TabsComponent,
-  TabsListComponent
-} from "@sinequa/ui";
+import { TabComponent, TabListComponent, TabPanelComponent, TabsComponent } from "@sinequa/galactik";
+import { CommentsIcon, SparklesIcon, SpinnerIcon } from "@sinequa/ui";
 import { AssistantComponent } from "../../assistant/assistant";
 import { PreviewContentComponent } from "../preview-content/preview-content";
 
@@ -39,20 +32,20 @@ export type PreviewTab = "summary" | "preview" | "discussion";
     FormsModule,
     TranslocoPipe,
     TabsComponent,
-    TabsListComponent,
-    TabComponent,
-    TabContent,
+    TabListComponent,
+    TabPanelComponent,
     AssistantComponent,
     PreviewContentComponent,
     SpinnerIcon,
     SparklesIcon,
-    CommentsIcon
+    CommentsIcon,
+    TabComponent
   ],
   template: `
     <Tabs class="@container block h-full px-4">
       <!-- tabs list -->
-      <TabsList class="w-fullhidden @min-lg:flex" variant="ghost">
-        <Tab variant="secondary" shadow="none" value="preview" active>
+      <TabList class="w-fullhidden @min-lg:flex" variant="inner" selectedTab="preview" aria-label="preview tabs">
+        <Tab variant="secondary" shadow="none" value="preview">
           <span sr-only>{{ "preview.documentPreview" | transloco }}</span>
         </Tab>
 
@@ -64,7 +57,7 @@ export type PreviewTab = "summary" | "preview" | "discussion";
               } @else {
                 <sparkles-icon />
               }
-              <span>{{ 'preview.summarize' | transloco }}</span>
+              <span>{{ "preview.summarize" | transloco }}</span>
             </Tab>
           }
 
@@ -87,32 +80,32 @@ export type PreviewTab = "summary" | "preview" | "discussion";
             }
           </select>
         }
-      </TabsList>
+      </TabList>
       <!-- tabs content -->
       <div class="relative h-full grow overflow-auto">
         <!-- tab contents -->
         <!-- Summary Tab Content -->
         @if (displaySummaryContent() && summarizeInstanceId()) {
-          <TabContent value="summary" class="absolute inset-0">
+          <TabPanel value="summary" class="absolute inset-0">
             <assistant
               [instanceId]="summarizeInstanceId()"
               [query]="miniPreviewQuery()"
               [showAssistant]="showSummarizeAssistant()"
               (isStreaming)="handleStreaming($event)" />
-          </TabContent>
+          </TabPanel>
         }
 
         <!-- Chat with Doc Tab Content -->
         @if (displayChatWithDocContent() && chatWithDocIntanceId()) {
-          <TabContent value="discussion" class="absolute inset-0">
+          <TabPanel value="discussion" class="absolute inset-0">
             <assistant [instanceId]="chatWithDocIntanceId()" [query]="chatWithDocQuery()" [showAssistant]="showChatWithDocAssistant()" />
-          </TabContent>
+          </TabPanel>
         }
 
         <!-- Preview Tab Content -->
-        <TabContent value="preview" class="absolute inset-0">
+        <TabPanel value="preview" class="absolute inset-0">
           <preview-content class="h-[calc(100%-3rem)] pr-1" [conversion]="currentConversion()" (onLoadedData)="previewData.set($event)" />
-        </TabContent>
+        </TabPanel>
       </div>
     </Tabs>
   `
@@ -127,14 +120,14 @@ export class PreviewTabsComponent {
 
   onConversionSelect = output<CConverter | undefined>();
 
-  /**
-   * A computed signal that returns the currently active preview tab value.
-   *
-   * @returns The active tab value cast as a PreviewTab type, or undefined if no tabs are available.
-   */
-  activeTabValue = computed<PreviewTab>(() => {
-    return this.tabs()?.activeTabValue() as PreviewTab;
-  });
+  // /**
+  //  * A computed signal that returns the currently active preview tab value.
+  //  *
+  //  * @returns The active tab value cast as a PreviewTab type, or undefined if no tabs are available.
+  //  */
+  // activeTabValue = computed<PreviewTab>(() => {
+  //   return this.tabs()?.activeTabValue() as PreviewTab;
+  // });
 
   readonly article = signal<Article | undefined>(undefined);
   readonly previewData = signal<PreviewData | undefined>(undefined);
@@ -185,21 +178,13 @@ export class PreviewTabsComponent {
     { name: "summary", enabled: false, visible: this.displaySummaryContent() },
     { name: "discussion", enabled: false, visible: this.displayChatWithDocContent() }
   ]);
-  showSummarizeAssistant = computed(
-    () => this.showAssistants().find((assistant) => assistant.name === "summary")?.enabled
-  );
-  showChatWithDocAssistant = computed(
-    () => this.showAssistants().find((assistant) => assistant.name === "discussion")?.enabled
-  );
+  showSummarizeAssistant = computed(() => this.showAssistants().find(assistant => assistant.name === "summary")?.enabled);
+  showChatWithDocAssistant = computed(() => this.showAssistants().find(assistant => assistant.name === "discussion")?.enabled);
   previewMultiConversion = computed(() => this.appStore.general()?.features?.previewMultiConversion);
 
   protected readonly isStreaming = signal<boolean>(false);
-  displaySummary = computed(() =>
-    this.showAssistants().some((assistant) => assistant.name === "summary" && assistant.visible)
-  );
-  displayChatWithDoc = computed(() =>
-    this.showAssistants().some((assistant) => assistant.name === "discussion" && assistant.visible)
-  );
+  displaySummary = computed(() => this.showAssistants().some(assistant => assistant.name === "summary" && assistant.visible));
+  displayChatWithDoc = computed(() => this.showAssistants().some(assistant => assistant.name === "discussion" && assistant.visible));
 
   /** List of all available converters matching with previewData.conversions and the config defined general.converters */
   currentConversionIndex = model<number>(-1);
@@ -212,11 +197,8 @@ export class PreviewTabsComponent {
       : this.appStore
           .general()
           ?.converters?.filter(
-            (converter) =>
-              converter.display &&
-              this.previewData()?.conversions?.some(
-                (c) => c.converterName === converter.converter && c.format === converter.format
-              )
+            converter =>
+              converter.display && this.previewData()?.conversions?.some(c => c.converterName === converter.converter && c.format === converter.format)
           )
   );
 
@@ -229,10 +211,8 @@ export class PreviewTabsComponent {
     if (converters) {
       return (
         converters
-          .map((converter) => {
-            converter.conversion = this.previewData()?.conversions?.find(
-              (c) => c.converterName === converter.converter && c.format === converter.format
-            );
+          .map(converter => {
+            converter.conversion = this.previewData()?.conversions?.find(c => c.converterName === converter.converter && c.format === converter.format);
             return converter;
           })
           // sort to have defaults first, then primaries, then others
@@ -263,16 +243,16 @@ export class PreviewTabsComponent {
     });
   }
 
-  setActiveTab(tab: PreviewTab) {
-    this.tabs()?.setActiveTab(tab);
-  }
+  // setActiveTab(tab: PreviewTab) {
+  //   this.tabs()?.setActiveTab(tab);
+  // }
 
   setSummaryAssistant() {
-    const assistants = this.showAssistants().filter((assistant) => assistant.name !== "summary");
+    const assistants = this.showAssistants().filter(assistant => assistant.name !== "summary");
     this.showAssistants.set([...assistants, { name: "summary", enabled: true, visible: true }]);
   }
   setChatWithDocAssistant() {
-    const assistants = this.showAssistants().filter((assistant) => assistant.name !== "discussion");
+    const assistants = this.showAssistants().filter(assistant => assistant.name !== "discussion");
     this.showAssistants.set([...assistants, { name: "discussion", enabled: true, visible: true }]);
   }
 

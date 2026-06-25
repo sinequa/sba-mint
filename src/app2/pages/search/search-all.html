@@ -26,21 +26,20 @@
 
     <feedback
       variant="secondary"
-      [solid]="true"
       [class]="cn('fixed right-8 bottom-3 z-9 hidden lg:block', hideFeedback() && '-bottom-12')"
       [pages]="query.data()?.pages"
       (onClose)="onFeedbackClose()" />
   }
   <!-- if no results have been found -->
   @else {
-    <NoResult class="mt-4 bg-warning text-warning-foreground" />
+    <NoResult class="bg-warning text-warning-foreground mt-4" />
   }
 </ng-template>
 
 <!-- on mobile devices use sheet previewer -->
 @if (isMobile()) {
   <div class="flex h-dvh gap-2">
-    <div class="relative z-5 flex w-full flex-col bg-background p-4">
+    <div class="bg-background relative z-5 flex w-full flex-col p-4">
       <search-with-autocomplete class="w-full" />
 
       @if (isTabSearchActive()) {
@@ -48,7 +47,7 @@
       }
 
       <app-search-actions
-        [class]="cn('@container z-1 flex flex-col gap-1 bg-background has-[+ul>li.no-records]:hidden')"
+        [class]="cn('bg-background @container z-1 flex flex-col gap-1 has-[+ul>li.no-records]:hidden')"
         [result]="result()"
         [selectedAll]="selectedAll()"
         (selectAll)="selectAll()" />
@@ -87,7 +86,7 @@
       <filters-bar class="pt-4 pb-4" />
 
       <app-search-actions
-        [class]="cn('@container z-1 flex flex-col gap-1 bg-background has-[+ul>li.no-records]:hidden')"
+        [class]="cn('bg-background @container z-1 flex flex-col gap-1 has-[+ul>li.no-records]:hidden')"
         [result]="result()"
         [selectedAll]="selectedAll()"
         (selectAll)="selectAll()" />
@@ -100,14 +99,14 @@
     <!-- column 3 -->
     @if (hasPreview() || (allowAI() && hasRowCount())) {
       <div
-        [class]="cn('m-4 hidden h-full grow [--height:350px] lg:block lg:w-1/4 lg:max-w-1/2', hasPreview() && 'rounded border border-aside-border lg:w-1/2')">
+        [class]="cn('m-4 hidden h-full grow [--height:350px] lg:block lg:w-1/4 lg:max-w-1/2', hasPreview() && 'border-aside-border rounded border lg:w-1/2')">
         <div class="relative size-full">
           <preview
             [class]="
               cn(
                 'absolute inset-0 size-full',
-                hasPreview() && 'z-0 animate-slide-in-right',
-                !hasPreview() && 'z-1 translate-x-full animate-slide-out-right opacity-0'
+                hasPreview() && 'animate-slide-in-right z-0',
+                !hasPreview() && 'animate-slide-out-right z-1 translate-x-full opacity-0'
               )
             " />
 
@@ -117,8 +116,8 @@
               [class]="
                 cn(
                   'absolute inset-0 hidden h-full w-full',
-                  !hasPreview() && 'z-0 animate-slide-in-right',
-                  hasPreview() && 'z-1 translate-x-full transform animate-slide-out-right opacity-0',
+                  !hasPreview() && 'animate-slide-in-right z-0',
+                  hasPreview() && 'animate-slide-out-right z-1 translate-x-full transform opacity-0',
                   (currentKeys()?.text?.length || 0) > 0 && 'block'
                 )
               " />

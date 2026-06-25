@@ -25,39 +25,40 @@ import { WidgetsSidebarGroupComponent } from "./sidebar-group-widgets";
         <sidebar-menu>
           <sidebar-menu-item aria-label="Search">
             <sidebar-menu-button
-              [tooltip]="'home' | transloco" tooltip-position="right"
+              [tooltip]="'home' | transloco"
+              tooltip-position="right"
               class="text-lg"
               routerLink="/home"
               routerLinkActive="active"
               #rlaHome="routerLinkActive"
               [attr.data-active]="rlaHome.isActive || null">
-              <home-icon />
-              <span class="text-sm" sr-only>{{ 'home' | transloco }}</span>
+              <home-icon aria-hidden="true" />
+              <span class="text-sm" sr-only>{{ "home" | transloco }}</span>
             </sidebar-menu-button>
           </sidebar-menu-item>
 
-          @if (allowEmptySearch() ||isSearchRoute()) {
+          @if (allowEmptySearch() || isSearchRoute()) {
             <sidebar-menu-item aria-label="Search">
               <sidebar-menu-button
-                [tooltip]="'search' | transloco" tooltip-position="right"
+                [tooltip]="'search' | transloco"
+                tooltip-position="right"
                 class="text-lg"
                 routerLink="/search"
                 routerLinkActive="active"
                 #rlaSearch="routerLinkActive"
                 [attr.data-active]="rlaSearch.isActive || null">
-                <magnifying-glass-icon />
-                <span class="text-sm" sr-only>{{ 'search' | transloco }}</span>
+                <magnifying-glass-icon aria-hidden="true" />
+                <span class="text-sm" sr-only>{{ "search" | transloco }}</span>
               </sidebar-menu-button>
             </sidebar-menu-item>
           }
 
-          @if(isSearchRoute()) {
+          @if (isSearchRoute()) {
             <!-- other sidebar groups can be added here -->
             <app-sidebar-group-widgets />
           }
 
           <ng-content />
-
         </sidebar-menu>
       </sidebar-group-content>
     </sidebar-group>

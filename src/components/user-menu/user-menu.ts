@@ -1,5 +1,5 @@
 import { NgComponentOutlet } from "@angular/common";
-import { Component, computed, inject, linkedSignal, signal, Type, viewChild, viewChildren } from "@angular/core";
+import { Component, computed, inject, Injector, linkedSignal, signal, Type, viewChildren } from "@angular/core";
 import { FormsModule } from "@angular/forms";
 import { Router } from "@angular/router";
 import { provideTranslocoScope, TranslocoPipe, TranslocoService } from "@jsverse/transloco";
@@ -8,10 +8,11 @@ import { getState } from "@ngrx/signals";
 import { error, globalConfig, logout, setGlobalConfig } from "@sinequa/atomic";
 import {
   AppStore,
-  OverrideUserDialogComponent,
+  OverrideUser,
   PrincipalStore,
-  ResetUserSettingsDialogComponent,
-  UserProfileDialog,
+  ResetUserSettings,
+  UserOverrideService,
+  UserProfile,
   UserProfileService,
   UserSettingsStore
 } from "@sinequa/atomic-angular";
@@ -24,7 +25,6 @@ import {
   CheckIcon,
   ChevronRightIcon,
   DesktopIcon,
-  DialogService,
   FlagEnglishIconComponent,
   FlagFrenchIconComponent,
   KeyIcon,
@@ -62,8 +62,6 @@ type SupportedLanguage = (typeof SUPPORTED_LANGUAGES)[number];
     MenuContentComponent,
     MenuItemComponent,
     TranslocoPipe,
-    OverrideUserDialogComponent,
-    ResetUserSettingsDialogComponent,
     UserIcon,
     UserSecretIcon,
     ChevronRightIcon,
@@ -94,9 +92,6 @@ export class UserMenuComponent {
   ] as const;
 
   readonly menus = viewChildren(MenuComponent);
-  readonly overrideUserDialog = viewChild(OverrideUserDialogComponent);
-  readonly resetUserSettingsDialog = viewChild(ResetUserSettingsDialogComponent);
-  readonly userProfileDialog = viewChild(UserProfileDialog);
 
   protected readonly principalStore = inject(PrincipalStore);
   private readonly router = inject(Router);
@@ -104,7 +99,8 @@ export class UserMenuComponent {
   private readonly appStore = inject(AppStore);
   private readonly transloco = inject(TranslocoService);
   private readonly userProfileService = inject(UserProfileService);
-  private readonly dialogService = inject(DialogService);
+  private readonly userOverride = inject(UserOverrideService);
+  private readonly injector = inject(Injector);
 
   /**
    * Determines whether password change functionality should be enabled for the current user.
@@ -167,25 +163,26 @@ export class UserMenuComponent {
       if (redirectUrl) {
         window.location.href = redirectUrl;
       } else {
-        this.router.navigate(['/logout']);
+        this.router.navigate(["/logout"]);
       }
     });
   }
 
   handleOverride() {
-    this.overrideUserDialog()?.open();
+    OverrideUser.call(undefined, { injector: this.injector });
   }
 
   handleOverrideUser() {
-    this.overrideUserDialog()?.handleOverrideUser();
+    // Clear the override programmatically (no dialog).
+    this.userOverride.override();
   }
 
   handleUserProfile() {
-    this.dialogService.open(UserProfileDialog).catch(err => error("open user profile dialog failed!", err));
+    UserProfile.call(undefined, { injector: this.injector });
   }
 
   handleResetUserSettings() {
-    this.resetUserSettingsDialog()?.open();
+    ResetUserSettings.call(undefined, { injector: this.injector });
   }
 
   openSinequa() {

@@ -2,7 +2,7 @@
 @let initials = principalStore.initials();
 <menu class="flex items-center gap-2">
   <Avatar
-    class="size-6 cursor-pointer bg-accent text-accent-foreground group-data-[state=collapsed]:-left-1 hover:bg-accent/80 hover:text-accent-foreground/80">
+    class="bg-accent text-accent-foreground hover:bg-accent/80 hover:text-accent-foreground/80 size-6 cursor-pointer group-data-[state=collapsed]:-left-1">
     <AvatarImage [src]="profilePhoto()" width="44" height="44" alt="avatar" />
     <AvatarFallback>
       @if (initials) {
@@ -114,6 +114,3 @@
     </MenuItem>
   </MenuContent>
 </menu>
-
-<override-user-dialog />
-<reset-user-settings-dialog />

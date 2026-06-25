@@ -1,29 +1,9 @@
-import {
-  Component,
-  computed,
-  DestroyRef,
-  ElementRef,
-  effect,
-  inject,
-  input,
-  output,
-  resource,
-  signal,
-  viewChild
-} from "@angular/core";
+import { Component, computed, DestroyRef, ElementRef, effect, inject, input, output, resource, signal, viewChild } from "@angular/core";
 import { rxResource, takeUntilDestroyed } from "@angular/core/rxjs-interop";
 import { DomSanitizer } from "@angular/platform-browser";
 import { TranslocoPipe } from "@jsverse/transloco";
 import { Article, CustomHighlights, PreviewData } from "@sinequa/atomic";
-import {
-  AppStore,
-  CConverter,
-  PreviewHighlights,
-  PreviewNavigator,
-  PreviewService,
-  QueryService,
-  SelectionStore
-} from "@sinequa/atomic-angular";
+import { AppStore, CConverter, PreviewHighlights, PreviewNavigator, PreviewService, QueryService, SelectionStore } from "@sinequa/atomic-angular";
 import { BreakpointObserverService, cn, ImageIcon, SpinnerIcon } from "@sinequa/ui";
 import { catchError, of } from "rxjs";
 import { PreviewActionsComponent } from "./preview-actions";
@@ -47,14 +27,19 @@ import { PreviewActionsComponent } from "./preview-actions";
   template: `
     @if (previewDataResource.isLoading() || previewValidationResource.isLoading()) {
       <div class="flex h-full w-full items-center justify-center">
-        <spinner-icon class="animate-spin mb-6 text-6xl text-primary" />
+        <spinner-icon class="mb-6 animate-spin text-6xl text-primary" />
       </div>
     } @else if (previewValidationResource.hasValue() && previewUrl()) {
       <div class="relative flex h-[calc(100%-0.5rem)] flex-col gap-4">
         <preview-navigator class="absolute top-4 left-8 inline-flex items-center rounded-md bg-muted/90 text-sm" />
         <preview-actions
           [isPrimary]="!conversion() || conversion()!.primary === true"
-          [class]="cn('absolute right-4 inline-flex justify-end rounded-md dark:text-background dark:[&_button]:hover:text-foreground dark:bg-muted/10 bg-muted/90', breakpointService.isMobile() ? 'bottom-4' : 'top-4')" />
+          [class]="
+            cn(
+              'absolute right-4 inline-flex justify-end rounded-md bg-muted/90 dark:bg-muted/10 dark:text-background dark:[&_button]:hover:text-foreground',
+              breakpointService.isMobile() ? 'bottom-4' : 'top-4'
+            )
+          " />
         <iframe #preview frameborder="0" class="h-full grow rounded-sm bg-[#fff] shadow-xs" [src]="previewUrl()" (load)="onLoaded()"></iframe>
       </div>
     } @else if (previewDataResource.hasValue() === false || (previewValidationResource.hasValue() === false && previewUrl())) {
@@ -110,18 +95,11 @@ export class PreviewContentComponent {
   protected passagePageNumber = signal<number | undefined>(undefined);
   protected currentPage = signal<string | undefined>(undefined); // used to go back to the last visited page when changing of conversion for a document
   protected scrollPage = computed(() =>
-    this.currentPage() !== undefined
-      ? this.currentPage()
-      : this.passagePageNumber() !== undefined
-        ? `sq-page-start-${this.passagePageNumber()}`
-        : undefined
+    this.currentPage() !== undefined ? this.currentPage() : this.passagePageNumber() !== undefined ? `sq-page-start-${this.passagePageNumber()}` : undefined
   );
 
   /* resources */
-  public readonly previewDataResource = rxResource<
-    PreviewData | undefined,
-    { id: string; text: string; previewHighlights: CustomHighlights[] }
-  >({
+  public readonly previewDataResource = rxResource<PreviewData | undefined, { id: string; text: string; previewHighlights: CustomHighlights[] }>({
     params: () => {
       const id = this.id() || this.selectionStore.id?.() || "";
       const queryText = this.selectionStore.queryText?.() || "";
@@ -173,9 +151,7 @@ export class PreviewContentComponent {
     }
   });
 
-  readonly isSecondary = computed(
-    () => this.conversion()?.primary === false || this.conversion()?.conversion?.isPrimary === false
-  );
+  readonly isSecondary = computed(() => this.conversion()?.primary === false || this.conversion()?.conversion?.isPrimary === false);
 
   /**
    * A resource that validates the preview content by checking if the cached document URL is accessible.

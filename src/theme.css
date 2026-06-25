@@ -34,6 +34,12 @@
 /* Force dark mode to be used with .dark class */
 @custom-variant dark (&:where(.dark, .dark *));
 
+:root {
+  --border-color: darkgray;
+  --page-background: white;
+  --vivid-pink: deeppink;
+}
+
 @theme {
   --color-white: #f2f2f3;
   --color-black: #182021;
@@ -365,6 +371,10 @@ summary::-webkit-details-marker {
 }
 
 @keyframes animatedTextGradient {
-  from { background-position: 0% 50%; }
-  to { background-position: 100% 50%; }
+  from {
+    background-position: 0% 50%;
+  }
+  to {
+    background-position: 100% 50%;
+  }
 }

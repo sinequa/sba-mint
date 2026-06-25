@@ -4,10 +4,10 @@ import { provideTranslocoScope } from "@jsverse/transloco";
 import { Article as A } from "@sinequa/atomic";
 import { AdvancedSearch, ApplicationService, CConverter, PreviewService, SelectionStore } from "@sinequa/atomic-angular";
 import { cn, SheetService } from "@sinequa/ui";
+import { PreviewContentComponent } from "./preview-content/preview-content";
 import { PreviewHeaderComponent } from "./preview-header/preview-header";
 import { PreviewNavbarComponent } from "./preview-navbar/preview-navbar";
 import { PreviewTabsComponent } from "./preview-tabs/preview-tabs";
-import { PreviewContentComponent } from "./preview-content/preview-content";
 
 type Article = A & {
   [key: string]: string[] | undefined;
@@ -79,10 +79,10 @@ export class PreviewComponent {
     effect(() => {
       const event = this.previewservice.events();
 
-      // If the event is scrollTo, set the active tab to preview if it's not already
-      if (event === "scrollTo" && this.previewTabs()?.activeTabValue() !== "preview") {
-        this.previewTabs()?.setActiveTab("preview");
-      }
+      // // If the event is scrollTo, set the active tab to preview if it's not already
+      // if (event === "scrollTo" && this.previewTabs()?.activeTabValue() !== "preview") {
+      //   this.previewTabs()?.setActiveTab("preview");
+      // }
 
       // If the event is scrollTo, set the events to idle to avoid multiple triggers
       if (event === "scrollTo") {

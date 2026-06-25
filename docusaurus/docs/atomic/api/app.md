@@ -1,5 +1,6 @@
 ---
 title: App
+sidebar_class_name: update
 sidebar_position: 1
 ---
 
@@ -11,9 +12,9 @@ This module provides functions to initialize the application and retrieve applic
 
 ## Functions
 
-### `appInitializerFn()`
+### `initializeAppConfig()`
 
-Initializes the application by detecting the backend URL and app name from the current URL, then fetching the pre-login configuration from the server. The results are automatically merged into [`globalConfig`](../features/configurations#globalconfig).
+Initializes the application configuration by detecting the backend URL and app name from the current URL, then fetching the pre-login configuration from the server. The results are automatically merged into [`globalConfig`](../features/configurations#globalconfig).
 
 :::tip
 Call this function once during application startup (e.g., before rendering your app) to automatically configure authentication providers from server data.
@@ -23,14 +24,18 @@ Call this function once during application startup (e.g., before rendering your 
 If `globalConfig.useCredentials` is already set to `true`, this function skips the pre-login fetch and configures the app for credentials-based authentication only.
 :::
 
+:::caution Deprecated alias
+This function was previously named `appInitializerFn`. The old name is still exported as a deprecated alias for backward compatibility — migrate to `initializeAppConfig` as the alias will be removed in a future major version.
+:::
+
 **Returns** `Promise<CCAppPreLogin>` — the pre-login configuration returned by the server.
 
 **Example**
 
 ```typescript title="app-initializer.ts"
-import { appInitializerFn, globalConfig } from '@sinequa/atomic';
+import { initializeAppConfig, globalConfig } from '@sinequa/atomic';
 
-await appInitializerFn();
+await initializeAppConfig();
 
 // globalConfig is now populated with backendUrl, app name,
 // and authentication provider settings from the server.
@@ -40,9 +45,13 @@ console.log(globalConfig.autoOAuthProvider);
 
 ---
 
-### `fetchApp()`
+### `fetchApp(appName?)`
 
-Fetches the full `CCApp` configuration object for the current application.
+Fetches the full `CCApp` configuration object for the given application.
+
+| Parameter | Type | Description |
+|-----------|------|-------------|
+| `appName` | `string` *(optional)* | App name to fetch. Defaults to `globalConfig.app` if not provided. |
 
 **Returns** `Promise<CCApp>` — the application configuration.
 
@@ -51,8 +60,12 @@ Fetches the full `CCApp` configuration object for the current application.
 ```typescript title="fetch-app.ts"
 import { fetchApp } from '@sinequa/atomic';
 
+// Uses globalConfig.app
 const app = await fetchApp();
-console.log(app);
+
+// Fetches a specific app by name
+const otherApp = await fetchApp('my-other-app');
+console.log(otherApp);
 ```
 
 ---

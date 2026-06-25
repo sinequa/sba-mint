@@ -1,75 +1,30 @@
-@let user = principalStore.principal();
+<button [menuTrigger]="userMenu">
+  <ng-content />
+</button>
+<Menu
+  #userMenu="menu"
+  placement="top-end"
+  (itemSelected)="handleClick($event)"
+  class="border-menu-border bg-menu-bg min-w-max rounded-3xl border p-3 shadow-lg">
+  <MenuContent>
+    @let user = principalStore.principal();
 
-@if (enabledUserProfile()) {
-  <MenuItem (click)="onEventClick.emit('profile')">
-    <user-icon class="text-[16px]" />
-    <span>{{ "userMenu.manageProfile" | transloco }}</span>
-  </MenuItem>
-  <Separator />
-
-  <menu class="dropdown-content">
-    <MenuItem>
-      <palette-icon class="text-[16px]" />
-      <span class="grow">{{ "userMenu.selectTheme" | transloco }}</span>
-      <ChevronRight class="size-4" />
-    </MenuItem>
-
-    <MenuContent [position]="menuPosition()" class="max-w-fit min-w-40 rounded-3xl border border-menu-border bg-menu-bg p-3 shadow-lg">
-      @for (theme of AllThemes; track theme.name) {
-        <MenuItem (click)="switchTheme(theme.name)" class="justify-between">
-          <span>{{ `userMenu.${theme.name}Mode` | transloco }}</span>
-          <div class="flex items-center gap-2">
-            @if (currentTheme() === theme.name) {
-              <check-icon class="text-sm" />
-            }
-            <ng-container *ngComponentOutlet="theme.icon" />
-          </div>
-        </MenuItem>
-      }
-    </MenuContent>
-  </menu>
-} @else {
-  <!--
-    Wrapper <menu> is required when two sub-menus are siblings.
-    The <menu> component uses ContentChildren to discover and manage its nested <menu> children:
-    mutual close-on-open, shared positioning context, and keyboard navigation all depend on a
-    single parent owning both. Without this wrapper each sub-menu would be an orphan and their
-    interactions (e.g. opening one should close the other) would break.
-    In the @if branch above only one sub-menu exists, so no wrapper is needed.
-  -->
-  <menu>
-    <!-- language selection -->
-    <menu class="dropdown-content">
-      <MenuItem>
-        <span class="grow">{{ "userMenu.selectLanguage" | transloco }}</span>
-        <ChevronRight class="size-4" />
+    @if (enabledUserProfile()) {
+      <MenuItem value="profile">
+        <user-icon class="text-[16px]" />
+        <span>{{ "userMenu.manageProfile" | transloco }}</span>
       </MenuItem>
+      <Separator />
 
-      <MenuContent [position]="menuPosition()" class="max-w-fit min-w-40 rounded-3xl border border-menu-border bg-menu-bg p-3 shadow-lg">
-        @for (lang of AllLanguages; track lang.code) {
-          <MenuItem (click)="changeLanguage(lang.code)" class="justify-between">
-            <span>{{ lang.label }}</span>
-            <div class="flex items-center gap-2">
-              @if (currentActiveLang() === lang.code) {
-                <check-icon class="text-sm" />
-              }
-              <ng-container *ngComponentOutlet="lang.icon"></ng-container>
-            </div>
-          </MenuItem>
-        }
-      </MenuContent>
-    </menu>
-
-    <menu class="dropdown-content">
-      <MenuItem>
+      <MenuItem value="theme" [submenu]="themeSubMenu">
         <palette-icon class="text-[16px]" />
         <span class="grow">{{ "userMenu.selectTheme" | transloco }}</span>
         <ChevronRight class="size-4" />
       </MenuItem>
 
-      <MenuContent [position]="menuPosition()" class="max-w-fit min-w-40 rounded-3xl border border-menu-border bg-menu-bg p-3 shadow-lg">
+      <SubMenu #themeSubMenu="ngMenu" class="border-menu-border bg-menu-bg max-w-fit min-w-40 rounded-3xl border p-3 shadow-lg">
         @for (theme of AllThemes; track theme.name) {
-          <MenuItem (click)="switchTheme(theme.name)" class="justify-between">
+          <MenuItem [value]="theme.name" class="justify-between">
             <span>{{ `userMenu.${theme.name}Mode` | transloco }}</span>
             <div class="flex items-center gap-2">
               @if (currentTheme() === theme.name) {
@@ -79,59 +34,106 @@
             </div>
           </MenuItem>
         }
-      </MenuContent>
-    </menu>
-  </menu>
-}
+      </SubMenu>
+    } @else {
+      <!--
+        Wrapper <menu> is required when two sub-menus are siblings.
+        The <menu> component uses ContentChildren to discover and manage its nested <menu> children:
+        mutual close-on-open, shared positioning context, and keyboard navigation all depend on a
+        single parent owning both. Without this wrapper each sub-menu would be an orphan and their
+        interactions (e.g. opening one should close the other) would break.
+        In the @if branch above only one sub-menu exists, so no wrapper is needed.
+      -->
+      <!-- language selection -->
+      <MenuItem value="language" [submenu]="languageSubMenu">
+        <span class="grow">{{ "userMenu.selectLanguage" | transloco }}</span>
+        <ChevronRight class="size-4" />
+      </MenuItem>
+      <MenuItem value="theme" [submenu]="themeSubMenu">
+        <palette-icon class="text-[16px]" />
+        <span class="grow">{{ "userMenu.selectTheme" | transloco }}</span>
+        <ChevronRight class="size-4" />
+      </MenuItem>
 
-<Separator />
+      <SubMenu #languageSubMenu="ngMenu" class="border-menu-border bg-menu-bg max-w-fit min-w-40 rounded-3xl border p-3 shadow-lg">
+        @for (lang of AllLanguages; track lang.code) {
+          <MenuItem [value]="lang.code" class="justify-between">
+            <span>{{ lang.label }}</span>
+            <div class="flex items-center gap-2">
+              @if (currentActiveLang() === lang.code) {
+                <check-icon class="text-sm" />
+              }
+              <ng-container *ngComponentOutlet="lang.icon"></ng-container>
+            </div>
+          </MenuItem>
+        }
+      </SubMenu>
 
-<MenuItem variant="destructive" (click)="onEventClick.emit('reset-user-settings')">
-  <trash-icon class="text-[16px]" />
-  <span>{{ "userMenu.resetUserSettings" | transloco }}</span>
-</MenuItem>
+      <SubMenu #themeSubMenu="ngMenu" [placement]="menuPosition()" class="border-menu-border bg-menu-bg max-w-fit min-w-40 rounded-3xl border p-3 shadow-lg">
+        @for (theme of AllThemes; track theme.name) {
+          <MenuItem [value]="theme.name" class="justify-between">
+            <span>{{ `userMenu.${theme.name}Mode` | transloco }}</span>
+            <div class="flex items-center gap-2">
+              @if (currentTheme() === theme.name) {
+                <check-icon class="text-sm" />
+              }
+              <ng-container *ngComponentOutlet="theme.icon" />
+            </div>
+          </MenuItem>
+        }
+      </SubMenu>
+    }
 
-@if (isOverridingUser()) {
-  <Separator />
-}
+    <Separator />
 
-@if (allowUserOverride() && !isOverridingUser()) {
-  <MenuItem (click)="onEventClick.emit('override-user')">
-    <user-secret-icon class="text-[16px]" />
-    <span>{{ "userMenu.overrideUser" | transloco }}</span>
-  </MenuItem>
-} @else if (isOverridingUser()) {
-  <MenuItem (click)="onEventClick.emit('revert-override-user')">
-    <user-icon class="text-[16px]" />
-    <span>{{ "userMenu.revertOverride" | transloco }}</span>
-  </MenuItem>
-}
+    <MenuItem value="reset-user-settings" variant="destructive">
+      <trash-icon class="text-[16px]" />
+      <span>{{ "userMenu.resetUserSettings" | transloco }}</span>
+    </MenuItem>
 
-<Separator />
+    @if (isOverridingUser()) {
+      <Separator />
+    }
 
-@if (allowAgent()) {
-  <MenuItem>
-    <debug-icon />
-    <label class="flex-1 truncate">Agent Debug</label>
-    <Switch [variant]="debug() ? 'primary' : 'secondary'" [(toggled)]="debug" />
-  </MenuItem>
-  <Separator />
-}
+    @if (allowUserOverride() && !isOverridingUser()) {
+      <MenuItem value="override-user">
+        <user-secret-icon class="text-[16px]" />
+        <span>{{ "userMenu.overrideUser" | transloco }}</span>
+      </MenuItem>
+    } @else if (isOverridingUser()) {
+      <MenuItem value="revert-override-user">
+        <user-icon class="text-[16px]" />
+        <span>{{ "userMenu.revertOverride" | transloco }}</span>
+      </MenuItem>
+    }
 
-<MenuItem (click)="openSinequa()" class="justify-between">
-  <img class="size-4" src="assets/logo/logo-small.svg" alt="sinequa logo" />
-  <span class="grow">{{ "userMenu.aboutSinequa" | transloco }}</span>
-  <arrow-up-right-from-square-icon class="text-[12px]" />
-</MenuItem>
+    <Separator />
 
-@if (allowChangePassword()) {
-  <MenuItem (click)="onChangePassword()" class="justify-between">
-    <key-icon class="text-[16px]" />
-    <span class="grow">{{ "userMenu.changePassword" | transloco }}</span>
-  </MenuItem>
-}
+    @if (allowAgent()) {
+      <MenuItem value="agent-debug" class="justify-between">
+        <debug-icon />
+        <label class="flex-1 truncate">Agent Debug</label>
+        <Switch [variant]="debug() ? 'primary' : 'secondary'" [(toggled)]="debug" />
+      </MenuItem>
+      <Separator />
+    }
 
-<MenuItem (click)="handleLogout()">
-  <arrow-right-from-bracket-icon class="text-[16px]" />
-  <span class="grow">{{ "logout" | transloco }} {{ user.fullName || user.name }}</span>
-</MenuItem>
+    <MenuItem value="about-sinequa" class="justify-between">
+      <img class="size-4" src="assets/logo/logo-small.svg" alt="sinequa logo" />
+      <span class="grow">{{ "userMenu.aboutSinequa" | transloco }}</span>
+      <arrow-up-right-from-square-icon class="text-[12px]" />
+    </MenuItem>
+
+    @if (allowChangePassword()) {
+      <MenuItem value="change-password" class="justify-between">
+        <key-icon class="text-[16px]" />
+        <span class="grow">{{ "userMenu.changePassword" | transloco }}</span>
+      </MenuItem>
+    }
+
+    <MenuItem value="logout">
+      <arrow-right-from-bracket-icon class="text-[16px]" />
+      <span class="grow">{{ "logout" | transloco }} {{ user.fullName || user.name }}</span>
+    </MenuItem>
+  </MenuContent>
+</Menu>

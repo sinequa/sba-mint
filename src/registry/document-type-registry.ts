@@ -1,16 +1,16 @@
-import { Type } from '@angular/core';
+import { Type } from "@angular/core";
 
-import { Article } from '@sinequa/atomic';
-import { PreviewComponent } from '../app/components/preview/preview';
-import { SlideCard } from '../components/cards/slide/slide-card';
-import { RecordCard } from '../components/cards/record/record-card';
+import { Article } from "@sinequa/atomic";
+import { PreviewComponent } from "../components/preview/preview";
+import { SlideCard } from "../components/cards/slide/slide-card";
+import { RecordCard } from "../components/cards/record/record-card";
 
 // Define the default document type, should be linked to default article and preview components
 // This document type is used when the document type is not recognized
-export const DEFAULT_DOCUMENT_TYPE = 'default';
+export const DEFAULT_DOCUMENT_TYPE = "default";
 // Define the record key that contains the document type
 // Special care about typo and case sensitivity
-export const DOCUMENT_TYPE_RECORD_KEY = 'docformat';
+export const DOCUMENT_TYPE_RECORD_KEY = "docformat";
 
 export type DocumentTypeMap = {
   documentTypes: string[];
@@ -29,7 +29,7 @@ export const documentTypeMap: DocumentTypeMap[] = [
   },
   // --- Add new document types here ---
   {
-    documentTypes: ['pptx', 'ppt', 'powerpoint'],
+    documentTypes: ["pptx", "ppt", "powerpoint"],
     articleComponent: SlideCard,
     previewComponent: PreviewComponent
   }
