@@ -5,7 +5,52 @@ slug: /changelog
 
 ## Changelog
 
-All notable changes to the SBA Mint project for release 11.13.0.
+All notable changes to the SBA Mint project.
+
+## [Unreleased] — Angular 22 migration
+
+> Integration of the `next/angular22` branch into `develop` (merge commit `7fd27838`).
+> Consumes the prerelease Angular 22 builds of the Sinequa libraries; the target
+> release version is to be confirmed.
+
+### Changed
+
+#### Framework — Angular 20 → Angular 22
+
+- Upgraded `@angular/*` to `^22.0.0` and added `@angular/aria`.
+- TypeScript `~5.8` → `~6.0`, `@jsverse/transloco` `^7` → `^8`, `@ngrx/*` `^20` → `^21`,
+  `@angular-architects/ngrx-toolkit` `^20` → `^21`.
+- Requires **Node.js ≥ 24.15** (developed on 24.16).
+- Adopted Angular 22 defaults: removed explicit `ChangeDetectionStrategy.Eager` and
+  dropped `withXhr()` (the fetch backend is now the default).
+
+#### Sinequa libraries — consumed from the registry
+
+- `@sinequa/atomic-angular`, `@sinequa/galactik`, `@sinequa/ui` → **`2.0.0-next.1`**
+  (published on npm.sinequa.com under the `next` tag); `@sinequa/atomic` → **`2.0.5`**.
+- Routed the `@sinequa` scope to the verdaccio registry in `.npmrc` (it proxies npmjs
+  for the public packages).
+
+#### Authentication
+
+- Consume **AuthMode 2.0** and rework the bootstrap/error-page chrome accordingly
+  (see the authentication docs).
+
+#### Dialogs
+
+- Migrated dialog consumers to the `createCallable` API. The feature-flags dialog is
+  now opened via `FeatureFlags.call(...)` instead of `DialogService.open(...)`.
+
+#### Accessibility
+
+- Added `aria-hidden="true"` on decorative icons across the sidebar, widgets and
+  collections components.
+
+### Removed
+
+- Removed the legacy `src/app` application (~49 files); the application is consolidated
+  on `src/app2` + `src/components`. `document-type-registry` now references the migrated
+  `PreviewComponent` (`src/components/preview/preview`).
 
 ## [Release 11.13.0] - 2026-01-23
 
