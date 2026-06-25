@@ -44,7 +44,7 @@ export type PreviewTab = "summary" | "preview" | "discussion";
   template: `
     <Tabs class="@container block h-full px-4">
       <!-- tabs list -->
-      <TabList class="w-fullhidden @min-lg:flex" variant="tertiary" selectedTab="preview" aria-label="preview tabs">
+      <TabList class="w-fullhidden @min-lg:flex" variant="inner" selectedTab="preview" aria-label="preview tabs">
         <Tab variant="secondary" shadow="none" value="preview">
           <span sr-only>{{ "preview.documentPreview" | transloco }}</span>
         </Tab>

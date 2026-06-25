@@ -42,7 +42,7 @@ export type PreviewTab = "summary" | "preview" | "discussion";
   template: `
     <Tabs class="contents">
       <!-- tabs list -->
-      <TabList class="w-full px-6" variant="tertiary" selectedTab="preview">
+      <TabList class="w-full px-6" variant="inner" selectedTab="preview">
         <Tab variant="secondary" class="w-fit" value="preview">
           {{ "preview.documentPreview" | transloco }}
         </Tab>
