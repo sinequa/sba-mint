@@ -241,13 +241,18 @@ export class PreviewContentComponent {
    * Handles the event when the preview component is loaded.
    *
    * This method retrieves the `previewHighlights` from the selection store state.
-   * If `previewHighlights` contains a `snippetId`, it constructs a message with
+   * If the user has since manually scrolled to a different page (`currentPage`), that page wins
+   * over re-selecting the original passage snippet, since the passage reference is no longer
+   * the relevant location once the user navigated away from it.
+   * Otherwise, if `previewHighlights` contains a `snippetId`, it constructs a message with
    * the action 'select', the snippet ID, and a flag to use the passage highlighter.
    * The message is then sent to the preview service.
    */
   onLoaded() {
     const previewHighlights = this.selectionStore.previewHighlights?.();
-    if (previewHighlights?.snippetId !== undefined && !this.isSecondary()) {
+    if (this.currentPage() !== undefined) {
+      this.scrollToPage();
+    } else if (previewHighlights?.snippetId !== undefined && !this.isSecondary()) {
       const message = { action: "select", id: `snippet_${previewHighlights.snippetId}`, usePassageHighlighter: true };
       this.previewService.sendMessage(message);
     } else if (this.isSecondary() && this.scrollPage() !== undefined) {
