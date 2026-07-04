@@ -96,7 +96,7 @@ export class CardMenuComponent {
     if (!article) return;
     AddToCollection.call(article, { injector: this.injector })
       .then(event => {
-        if (event === "dialog-confirm") {
+        if (event === "dialog-yes" || event === "dialog-no") {
           this.queryClient.invalidateQueries().catch(e => error("Error invalidating queries", e));
         }
       })
