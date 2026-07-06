@@ -27,6 +27,7 @@ import {
   DesktopIcon,
   FlagEnglishIconComponent,
   FlagFrenchIconComponent,
+  FlagGermanIconComponent,
   KeyIcon,
   MenuComponent,
   MenuContentComponent,
@@ -42,7 +43,7 @@ import {
 const THEME = ["light", "dark", "system"] as const;
 type Theme = (typeof THEME)[number];
 
-const SUPPORTED_LANGUAGES = ["en", "fr"] as const;
+const SUPPORTED_LANGUAGES = ["en", "fr", "de"] as const;
 type SupportedLanguage = (typeof SUPPORTED_LANGUAGES)[number];
 
 /**
@@ -88,7 +89,8 @@ export class UserMenuComponent {
 
   AllLanguages: { code: SupportedLanguage; label: string; icon: Type<unknown> }[] = [
     { code: "en", label: "English", icon: FlagEnglishIconComponent },
-    { code: "fr", label: "Français", icon: FlagFrenchIconComponent }
+    { code: "fr", label: "Français", icon: FlagFrenchIconComponent },
+    { code: "de", label: "Deutsch", icon: FlagGermanIconComponent }
   ] as const;
 
   readonly menus = viewChildren(MenuComponent);

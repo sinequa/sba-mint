@@ -18,8 +18,9 @@ import {
   ChevronRightIcon,
   DebugIcon,
   DesktopIcon,
-  FlagEnglishIconComponent,
-  FlagFrenchIconComponent,
+  FlagEnglishIcon,
+  FlagFrenchIcon,
+  FlagGermanIcon,
   KeyIcon,
   MoonIcon,
   PaletteIcon,
@@ -35,7 +36,7 @@ import { injectCurrentUrl } from "../../utils/routing";
 const THEME = ["light", "dark", "system"] as const;
 type Theme = (typeof THEME)[number];
 
-const SUPPORTED_LANGUAGES = ["en", "fr"] as const;
+const SUPPORTED_LANGUAGES = ["en", "fr", "de"] as const;
 type SupportedLanguage = (typeof SUPPORTED_LANGUAGES)[number];
 
 @Component({
@@ -74,8 +75,9 @@ export class SidebarUserMenuComponent {
   ] as const;
 
   AllLanguages: { code: SupportedLanguage; label: string; icon: Type<unknown> }[] = [
-    { code: "en", label: "English", icon: FlagEnglishIconComponent },
-    { code: "fr", label: "Français", icon: FlagFrenchIconComponent }
+    { code: "en", label: "English", icon: FlagEnglishIcon },
+    { code: "fr", label: "Français", icon: FlagFrenchIcon },
+    { code: "de", label: "Deutsch", icon: FlagGermanIcon }
   ] as const;
 
   private readonly injector = inject(Injector);
