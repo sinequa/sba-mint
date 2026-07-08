@@ -1,4 +1,4 @@
-import { Component, DestroyRef, Injector, computed, inject } from "@angular/core";
+import { afterNextRender, Component, DestroyRef, computed, inject } from "@angular/core";
 import { RouterOutlet } from "@angular/router";
 import { TranslocoService } from "@jsverse/transloco";
 import { LoggerService } from "@sinequa/agent";
@@ -7,6 +7,7 @@ import { SidebarInsetComponent, SidebarProviderComponent, SidebarTriggerComponen
 import { QueryClient } from "@tanstack/angular-query-experimental";
 import { ExternalToast, NgxSonnerToaster, toast } from "ngx-sonner";
 import { MainSidebarComponent } from "./components/sidebar";
+import { UnderDevelopment } from "./components/under-development.dialog";
 import { injectCurrentUrl } from "../utils/routing";
 
 @Component({
@@ -29,7 +30,6 @@ export class AppComponent {
   private readonly applicationStore = inject(ApplicationStore);
   private readonly destroyRef = inject(DestroyRef);
   private readonly queryClient = inject(QueryClient);
-  private readonly injector = inject(Injector);
 
   private readonly currentUrl = injectCurrentUrl();
   // Routes that render without the application chrome (no sidebar): auth screens and the error page.
@@ -38,6 +38,9 @@ export class AppComponent {
   constructor() {
     this.setupApplicationLanguage();
     this.applicationStore.updateReadyState(true);
+
+    // Avertissement « application en cours de développement » affiché une fois au démarrage.
+    afterNextRender(() => void UnderDevelopment.call());
 
     const controller = new AbortController();
 
@@ -70,7 +73,7 @@ export class AppComponent {
       (event: KeyboardEvent) => {
         if (event.ctrlKey && event.shiftKey && !event.altKey && event.key.toLowerCase() === "f") {
           event.preventDefault();
-          void FeatureFlags.call(undefined, { injector: this.injector });
+          void FeatureFlags.call();
         }
       },
       { signal: controller.signal }
