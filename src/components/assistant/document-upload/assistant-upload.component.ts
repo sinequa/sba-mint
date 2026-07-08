@@ -10,10 +10,11 @@ import { UploadDialog } from "./upload.dialog";
   selector: "assistant-upload, AssistantUpload",
   imports: [TranslocoPipe, DocumentOverviewComponent, FolderOpenIcon],
   template: `
-    <section class="border-foreground/10 rounded-2xl border p-4">
-      <div class="text-muted-foreground flex items-center gap-2">        <FolderOpenIcon />
+    <section class="rounded-2xl border border-foreground/10 p-4">
+      <div class="flex items-center gap-2 text-muted-foreground">
+        <FolderOpenIcon />
         <h3 class="pointer-events-none font-semibold">
-          {{ 'assistant.my-documents' | transloco }}
+          {{ "assistant.my-documents" | transloco }}
         </h3>
       </div>
 

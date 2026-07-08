@@ -1,5 +1,6 @@
+import { Menu } from "@angular/aria/menu";
 import { NgComponentOutlet } from "@angular/common";
-import { Component, computed, effect, inject, model, output, signal, Type, untracked, viewChild, viewChildren } from "@angular/core";
+import { Component, computed, effect, inject, Injector, model, signal, Type, untracked } from "@angular/core";
 import { FormsModule } from "@angular/forms";
 import { Router } from "@angular/router";
 import { Placement } from "@floating-ui/dom";
@@ -7,7 +8,8 @@ import { provideTranslocoScope, TranslocoPipe, TranslocoService } from "@jsverse
 import { getState } from "@ngrx/signals";
 import { AGENT_INSTANCE_ID, AgentsStore } from "@sinequa/agent";
 import { error, globalConfig, logout, setGlobalConfig } from "@sinequa/atomic";
-import { AppStore, OverrideUserDialogComponent, PrincipalStore, ResetUserSettingsDialogComponent, UserSettingsStore } from "@sinequa/atomic-angular";
+import { AppStore, OverrideUser, PrincipalStore, ResetUserSettings, UserOverrideService, UserProfile, UserSettingsStore } from "@sinequa/atomic-angular";
+import { MenuComponent, MenuContentComponent, MenuItemComponent, MenuTriggerDirective, SubMenuComponent } from "@sinequa/galactik";
 import {
   ArrowRightFromBracketIcon,
   ArrowUpRightFromSquareIcon,
@@ -16,12 +18,10 @@ import {
   ChevronRightIcon,
   DebugIcon,
   DesktopIcon,
-  FlagEnglishIconComponent,
-  FlagFrenchIconComponent,
+  FlagEnglishIcon,
+  FlagFrenchIcon,
+  FlagGermanIcon,
   KeyIcon,
-  MenuComponent,
-  MenuContentComponent,
-  MenuItemComponent,
   MoonIcon,
   PaletteIcon,
   Separator,
@@ -36,13 +36,14 @@ import { injectCurrentUrl } from "../../utils/routing";
 const THEME = ["light", "dark", "system"] as const;
 type Theme = (typeof THEME)[number];
 
-const SUPPORTED_LANGUAGES = ["en", "fr"] as const;
+const SUPPORTED_LANGUAGES = ["en", "fr", "de"] as const;
 type SupportedLanguage = (typeof SUPPORTED_LANGUAGES)[number];
 
 @Component({
   selector: "sidebar-user-menu-content",
   imports: [
     FormsModule,
+    Menu,
     MenuComponent,
     MenuContentComponent,
     MenuItemComponent,
@@ -59,7 +60,9 @@ type SupportedLanguage = (typeof SUPPORTED_LANGUAGES)[number];
     UserSecretIcon,
     CheckIcon,
     PaletteIcon,
-    TrashIcon
+    TrashIcon,
+    SubMenuComponent,
+    MenuTriggerDirective
   ],
   templateUrl: "./sidebar-user-menu.html",
   providers: [provideTranslocoScope("user-menu")]
@@ -72,13 +75,13 @@ export class SidebarUserMenuComponent {
   ] as const;
 
   AllLanguages: { code: SupportedLanguage; label: string; icon: Type<unknown> }[] = [
-    { code: "en", label: "English", icon: FlagEnglishIconComponent },
-    { code: "fr", label: "Français", icon: FlagFrenchIconComponent }
+    { code: "en", label: "English", icon: FlagEnglishIcon },
+    { code: "fr", label: "Français", icon: FlagFrenchIcon },
+    { code: "de", label: "Deutsch", icon: FlagGermanIcon }
   ] as const;
 
-  readonly menus = viewChildren(MenuComponent);
-  readonly overrideUserDialog = viewChild(OverrideUserDialogComponent);
-  readonly resetUserSettingsDialog = viewChild(ResetUserSettingsDialogComponent);
+  private readonly injector = inject(Injector);
+  private readonly userOverride = inject(UserOverrideService);
 
   protected readonly principalStore = inject(PrincipalStore);
   protected readonly agentsStore = inject(AgentsStore);
@@ -131,6 +134,41 @@ export class SidebarUserMenuComponent {
     });
   }
 
+  handleClick(e: string | undefined) {
+    switch (e) {
+      case "light":
+      case "dark":
+      case "system":
+        this.switchTheme(e);
+        break;
+      case "en":
+      case "fr":
+        this.changeLanguage(e);
+        break;
+      case "profile":
+        UserProfile.call(undefined, { injector: this.injector });
+        break;
+      case "reset-user-settings":
+        ResetUserSettings.call(undefined, { injector: this.injector });
+        break;
+      case "override-user":
+        OverrideUser.call(undefined, { injector: this.injector });
+        break;
+      case "revert-override-user":
+        this.userOverride.override();
+        break;
+      case "about-sinequa":
+        this.openSinequa();
+        break;
+      case "change-password":
+        this.onChangePassword();
+        break;
+      case "logout":
+        this.handleLogout();
+        break;
+    }
+  }
+
   changeLanguage(lang: string) {
     this.userSettingsStore.updateLanguage(lang).catch(err => error("update langugage failed", err));
 
@@ -147,9 +185,6 @@ export class SidebarUserMenuComponent {
   }
 
   onChangePassword() {
-    this.menus()?.forEach(m => {
-      m?.close?.();
-    });
     this.router.navigate(["/auth", "changepassword"]).catch(err => error("navigation to /auth failed", err));
   }
 
@@ -160,16 +195,10 @@ export class SidebarUserMenuComponent {
         if (redirectUrl) {
           window.location.href = redirectUrl;
         } else {
-          this.router.navigate(['/logout']);
+          this.router.navigate(["/logout"]);
         }
       })
       .catch(err => error("navigation to /logout failed", err));
-  }
-
-  onEventClick = output<"profile" | "reset-user-settings" | "override-user" | "revert-override-user" | undefined>();
-
-  handleResetUserSettings() {
-    this.resetUserSettingsDialog()?.open();
   }
 
   openSinequa() {

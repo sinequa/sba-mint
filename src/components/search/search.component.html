@@ -1,15 +1,14 @@
-<Dropdown class="w-full">
+<div class="relative w-full">
   <form [formGroup]="form">
     @let placeholder = "searchInput.placeholder" | transloco;
     <SearchInput
-      class="h-9 p-0 text-foreground"
+      class="text-foreground h-9 p-0"
       id="autocomplete-anchor"
-      controls="search-suggestions"
       [variant]="variant()"
       [placeholder]="placeholder"
       [attr.aria-label]="placeholder"
-      [control]="form.controls.searchInputText"
-      (onSelected)="onSelected($event)">
+      [value]="searchInputText()"
+      (valueChange)="onValueChange($event)">
       @if (showSave() && (searchInputText() !== "" || hasFilters())) {
         <SavedSearchPopover [queryText]="searchInputText()" (onSavedSearch)="saved.emit($event)" />
       }
@@ -44,10 +43,9 @@
       </button>
     </SearchInput>
   </form>
-  <DropdownContent>
-    <ng-content></ng-content>
-  </DropdownContent>
-</Dropdown>
+  <!-- autocomplete: declares the ngComboboxPopup template attached to the SearchInput combobox -->
+  <ng-content></ng-content>
+</div>
 <SearchInputFooter class="block pt-2 empty:pt-0" (click)="handleClick($event)">
   <ng-content select="SearchFooter" />
 </SearchInputFooter>

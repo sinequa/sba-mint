@@ -26,39 +26,21 @@
               <Separator orientation="vertical" />
             }
             <Tabs variant="ghost" [hidden]="!sidebarExpanded()">
-              <TabsList class="w-full px-2" variant="ghost">
+              <TabList class="w-full px-2" variant="inner" [selectedTab]="activeTab()">
                 @if (displayChatWithDocContent()) {
-                  <Tab
-                    variant="secondary"
-                    class="w-fit"
-                    shadow="none"
-                    value="previewDialog-chat"
-                    [active]="activeTab() === 'chat'"
-                    (click)="activeTab.set('chat')">
+                  <Tab variant="secondary" class="w-fit" shadow="none" value="previewDialog-chat" (click)="activeTab.set('chat')">
                     {{ "previewDialog.chat" | transloco }}
                   </Tab>
                 }
                 @if (displaySummaryContent()) {
-                  <Tab
-                    variant="secondary"
-                    class="w-fit"
-                    shadow="none"
-                    value="previewDialog-summary"
-                    [active]="activeTab() === 'summary'"
-                    (click)="activeTab.set('summary')">
+                  <Tab variant="secondary" class="w-fit" shadow="none" value="previewDialog-summary" (click)="activeTab.set('summary')">
                     {{ "previewDialog.summary" | transloco }}
                   </Tab>
                 }
-                <Tab
-                  variant="secondary"
-                  class="w-fit"
-                  shadow="none"
-                  value="previewDialog-find"
-                  [active]="activeTab() === 'find'"
-                  (click)="activeTab.set('find')">
+                <Tab variant="secondary" class="w-fit" shadow="none" value="previewDialog-find" (click)="activeTab.set('find')">
                   {{ "previewDialog.find" | transloco }}
                 </Tab>
-              </TabsList>
+              </TabList>
             </Tabs>
           </div>
           <div class="relative overflow-hidden" [hidden]="!sidebarExpanded()">

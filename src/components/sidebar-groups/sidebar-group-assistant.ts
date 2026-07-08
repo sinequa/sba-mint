@@ -7,21 +7,22 @@ import { CommentIcon, SidebarMenuButtonComponent, SidebarMenuComponent, SidebarM
 @Component({
   selector: "app-sidebar-group-assistant",
   template: `
-    @if(allowAI()) {
-    <sidebar-menu>
-      <sidebar-menu-item aria-label="Chats">
-        <sidebar-menu-button
-          [tooltip]="'chats' | transloco" tooltip-position="right"
-          class="text-lg"
-          routerLink="/assistant"
-          routerLinkActive="active"
-          #rlaAssistant="routerLinkActive"
-          [attr.data-active]="rlaAssistant.isActive || null">
-          <comment-icon />
-          <span class="text-sm" sr-only>{{ 'chats' | transloco }}</span>
-        </sidebar-menu-button>
-      </sidebar-menu-item>
-    </sidebar-menu>
+    @if (allowAI()) {
+      <sidebar-menu>
+        <sidebar-menu-item aria-label="Chats">
+          <sidebar-menu-button
+            [tooltip]="'chats' | transloco"
+            tooltip-position="right"
+            class="text-lg"
+            routerLink="/assistant"
+            routerLinkActive="active"
+            #rlaAssistant="routerLinkActive"
+            [attr.data-active]="rlaAssistant.isActive || null">
+            <comment-icon aria-hidden="true" />
+            <span class="text-sm" sr-only>{{ "chats" | transloco }}</span>
+          </sidebar-menu-button>
+        </sidebar-menu-item>
+      </sidebar-menu>
     }
   `,
   imports: [

@@ -4,9 +4,7 @@ import { ApplicationService, SelectionStore } from "@sinequa/atomic-angular";
 
 @Component({
   selector: "app-search-layout",
-  template: `
-  <router-outlet />
-  `,
+  template: ` <router-outlet /> `,
   imports: [RouterModule]
 })
 export class SearchLayoutComponent {

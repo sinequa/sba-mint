@@ -30,6 +30,7 @@ import {
   SAVED_SEARCHES_OPTIONS,
   toastInterceptorFn
 } from "@sinequa/atomic-angular";
+import { provideCallable } from "@sinequa/galactik";
 import { provideTanStackQuery, QueryClient } from "@tanstack/angular-query-experimental";
 import { PREVIEW_HIGHLIGHTS } from "../config/highlight.config";
 import { SearchLayoutComponent } from "./pages/search/search.layout";
@@ -49,6 +50,10 @@ export const appConfig: ApplicationConfig = {
     // By default, Angular destroys a component when navigating away from its route and re-creates it when navigating back to that route.
     // With this provider, we can tell Angular to keep the component instance in memory and reuse it when navigating back to the route.
     { provide: RouteReuseStrategy, useClass: CustomReuseStrategy },
+
+    // Capture l'injector racine pour les dialogs `createCallable` : permet d'appeler
+    // `X.call(props)` de n'importe où sans passer `{ injector }` à chaque fois.
+    provideCallable(),
 
     // Signs the user in and bootstraps the application. `bootstrapApp` injects ApplicationService
     // itself AFTER resolving the auth mode (initializeAppConfig), so:

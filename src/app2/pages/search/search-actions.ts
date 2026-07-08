@@ -1,6 +1,6 @@
-import { Component, computed, inject, input, output } from '@angular/core';
-import { TranslocoPipe } from '@jsverse/transloco';
-import { Result } from '@sinequa/atomic';
+import { Component, computed, inject, input, output } from "@angular/core";
+import { TranslocoPipe } from "@jsverse/transloco";
+import { Result } from "@sinequa/atomic";
 import {
   DidYouMeanComponent,
   QueryParamsStore,
@@ -9,12 +9,21 @@ import {
   SortSelectorComponent,
   SortingChoice,
   SponsoredResultsComponent
-} from '@sinequa/atomic-angular';
-import { ButtonComponent, SquareCheckBigIcon, SquareIcon, SquareMinusIcon } from '@sinequa/ui';
+} from "@sinequa/atomic-angular";
+import { ButtonComponent, SquareCheckBigIcon, SquareIcon, SquareMinusIcon } from "@sinequa/ui";
 
 @Component({
-  selector: 'app-search-actions',
-  imports: [TranslocoPipe, ButtonComponent, DidYouMeanComponent, SponsoredResultsComponent, SquareCheckBigIcon, SquareMinusIcon, SquareIcon, SortSelectorComponent],
+  selector: "app-search-actions",
+  imports: [
+    TranslocoPipe,
+    ButtonComponent,
+    DidYouMeanComponent,
+    SponsoredResultsComponent,
+    SquareCheckBigIcon,
+    SquareMinusIcon,
+    SquareIcon,
+    SortSelectorComponent
+  ],
   template: `
     <!-- did you mean and sponsored links -->
     <div class="px-3">
@@ -24,20 +33,20 @@ import { ButtonComponent, SquareCheckBigIcon, SquareIcon, SquareMinusIcon } from
 
     <!-- sort selector and export button -->
     @if (hasRowCount()) {
-      <div class="@container flex gap-1 has-[+ul>li.no-records]:hidden">
+      <div class="flex gap-1 has-[+ul>li.no-records]:hidden">
         <button variant="ghost" (click)="selectAll.emit()">
           @switch (selectedAll()) {
-            @case ('all') {
+            @case ("all") {
               <SquareCheckBig />
-              <span class="truncate">{{ 'searches.selection.unselectAll' | transloco }}</span>
+              <span class="truncate">{{ "searches.selection.unselectAll" | transloco }}</span>
             }
-            @case ('some') {
+            @case ("some") {
               <SquareMinusIcon />
-              <span class="truncate">{{ 'searches.selection.selectAll' | transloco }}</span>
+              <span class="truncate">{{ "searches.selection.selectAll" | transloco }}</span>
             }
             @default {
               <SquareIcon />
-              <span class="truncate">{{ 'searches.selection.selectAll' | transloco }}</span>
+              <span class="truncate">{{ "searches.selection.selectAll" | transloco }}</span>
             }
           }
         </button>
@@ -52,14 +61,14 @@ export class SearchActionsComponent {
   protected readonly selectionStore = inject(SelectionStore);
 
   selectAll = output();
-  selectedAll = input.required<'all' | 'some' | 'none'>();
+  selectedAll = input.required<"all" | "some" | "none">();
 
   result = input.required<Result | undefined>();
   hasRowCount = computed(() => (this.result()?.rowCount || 0) > 0);
 
   onSort(sort: SortingChoice): void {
     const audit = {
-      type: 'Search_Sort',
+      type: "Search_Sort",
       detail: {
         sort: sort.name,
         orderByClause: sort.orderByClause

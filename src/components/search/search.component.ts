@@ -1,4 +1,4 @@
-import { FocusMonitor, FocusOrigin } from '@angular/cdk/a11y';
+import { FocusMonitor, FocusOrigin } from "@angular/cdk/a11y";
 import {
   booleanAttribute,
   Component,
@@ -13,75 +13,75 @@ import {
   output,
   signal,
   viewChild
-} from '@angular/core';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
-import { ActivatedRoute, Router } from '@angular/router';
-import { provideTranslocoScope, TranslocoPipe, TranslocoService } from '@jsverse/transloco';
-import { getState } from '@ngrx/signals';
-import { toast } from 'ngx-sonner';
-import { debounceTime, Subject } from 'rxjs';
+} from "@angular/core";
+import { takeUntilDestroyed } from "@angular/core/rxjs-interop";
+import { FormControl, FormGroup, ReactiveFormsModule } from "@angular/forms";
+import { ActivatedRoute, Router } from "@angular/router";
+import { provideTranslocoScope, TranslocoPipe, TranslocoService } from "@jsverse/transloco";
+import { getState } from "@ngrx/signals";
+import { toast } from "ngx-sonner";
+import { debounceTime, Subject } from "rxjs";
 
-import { CCApp, warn } from '@sinequa/atomic';
-import { AppStore, AutocompleteService, QueryParamsStore, SearchItem } from '@sinequa/atomic-angular';
+import { CCApp, warn } from "@sinequa/atomic";
+import { AppStore, AutocompleteService, QueryParamsStore, SearchItem } from "@sinequa/atomic-angular";
 import {
   ButtonComponent,
   cn,
   DialogService,
-  DropdownComponent,
-  DropdownContentComponent,
   PopoverComponent,
   SearchInputComponent,
   SearchInputFooter,
   SendHorizontalIconComponent,
   SparklesIcon,
   type SearchVariants
-} from '@sinequa/ui';
+} from "@sinequa/ui";
 
-import { ActiveSuggestion } from './autocomplete/autocomplete.component';
-import { SavedSearchPopover } from './saved-search-popover/saved-search-popover';
+import { SavedSearchPopover } from "./saved-search-popover/saved-search-popover";
 
 @Component({
-  selector: 'app-search',
+  selector: "app-search",
   imports: [
     ReactiveFormsModule,
     TranslocoPipe,
     ButtonComponent,
     SendHorizontalIconComponent,
     SparklesIcon,
-    DropdownComponent,
-    DropdownContentComponent,
     SearchInputComponent,
     SavedSearchPopover,
     SearchInputFooter
   ],
-  templateUrl: './search.component.html',
+  templateUrl: "./search.component.html",
   host: {
-    '(keydown.enter)': 'emitText($event)'
+    "(keydown.enter)": "emitText($event)"
   },
   styles: [
     `
       :host {
         /* Hides cancel button from input that as type='search' */
-        input[type='search']::-webkit-search-cancel-button {
+        input[type="search"]::-webkit-search-cancel-button {
           -webkit-appearance: none;
         }
       }
     `
   ],
-  providers: [provideTranslocoScope('search-input')]
+  providers: [provideTranslocoScope("search-input")]
 })
 export class SearchComponent {
   cn = cn;
 
   // "saved search" popover reference
   popoverComponent = viewChild.required(PopoverComponent);
-  // autocomplete dropdown reference
-  dropdownComponent = viewChild.required(DropdownComponent);
-  // search input reference
-  inputComponent = viewChild.required<SearchInputComponent>(SearchInputComponent);
+  // search input reference (optional: read before view init by the projected autocomplete)
+  inputComponent = viewChild<SearchInputComponent>(SearchInputComponent);
+
+  /**
+   * The `ngCombobox` instance of the inner SearchInput. The projected
+   * autocomplete binds its `ngComboboxPopup` template to it, and the
+   * expansion state replaces the former Dropdown open/close logic.
+   */
+  combobox = computed(() => this.inputComponent()?.combobox());
   // search input footer reference
-  searchFooterComponent = viewChild.required<ElementRef>('searchInputFooter');
+  searchFooterComponent = viewChild.required<ElementRef>("searchInputFooter");
 
   protected readonly route = inject(ActivatedRoute);
   protected readonly router = inject(Router);
@@ -93,8 +93,7 @@ export class SearchComponent {
   protected readonly appFeatures = this.appStore.general()?.features;
 
   public readonly showSave = input(true, { transform: booleanAttribute });
-  public readonly variant = input<SearchVariants['variant']>('default');
-  public readonly activeDescendant = input<ActiveSuggestion>();
+  public readonly variant = input<SearchVariants["variant"]>("default");
 
   readonly debounced = output<string>();
   readonly validated = output<string>();
@@ -105,7 +104,7 @@ export class SearchComponent {
   protected readonly lastFocusOrigin = signal<FocusOrigin>(null);
   private readonly focusMonitor = inject(FocusMonitor);
 
-  public readonly searchInputText = model<string>('');
+  public readonly searchInputText = model<string>("");
   private debounceInputText = new Subject<string>();
 
   filters = computed(() => {
@@ -127,7 +126,7 @@ export class SearchComponent {
       const { name } = getState(this.appStore) as CCApp;
       return `${name}-standalone-assistant`;
     } else {
-      return 'standalone-assistant';
+      return "standalone-assistant";
     }
   });
 
@@ -151,60 +150,125 @@ export class SearchComponent {
 
   constructor() {
     this.destroyRef.onDestroy(async () => {
-      this.focusMonitor.stopMonitoring(this.inputComponent().searchInput());
+      const input = this.inputComponent();
+      if (input) this.focusMonitor.stopMonitoring(input.searchInput());
       this.debounceInputText.complete();
     });
 
     // on input value change, update directly searchInputText but have debounced to emit with debounceTime
+    // (the combobox expands itself while the user types)
     this.form.controls.searchInputText.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((value: string) => {
-      const changedText = value !== this.searchInputText() && value.length > 0 && this.searchInputText().length > 0;
       this.searchInputText.set(value);
       this.debounceInputText.next(value);
-
-      // open the dropdown if the text has properly changed
-      if (changedText && this.lastFocusOrigin() && !this.dropdownComponent().isOpen) {
-        this.dropdownComponent().toggle();
-      }
     });
 
     this.debounceInputText.pipe(takeUntilDestroyed(this.destroyRef), debounceTime(300)).subscribe((value: string) => {
       this.debounced.emit(value);
     });
 
-    // first time the component is created, we set the input value from the query params
+    // sync the input value from the query params (initial load, navigation).
+    // Never while the input is focused: the store lags behind the keystrokes
+    // (debounced search → params update) and the rewrite would restore
+    // characters the user just deleted.
     effect(() => {
       const { text } = getState(this.queryParamsStore);
-      this.form.controls.searchInputText.setValue(text || '');
+      const element = this.inputComponent()?.searchInput().nativeElement;
+      if (element && document.activeElement === element) return;
+      this.form.controls.searchInputText.setValue(text || "");
     });
 
     // focus monitor to track focus origin
     effect(() => {
+      const input = this.inputComponent();
+      if (!input) return;
       this.focusMonitor
-        .monitor(this.inputComponent().searchInput(), true)
+        .monitor(input.searchInput(), true)
         .pipe(takeUntilDestroyed(this.destroyRef))
         .subscribe(origin => {
           this.lastFocusOrigin.set(origin);
-          if (origin === 'keyboard') {
-            this.dropdownComponent().toggle();
+          if (origin === "keyboard") {
+            this.combobox()?.expanded.set(true);
           }
         });
     });
+
+    // Keyboard handling attached to the input element itself: while the popup
+    // is expanded, the ngCombobox keydown manager calls stopPropagation() on
+    // Enter and the arrow keys, so host-level bindings never fire. Listeners
+    // on the same element still run.
+    // - Enter validates the search (emitText's stopImmediatePropagation also
+    //   prevents the host binding from double-firing when collapsed)
+    // - arrows / typing drive `navigatedSinceTyping` for the suggestion preview
+    effect(() => {
+      const input = this.inputComponent();
+      if (!input || this.inputListenersAttached) return;
+      this.inputListenersAttached = true;
+
+      const element = input.searchInput().nativeElement as HTMLElement;
+      const onKeydown = (e: KeyboardEvent) => {
+        if (e.key === "Enter") this.emitText(e);
+        else if (e.key === "ArrowDown" || e.key === "ArrowUp") this.navigatedSinceTyping.set(true);
+      };
+      const onInput = () => this.navigatedSinceTyping.set(false);
+
+      element.addEventListener("keydown", onKeydown);
+      element.addEventListener("input", onInput);
+      this.destroyRef.onDestroy(() => {
+        element.removeEventListener("keydown", onKeydown);
+        element.removeEventListener("input", onInput);
+      });
+    });
+  }
+
+  private inputListenersAttached = false;
+
+  /**
+   * Whether the user pressed an arrow key since the last typed character.
+   * The autocomplete uses it to only preview listbox selections that come
+   * from an actual keyboard navigation — the listbox auto-selects its first
+   * option whenever the suggestions render, and that programmatic selection
+   * must never overwrite the text the user is typing.
+   */
+  readonly navigatedSinceTyping = signal(false);
+
+  /** Collapses the suggestions popup (replaces the former Dropdown close()). */
+  collapse(): void {
+    this.combobox()?.expanded.set(false);
   }
 
   public setInput(text: string | undefined, silent: boolean = true): void {
     if (text === undefined) return;
 
     this.searchInputText.set(text);
-    if (!silent) this.emitText(new Event('input'));
+    if (!silent) this.emitText(new Event("input"));
+  }
+
+  /**
+   * Bridges the SearchInput `valueChange` into the reactive form so the
+   * existing `valueChanges` pipeline (debounce) keeps working.
+   */
+  onValueChange(value: string): void {
+    this.form.controls.searchInputText.setValue(value);
+  }
+
+  /**
+   * Previews a suggestion in the input while navigating with the keyboard
+   * (URL-bar style): the displayed text is updated but no `valueChanges` is
+   * emitted, so the suggestions list is not re-fetched under the user.
+   */
+  previewSuggestion(text: string): void {
+    this.searchInputText.set(text);
+    this.form.controls.searchInputText.setValue(text, { emitEvent: false });
   }
 
   protected emitText(e: Event): void {
     e.stopImmediatePropagation();
-    if (this.allowAdvancedFilters() && this.searchInputText() === '') {
+
+    if (this.allowAdvancedFilters() && this.searchInputText() === "") {
       return;
     }
     if (this.allowEmptySearch() === false && this.searchInputText()?.length === 0) {
-      const message = this.translocoService.translate('searchInput.allowEmptySearch');
+      const message = this.translocoService.translate("searchInput.allowEmptySearch");
       console.warn(message);
       toast.info(message);
       return;
@@ -213,15 +277,15 @@ export class SearchComponent {
     const text = this.searchInputText()?.trim();
     if (this.allowEmptySearch() || !!text) {
       this.validated.emit(text);
-      this.dropdownComponent().close();
+      this.collapse();
     }
   }
 
   onSearch(e: Event) {
     e.stopImmediatePropagation();
-    this.dropdownComponent().close();
+    this.collapse();
     if (this.allowEmptySearch() === false && this.searchInputText()?.length === 0) {
-      const message = this.translocoService.translate('searchInput.allowEmptySearch');
+      const message = this.translocoService.translate("searchInput.allowEmptySearch");
       warn(message);
       toast.info(message);
       return;
@@ -231,20 +295,22 @@ export class SearchComponent {
     this.validated.emit(text);
   }
 
-  onSelected($event: HTMLElement | null): void {
-    const dataText = $event?.getAttribute('data-text');
-    if (!dataText) return;
-
-    this.form.controls.searchInputText.setValue(dataText);
-    this.searchInputText.set(dataText);
-    this.selected.emit($event);
+  /**
+   * Commits a suggestion picked in the autocomplete (mouse click): writes it
+   * into the input, emits `selected` and closes the popup.
+   */
+  commitSuggestion(text: string, element: HTMLElement | null): void {
+    this.form.controls.searchInputText.setValue(text);
+    this.searchInputText.set(text);
+    this.selected.emit(element);
+    this.collapse();
   }
 
   handleRouting(e: Event): void {
     // to prevent the routerLink to be triggered when selecting an autocomplete item with the keyboard
     e.preventDefault();
     e.stopImmediatePropagation();
-    this.router.navigate(['/assistant'], { queryParams: { q: this.searchInputText(), f: this.filters() } });
+    this.router.navigate(["/assistant"], { queryParams: { q: this.searchInputText(), f: this.filters() } });
   }
 
   /**
@@ -255,14 +321,14 @@ export class SearchComponent {
    */
   handleClick(e: Event): void {
     // click comes from the filter button in the footer, we don't want the input to be focused again
-    // so we stop the event propagation and close the dropdown
+    // so we stop the event propagation and close the popup
     e.stopImmediatePropagation();
-    this.dropdownComponent().close();
+    this.collapse();
   }
 }
 
 @Directive({
-  selector: '.search-footer, search-footer, SearchFooter, searchfooter',
+  selector: ".search-footer, search-footer, SearchFooter, searchfooter",
   standalone: true
 })
 export class SearchFooter {}

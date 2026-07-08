@@ -1,6 +1,13 @@
 ---
 title: KeyboardNavigatorDirective
+sidebar_class_name: deprecated
 ---
+
+:::danger Removed
+`KeyboardNavigatorDirective` has been **removed**. Use the official [`@angular/aria/combobox`](https://angular.dev/api#angular_aria) directives instead: apply `ngCombobox` to the input element and attach the suggestions popup with `ngComboboxPopup` + `ngComboboxWidget` combined with `ngListbox`.
+
+The `SearchInput` component now applies `ngCombobox` internally and exposes the directive instance through its `combobox` view child — the `control`, `controls`, `keyboardNavigatorOptions` inputs and the `onSelected` output have been removed. It implements the signal forms `FormValueControl<string>` contract: bind it with `[(value)]` or `[formField]`.
+:::
 
 ## Overview
 
