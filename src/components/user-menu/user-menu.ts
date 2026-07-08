@@ -25,9 +25,9 @@ import {
   CheckIcon,
   ChevronRightIcon,
   DesktopIcon,
-  FlagEnglishIconComponent,
-  FlagFrenchIconComponent,
-  FlagGermanIconComponent,
+  FlagEnglishIcon,
+  FlagFrenchIcon,
+  FlagGermanIcon,
   KeyIcon,
   MenuComponent,
   MenuContentComponent,
@@ -88,9 +88,9 @@ export class UserMenuComponent {
   ] as const;
 
   AllLanguages: { code: SupportedLanguage; label: string; icon: Type<unknown> }[] = [
-    { code: "en", label: "English", icon: FlagEnglishIconComponent },
-    { code: "fr", label: "Français", icon: FlagFrenchIconComponent },
-    { code: "de", label: "Deutsch", icon: FlagGermanIconComponent }
+    { code: "en", label: "English", icon: FlagEnglishIcon },
+    { code: "fr", label: "Français", icon: FlagFrenchIcon },
+    { code: "de", label: "Deutsch", icon: FlagGermanIcon }
   ] as const;
 
   readonly menus = viewChildren(MenuComponent);
