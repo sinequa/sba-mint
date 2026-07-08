@@ -44,7 +44,7 @@
     [class.-translate-x-full]="filtersCollapsed()"
     [inert]="filtersCollapsed()"
     (mouseleave)="closeFilters()">
-    <div class="border-menu-border bg-background flex h-full w-full flex-col gap-2 rounded-3xl border px-4 py-3 shadow-lg">
+    <div class="flex h-full w-full flex-col gap-2 rounded-3xl border border-(--popover-border) bg-(--popover) px-4 py-3 shadow-lg">
       <div class="flex items-center justify-between">
         <span class="font-semibold">{{ "filters" | transloco }}</span>
         <button variant="none" icon-button (click)="toggleFilters()" [attr.aria-label]="'close' | transloco">
