@@ -33,7 +33,7 @@ import { ButtonComponent, SquareCheckBigIcon, SquareIcon, SquareMinusIcon } from
 
     <!-- sort selector and export button -->
     @if (hasRowCount()) {
-      <div class="@container flex gap-1 has-[+ul>li.no-records]:hidden">
+      <div class="flex gap-1 has-[+ul>li.no-records]:hidden">
         <button variant="ghost" (click)="selectAll.emit()">
           @switch (selectedAll()) {
             @case ("all") {
