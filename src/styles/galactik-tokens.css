@@ -5,6 +5,11 @@
   No Tailwind directives — works in any browser without a build step.
 */
 
+/* Cascade layer order (Tailwind v4 compatible).
+   Legacy component CSS files wrap themselves in @layer components, so Tailwind
+   utilities (last layer) always win when both are loaded together. */
+@layer theme, base, components, utilities;
+
 :root {
   /* ── Primitive palette ─────────────────────────────────────────────────── */
 
@@ -20,18 +25,17 @@
   --pink-100: #faecfb;
   --pink-50: #fcf7fd;
 
-  --grey-950: #171c1f;
-  --grey-900: #272b30;
-  --grey-800: #36383e;
-  --grey-700: #4d5260;
-  --grey-600: #626c84;
-  --grey-500: #7685a2;
-  --grey-400: #97a6be;
-  --grey-300: #b9c4d5;
-  --grey-250: #e2e5e9;
-  --grey-200: #eff2f6;
-  --grey-100: #f9fafb;
-  --grey-50: #fdfefe;
+  --grey-950: #1a1f23;
+  --grey-900: #272e35;
+  --grey-800: #343d46;
+  --grey-700: #434f5b;
+  --grey-600: #596978;
+  --grey-500: #6f8295;
+  --grey-400: #8a99a8;
+  --grey-300: #a4b0bc;
+  --grey-200: #bec7cf;
+  --grey-100: #e2e5e9;
+  --grey-50: #f9fafb;
 
   --yellow-950: #30230a;
   --yellow-900: #463411;
@@ -129,7 +133,6 @@
   --cyan-100: #d4e3e4;
   --cyan-50: #e6eff0;
 
-  --sage-975: #222d30;
   --sage-950: #2d393a;
   --sage-900: #374648;
   --sage-800: #445556;
@@ -178,6 +181,7 @@
   --font-accent-muted: var(--pink-800);
 
   --font-neutral-muted: var(--grey-600);
+  --font-neutral-disabled: var(--grey-400);
   --font-neutral-white: var(--absolute-pure-white);
   --font-neutral-black: var(--absolute-black);
   --font-neutral-base: var(--grey-800);
@@ -208,7 +212,6 @@
   --bg-primary-base: var(--sage-800);
   --bg-primary-hovered: var(--sage-950);
   --bg-primary-pressed: var(--sage-300);
-  --bg-primary-active: var(--sage-700);
   --bg-primary-light: var(--sage-200);
   --bg-primary-lighter: var(--sage-100);
   --bg-primary-lightest: var(--sage-50);
@@ -220,37 +223,39 @@
   --bg-secondary-lighter: var(--almond-100);
   --bg-secondary-lightest: var(--almond-50);
 
-  --bg-accent-base: var(--pink-200);
-  --bg-accent-base-alt: var(--pink-800);
+  --bg-accent-base: var(--pink-800);
+  --bg-accent-base-alt: var(--pink-200);
   --bg-accent-hover: var(--pink-100);
   --bg-accent-pressed: var(--pink-900);
 
-  --bg-neutral-base: var(--grey-250);
-  --bg-neutral-disabled: var(--grey-250);
+  --bg-neutral-base: var(--grey-100);
+  --bg-neutral-disabled: var(--grey-100);
+  --bg-neutral-hovered: var(--grey-200);
+  --bg-neutral-muted: var(--grey-500);
   --bg-neutral-white: var(--absolute-pure-white);
   --bg-neutral-base-alt: var(--grey-800);
 
-  --bg-warning-base: var(--orange-200);
-  --bg-warning-base-alt: var(--orange-600);
+  --bg-warning-base: var(--orange-700);
+  --bg-warning-base-alt: var(--orange-200);
   --bg-warning-lightest: var(--orange-50);
 
-  --bg-success-base: var(--green-200);
-  --bg-success-base-alt: var(--green-600);
+  --bg-success-base: var(--green-600);
+  --bg-success-base-alt: var(--green-200);
   --bg-success-lightest: var(--green-50);
 
-  --bg-info-base: var(--blue-200);
-  --bg-info-base-alt: var(--blue-600);
+  --bg-info-base: var(--blue-600);
+  --bg-info-base-alt: var(--blue-200);
   --bg-info-lightest: var(--blue-50);
 
-  --bg-error-base: var(--red-200);
-  --bg-error-base-alt: var(--red-600);
+  --bg-error-base: var(--red-600);
+  --bg-error-base-alt: var(--red-200);
   --bg-error-lightest: var(--red-50);
 
-  --bg-cherry-base: var(--cherry-200);
-  --bg-cherry-base-alt: var(--cherry-600);
+  --bg-cherry-base: var(--cherry-600);
+  --bg-cherry-base-alt: var(--cherry-200);
   --bg-indigo-base: var(--indigo-600);
   --bg-indigo-base-alt: var(--indigo-200);
-  --bg-yellow-base: var(--yellow-600);
+  --bg-yellow-base: var(--yellow-700);
   --bg-yellow-base-alt: var(--yellow-200);
   --bg-cyan-base: var(--cyan-600);
   --bg-cyan-base-alt: var(--cyan-200);
@@ -288,31 +293,30 @@
   --stroke-neutral-dark: var(--grey-800);
   --stroke-neutral-black: var(--absolute-black);
   --stroke-neutral-white: var(--absolute-white);
-  --stroke-success-rgb: 47, 79, 41;
-  --stroke-error-rgb: 133, 37, 39;
 
-  /* ── Stroke width tokens ────────────────────────────────────────────────── */
+  /* ── Spacing (source of truth: Galactik tokens.json › sizes › spacing) ── */
+  --spacing-3xs: 4px;
+  --spacing-2xs: 8px;
+  --spacing-xs: 12px;
+  --spacing-md: 16px;
+  --spacing-lg: 20px;
+  --spacing-xl: 24px;
+  --spacing-2xl: 32px;
+  --spacing-3xl: 36px;
+  --spacing-4xl: 40px;
+  /* spec tokens from _font/spacing collection (paragraph/gap spacing) */
+  --spacing-none: 0px;
+  --spacing-4xs: 2px;
+  --spacing-sm: 10px;
+  --spacing-5xl: 32px;
+  --spacing-6xl: 36px;
+  --spacing-7xl: 40px;
+
+  /* ── Stroke widths ── */
   --stroke-2xs: 0.5px;
   --stroke-xs: 1px;
   --stroke-sm: 2px;
   --stroke-md: 4px;
-
-  /* ── Spacing ───────────────────────────────────────────────────────────── */
-  --spacing-none: 0px;
-  --spacing-4xs: 2px;
-  --spacing-3xs: 4px;
-  --spacing-2xs: 6px;
-  --spacing-xs: 8px;
-  --spacing-sm: 10px;
-  --spacing-md: 12px;
-  --spacing-lg: 14px;
-  --spacing-xl: 16px;
-  --spacing-2xl: 20px;
-  --spacing-3xl: 24px;
-  --spacing-4xl: 28px;
-  --spacing-5xl: 32px;
-  --spacing-6xl: 36px;
-  --spacing-7xl: 40px;
 
   /* ── Border radius ─────────────────────────────────────────────────────── */
   --radius-xs: 4px;
@@ -324,25 +328,25 @@
   --radius-3xl: 28px;
   --radius-4xl: 32px;
   --radius-rounded: 9999px;
-  /* alias kept for backward compat with previews */
-  --radius-full: 9999px;
+  --radius-pill: 9999px;
 
   /* ── Blur tokens ───────────────────────────────────────────────────────── */
-  --blurr-xs: 4px;
-  --blurr-sm: 8px;
-  --blurr-md: 12px;
-  --blurr-lg: 16px;
-  --blurr-xl: 24px;
-  --blurr-2xl: 40px;
-  --blurr-3xl: 64px;
+  --blur-xs: 4px;
+  --blur-sm: 8px;
+  --blur-md: 12px;
+  --blur-lg: 16px;
+  --blur-xl: 24px;
+  --blur-2xl: 40px;
+  --blur-3xl: 64px;
 
   /* ── Typography ────────────────────────────────────────────────────────── */
   --size-xs: 11px;
   --size-sm: 12px;
   --size-base: 14px;
   --size-lg: 16px;
-  --size-xl: 20px;
-  --size-2xl: 24px;
+  --size-xl: 18px;
+  --size-2xl: 20px;
+  --size-3xl: 24px;
 
   --family-base: "Hanken Grotesk";
   --family-second: Arial;
@@ -358,30 +362,17 @@
   --line-height-4: 22px;
   --line-height-5: 26px;
   --line-height-6: 31px;
-
-  /* ── Type scale (rem) ──────────────────────────────────────────────────── */
-  --h1: 1.71rem;
-  --h2: 1.43rem;
-  --h3-bold: 1.14rem;
-  --h3-medium: 1.14rem;
-  --h3-regular: 1.14rem;
-  --p-base-bold: 1rem;
-  --p-base-medium: 1rem;
-  --p-base-regular: 1rem;
-  --p-sm-bold: 0.86rem;
-  --p-sm-medium: 0.86rem;
-  --p-sm-regular: 0.86rem;
-  --p-xs-regular: 0.79rem;
-  --p-xs-medium: 0.79rem;
-  --p-xs-bold: 0.79rem;
+  --line-height-sm: var(--line-height-2); /* 16px — alias used by tag/breadcrumb */
+  --line-height-base: var(--line-height-3); /* 18px — alias used by tag medium */
 
   /* ── Icon sizes ────────────────────────────────────────────────────────── */
-  --icon-2xs: 12px;
-  --icon-xs: 14px;
+  --icon-xs: 12px;
+  --icon-sm: 14px;
   --icon-md: 16px;
-  --icon-l: 20px;
-  --icon-xl: 24px;
-  --icon-2xl: 48px;
+  --icon-lg: 18px;
+  --icon-xl: 20px;
+  --icon-2xl: 24px;
+  --icon-3xl: 48px;
 
   /* ── Row heights ───────────────────────────────────────────────────────── */
   --row-height-xs: 18px;
@@ -413,22 +404,44 @@
   --shadow-4: 0px 25px 50px rgba(45, 57, 58, 0.25);
   --shadow-inner: inset -1px -1px 6px rgba(45, 57, 58, 0.16), inset 1px 1px 6px rgba(45, 57, 58, 0.24);
 
-  /* ── Gradients ─────────────────────────────────────────────────────────── */
-  --gradient-brand: linear-gradient(to top right, var(--almond-200) 0%, var(--sage-600) 100%);
-  --gradient-brand-dark: linear-gradient(to top right, var(--sage-600) 0%, var(--grey-900) 100%);
-  --gradient-ia: linear-gradient(to top right, var(--blue-500) 0%, #8a3bff 100%);
-  --gradient-ia-dark: linear-gradient(to top right, #a9cadf 0%, #dbbade 100%);
-  --gradient-ai: var(--gradient-ia);
-  --gradient-ai-dark: var(--gradient-ia-dark);
+  /* ── Scrim / overlay ───────────────────────────────────────────────────── */
+  /* Backdrop behind modals, drawers and other overlays. Same base as shadows
+     (--sage-950 #2D393A = 45,57,58). --scrim-stronger is the no-blur fallback. */
+  --scrim-base: rgba(45, 57, 58, 0.32);
+  --scrim-stronger: rgba(45, 57, 58, 0.56);
 
-  /* ── Frosted / glass effects ───────────────────────────────────────────── */
-  --effect-frosted-cloud-bg: rgba(255, 255, 255, 0.3);
-  --effect-frosted-cloud-stroke: rgba(255, 255, 255, 0.2);
-  --effect-frosted-glass-bg: rgba(255, 255, 255, 0.25);
-  --effect-frosted-glass-stroke: rgba(255, 255, 255, 0.1);
-  --effect-midnight-glass-bg: rgba(45, 57, 58, 0.3);
-  --effect-midnight-glass-stroke: rgba(45, 57, 58, 0.1);
-  --effect-default-blur-bg: rgba(255, 255, 255, 0.3);
-  --effect-default-blur-stroke: rgba(255, 255, 255, 0.3);
-  --effect-default-blur-blur: 20px;
+  /* ── Contextual layer tokens (light mode) ─────────────────────────────── */
+  --layer-100-layer: var(--grey-100);
+  --layer-100-on-layer: var(--grey-50);
+  --layer-100-font: var(--font-neutral-base);
+  --layer-100-edge: var(--grey-200);
+  --layer-100-separator: var(--grey-200);
+
+  --layer-200-layer: var(--grey-200);
+  --layer-200-on-layer: var(--grey-100);
+  --layer-200-font: var(--font-neutral-base);
+  --layer-200-edge: var(--grey-300);
+  --layer-200-separator: var(--grey-300);
+
+  --layer-contour-layer: var(--sage-50);
+  --layer-contour-on-layer: var(--sage-100);
+  --layer-contour-font: var(--font-neutral-base);
+  --layer-contour-edge: var(--sage-200);
+  --layer-contour-separator: var(--sage-300);
+
+  --layer-page-layer: var(--grey-50);
+  --layer-page-on-layer: var(--absolute-white);
+  --layer-page-font: var(--font-neutral-base);
+  --layer-page-edge: var(--grey-100);
+  --layer-page-separator: var(--grey-100);
+
+  --layer-brand-accent-layer: var(--sage-100);
+  --layer-brand-accent-on-layer: var(--sage-50);
+  --layer-brand-accent-font: var(--font-neutral-base);
+  --layer-brand-accent-edge: var(--sage-200);
+  --layer-brand-accent-separator: var(--sage-200);
+
+  /* ── Font style ────────────────────────────────────────────────────────── */
+  --style-normal: normal;
+  --style-italic: italic;
 }
