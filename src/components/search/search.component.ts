@@ -263,18 +263,18 @@ export class SearchComponent {
 
   protected emitText(e: Event): void {
     e.stopImmediatePropagation();
+    const text = this.searchInputText()?.trim() ?? "";
 
-    if (this.allowAdvancedFilters() && this.searchInputText() === "") {
+    if (this.allowAdvancedFilters() && text === "") {
       return;
     }
-    if (this.allowEmptySearch() === false && this.searchInputText()?.length === 0) {
+    if (this.allowEmptySearch() === false && text.length === 0) {
       const message = this.translocoService.translate("searchInput.allowEmptySearch");
       console.warn(message);
       toast.info(message);
       return;
     }
 
-    const text = this.searchInputText()?.trim();
     if (this.allowEmptySearch() || !!text) {
       this.validated.emit(text);
       this.collapse();
@@ -284,14 +284,14 @@ export class SearchComponent {
   onSearch(e: Event) {
     e.stopImmediatePropagation();
     this.collapse();
-    if (this.allowEmptySearch() === false && this.searchInputText()?.length === 0) {
+    const text = this.searchInputText()?.trim() ?? "";
+    if (this.allowEmptySearch() === false && text.length === 0) {
       const message = this.translocoService.translate("searchInput.allowEmptySearch");
       warn(message);
       toast.info(message);
       return;
     }
 
-    const text = this.searchInputText();
     this.validated.emit(text);
   }
 
