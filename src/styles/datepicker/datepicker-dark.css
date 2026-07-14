@@ -1,0 +1,120 @@
+.dark {
+  .datepicker-cell.month:hover,
+  .datepicker-cell.year:hover,
+  .datepicker-cell.decade:hover {
+    background-color: var(--color-neutral-600);
+    /* bg-gray-600 */
+  }
+
+  .datepicker-cell.month,
+  .datepicker-cell.year,
+  .datepicker-cell.decade {
+    color: #fff;
+    /* text-white */
+  }
+
+  .datepicker-picker {
+    background-color: var(--color-neutral-700);
+    /* bg-gray-700 */
+  }
+
+  .datepicker-dropdown .datepicker-picker {
+    background-color: var(--color-neutral-700);
+    /* bg-gray-700 */
+  }
+
+  .datepicker-title {
+    background-color: var(--color-neutral-700);
+    /* bg-gray-700 */
+    color: #fff;
+  }
+
+  .prev-btn {
+    background-color: var(--color-neutral-700);
+    /* bg-gray-700 */
+    color: #fff;
+  }
+
+  .prev-btn:hover {
+    background-color: var(--color-neutral-600);
+    /* bg-gray-600 */
+    color: #fff;
+  }
+
+  .view-switch {
+    color: #fff;
+    background-color: var(--color-neutral-700);
+    /* bg-gray-700 */
+  }
+
+  .view-switch:hover {
+    background-color: var(--color-neutral-600);
+    /* bg-gray-600 */
+  }
+
+  .next-btn {
+    background-color: var(--color-neutral-700);
+    /* bg-gray-700 */
+    color: #fff;
+  }
+
+  .next-btn:hover {
+    background-color: var(--color-neutral-600);
+    /* bg-gray-600 */
+    color: #fff;
+  }
+
+  .today-btn {
+    background-color: var(--color-primary);
+    /* bg-blue-600 */
+  }
+
+  .today-btn:hover {
+    background-color: var(--color-primary-hover);
+    /* bg-blue-700 */
+  }
+
+  .clear-btn {
+    color: #fff;
+    background-color: var(--color-neutral-700);
+    /* bg-gray-700 */
+    border-color: var(--color-neutral-600);
+    /* border-gray-600 */
+  }
+
+  .clear-btn:hover {
+    background-color: var(--color-neutral-600);
+    /* bg-gray-600 */
+  }
+
+  .dow {
+    color: var(--color-neutral-400);
+    /* text-gray-400 */
+  }
+
+  .day {
+    color: #fff;
+    /* text-white */
+  }
+
+  .day:hover:not(.selected) {
+    background-color: var(--color-neutral-600);
+    /* bg-gray-600 */
+  }
+
+  .datepicker-cell.disabled {
+    color: var(--color-muted);
+  }
+
+  .datepicker-cell.range {
+    color: #fff;
+    /* text-white */
+    background-color: var(--color-neutral-600);
+    /* bg-gray-600 */
+  }
+
+  .datepicker-cell.range:hover {
+    background-color: var(--color-neutral-600);
+    /* bg-gray-600 */
+  }
+}
