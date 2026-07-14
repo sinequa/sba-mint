@@ -1,66 +1,129 @@
-import { Component, computed, ElementRef, inject, input, output, signal, viewChild } from "@angular/core";
-import { TranslocoPipe, TranslocoService } from "@jsverse/transloco";
+import { afterNextRender, Component, computed, ElementRef, inject, input, output, signal, viewChild } from "@angular/core";
+import { FormField, form } from "@angular/forms/signals";
+import { provideTranslocoScope, TranslocoPipe, TranslocoService } from "@jsverse/transloco";
 import { notify } from "@sinequa/atomic";
 import { SavedSearchesService, type SearchItem, UserSettingsStore } from "@sinequa/atomic-angular";
-import { PopoverDirective } from "@sinequa/galactik";
-import { ButtonComponent, IconButtonComponent, InputComponent, SearchInputComponent, StarIcon } from "@sinequa/ui";
+import {
+  ButtonComponent,
+  createCallable,
+  DialogBodyComponent,
+  DialogComponent,
+  DialogContentComponent,
+  DialogFooterComponent,
+  DialogHeaderComponent,
+  type DialogResult,
+  DialogTitleComponent,
+  InputComponent,
+  InputControlDirective,
+  injectCallRef
+} from "@sinequa/galactik";
+import { StarIcon } from "@sinequa/ui";
 
-// Per-instance unique id linking the trigger (`popovertarget`) to its native
-// popover (`id`) — SavedSearchPopover can be mounted several times per page.
-let savedSearchPopoverUid = 0;
-
+/** Naming step for a new saved search — mirrors atomic-angular's `SavedSearchDialog` pattern. */
 @Component({
-  selector: "saved-search-popover, SavedSearchPopover, savedsearchpopover",
-  imports: [TranslocoPipe, ButtonComponent, PopoverDirective, InputComponent, StarIcon, IconButtonComponent],
+  selector: "saved-search-name-dialog, SavedSearchNameDialog, savedsearchnamedialog",
+  imports: [
+    TranslocoPipe,
+    ButtonComponent,
+    DialogComponent,
+    DialogHeaderComponent,
+    DialogTitleComponent,
+    DialogContentComponent,
+    DialogBodyComponent,
+    DialogFooterComponent,
+    InputComponent,
+    InputControlDirective,
+    FormField
+  ],
+  providers: [provideTranslocoScope("search-input")],
   template: `
-    @if (!savedSearch()) {
-      <button
-        variant="none"
-        icon-button
-        size="sm"
-        [title]="'searchInput.saveSearch' | transloco"
-        [attr.aria-label]="'searchInput.saveSearch' | transloco"
-        [attr.popovertarget]="popoverId"
-        (click)="openSavedSearch($event)">
-        <StarIcon />
-      </button>
+    <dialog #dialog (closed)="call.end($event)">
+      <DialogContent size="md">
+        <DialogHeader>
+          <DialogTitle>{{ "searches.saved.saveYourSearch" | transloco }}</DialogTitle>
+        </DialogHeader>
 
-      <div
-        popover
-        #popoverRef="popover"
-        [id]="popoverId"
-        placement="bottom-end"
-        [offset]="8"
-        class="min-w-xs z-(--z-popover,10) p-3 shadow-2xl rounded-3xl border border-(--popover-border) bg-(--popover) text-(--popover-foreground)">
-        <div class="cursor-default">
-          <label class="text-xl font-bold">{{ "searches.saved.saveYourSearch" | transloco }}</label>
-          <div class="py-4">
+        <DialogBody>
+          <input-group>
             <input
-              #savedNameInput
+              input-control
+              #nameInput
               type="text"
               autocomplete="off"
               spellcheck="false"
-              class="w-full p-2 hover:cursor-text"
-              [value]="savedName()"
-              (input)="savedName.set(savedNameInput.value)"
+              [formField]="saveNameForm.name"
               [attr.aria-label]="'searches.saved.saveName' | transloco"
               [attr.placeholder]="'searches.saved.saveName' | transloco"
-              (keydown.enter)="savedName().trim().length !== 0 && saveQuery($event, savedNameInput.value)" />
-          </div>
-          <div class="ml-auto flex justify-end gap-2">
-            <button variant="outline" [title]="'cancel' | transloco" (click)="popoverRef.close()">
-              {{ "cancel" | transloco }}
-            </button>
-            <button [title]="'confirm' | transloco" (click)="saveQuery($event, savedNameInput.value)" [disabled]="!savedName().trim()">
-              {{ "confirm" | transloco }}
-            </button>
-          </div>
-        </div>
-      </div>
+              (keydown.enter)="saveNameForm.name().value().trim() && confirm()" />
+          </input-group>
+        </DialogBody>
+
+        <DialogFooter>
+          <button variant="secondary" [title]="'cancel' | transloco" (click)="dialog.close()">
+            {{ "cancel" | transloco }}
+          </button>
+          <button [title]="'confirm' | transloco" [disabled]="!saveNameForm.name().value().trim()" (click)="confirm()">
+            {{ "confirm" | transloco }}
+          </button>
+        </DialogFooter>
+      </DialogContent>
+    </dialog>
+  `
+})
+export class SavedSearchNameDialog {
+  protected readonly call = injectCallRef<string, DialogResult>();
+  private readonly savedSearchesService = inject(SavedSearchesService);
+  private readonly transloco = inject(TranslocoService);
+  private readonly dialog = viewChild<DialogComponent>(DialogComponent);
+  private readonly nameInputRef = viewChild<ElementRef<HTMLInputElement>>("nameInput");
+
+  /** Signal Forms model backing the name input, bound via `[formField]="saveNameForm.name"`. */
+  protected readonly saveNameModel = signal({ name: "" });
+  protected readonly saveNameForm = form(this.saveNameModel);
+
+  constructor() {
+    afterNextRender(() => {
+      this.saveNameForm.name().value.set(this.call.props() || "");
+      this.dialog()?.showModal();
+
+      // showModal() just flipped isOpen() above, but Angular hasn't re-rendered
+      // the `@if (isOpen())` content yet — the name input isn't in the DOM
+      // until that happens, so focusing it synchronously here is a no-op.
+      // Same requestAnimationFrame-deferred focus the previous popover-based
+      // version of this component already relied on.
+      requestAnimationFrame(() => this.nameInputRef()?.nativeElement.focus());
+    });
+  }
+
+  protected confirm(): void {
+    this.savedSearchesService.saveSearch(this.saveNameForm.name().value().trim());
+    notify.success(this.transloco.translate("searches.saved.saved"), { duration: 2000 });
+    // Closing emits (closed) → resolves the call with "dialog-confirm".
+    this.dialog()?.close("dialog-confirm");
+  }
+}
+
+/** Imperative entry point: `await SaveSearchName.call(initialName)`. */
+export const SaveSearchName = createCallable<string, DialogResult>(SavedSearchNameDialog);
+
+@Component({
+  selector: "saved-search-popover, SavedSearchPopover, savedsearchpopover",
+  imports: [TranslocoPipe, ButtonComponent, StarIcon],
+  template: `
+    @if (!savedSearch()) {
+      <button
+        variant="tertiary"
+        [iconOnly]="true"
+        size="sm"
+        [title]="'searchInput.saveSearch' | transloco"
+        [attr.aria-label]="'searchInput.saveSearch' | transloco"
+        (click)="openSavedSearch($event)">
+        <StarIcon />
+      </button>
     } @else {
       <button
-        variant="none"
-        icon-button
+        variant="tertiary"
+        [iconOnly]="true"
         size="sm"
         class="transition-transform duration-200 ease-in-out peer-disabled:opacity-50 hover:scale-110"
         [attr.title]="'searchInput.saveSearch' | transloco"
@@ -76,15 +139,6 @@ let savedSearchPopoverUid = 0;
   }
 })
 export class SavedSearchPopover {
-  /** Unique id wiring the trigger's `popovertarget` to the `<div popover>` `id`. */
-  protected readonly popoverId = `saved-search-popover-${savedSearchPopoverUid++}`;
-  // "saved search" popover reference
-  protected readonly popoverComponent = viewChild.required(PopoverDirective);
-  // host search input (the popover is projected inside <SearchInput>) —
-  // used to collapse the suggestions popup when opening the popover
-  protected readonly searchInput = inject(SearchInputComponent);
-  protected readonly savedNameInputRef = viewChild<ElementRef<HTMLInputElement>>("savedNameInput");
-
   protected readonly userSettingsStore = inject(UserSettingsStore);
   protected readonly savedSearchesService = inject(SavedSearchesService);
   protected readonly transloco = inject(TranslocoService);
@@ -93,34 +147,19 @@ export class SavedSearchPopover {
 
   onSavedSearch = output<SearchItem | undefined>();
 
-  // used by saved search
-  protected readonly savedName = signal<string>("");
-
   /** Returns true if the current search (current input() + filters) is in the saved searches */
   protected readonly savedSearch = computed(() => this.userSettingsStore.getSavedSearch(this.queryText()));
 
-  openSavedSearch(e: Event): void {
-    // stop propagation to avoid the parent to manage the click event, and
-    // prevent the native popovertarget default action so our manual toggle()
-    // below stays the single source of truth (otherwise both would fire and
-    // the popover would open then immediately close again)
+  async openSavedSearch(e: Event): Promise<void> {
+    // stop propagation to avoid the parent to manage the click event
     e.stopPropagation();
-    e.preventDefault();
-    // close the autocomplete popup
-    this.searchInput.combobox().expanded.set(false);
 
-    // set the saved name to the current search input text
-    this.savedName.set(this.queryText());
-
-    // open the "saved search" popover
-    this.popoverComponent().toggle();
-
-    requestAnimationFrame(() => {
-      this.savedNameInputRef()?.nativeElement.focus();
-    });
+    // open the naming dialog, pre-filled with the current search input text;
+    // saving itself (and its toast) happens inside SavedSearchNameDialog
+    await SaveSearchName.call(this.queryText());
   }
 
-  protected saveQuery(event: Event, savedName?: string): void {
+  protected saveQuery(event: Event): void {
     event.stopPropagation();
 
     const savedSearch = this.savedSearch();
@@ -132,10 +171,6 @@ export class SavedSearchPopover {
         notify.success(this.transloco.translate("searches.saved.deleted"), { duration: 2000 });
       }
       this.onSavedSearch.emit(savedSearch);
-    } else {
-      this.savedSearchesService.saveSearch(savedName || this.savedName().trim());
-      notify.success(this.transloco.translate("searches.saved.saved"), { duration: 2000 });
-      this.popoverComponent().close();
     }
   }
 }
