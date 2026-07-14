@@ -4,17 +4,14 @@ import { takeUntilDestroyed, toSignal } from "@angular/core/rxjs-interop";
 import { EventType, NavigationEnd, Router, RouterLink, RouterLinkActive } from "@angular/router";
 import { TranslocoPipe } from "@jsverse/transloco";
 import { AlertsComponent, BookmarksComponent, CollectionsComponent, RecentSearchesComponent, SavedSearchesComponent } from "@sinequa/atomic-angular";
+import { PopoverDirective } from "@sinequa/galactik";
 import {
   ArrowUpRightFromSquareIcon,
   BellIcon,
   BookmarkIcon,
   BreakpointObserverService,
-  DropdownComponent,
-  DropdownContentComponent,
   HistoryIcon,
   InboxIcon,
-  PopoverComponent,
-  PopoverContentComponent,
   SidebarGroupComponent,
   SidebarGroupContentComponent,
   SidebarGroupLabelComponent,
@@ -37,6 +34,10 @@ export type NavbarMenu = {
   component: Type<unknown>;
 };
 
+// Per-instance unique id linking each widget trigger (`popovertarget`) to its
+// native popover (`id`) — this sidebar group can be mounted several times per page.
+let widgetsSidebarGroupUid = 0;
+
 /**
  * Widgets sidebar group component
  * Usage:
@@ -58,6 +59,7 @@ export type NavbarMenu = {
           <sidebar-menu>
             @for (menu of menus(); track menu.name) {
               @let isMobile = breakpointService.isMobile();
+              @let popoverId = "widget-popover-" + widgetsUid + "-" + menu.name;
               <sidebar-menu-item [attr.aria-label]="menu.display | transloco">
                 @if (isMobile) {
                   <!-- On mobile, navigate to a dedicated route -->
@@ -75,29 +77,44 @@ export type NavbarMenu = {
                     </sidebar-menu-button>
                   }
                 } @else if (menu.name === "alerts") {
-                  <Popover class="w-full rounded-lg border-neutral-300">
-                    <sidebar-menu-button class="text-lg">
-                      <span [tooltip]="menu.display | transloco" tooltip-position="right" aria-hidden="true">
-                        <ng-container *ngComponentOutlet="menu.icon" />
-                      </span>
-                      <span class="text-sm" sr-only>{{ menu.display | transloco }}</span>
-                    </sidebar-menu-button>
-                    <PopoverContent class="w-95 max-w-md min-w-sm" strategy="fixed" position="right-start">
-                      <ng-container [ngComponentOutlet]="menu.component"></ng-container>
-                    </PopoverContent>
-                  </Popover>
+                  <sidebar-menu-button
+                    class="text-lg w-full rounded-lg border-neutral-300"
+                    [attr.popovertarget]="popoverId"
+                    (click)="popoverRef.toggle()">
+                    <span [tooltip]="menu.display | transloco" tooltip-position="right" aria-hidden="true">
+                      <ng-container *ngComponentOutlet="menu.icon" />
+                    </span>
+                    <span class="text-sm" sr-only>{{ menu.display | transloco }}</span>
+                  </sidebar-menu-button>
+                  <div
+                    popover
+                    #popoverRef="popover"
+                    [id]="popoverId"
+                    placement="right-start"
+                    [offset]="8"
+                    class="w-95 max-w-md min-w-sm z-(--z-popover,10) p-3 shadow-2xl rounded-3xl border border-(--popover-border) bg-(--popover) text-(--popover-foreground)">
+                    <ng-container [ngComponentOutlet]="menu.component"></ng-container>
+                  </div>
                 } @else {
-                  <Dropdown class="w-full rounded-lg border-neutral-300">
-                    <sidebar-menu-button class="text-lg" [attr.data-active]="rla.isActive || null">
-                      <span [tooltip]="menu.display | transloco" tooltip-position="right" aria-hidden="true">
-                        <ng-container *ngComponentOutlet="menu.icon" />
-                      </span>
-                      <span class="text-sm" sr-only>{{ menu.display | transloco }}</span>
-                    </sidebar-menu-button>
-                    <DropdownContent class="w-95 max-w-md min-w-sm" strategy="fixed" position="right-start">
-                      <ng-container [ngComponentOutlet]="menu.component"></ng-container>
-                    </DropdownContent>
-                  </Dropdown>
+                  <sidebar-menu-button
+                    class="text-lg w-full rounded-lg border-neutral-300"
+                    [attr.data-active]="rla.isActive || null"
+                    [attr.popovertarget]="popoverId"
+                    (click)="popoverRef.toggle()">
+                    <span [tooltip]="menu.display | transloco" tooltip-position="right" aria-hidden="true">
+                      <ng-container *ngComponentOutlet="menu.icon" />
+                    </span>
+                    <span class="text-sm" sr-only>{{ menu.display | transloco }}</span>
+                  </sidebar-menu-button>
+                  <div
+                    dropdown
+                    #popoverRef="dropdown"
+                    [id]="popoverId"
+                    placement="right-start"
+                    [offset]="8"
+                    class="w-95 max-w-md min-w-sm z-(--z-dropdown,10) p-3 shadow-2xl rounded-3xl border border-(--popover-border) bg-(--popover) text-(--popover-foreground)">
+                    <ng-container [ngComponentOutlet]="menu.component"></ng-container>
+                  </div>
                   <sidebar-menu-action [routerLink]="menu.routerLink" routerLinkActive="active" #rla="routerLinkActive">
                     <arrow-up-right-from-square-icon aria-hidden="true" />
                     <span class="sr-only">Move to {{ menu.display | transloco }}</span>
@@ -119,18 +136,18 @@ export type NavbarMenu = {
     SidebarMenuItemComponent,
     SidebarMenuButtonComponent,
     NgComponentOutlet,
-    DropdownContentComponent,
-    DropdownComponent,
+    PopoverDirective,
     SidebarGroupComponent,
     SidebarGroupLabelComponent,
     SidebarGroupContentComponent,
-    PopoverComponent,
-    PopoverContentComponent,
     SidebarMenuActionComponent,
     ArrowUpRightFromSquareIcon
   ]
 })
 export class WidgetsSidebarGroupComponent {
+  /** Unique id prefix disambiguating this component's popover ids from other mounted instances. */
+  protected readonly widgetsUid = widgetsSidebarGroupUid++;
+
   protected readonly menus = signal<NavbarMenu[]>([
     {
       name: "recent-searches",
