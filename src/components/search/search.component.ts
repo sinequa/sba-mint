@@ -28,7 +28,6 @@ import {
   ButtonComponent,
   cn,
   DialogService,
-  PopoverComponent,
   SearchInputComponent,
   SearchInputFooter,
   SendHorizontalIconComponent,
@@ -69,8 +68,6 @@ import { SavedSearchPopover } from "./saved-search-popover/saved-search-popover"
 export class SearchComponent {
   cn = cn;
 
-  // "saved search" popover reference
-  popoverComponent = viewChild.required(PopoverComponent);
   // search input reference (optional: read before view init by the projected autocomplete)
   inputComponent = viewChild<SearchInputComponent>(SearchInputComponent);
 
