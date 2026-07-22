@@ -2,28 +2,13 @@
   font-family: 'Arial Narrow'!important;
 } */
 
-.sq-highlighted {
-  --color-highlighted: rgba(11, 117, 255, 0.5);
-  background-color: var(--color-highlighted) !important;
-}
+.sq-highlighted,
 .sq-current {
-  border: 2px dashed rgb(5, 5, 5) !important;
-  animation: 0.3s linear shadowfocus;
+  outline: 2px solid #f43f5e !important;
+  outline-offset: 1px;
+  background-color: rgba(244, 63, 94, 0.3) !important;
+  border-radius: 2px;
   z-index: 1;
-}
-@keyframes shadowfocus {
-  0% {
-    box-shadow: 0 0 50px 11px #0000008a;
-  }
-  to {
-    box-shadow: 0 0 10px 1px #0000008a;
-  }
-}
-.sq-current:not(.sq-first) {
-  border-left-color: transparent !important;
-}
-.sq-current:not(.sq-last) {
-  border-right-color: transparent !important;
 }
 rect.sinequaSVGBg {
   fill: transparent;

@@ -3,7 +3,16 @@ import { rxResource, takeUntilDestroyed } from "@angular/core/rxjs-interop";
 import { DomSanitizer } from "@angular/platform-browser";
 import { TranslocoPipe } from "@jsverse/transloco";
 import { Article, CustomHighlights, PreviewData } from "@sinequa/atomic";
-import { AppStore, CConverter, PreviewHighlights, PreviewNavigator, PreviewService, QueryService, SelectionStore } from "@sinequa/atomic-angular";
+import {
+  AppStore,
+  ArticleHighlights,
+  CConverter,
+  PreviewHighlights,
+  PreviewNavigator,
+  PreviewService,
+  QueryService,
+  SelectionStore
+} from "@sinequa/atomic-angular";
 import { BreakpointObserverService, cn, ImageIcon, SpinnerIcon } from "@sinequa/ui";
 import { catchError, of } from "rxjs";
 import { MarkdownPipe } from "@pipes/markdown.pipe";
@@ -34,7 +43,7 @@ const LOAD_SAFETY_NET_MS = 1500;
  */
 @Component({
   selector: "preview-content",
-  imports: [TranslocoPipe, PreviewActionsComponent, PreviewNavigator, SpinnerIcon, ImageIcon, MarkdownPipe],
+  imports: [TranslocoPipe, PreviewActionsComponent, PreviewNavigator, ArticleHighlights, SpinnerIcon, ImageIcon, MarkdownPipe],
   template: `
     @if (previewDataResource.isLoading()) {
       <div class="flex h-full w-full items-center justify-center">
@@ -82,6 +91,13 @@ const LOAD_SAFETY_NET_MS = 1500;
               breakpointService.isMobile() ? 'bottom-4' : 'top-4'
             )
           " />
+        @if (previewData(); as pd) {
+          <article-highlights
+            #highlights
+            class="absolute bottom-4 left-8 z-10 max-h-[60%] w-72 overflow-y-auto rounded-(--radius-md) bg-(--background)/70 shadow-(--shadow-2) transition-colors hover:bg-(--background)"
+            [previewData]="pd"
+            (mouseleave)="highlights.collapse()" />
+        }
         <iframe
           #preview
           frameborder="0"
