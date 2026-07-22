@@ -1,4 +1,4 @@
-import { Component, DestroyRef, effect, inject, input, signal } from "@angular/core";
+import { Component, effect, inject, input, signal } from "@angular/core";
 import { TranslocoPipe } from "@jsverse/transloco";
 import { getState } from "@ngrx/signals";
 
@@ -6,10 +6,7 @@ import { PreviewService, SelectionStore } from "@sinequa/atomic-angular";
 import {
   ArrowsMaximizeIcon,
   ButtonComponent,
-  FlashlightIcon,
   IconButtonComponent,
-  LightbulbIcon,
-  LightbulbSlashIcon,
   MagnifyingGlassMinusIcon,
   MagnifyingGlassPlusIcon,
   SlashIcon,
@@ -22,9 +19,11 @@ import {
  * ```html
  * <preview-actions></preview-actions>
  * </html>
- * This component provides action buttons for interacting with the preview content,
- * including zoom controls and toggles for AI descriptions, extracts, and entities.
+ * This component provides action buttons for interacting with the preview content:
+ * zoom controls and the AI-description toggle.
  *
+ * Per-category highlight activation is now handled by `<article-highlights>` (the sole authority for
+ * the iframe `highlight` message); the former coarse extracts/entities toggle was removed from here.
  */
 @Component({
   selector: "preview-actions",
@@ -36,9 +35,6 @@ import {
     MagnifyingGlassMinusIcon,
     SparklesIcon,
     SlashIcon,
-    FlashlightIcon,
-    LightbulbIcon,
-    LightbulbSlashIcon,
     IconButtonComponent
   ],
   template: `
@@ -69,41 +65,15 @@ import {
           </button>
         }
       }
-
-      @if (extracts()) {
-        <button variant="none" icon-button [attr.title]="'preview.toggleExtracts' | transloco" (click)="toggleExtracts()">
-          <flashlight-icon class="shrink-0" />
-        </button>
-      } @else {
-        <button variant="none" icon-button [attr.title]="'preview.toggleExtracts' | transloco" (click)="toggleExtracts()">
-          <span class="relative inline-flex shrink-0 items-center justify-center">
-            <flashlight-icon />
-            <slash-icon class="absolute" />
-          </span>
-        </button>
-      }
-
-      @if (entities()) {
-        <button variant="none" icon-button [title]="'preview.toggleEntities' | transloco" (click)="toggleEntities()">
-          <lightbulb-icon class="shrink-0" />
-        </button>
-      } @else {
-        <button variant="none" icon-button [attr.title]="'preview.toggleEntities' | transloco" (click)="toggleEntities()">
-          <lightbulb-slash-icon class="shrink-0" />
-        </button>
-      }
     }
   `
 })
 export class PreviewActionsComponent {
   private readonly previewService = inject(PreviewService);
-  private readonly destroyRef = inject(DestroyRef);
   private readonly selectionStore = inject(SelectionStore);
 
   readonly isPrimary = input<boolean>(false);
 
-  protected readonly extracts = signal(true);
-  protected readonly entities = signal(false);
   /**
    * Signal to control the visibility of AI-generated descriptions.
    * Initially set to false, indicating that the AI description is not shown.
@@ -121,25 +91,6 @@ export class PreviewActionsComponent {
       if (!article) return;
       this.hasAIDescription.set(article.flags?.includes("ps") ?? false);
     });
-
-    const controller = new AbortController();
-
-    window.addEventListener(
-      "message",
-      (event: MessageEvent) => {
-        const message = event.data;
-        if (message.type === "selected-position") {
-          this.previewService.toggle(this.extracts(), this.entities());
-        }
-
-        if (message.type === "ready") {
-          this.previewService.toggle(this.extracts(), this.entities());
-        }
-      },
-      { signal: controller.signal }
-    );
-
-    this.destroyRef.onDestroy(() => controller.abort());
   }
 
   zoomIn(): void {
@@ -157,39 +108,5 @@ export class PreviewActionsComponent {
   toggleAIDescription() {
     this.previewService.toggleAIDescription(!this.showAIDescription());
     this.showAIDescription.set(!this.showAIDescription());
-  }
-
-  toggleExtracts() {
-    this.toggle("extracts");
-  }
-
-  toggleEntities() {
-    this.toggle("entities");
-  }
-
-  /**
-   * Toggles the visibility of extracts or entities.
-   * If the specified type is already active, it will be deactivated.
-   * @param type - The type to toggle ('extracts' or 'entities').
-   */
-  private toggle(type: "extracts" | "entities") {
-    // Determine the current signal based on the type, and toggle its value
-    const currentSignal = type === "extracts" ? this.extracts : this.entities;
-    const value = !currentSignal();
-    currentSignal.set(value);
-
-    // Notify the preview service of the updated states
-    this.previewService.toggle(this.extracts(), this.entities());
-
-    if (type === "extracts") {
-      if (value === false) {
-        this.previewService.sendMessage({ action: "unselect" });
-      } else {
-        const selectedId = this.previewService.selectedHighlightId();
-        if (selectedId !== null) {
-          this.previewService.sendMessage({ action: "select", id: selectedId, usePassageHighlighter: true });
-        }
-      }
-    }
   }
 }

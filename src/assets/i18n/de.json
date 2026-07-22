@@ -65,7 +65,12 @@
     "geo": "Ort",
     "modified": "Datum",
     "persons": "Personen",
-    "person": "Person"
+    "person": "Person",
+    "money": "Geld",
+    "entity12": "Entität",
+    "matchlocations": "Suchbegriffe",
+    "matchingpassages": "Übereinstimmende Passagen",
+    "extractslocations": "Standorte der Auszüge"
   },
   "nextPage": "Nächste Seite",
   "open": "Öffnen",
