@@ -7,7 +7,7 @@
   border-radius: 0.5rem;
   cursor: pointer;
   text-align: center;
-  color: var(--color-neutral-900);
+  color: var(--font-neutral-base);
   /* text-gray-900 */
   font-weight: 600;
   font-size: 0.875rem;
@@ -17,7 +17,7 @@
 .datepicker-cell.month:hover,
 .datepicker-cell.year:hover,
 .datepicker-cell.decade:hover {
-  background-color: var(--color-neutral-100);
+  background-color: var(--bg-neutral-base);
   /* bg-gray-100 */
 }
 
@@ -52,7 +52,7 @@
 
 .prev-btn {
   background-color: #fff;
-  color: var(--color-neutral-500);
+  color: var(--font-neutral-muted);
   /* text-gray-500 */
   padding: 0.625rem;
   border-radius: 0.5rem;
@@ -67,16 +67,16 @@
 }
 
 .prev-btn:hover {
-  background-color: var(--color-neutral-100);
+  background-color: var(--bg-neutral-base);
   /* bg-gray-100 */
-  color: var(--color-neutral-900);
+  color: var(--font-neutral-base);
   /* text-gray-900 */
 }
 
 .view-switch {
   font-size: 0.875rem;
   border-radius: 0.5rem;
-  color: var(--color-neutral-900);
+  color: var(--font-neutral-base);
   /* text-gray-900 */
   background-color: #fff;
   font-weight: 600;
@@ -89,19 +89,19 @@
 }
 
 .view-switch:focus {
-  box-shadow: 0 0 0 2px var(--color-neutral-200);
+  box-shadow: 0 0 0 2px var(--bg-neutral-hovered);
   /* ring-gray-200 */
 }
 
 .view-switch:hover {
-  background-color: var(--color-neutral-100);
+  background-color: var(--bg-neutral-base);
   /* bg-gray-100 */
 }
 
 .next-btn {
   background-color: #fff;
   border-radius: 0.5rem;
-  color: var(--color-neutral-500);
+  color: var(--font-neutral-muted);
   /* text-gray-500 */
   font-size: 1.125rem;
   padding: 0.625rem;
@@ -110,14 +110,14 @@
 }
 
 .next-btn:focus {
-  box-shadow: 0 0 0 2px var(--color-neutral-200);
+  box-shadow: 0 0 0 2px var(--bg-neutral-hovered);
   /* ring-gray-200 */
 }
 
 .next-btn:hover {
-  background-color: var(--color-neutral-100);
+  background-color: var(--bg-neutral-base);
   /* bg-gray-100 */
-  color: var(--color-neutral-900);
+  color: var(--font-neutral-base);
   /* text-gray-900 */
 }
 
@@ -129,7 +129,7 @@
 
 .today-btn {
   color: #fff;
-  background-color: var(--color-primary);
+  background-color: var(--bg-primary-base);
   /* bg-blue-700 */
   font-weight: 500;
   border-radius: 0.5rem;
@@ -145,20 +145,20 @@
 }
 
 .today-btn:focus {
-  box-shadow: 0 0 0 4px var(--color-blue-300);
+  box-shadow: 0 0 0 4px var(--stroke-focus);
   /* ring-blue-300 */
 }
 
 .today-btn:hover {
-  background-color: var(--color-blue-800);
+  background-color: var(--bg-primary-hovered);
   /* bg-blue-800 */
 }
 
 .clear-btn {
-  color: var(--color-neutral-900);
+  color: var(--font-neutral-base);
   /* text-gray-900 */
   background-color: #fff;
-  border: 1px solid var(--color-neutral-300);
+  border: 1px solid var(--stroke-neutral-disabled);
   /* border-gray-300 */
   font-weight: 500;
   border-radius: 0.5rem;
@@ -174,17 +174,17 @@
 }
 
 .clear-btn:focus {
-  box-shadow: 0 0 0 4px var(--color-blue-300);
+  box-shadow: 0 0 0 4px var(--stroke-focus);
   /* ring-blue-300 */
 }
 
 .clear-btn:hover {
-  background-color: var(--color-neutral-100);
+  background-color: var(--bg-neutral-base);
   /* bg-gray-100 */
 }
 
 .dow {
-  color: var(--color-neutral-500);
+  color: var(--font-neutral-muted);
   /* text-gray-500 */
 }
 
@@ -196,7 +196,7 @@
   border-radius: 0.5rem;
   cursor: pointer;
   text-align: center;
-  color: var(--color-neutral-900);
+  color: var(--font-neutral-base);
   /* text-gray-900 */
   font-weight: 600;
   font-size: 0.875rem;
@@ -204,7 +204,7 @@
 }
 
 .day:hover {
-  background-color: var(--color-neutral-100);
+  background-color: var(--bg-neutral-base);
   /* bg-gray-100 */
 }
 
@@ -215,16 +215,16 @@
   border: 0;
   cursor: pointer;
   text-align: center;
-  color: var(--color-neutral-900);
+  color: var(--font-neutral-base);
   /* text-gray-900 */
   font-weight: 600;
   font-size: 0.875rem;
-  background-color: var(--color-neutral-200);
+  background-color: var(--bg-neutral-hovered);
   /* bg-gray-200 */
   transition: background-color 0.2s;
 }
 
 .range:hover {
-  background-color: var(--color-neutral-100);
+  background-color: var(--bg-neutral-base);
   /* bg-gray-100 */
 }
