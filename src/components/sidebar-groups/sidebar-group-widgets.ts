@@ -21,7 +21,8 @@ import {
   SidebarMenuItemComponent,
   SidebarService,
   StarIcon,
-  TooltipDirective
+  TooltipDirective,
+  useSidebar
 } from "@sinequa/ui";
 import { filter, map, startWith } from "rxjs";
 
@@ -60,7 +61,7 @@ let widgetsSidebarGroupUid = 0;
             @for (menu of menus(); track menu.name) {
               @let isMobile = breakpointService.isMobile();
               @let popoverId = "widget-popover-" + widgetsUid + "-" + menu.name;
-              <sidebar-menu-item [attr.aria-label]="menu.display | transloco">
+              <sidebar-menu-item [attr.aria-label]="menu.display | transloco" class="group-data-[collapsible=icon]:items-center">
                 @if (isMobile) {
                   <!-- On mobile, navigate to a dedicated route -->
                   @if (menu.name !== "alerts") {
@@ -70,10 +71,10 @@ let widgetsSidebarGroupUid = 0;
                       routerLinkActive="active"
                       #rla="routerLinkActive"
                       [attr.data-active]="rla.isActive || null">
-                      <span [tooltip]="menu.display | transloco" tooltip-position="right" aria-hidden="true">
+                      <span [tooltip]="isCollapsed() ? (menu.display | transloco) : ''" tooltip-position="right" aria-hidden="true">
                         <ng-container *ngComponentOutlet="menu.icon" />
                       </span>
-                      <span class="text-sm" sr-only>{{ menu.display | transloco }}</span>
+                      <span class="text-sm">{{ menu.display | transloco }}</span>
                     </sidebar-menu-button>
                   }
                 } @else if (menu.name === "alerts") {
@@ -81,10 +82,10 @@ let widgetsSidebarGroupUid = 0;
                     class="text-lg w-full rounded-lg border-neutral-300"
                     [attr.popovertarget]="popoverId"
                     (click)="popoverRef.toggle()">
-                    <span [tooltip]="menu.display | transloco" tooltip-position="right" aria-hidden="true">
+                    <span [tooltip]="isCollapsed() ? (menu.display | transloco) : ''" tooltip-position="right" aria-hidden="true">
                       <ng-container *ngComponentOutlet="menu.icon" />
                     </span>
-                    <span class="text-sm" sr-only>{{ menu.display | transloco }}</span>
+                    <span class="text-sm">{{ menu.display | transloco }}</span>
                   </sidebar-menu-button>
                   <div
                     popover
@@ -101,10 +102,10 @@ let widgetsSidebarGroupUid = 0;
                     [attr.data-active]="rla.isActive || null"
                     [attr.popovertarget]="popoverId"
                     (click)="popoverRef.toggle()">
-                    <span [tooltip]="menu.display | transloco" tooltip-position="right" aria-hidden="true">
+                    <span [tooltip]="isCollapsed() ? (menu.display | transloco) : ''" tooltip-position="right" aria-hidden="true">
                       <ng-container *ngComponentOutlet="menu.icon" />
                     </span>
-                    <span class="text-sm" sr-only>{{ menu.display | transloco }}</span>
+                    <span class="text-sm">{{ menu.display | transloco }}</span>
                   </sidebar-menu-button>
                   <div
                     dropdown
@@ -183,6 +184,8 @@ export class WidgetsSidebarGroupComponent {
   private readonly router = inject(Router);
   protected readonly breakpointService = inject(BreakpointObserverService);
   private readonly sidebarService = inject(SidebarService);
+  private readonly sidebar = useSidebar();
+  protected readonly isCollapsed = computed(() => this.sidebar.state() === "collapsed");
 
   constructor() {
     // Close the sidebar in mobile after navigation

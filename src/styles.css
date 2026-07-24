@@ -52,8 +52,8 @@
   --sidebar-foreground: var(--sage-200);
   --sidebar-primary: oklch(0.648 0.2 131.684);
   --sidebar-primary-foreground: oklch(0.986 0.031 120.757);
-  --sidebar-accent: var(--sage-200);
-  --sidebar-accent-foreground: var(--sage-950);
+  --sidebar-accent: oklch(from var(--sage-800) l c h / 30%);
+  --sidebar-accent-foreground: var(--sage-50);
   --sidebar-active: var(--sage-700);
   --sidebar-active-foreground: var(--white);
   --sidebar-border: var(--sage-900);
