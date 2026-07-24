@@ -1,7 +1,7 @@
 :root {
   /* datepicker today color */
-  --datepicker-today: var(--color-datepicker-today, hsl(171, 100%, 41%));
-  --datepicker-selected: var(--color-primary);
+  --datepicker-today: var(--bg-accent-base);
+  --datepicker-selected: var(--bg-primary-base);
 }
 
 /* datepicker base styles */
@@ -106,7 +106,7 @@
 } */
 
 .datepicker-controls .button:focus:not(:active) {
-  box-shadow: 0 0 0 0.125em rgba(50, 115, 220, 0.25);
+  box-shadow: 0 0 0 0.125em color-mix(in srgb, var(--stroke-focus) 25%, transparent);
 }
 
 /* .datepicker-controls .button:active {
@@ -231,12 +231,13 @@
 }
 
 .datepicker-cell:not(.disabled):hover {
-  background-color: var(--color-neutral-100);
+  background-color: var(--bg-neutral-base);
   cursor: pointer;
 }
 
 .datepicker-cell.focused:not(.selected) {
   background-color: var(--datepicker-today);
+  color: #fff;
 }
 
 .datepicker-cell.selected,
@@ -282,7 +283,7 @@
 }
 
 .datepicker-cell.today.focused:not(.selected) {
-  background-color: #00ccad;
+  background-color: var(--bg-accent-pressed);
 }
 
 .datepicker-cell.range-end:not(.selected),
@@ -322,10 +323,10 @@
 }
 
 .datepicker-input.in-edit {
-  border-color: #276bda;
+  border-color: var(--stroke-focus);
 }
 
 .datepicker-input.in-edit:focus,
 .datepicker-input.in-edit:active {
-  box-shadow: 0 0 0.25em 0.25em rgba(39, 107, 218, 0.2);
+  box-shadow: 0 0 0.25em 0.25em color-mix(in srgb, var(--stroke-focus) 20%, transparent);
 }
