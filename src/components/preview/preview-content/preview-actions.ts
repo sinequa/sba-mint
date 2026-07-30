@@ -1,4 +1,4 @@
-import { Component, effect, inject, input, signal } from "@angular/core";
+import { Component, effect, inject, input, linkedSignal, signal } from "@angular/core";
 import { TranslocoPipe } from "@jsverse/transloco";
 import { getState } from "@ngrx/signals";
 
@@ -73,12 +73,18 @@ export class PreviewActionsComponent {
   private readonly selectionStore = inject(SelectionStore);
 
   readonly isPrimary = input<boolean>(false);
+  /**
+   * True when the iframe revealed an AI page description by itself, because the
+   * cited passage lives inside it. Drives {@link showAIDescription} so the toggle
+   * does not claim the description is hidden while it is on screen.
+   */
+  readonly aiDescriptionShown = input<boolean>(false);
 
   /**
-   * Signal to control the visibility of AI-generated descriptions.
-   * Initially set to false, indicating that the AI description is not shown.
+   * Visibility of the AI-generated descriptions. Follows `aiDescriptionShown`,
+   * and can still be toggled locally by the button.
    */
-  protected readonly showAIDescription = signal(false);
+  protected readonly showAIDescription = linkedSignal(() => this.aiDescriptionShown());
   /**
    * Computed signal that checks if the article has an AI-generated description.
    * It checks the flags of the article in the selection store to see if it includes 'ps'.
