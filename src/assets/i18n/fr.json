@@ -74,6 +74,8 @@
   },
   "nextPage": "Page suivante",
   "open": "Ouvrir",
+  "opensInNewWindow": "(nouvelle fenêtre)",
+  "moveTo": "Aller à {target}",
   "people": "Personnes",
   "previewUnavailable": "Désolé, la prévisualisation n'est pas disponible pour ce fichier.",
   "previousPage": "Page précédente",
@@ -110,7 +112,8 @@
     "home": "Accueil",
     "search": "Recherche",
     "assistant": "Assistant",
-    "agent": "Agent"
+    "agent": "Agent",
+    "preview": "Aperçu"
   },
   "assistant": {
     "userPrompt": "Bonjour, je m'appelle [[principal.fullName]].",

@@ -1,5 +1,5 @@
 <Card
-  class="group/article group cursor-pointer text-card-foreground"
+  class="group/article group text-card-foreground cursor-pointer"
   [class.selected]="selected()"
   [attr.aria-selected]="selected()"
   tabindex="0"
@@ -8,7 +8,7 @@
   <CardHeader class="shrink-0 grow">
     <!-- Cascading overflow-auto to the title so it gets truncated -->
     <header class="flex grow items-center gap-3 overflow-auto">
-      <div class="flex size-10 min-w-10 items-center justify-center rounded-full bg-muted" (click)="onMultiSelectToggle($event)">
+      <div class="bg-muted flex size-10 min-w-10 items-center justify-center rounded-full" (click)="onMultiSelectToggle($event)">
         <input class="group/checkbox hidden" title="{{ 'toggleDocumentSelection' | transloco }}" type="checkbox" [checked]="checked()" />
         @if (checked()) {
           <SquareCheckBig class="text-lg" />
@@ -26,7 +26,11 @@
         <section class="flex items-baseline justify-between gap-2">
           <span class="inline-flex grow items-baseline gap-2 overflow-hidden text-ellipsis whitespace-nowrap">
             <a
-              [title]="article().displayTitle || article().title || article().id"
+              [title]="plainTitle()"
+              [attr.href]="documentUrl()"
+              [attr.target]="documentUrl() ? '_blank' : null"
+              [attr.rel]="documentUrl() ? 'noopener noreferrer' : null"
+              [attr.aria-label]="documentUrl() ? plainTitle() + ' ' + ('opensInNewWindow' | transloco) : null"
               (click)="openExternal($event)"
               class="truncate text-base font-bold empty:hidden {{ !!article().url1 ? 'hover:underline' : '' }}"
               [innerHTML]="title() || '...'"></a>
