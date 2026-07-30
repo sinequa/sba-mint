@@ -11,6 +11,7 @@ import { CommentIcon, SidebarMenuButtonComponent, SidebarMenuComponent, SidebarM
       <sidebar-menu>
         <sidebar-menu-item aria-label="Chats" class="group-data-[collapsible=icon]:items-center">
           <sidebar-menu-button
+            aria-hidden
             [tooltip]="isCollapsed() ? ('chats' | transloco) : ''"
             tooltip-position="right"
             class="text-lg"
@@ -21,6 +22,15 @@ import { CommentIcon, SidebarMenuButtonComponent, SidebarMenuComponent, SidebarM
             <comment-icon aria-hidden="true" />
             <span class="text-sm">{{ "chats" | transloco }}</span>
           </sidebar-menu-button>
+          <a
+            class="sr-only"
+            routerLink="/assistant"
+            routerLinkActive="active"
+            #rlaAssistantLink="routerLinkActive"
+            [attr.aria-label]="'chats' | transloco"
+            [attr.data-active]="rlaAssistantLink.isActive || null">
+            {{ "chats" | transloco }}
+          </a>
         </sidebar-menu-item>
       </sidebar-menu>
     }

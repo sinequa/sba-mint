@@ -66,16 +66,27 @@ let widgetsSidebarGroupUid = 0;
                   <!-- On mobile, navigate to a dedicated route -->
                   @if (menu.name !== "alerts") {
                     <sidebar-menu-button
+                      aria-hidden
                       class="text-lg"
                       [routerLink]="menu.routerLink"
                       routerLinkActive="active"
                       #rla="routerLinkActive"
-                      [attr.data-active]="rla.isActive || null">
+                      [attr.data-active]="rla.isActive || null"
+                      [attr.aria-label]="menu.display | transloco">
                       <span [tooltip]="isCollapsed() ? (menu.display | transloco) : ''" tooltip-position="right" aria-hidden="true">
                         <ng-container *ngComponentOutlet="menu.icon" />
                       </span>
                       <span class="text-sm">{{ menu.display | transloco }}</span>
                     </sidebar-menu-button>
+                    <a
+                      class="sr-only"
+                      [routerLink]="menu.routerLink"
+                      routerLinkActive="active"
+                      #rlaLink="routerLinkActive"
+                      [attr.data-active]="rlaLink.isActive || null"
+                      [attr.aria-label]="menu.display | transloco">
+                      {{ menu.display | transloco }}
+                    </a>
                   }
                 } @else if (menu.name === "alerts") {
                   <sidebar-menu-button
@@ -118,7 +129,7 @@ let widgetsSidebarGroupUid = 0;
                   </div>
                   <sidebar-menu-action [routerLink]="menu.routerLink" routerLinkActive="active" #rla="routerLinkActive">
                     <arrow-up-right-from-square-icon aria-hidden="true" />
-                    <span class="sr-only">Move to {{ menu.display | transloco }}</span>
+                    <span class="sr-only">{{ "moveTo" | transloco: { target: menu.display | transloco } }}</span>
                   </sidebar-menu-action>
                 }
               </sidebar-menu-item>
