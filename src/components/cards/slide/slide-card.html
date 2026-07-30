@@ -1,5 +1,5 @@
 <Card
-  class="group/article group cursor-pointer flex-row gap-0 p-0 text-card-foreground"
+  class="group/article group text-card-foreground cursor-pointer flex-row gap-0 p-0"
   [class.selected]="selected()"
   [attr.aria-selected]="selected()"
   tabindex="0"
@@ -19,17 +19,14 @@
     }
 
     <div
-      class="absolute top-1 left-4 z-10 flex size-10 min-w-10 items-center justify-center rounded-full bg-muted group-hover/article:bg-muted/50"
+      class="bg-muted group-hover/article:bg-muted/50 absolute top-1 left-4 z-10 flex size-10 min-w-10 items-center justify-center rounded-full"
       (click)="onMultiSelectToggle($event)">
       <input class="peer/checkbox hidden" title="{{ 'toggleDocumentSelection' | transloco }}" type="checkbox" [checked]="checked()" />
       @if (checked()) {
         <SquareCheckBig class="text-lg" />
       } @else {
         <SquareIcon class="hidden text-lg group-hover/article:block peer-checked/checkbox:hidden" />
-        <source
-          class="text-lg group-hover/article:hidden peer-checked/checkbox:hidden"
-          [collection]="article().collection"
-          [connector]="article().connector" />
+        <source class="text-lg group-hover/article:hidden peer-checked/checkbox:hidden" [collection]="article().collection" [connector]="article().connector" />
       }
     </div>
   </div>
