@@ -73,7 +73,7 @@
         <navbar-tabs noTruncate="true" />
       }
 
-      @if (hasAsideFilters()) {
+      @if (hasAsideFilters() && !isMobile()) {
         <button
           variant="none"
           icon-button

@@ -111,6 +111,17 @@ export class RecordCard {
     return this.sanitize.bypassSecurityTrustHtml(displayTitle || title || id || "");
   });
 
+  // Plain text title, used for the tooltip and to build the title link's accessible name.
+  // article().displayTitle carries highlighting markup, so strip it when it's the only value available.
+  protected plainTitle = computed(() => {
+    const { displayTitle, title, id } = this.article();
+    return title || displayTitle?.replace(/<[^>]*>/g, "") || id || "";
+  });
+
+  // The document url, when there is one. Drives the title link's href so screen readers
+  // announce it as a link and users can open it from the browser context menu.
+  protected documentUrl = computed(() => this.article().url1 || null);
+
   protected showTab = signal(false);
   protected currentTab: Tab = "attachments";
 
@@ -178,6 +189,9 @@ export class RecordCard {
   openExternal(event: Event) {
     if (!this.article().url1) return;
     event.stopPropagation();
+    // The link now carries a real href, so let openExternal do the navigation to keep
+    // the audit event; without this the browser would open a second tab.
+    event.preventDefault();
     this.previewService.openExternal(this.article());
   }
 }
