@@ -5,21 +5,18 @@ import localeFr from "@angular/common/locales/fr";
 import { ApplicationConfig, LOCALE_ID, provideAppInitializer, provideZonelessChangeDetection } from "@angular/core";
 import { provideRouter, RouteReuseStrategy, withComponentInputBinding, withHashLocation } from "@angular/router";
 import { CustomReuseStrategy } from "@config/custom-reuse-strategy";
+import { appInterceptors } from "@config/interceptors/http-interceptors";
 import { provideAgent } from "@config/providers/agent.providers";
 import { provideAssistant } from "@config/providers/assistant.providers";
 import { provideTranslocoProviders } from "@config/transloco/transloco-providers";
 import { getComponentsForDocumentType } from "@registry/document-type-registry";
 import {
-  auditInterceptorFn,
-  authInterceptorFn,
   BOOKMARKS_CONFIG,
   BOOKMARKS_OPTIONS,
-  bodyInterceptorFn,
   bootstrapApp,
   COLLECTIONS_CONFIG,
   COLLECTIONS_OPTIONS,
   COMPONENTS_FOR_DOCUMENT_TYPE,
-  errorInterceptorFn,
   FILTERS_BREAKPOINT,
   HIGHLIGHTS,
   PREVIEW_CONFIG,
@@ -27,8 +24,7 @@ import {
   RECENT_SEARCHES_OPTIONS,
   ROUTE_COMPONENTS,
   SAVED_SEARCHES_CONFIG,
-  SAVED_SEARCHES_OPTIONS,
-  toastInterceptorFn
+  SAVED_SEARCHES_OPTIONS
 } from "@sinequa/atomic-angular";
 import { provideCallable } from "@sinequa/galactik";
 import { provideTanStackQuery, QueryClient } from "@tanstack/angular-query-experimental";
@@ -44,7 +40,9 @@ export const appConfig: ApplicationConfig = {
   providers: [
     provideZonelessChangeDetection(),
     provideRouter(routes, withHashLocation(), withComponentInputBinding()),
-    provideHttpClient(withInterceptors([bodyInterceptorFn, authInterceptorFn, auditInterceptorFn, errorInterceptorFn, toastInterceptorFn])),
+    // The interceptor chain lives in its own file: the `spfx` build swaps it for
+    // http-interceptors.spfx.ts (fileReplacements in angular.json) to insert the Azure AD interceptor.
+    provideHttpClient(withInterceptors(appInterceptors)),
 
     // This provider is used to configure the route reuse strategy of the application.
     // By default, Angular destroys a component when navigating away from its route and re-creates it when navigating back to that route.

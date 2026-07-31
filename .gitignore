@@ -82,6 +82,9 @@ docusaurus/node_modules/*
 
 # Insight configuration
 proxy.conf.insight.json
+
+# SPFx local dev proxy (generated from proxy.conf.spfx.template.json by `npm run spfx:enable`)
+proxy.conf.spfx.json
 /src/environments/environment.insight.ts
 /src/assets/i18n/multi-selection-toolbar
 /src/assets/i18n/custom-elements
