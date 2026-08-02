@@ -1,5 +1,6 @@
 import { registerLocaleData } from "@angular/common";
 import { provideHttpClient } from "@angular/common/http";
+import { type AtomicClientConfig, globalConfig } from "@sinequa/atomic";
 import localeDe from "@angular/common/locales/de";
 import localeFr from "@angular/common/locales/fr";
 import { ApplicationConfig, LOCALE_ID, provideAppInitializer, provideZonelessChangeDetection } from "@angular/core";
@@ -13,6 +14,7 @@ import {
   BOOKMARKS_CONFIG,
   BOOKMARKS_OPTIONS,
   bootstrapApp,
+  provideAtomicClient,
   provideAtomicNotifications,
   COLLECTIONS_CONFIG,
   COLLECTIONS_OPTIONS,
@@ -43,6 +45,16 @@ export const appConfig: ApplicationConfig = {
     // No Sinequa interceptor anymore: every backend call goes through the @sinequa/atomic client,
     // which carries the auth headers itself. HttpClient stays for the rest (transloco, assets…).
     provideHttpClient(),
+
+    // The application's Sinequa client. Configured through a FUNCTION, not an object: the spfx
+    // build only learns `backendUrl`/`app` from its host web part at start-up (see main.spfx.ts),
+    // after this file has been evaluated — the function is called when the injector builds the
+    // client, so it sees those values.
+    provideAtomicClient(() => ({
+      ...(globalConfig as AtomicClientConfig),
+      // Was hard-coded in the (now removed) body interceptor.
+      uiLanguage: "fr"
+    })),
 
     // This provider is used to configure the route reuse strategy of the application.
     // By default, Angular destroys a component when navigating away from its route and re-creates it when navigating back to that route.

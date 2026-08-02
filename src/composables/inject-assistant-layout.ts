@@ -5,8 +5,8 @@ import { TranslocoService } from "@jsverse/transloco";
 import { HubConnection } from "@microsoft/signalr";
 import { getState } from "@ngrx/signals";
 import { SavedChat } from "@sinequa/assistant/chat";
-import { CCApp, error, fetchQuery, globalConfig, Query, warn } from "@sinequa/atomic";
-import { AggregationsStore, ApplicationService, AppStore, PrincipalStore, QueryParamsStore, SelectionStore } from "@sinequa/atomic-angular";
+import { CCApp, error, Query, warn } from "@sinequa/atomic";
+import { injectAtomicClient, AggregationsStore, ApplicationService, AppStore, PrincipalStore, QueryParamsStore, SelectionStore } from "@sinequa/atomic-angular";
 import { injectCurrentUrl } from "@utils/routing";
 import { filter, firstValueFrom, skip, take } from "rxjs";
 import { injectUrlQueryParamsSync, UrlQueryParamInputs } from "./url-query-params-sync";
@@ -25,6 +25,7 @@ type AssistantRef = Pick<AssistantComponent, "newChat" | "askAI" | "sqChat">;
  * @param inputs  URL query param input signals from the host component.
  */
 export function injectAssistantLayout(chat: Signal<AssistantRef | undefined>, inputs: UrlQueryParamInputs) {
+  const client = injectAtomicClient();
   const appStore = inject(AppStore);
   const aggregationStore = inject(AggregationsStore);
   const selectionStore = inject(SelectionStore);
@@ -85,7 +86,7 @@ export function injectAssistantLayout(chat: Signal<AssistantRef | undefined>, in
   // Recreate the assistant component when an admin switches the impersonated user
   effect(() => {
     const principal = getState(principalStore);
-    const { userOverrideActive } = globalConfig;
+    const { userOverrideActive } = client.config;
     if (principal && userOverrideActive) {
       assistantKey.update(v => v + 1);
       if (chat() && isAssistantReady()) {
@@ -133,7 +134,7 @@ export function injectAssistantLayout(chat: Signal<AssistantRef | undefined>, in
   async function getFirstPageQuery() {
     const q = appStore.getDefaultQuery();
     if (!q) return;
-    const response = await fetchQuery({ isFirstPage: true, name: q.name });
+    const response = await client.api.query.search({ isFirstPage: true, name: q.name });
     aggregationStore.update(response.aggregations);
   }
 

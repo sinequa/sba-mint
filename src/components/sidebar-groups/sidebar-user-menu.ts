@@ -7,8 +7,17 @@ import { Placement } from "@floating-ui/dom";
 import { provideTranslocoScope, TranslocoPipe, TranslocoService } from "@jsverse/transloco";
 import { getState } from "@ngrx/signals";
 import { AGENT_INSTANCE_ID, AgentsStore } from "@sinequa/agent";
-import { error, globalConfig, logout, setGlobalConfig } from "@sinequa/atomic";
-import { AppStore, OverrideUser, PrincipalStore, ResetUserSettings, UserOverrideService, UserProfile, UserSettingsStore } from "@sinequa/atomic-angular";
+import { error } from "@sinequa/atomic";
+import {
+  injectAtomicClient,
+  AppStore,
+  OverrideUser,
+  PrincipalStore,
+  ResetUserSettings,
+  UserOverrideService,
+  UserProfile,
+  UserSettingsStore
+} from "@sinequa/atomic-angular";
 import { MenuComponent, MenuContentComponent, MenuItemComponent, MenuTriggerDirective, SubMenuComponent } from "@sinequa/galactik";
 import {
   ArrowRightFromBracketIcon,
@@ -81,6 +90,7 @@ export class SidebarUserMenuComponent {
   ] as const;
 
   private readonly injector = inject(Injector);
+  private readonly client = injectAtomicClient();
   private readonly userOverride = inject(UserOverrideService);
 
   protected readonly principalStore = inject(PrincipalStore);
@@ -107,7 +117,7 @@ export class SidebarUserMenuComponent {
    */
   readonly allowChangePassword = computed(() => {
     if (this.enabledUserProfile()) return false;
-    const { useCredentials } = globalConfig;
+    const useCredentials = this.client.config.authMode?.kind === "credentials";
     const { allowChangePassword = false } = this.appStore.general()?.features || {};
     const { editablePartition } = getState(this.principalStore);
     return allowChangePassword && useCredentials && editablePartition;
@@ -189,8 +199,9 @@ export class SidebarUserMenuComponent {
   }
 
   handleLogout() {
-    setGlobalConfig({ userOverrideActive: false, userOverride: undefined });
-    logout()
+    this.client.configure({ userOverrideActive: false, userOverride: undefined });
+    this.client.auth
+      .logout()
       .then(redirectUrl => {
         if (redirectUrl) {
           window.location.href = redirectUrl;
