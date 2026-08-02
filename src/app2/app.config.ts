@@ -1,11 +1,10 @@
 import { registerLocaleData } from "@angular/common";
-import { provideHttpClient, withInterceptors } from "@angular/common/http";
+import { provideHttpClient } from "@angular/common/http";
 import localeDe from "@angular/common/locales/de";
 import localeFr from "@angular/common/locales/fr";
 import { ApplicationConfig, LOCALE_ID, provideAppInitializer, provideZonelessChangeDetection } from "@angular/core";
 import { provideRouter, RouteReuseStrategy, withComponentInputBinding, withHashLocation } from "@angular/router";
 import { CustomReuseStrategy } from "@config/custom-reuse-strategy";
-import { appInterceptors } from "@config/interceptors/http-interceptors";
 import { provideAgent } from "@config/providers/agent.providers";
 import { provideAssistant } from "@config/providers/assistant.providers";
 import { provideTranslocoProviders } from "@config/transloco/transloco-providers";
@@ -14,6 +13,7 @@ import {
   BOOKMARKS_CONFIG,
   BOOKMARKS_OPTIONS,
   bootstrapApp,
+  provideAtomicNotifications,
   COLLECTIONS_CONFIG,
   COLLECTIONS_OPTIONS,
   COMPONENTS_FOR_DOCUMENT_TYPE,
@@ -40,9 +40,9 @@ export const appConfig: ApplicationConfig = {
   providers: [
     provideZonelessChangeDetection(),
     provideRouter(routes, withHashLocation(), withComponentInputBinding()),
-    // The interceptor chain lives in its own file: the `spfx` build swaps it for
-    // http-interceptors.spfx.ts (fileReplacements in angular.json) to insert the Azure AD interceptor.
-    provideHttpClient(withInterceptors(appInterceptors)),
+    // No Sinequa interceptor anymore: every backend call goes through the @sinequa/atomic client,
+    // which carries the auth headers itself. HttpClient stays for the rest (transloco, assets…).
+    provideHttpClient(),
 
     // This provider is used to configure the route reuse strategy of the application.
     // By default, Angular destroys a component when navigating away from its route and re-creates it when navigating back to that route.
@@ -52,6 +52,9 @@ export const appConfig: ApplicationConfig = {
     // Capture l'injector racine pour les dialogs `createCallable` : permet d'appeler
     // `X.call(props)` de n'importe où sans passer `{ injector }` à chaque fois.
     provideCallable(),
+
+    // Surfaces failed backend requests as toasts (replaces toastInterceptorFn).
+    provideAtomicNotifications(),
 
     // Signs the user in and bootstraps the application. `bootstrapApp` injects ApplicationService
     // itself AFTER resolving the auth mode (initializeAppConfig), so:
