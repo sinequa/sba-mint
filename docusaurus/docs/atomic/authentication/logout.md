@@ -38,6 +38,7 @@ Clears all local authentication tokens and emits an `'authenticated'` event with
 
 - Removes the CSRF token from `localStorage`
 - Removes the Sinequa credentials from `sessionStorage`
+- Resets the provider-redirect loop guard (`sinequa-auth-redirect-attempt`), so a later OAuth/SAML login is allowed to redirect again
 - Emits an `'authenticated'` event with `false`
 
 **Example**

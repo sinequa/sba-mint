@@ -38,7 +38,7 @@ flowchart TD
 
 ## Resolution — `login()` per mode
 
-`login()` runs once the mode is known. The shared rule for every non-credentials, non-bearer mode:
+`login()` runs once the mode is known. The shared rule for every non-bearer mode:
 **an existing session short-circuits the handshake**.
 
 ```mermaid
@@ -47,13 +47,13 @@ flowchart TD
     HasCreds -- yes --> AC[authenticateWithCredentials]
     HasCreds -- no --> Mode{authMode.kind}
 
-    Mode -- credentials --> CredForm[no-op → the login form collects credentials]
     Mode -- bearer --> AB[authenticateWithBearer]
 
-    Mode -- oauth/saml/sso/unknown --> Sess{existing session?<br/>getToken or getCsrfToken}
+    Mode -- credentials/oauth/saml/sso/unknown --> Sess{existing session?<br/>getToken or getCsrfToken}
     Sess -- yes --> Authed[authenticated = true<br/>unknown is recorded as sso]
     Sess -- no --> Handshake{mode}
 
+    Handshake -- credentials --> CredForm[not authenticated — the login form collects credentials]
     Handshake -- oauth --> RO[redirect to OAuth provider]
     Handshake -- saml --> RS[redirect to SAML identity provider]
     Handshake -- sso --> NotAuthed[not authenticated — CSRF probe already failed]
@@ -64,7 +64,7 @@ flowchart TD
 
 | Mode | No session yet → handling |
 | --- | --- |
-| `credentials` | `login()` is a **no-op** (returns `false`); the credentials form drives `login({username,password})`. |
+| `credentials` | Nothing automatic (returns `false`); the credentials form drives `login({username,password})`. Note that the session check still runs first, so `login()` reports `true` when the user already has a session — it must never claim the user is signed out while they are signed in. |
 | `sso` | The session check **is** the SSO handshake (a successful `getCsrfToken()` covers proxy/browser SSO). If it failed, the user is not authenticated. |
 | `oauth` | Redirect to the OAuth provider (`tryOAuthAuthentication`). |
 | `saml` | Redirect to the SAML identity provider (`trySAMLAuthentication`). |
@@ -97,10 +97,9 @@ returns `null` otherwise without blocking the session). On any non-200 the crede
 ```mermaid
 flowchart TD
     U([unknown: no token, no CSRF session]) --> P{tryAutoAuthentication<br/>GET principal, auto-auth allowed}
-    P -- 200 --> C{getCsrfToken<br/>confirms token}
-    C -- token --> Authed[authMode = sso → authenticated]
-    C -- none --> Cred[authMode = credentials → show the form]
-    P -- 401 / redirect / timeout --> Cred
+    P -- 200 --> Authed[authMode = sso → authenticated]
+    Authed --> C[getCsrfToken<br/>best-effort token refresh — a miss does NOT undo the session]
+    P -- 401 / redirect / timeout --> Cred[authMode = credentials → show the form]
 ```
 
 There is **no redirect loop**: the probe is a `fetch` (no browser navigation) and does not set the

@@ -71,23 +71,22 @@ flowchart TD
 
 ```mermaid
 flowchart TD
-    A[signIn function called] --> B[Clear session tokens]
-    B --> C{useCredentials?}
+    A[signIn function called] --> C{authMode.kind}
 
-    C -->|true| D[Navigate to login page with returnUrl]
-    C -->|false| E{useSSO?}
+    C -->|credentials| P{session still alive?<br/>fetchPrincipal}
+    P -->|yes| Keep[Keep the session → authenticated]
+    P -->|no| D[Clear session tokens →<br/>navigate to login page with returnUrl]
 
-    E -->|true| F[Reload page to trigger SSO login]
-    E -->|false| G[Attempt automatic login]
+    C -->|sso| B2[Clear session tokens] --> S{session still alive?<br/>fetchPrincipal}
+    S -->|yes| Keep
+    S -->|no, first attempt| F[Reload page to trigger the SSO handshake]
+    S -->|no, already reloaded| Err[Navigate to /error]
 
-    G --> H[Call login API]
-    H -->|Success with response| I[Log success and continue]
-    H -->|Success but no response| J[Log warning]
-    H -->|Error| K[Handle error]
-
-    K --> L{Check error status}
-    L -->|401 Unauthorized| M[Log error and navigate to login]
-    L -->|Other error| N[Re-throw error]
+    C -->|oauth / saml / bearer / unknown| B3[Clear session tokens] --> H[Call login]
+    H -->|true| I[Authenticated]
+    H -->|false| J[Provider redirect in progress,<br/>or show the login form]
+    H -->|Error 401| M[Navigate to login]
+    H -->|Other error| N[Navigate to /error with the reason]
 ```
 
 ### Error Handling Flow
@@ -118,12 +117,11 @@ The function performs the following steps:
 
 1. **Injection Context Check**: Ensures it's called within an Angular injection context
 2. **Service Injection**: Injects required services (Router, NavigationService)
-3. **Session Cleanup**: Calls `clearSessionTokens()` to clear any existing session before authenticating
-4. **Conditional Authentication**:
-   - If `useCredentials` is true, redirects to the login page with a return URL
-   - If `useSSO` is true, reloads the page to let the browser trigger SSO authentication
-   - Otherwise, attempts automatic login via API
-5. **Error Handling**: Handles login failures with appropriate routing
+3. **Conditional Authentication**, driven by `globalConfig.authMode`:
+   - `credentials`: re-probes the session (`fetchPrincipal`). A live session is kept as-is and reported as authenticated — a 401 is often endpoint-specific, and nothing can be re-established here without the user retyping their password. Only a genuinely lost session is cleared, then the login page is shown with a return URL.
+   - `sso`: re-probes the session too; if it is genuinely gone, reloads the page so the browser/proxy can run its handshake (once — a guard prevents a reload loop).
+   - `oauth` / `saml` / `bearer` / `unknown`: clears the stored tokens (a stale one would make `login()` short-circuit on it) and delegates to `login()`.
+4. **Error Handling**: Handles login failures with appropriate routing
 
 ### Error Scenarios
 
