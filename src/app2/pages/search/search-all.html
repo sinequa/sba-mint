@@ -30,6 +30,20 @@
       [pages]="query.data()?.pages"
       (onClose)="onFeedbackClose()" />
   }
+  <!-- if the search itself failed — checked before the "no results" fallback, which would otherwise
+       blame the query for a backend that refused it -->
+  @else if (query.isError()) {
+    <div
+      class="mt-4 flex flex-col items-start gap-2 rounded-md border border-(--stroke-error-muted) bg-(--bg-error-lightest) p-4 text-(--font-error-base)"
+      role="alert">
+      <header class="flex items-center gap-2 text-xl font-semibold">
+        <frown-icon class="text-3xl" />
+        <p>{{ "searchFailed" | transloco }}</p>
+      </header>
+      <p>{{ "searchFailedSuggestion" | transloco }}</p>
+      <button variant="secondary" size="sm" (click)="query.refetch()">{{ "retry" | transloco }}</button>
+    </div>
+  }
   <!-- if no results have been found -->
   @else {
     <NoResult class="bg-warning text-warning-foreground mt-4" />

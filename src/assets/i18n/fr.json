@@ -163,5 +163,8 @@
   },
   "closeSidebar": "Fermer la barre latérale",
   "openSidebar": "Ouvrir la barre latérale",
-  "all": "tous"
+  "all": "tous",
+  "searchFailed": "La recherche n'a pas pu aboutir.",
+  "searchFailedSuggestion": "Le serveur a refusé la requête. Réessayez, et contactez votre administrateur si le problème persiste.",
+  "retry": "Réessayer"
 }
