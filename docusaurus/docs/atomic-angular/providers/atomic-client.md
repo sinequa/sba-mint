@@ -1,6 +1,6 @@
 ---
 title: provideAtomicClient
-sidebar_class_name: new
+sidebar_class_name: update
 ---
 
 ## The client an injector works with
@@ -55,6 +55,16 @@ export class MyComponent {
 }
 ```
 
+### Asking whether you are signed in, without redirecting
+
+`login()` is not a question: for `oauth` and `saml` it **navigates away** to the identity provider. To decide what to render — a form, the page, or two backends' states side by side — ask instead:
+
+```ts
+if (await client.auth.hasSession()) { /* the page */ } else { /* the sign-in affordance */ }
+```
+
+It answers from the stored token when there is one, asks the server otherwise, never redirects, and never throws. `client.auth.isRedirectPending()` tells a provider handshake apart from a plain missing session, and `client.storagePrefix` reads back the prefix namespacing this client's storage keys — useful to log two clients apart.
+
 `client.api` exposes the whole Sinequa API bound to that client — the same functions as the free `fetchQuery`/`fetchPrincipal`/… exports, minus their trailing context parameter.
 
 ## Do not mix the two channels
@@ -100,6 +110,7 @@ Your recovery hook usually performs requests of its own. If one of them answers 
 |---|---|
 | `ATOMIC_CLIENT` | `InjectionToken<AtomicClient>`, `providedIn: "root"`, defaulting to `getDefaultClient()` |
 | `provideAtomicClient(config \| () => config)` | Provides an isolated client to the injector it is registered in |
+| `atomicClientProvider(config \| () => config)` | The same client as an ordinary `Provider`, for a component's `providers` |
 | `injectAtomicClient()` | `inject(ATOMIC_CLIENT)`, for readability |
 
 See also [provideAtomicScope](./atomic-scope.md) for a second backend, and [provideAtomicNotifications](./atomic-notifications.md) for the toasts.

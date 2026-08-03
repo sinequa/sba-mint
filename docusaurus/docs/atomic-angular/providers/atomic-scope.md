@@ -1,6 +1,6 @@
 ---
 title: provideAtomicScope
-sidebar_class_name: new
+sidebar_class_name: update
 ---
 
 ## Serving two Sinequa backends from one application
@@ -75,11 +75,26 @@ export class SupportPanelComponent {}
 
 Each panel then runs its own search, with its own stores, against its own backend.
 
+Two instances of the *same* component cannot be configured differently, though: Angular resolves `providers` per component **type**, and before any `input()` exists. Write one thin wrapper per backend, each with its own literal, both delegating to a shared presentational component.
+
+```ts
+@Component({ selector: "panel-a", providers: [provideAtomicScope(SCOPE_A)], template: `<backend-panel />` })
+export class PanelA {}
+
+@Component({ selector: "panel-b", providers: [provideAtomicScope(SCOPE_B)], template: `<backend-panel />` })
+export class PanelB {}
+```
+
+:::note Why `Provider[]` and not `EnvironmentProviders`
+`provideAtomicScope()` returns a plain `Provider[]`. A component's `providers` is typed `Provider[]` and rejects `EnvironmentProviders`, so the form above would not compile otherwise — and nothing in the scope needs an environment injector. `Route.providers`, `ApplicationConfig.providers` and `createEnvironmentInjector` all accept `Array<Provider | EnvironmentProviders>` and flatten nested arrays, so the routing form works unchanged.
+:::
+
 ## API
 
 | Symbol | Description |
 |---|---|
-| `provideAtomicScope(config \| () => config)` | An isolated client **and** the library's stores and services alongside it |
+| `provideAtomicScope(config \| () => config)` | An isolated client **and** the library's stores and services alongside it, as a `Provider[]` |
 | `ATOMIC_SCOPED_PROVIDERS` | The provider list, for applications composing their own |
+| `atomicClientProvider(config \| () => config)` | The client alone, as an ordinary `Provider` — the piece `provideAtomicScope` puts in front of the list |
 
 See also [provideAtomicClient](./atomic-client.md).

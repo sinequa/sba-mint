@@ -34,6 +34,42 @@ inject(QueryService).search({ text: 'example' }).subscribe(results => {
 });
 ```
 
+#### Handling a failed search
+
+**The observable does not error.** A failed request still emits, because throwing would cancel the navigation of any route resolver built on this service, where it used to render an empty page. The failure is carried by the result instead, as `$error`:
+
+```typescript
+this.queryService.search({ text }).subscribe(result => {
+  if (result.$error) {
+    // The request failed — a 500 on a malformed filter, most often.
+    console.error(result.$error.status, result.$error.message);
+    return;
+  }
+  // Only now does an empty `records` mean the corpus matched nothing.
+});
+```
+
+Check it **before** concluding anything from an empty result. Without it the two states are indistinguishable: both arrive as a result with no records, so a broken backend reads as "0 results".
+
+The same information is available as a signal, which is what a template wants:
+
+```html
+@if (queries.failure(); as err) {
+  <p class="error">Search failed: {{ err.message }}</p>
+} @else if (!queries.result().rowCount) {
+  <p>No results</p>
+}
+```
+
+| Member | Type | Description |
+|--------|------|-------------|
+| `result` | `Signal<Result>` | The last result, failed or not |
+| `failure` | `Signal<ApiError \| undefined>` | `result().$error` — the error the last search failed with |
+
+:::note A global toast is not a substitute
+`provideAtomicNotifications` already surfaces every failed request as a toast, but that tells the *user*; it leaves the *component* rendering "0 results" underneath. The two are complementary.
+:::
+
 ### `bulkSearch()`
 
 Executes multiple search queries in parallel.
