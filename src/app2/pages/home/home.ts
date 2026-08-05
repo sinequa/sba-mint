@@ -4,8 +4,8 @@ import { SheetPreviewerComponent } from "@components/preview/sheet-previewer";
 import { SearchWithAutocompleteComponent } from "@components/search/search-with-autocomplete";
 import { WidgetsTabsComponent } from "@components/widgets/widgets-tabs";
 import { provideTranslocoScope, TranslocoService } from "@jsverse/transloco";
-import { error, fetchQuery } from "@sinequa/atomic";
-import { AggregationsStore, ApplicationService, AppStore, FiltersBarComponent, SelectionStore, signIn } from "@sinequa/atomic-angular";
+import { error } from "@sinequa/atomic";
+import { injectAtomicClient, AggregationsStore, ApplicationService, AppStore, FiltersBarComponent, SelectionStore, signIn } from "@sinequa/atomic-angular";
 
 @Component({
   selector: "app-home",
@@ -34,6 +34,7 @@ import { AggregationsStore, ApplicationService, AppStore, FiltersBarComponent, S
 })
 export class HomeComponent {
   readonly injector = inject(Injector);
+  private readonly client = injectAtomicClient();
   readonly appStore = inject(AppStore);
   readonly applicationService = inject(ApplicationService);
   readonly aggregationStore = inject(AggregationsStore);
@@ -72,7 +73,7 @@ export class HomeComponent {
     try {
       const query = this.appStore.getDefaultQuery();
       if (!query) return;
-      const response = await fetchQuery({ isFirstPage: true, name: query.name });
+      const response = await this.client.api.query.search({ isFirstPage: true, name: query.name });
       this.aggregationStore.update(response.aggregations);
     } catch (err: any) {
       if (err.status === 401) {

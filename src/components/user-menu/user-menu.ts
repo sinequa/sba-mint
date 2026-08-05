@@ -5,8 +5,9 @@ import { Router } from "@angular/router";
 import { provideTranslocoScope, TranslocoPipe, TranslocoService } from "@jsverse/transloco";
 import { getState } from "@ngrx/signals";
 
-import { error, globalConfig, logout, setGlobalConfig } from "@sinequa/atomic";
+import { error } from "@sinequa/atomic";
 import {
+  injectAtomicClient,
   AppStore,
   OverrideUser,
   PrincipalStore,
@@ -103,6 +104,7 @@ export class UserMenuComponent {
   private readonly userProfileService = inject(UserProfileService);
   private readonly userOverride = inject(UserOverrideService);
   private readonly injector = inject(Injector);
+  private readonly client = injectAtomicClient();
 
   /**
    * Determines whether password change functionality should be enabled for the current user.
@@ -115,7 +117,7 @@ export class UserMenuComponent {
    */
   readonly allowChangePassword = computed(() => {
     if (this.enabledUserProfile()) return false;
-    const { useCredentials } = globalConfig;
+    const useCredentials = this.client.config.authMode?.kind === "credentials";
     const { allowChangePassword = false } = this.appStore.general()?.features || {};
     const { editablePartition } = getState(this.principalStore);
     return allowChangePassword && useCredentials && editablePartition;
@@ -160,8 +162,8 @@ export class UserMenuComponent {
   }
 
   handleLogout() {
-    setGlobalConfig({ userOverrideActive: false, userOverride: undefined });
-    logout().then(redirectUrl => {
+    this.client.configure({ userOverrideActive: false, userOverride: undefined });
+    this.client.auth.logout().then(redirectUrl => {
       if (redirectUrl) {
         window.location.href = redirectUrl;
       } else {
