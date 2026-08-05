@@ -14,6 +14,9 @@ The `Metadata` component offers several options for displaying dynamic informati
 | `article` | `Article` | The article object containing metadata. |
 | `metadata`| `string`   | The key of the metadata to display from the article object. |
 | `limit` | `string \| number \| undefined` | The maximum number of metadata items to display. By default, all items are shown. |
+| `variant` | `"primary" \| "secondary"` | The tag style for each metadata item — soft fill or outline. Defaults to `"primary"`. |
+| `scheme` | `TagVariants["scheme"]` | The tag color scheme for each metadata item (12 schemes — same as `Tag`). Defaults to `"sage"`. |
+| `size` | `"xs" \| "sm" \| "md"` | The tag size for each metadata item. Defaults to `"xs"`. |
 
 ## Usage
 
@@ -24,7 +27,7 @@ import { MetadataComponent } from "@sinequa/atomic-angular";
     selector: "sample-component",
     imports: [MetadataComponent],
     template: `
-    <metadata variant="outline" [article]="article" metadata="author" limit=3 />
+    <metadata variant="secondary" [article]="article" metadata="author" limit=3 />
     `,
 }) export class SampleComponent {
 

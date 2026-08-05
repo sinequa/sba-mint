@@ -1,6 +1,6 @@
 ---
 title: createAtomicClient
-sidebar_class_name: new
+sidebar_class_name: update
 ---
 
 Creates an **isolated** Sinequa client: its own configuration, session and event subscribers.
@@ -36,21 +36,44 @@ const results = await client.http.post('api/v1/search.query', { text: 'hello' })
 
 | Field | Type | Description |
 |---|---|---|
-| `app` | `string` | Sinequa application name (required). |
+| `app` | `string` | Sinequa application name. Omit it to let `initializeConfig()` derive it from the browser URL (`/app/<name>`). |
 | `backendUrl` | `string` | Backend base URL. Omit it to target the current origin. |
 | `authMode` | `AuthMode` | Authentication method. Defaults to `AuthMode.unknown()`. |
 | `bearerToken` | `string` | Bearer token for server-to-server authentication. |
 | `loginPath` | `string` | Login route of the consuming application. Defaults to `/login`. |
 | `userOverride` / `userOverrideActive` | | Impersonated user, and whether it is active. |
 | `auth` | `AuthOptions` | Timeout, probe endpoint, storage, logger, fetch, credentials mode. |
+| `autoOAuthProvider` / `autoSAMLProvider` | `string` | Provider to redirect to. Takes precedence over the one the server announces at pre-login. |
+| `uiLanguage` | `string` | Sent as `ui-language` in every request body that has one, and used as the body's `locale`. Omitted entirely when unset, so the server keeps its own default. |
+| `createRoutes` | `boolean` | Read by the consuming application, not by the library. Defaults to `false`. |
+| `logLevel` | `LogLevel` | Carried for the application; the library logger is configured with `configureLogger()`. |
 | `httpAdapter` | `HttpAdapter` | Transport replacing `fetch` — see below. |
 | `storagePrefix` | `string` | Prefix for the Web Storage keys. Defaults to `""`. |
+
+`AtomicClientConfig` is derived from `AppGlobalConfig`, so it accepts every application configuration
+key rather than the subset above, and all of them are optional — spreading an application
+`environment` needs no cast. One exception:
+
+- **`useCredentials` / `useSSO` / `useSAML` are excluded.** They are read-only getters defined on
+  `globalConfig` alone and read as `undefined` on a client's configuration. Pass an `AuthMode`, and
+  test `client.config.authMode?.kind`.
 
 ## API
 
 - `client.config` — live, read-only view of the configuration; `client.configure({...})` merges into it.
-- `client.auth` — `login(credentials?)`, `logout()`, `isAuthenticated()`, `on(event, handler)` (see [onAuthEvent](../authentication/onAuthEvent.md) for the events).
+- `client.initializeConfig()` — resolves the rest of the configuration before anything else runs:
+  `backendUrl` and `app` from the browser URL when they were not given, then the authentication mode
+  from the server's pre-login response. Call it once, at start-up, before `auth.login()`.
+- `client.auth` — `login(credentials?)`, `logout()`, `isAuthenticated()`, `hasSession()`,
+  `isRedirectPending()`, `clearSession()`, `getToken()`, `setToken(token)`, `on(event, handler)` (see
+  [onAuthEvent](../authentication/onAuthEvent.md) for the events).
 - `client.http` — `get`, `post`, `put`, `patch`, `del`, all taking [RequestOptions](./request-options.md).
+- `client.api` — the whole Sinequa API bound to this client: `app`, `principal`, `query`, `suggest`,
+  `preview`, `labels`, `dataset`, `userSettings`, `userProfile`, `containers`, `password`, `version`.
+  The same functions as the free `fetchQuery` / `fetchPrincipal` / … exports, minus their trailing
+  context parameter — `client.api.query.search(query)` for `fetchQuery(query)`.
+- `client.storagePrefix` — reads back the prefix namespacing this client's storage keys. Deliberately
+  not part of `config`: it is fixed at creation and `configure()` cannot change it.
 
 ## Two clients, two sessions
 

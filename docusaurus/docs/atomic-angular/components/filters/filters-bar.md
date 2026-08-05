@@ -1,6 +1,6 @@
 ---
 title: FiltersBarComponent
-sidebar_class_name: new
+sidebar_class_name: update
 ---
 import useBaseUrl from '@docusaurus/useBaseUrl';
 
@@ -67,6 +67,7 @@ export class SampleComponent {}
 | `aggregations`          | `Aggregation[]`              | List of filter names to include in the bar (default: `undefined`).      |
 | `filtersCount`          | `number`                     | Maximum number of filters to display before overflow (default: `5`).    |
 | `showMoreFiltersButton` | `boolean`                    | Whether to show the "More Filters" button (default: `true`).            |
+| `homepage`              | `boolean`                    | When `true`, only displays filters flagged with `homepage: true` in the "filters" custom JSON; shows none if no filter is flagged (default: `false`). |
 
 `filtersCount` can be customized using the Angular Injection Token: `FILTERS_BREAKPOINT`.  
 This allows you to define how many filters should be displayed before the "More" button appears.
@@ -110,3 +111,4 @@ flowchart TD
 
 - The filters bar is highly modular and can be used independently or with other filter components.
 - All filter state is managed via stores (`AggregationsStore`, `QueryParamsStore`, etc.), ensuring consistency across the UI.
+- Each [filter](filter-button.md) and the ["More"](more.md) button open their panel through the native HTML Popover API (`PopoverDirective`, top-layer rendering). This brings native behaviors out of the box: `Escape` closes the panel and returns focus to its trigger, clicking outside dismisses it (light dismiss), opening one filter closes the previously open one, and the panel is never clipped by ancestor `overflow`/`z-index`. Requires a browser with native popover support (Chrome 114+, Safari 17+, Firefox 125+).

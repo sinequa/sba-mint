@@ -1,99 +1,99 @@
 ---
-title: Saved Searches
+title: SavedSearches
+sidebar_class_name: update
 ---
 
-The `SavedSearches` feature allows users to see, manage, and re-execute custom search queries. It provides persistence and quick access to frequently used or complex searches.
+The `SavedSearches` feature displays the current user's saved search queries as a paginated,
+accessible list — click a row to re-run that search, use the hover-revealed action to remove it.
+To let users save the current search, see the separate `SavedSearch` dialog.
+
+## Features
+
+- Paginated list of the user's saved searches (`UserSettingsStore.savedSearches`)
+- Click an entry to re-run the search (restores query text, tab and filters)
+- Remove an entry via a hover-revealed delete action
+- Filter-count and relative-date badges per entry
+- "Load more" / "See all" footer, configurable via `SAVED_SEARCHES_CONFIG`
+- Built on the shared `ListPanel`/`ListPanelHeader`/`ListPanelFooter` primitives (ARIA listbox) —
+  same pattern as `RecentSearches`, `Bookmarks` and `Collections`
 
 ## Usage
 
+### Basic Example
+
 ```ts title="sample.component.ts"
-import { SavedSearchesComponent } from "@angular/atomic-angular";
+import { Component } from "@angular/core";
+import { SavedSearchesComponent } from "@sinequa/atomic-angular";
 
 @Component({
-    selector: "sample-component",
-    template: `
-    <saved-searches />
-    `,
+  selector: "sample-component",
+  imports: [SavedSearchesComponent],
+  template: `<saved-searches />`
 })
-export class SampleComponent {
-    // The component automatically loads and displays saved searches
-}
+export class SampleComponent {}
 ```
 
-### Properties
+### Custom Options
 
-| Property         | Type                           | Description                                 |
-|-----------------|--------------------------------|---------------------------------------------|
-| `range`   | `signal<number>`   | The current range of displayed saved search queries                    |
-| `savedSearches` | `signal<SavedSearch[]>`    | List of all saved search queries                |
-| `paginatedSearches` | `signal<SavedSearch[]>`    | List of the displayed saved search queries                |
-| `hasMore`         | `computed<boolean>`            | Whether there are more saved search queries to be displayed              |
+```ts title="sample.component.ts"
+import { Component } from "@angular/core";
+import { SAVED_SEARCHES_CONFIG, SavedSearchesComponent } from "@sinequa/atomic-angular";
+import type { SearchesConfig } from "@sinequa/atomic-angular";
 
-### Methods
-
-| Method                | Description                                 |
-|----------------------|---------------------------------------------|
-| `onClick(savedSearch)`  | Redirects to the saved search results page              |
-| `onDelete(index, event)`| Removes a saved search                      |
-| `loadMore(event)`| Expands the range to display more saved search queries    |
-
-### Features
-
-- See, remove, and re-execute search queries
-- Persistent storage (local or backend)
-- UI for managing saved searches
-- Integrates with search and navigation services
-
-## Visual Schema
-
-```mermaid
-flowchart TD
-    User -- interacts --> SavedSearchesComponent
-    SavedSearchesComponent -- injects --> SavedSearchesService
-    SavedSearchesComponent -- calls --> SavedSearchesService
-    SavedSearchesService -- injects --> UserSettingsStore
-    UserSettingsStore -- persists --> BackendOrLocalStorage
-```
-
-## Customization
-
-You can customize the behavior and display of the saved searches feature using the `SAVED_SEARCHES_CONFIG` injection token. It allows you to configure options such as pagination, the visibility of the "Load More" button, and the route used for saved searches navigation.
-
-### SAVED_SEARCHES_CONFIG Injection Token
-
-`SAVED_SEARCHES_CONFIG` is an Angular injection token that provides the saved searches configuration to the `SavedSearchesComponent` and related services. By default, it uses `SAVED_SEARCHES_OPTIONS`, but you can override it at the application or component level.
-
-#### Example: Providing Custom Options (Standalone API)
-
-```ts
-import { SAVED_SEARCHES_CONFIG, SavedSearchesConfig, SavedSearchesComponent } from '@sinequa/atomic-angular';
-
-const customSavedSearchesOptions: SavedSearchesConfig = {
+const customOptions: SearchesConfig = {
   itemsPerPage: 25,
   showLoadMore: false,
-  routerLink: '/my-saved-searches'
+  routerLink: "/my-saved-searches"
 };
 
 @Component({
-  selector: 'app-root',
+  selector: "sample-component",
   imports: [SavedSearchesComponent],
-  providers: [
-    { provide: SAVED_SEARCHES_CONFIG, useValue: customSavedSearchesOptions }
-  ],
+  providers: [{ provide: SAVED_SEARCHES_CONFIG, useValue: customOptions }],
   template: `<saved-searches />`
 })
-export class AppComponent {}
+export class SampleComponent {}
 ```
 
-This approach allows you to:
+## API Reference
 
-- Change pagination and display options for saved searches
-- Customize routing and UI behavior
-- Apply different configurations in different parts of your app
+### Inputs
 
-See the `SAVED_SEARCHES_CONFIG` definition in your codebase for all available options.
+| Name | Type | Default | Description |
+| --- | --- | --- | --- |
+| `options` | `SearchesConfig` | `SAVED_SEARCHES_CONFIG` value (`{ itemsPerPage: 10, showLoadMore: true, routerLink: '/saved-searches' }`) | Overrides pagination size, "load more" visibility and the "see more" route, merged over the injected `SAVED_SEARCHES_CONFIG`. |
+
+### Outputs
+
+_None — clicking an entry re-runs the search directly via the router; there is no output to subscribe to._
+
+## Schemas
+
+### Component Interaction
+
+```mermaid
+flowchart TD
+    SavedSearches[SavedSearchesComponent] --> Header[ListPanelHeader]
+    SavedSearches --> Panel[ListPanel]
+    SavedSearches --> Footer[ListPanelFooter]
+    Panel -- "itemClick(search)" --> SavedSearches
+    Panel -- "delete({item, index})" --> SavedSearches
+    Footer -- "loadMore()" --> SavedSearches
+```
+
+### Store Interaction
+
+```mermaid
+flowchart TD
+    User -- clicks a row --> SavedSearchesComponent
+    SavedSearchesComponent -- reads savedSearches --> UserSettingsStore
+    SavedSearchesComponent -- "deleteSavedSearch(index)" --> UserSettingsStore
+    SavedSearchesComponent -- navigateToSearch --> Router
+    UserSettingsStore -- persists --> Backend
+```
 
 ## Notes
 
-- Saved searches are useful for recurring or complex queries.
-- The component can be used in search toolbars, drawers, or as a dedicated page.
+- Row content (star icon, label, filter-count/date badges) is rendered by `ListPanel` via a projected `<ng-template listPanelItem>` — see `features/saved-searches/saved-searches.ts`.
+- Re-running a search is handled by the shared `navigateToSearch()` helper (`features/searches/navigate-to-search.ts`), also used by `RecentSearches`.
+- To save the *current* search, use the separate `SavedSearch` dialog (`features/saved-searches/saved-search.dialog.ts`) — this component only lists searches already saved.
