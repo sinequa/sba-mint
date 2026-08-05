@@ -24,6 +24,9 @@ import { environment } from "./environments/environment";
 
 Object.assign(Datepicker.locales, fr, de);
 
+// Same single configuration object as the web build (see main.ts): `ATOMIC_CLIENT` resolves to the
+// client backing it, and the agent/assistant libraries read it directly. Completed below with the
+// `backendUrl`/`app` the host web part supplies, and with `uiLanguage` by `bootstrapApp`.
 setGlobalConfig(environment);
 
 /**

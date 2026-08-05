@@ -135,9 +135,20 @@ The login page (`AuthPageComponent`) hosts the sign-in, forgot-password and chan
 
 ## HTTP interceptors
 
+:::note Which requests these see
+The interceptors serve the **Angular `HttpClient` channel**. The library's stores and services reach the
+backend through the `@sinequa/atomic` client instead, which carries its own headers, audit information
+and language — so the chain below covers the requests the client never sees: those `@sinequa/agent`,
+`@sinequa/assistant` and your own code build with `HttpClient`. Both mechanisms coexist and never handle
+the same request. See [The two request channels](./two-request-channels.mdx).
+:::
+
 Registered (in order) via `withInterceptors([...])` in `main.ts`:
 
-1. **`bodyInterceptorFn`** — adds the `ui-language` field to non-GET request bodies.
+1. **`bodyInterceptorFn`** — adds the `ui-language` field to non-GET request bodies, read from the
+   **active interface language** on every request (and omitted entirely when the application has no
+   `TranslocoService`). The client sends the same information from its `uiLanguage` configuration key,
+   which `bootstrapApp` keeps in step with the interface.
 2. **`authInterceptorFn`** — adds auth headers: `Sinequa-csrf-token` (from `getToken()`),
    `Authorization: Bearer <token>` when a `bearerToken` is configured, and
    `sinequa-override-user` / `sinequa-override-domain` when impersonation is active. It also refreshes
@@ -149,10 +160,21 @@ Registered (in order) via `withInterceptors([...])` in `main.ts`:
 5. **`toastInterceptorFn`** — shows toast notifications for error statuses (400/403/500/503) and the
    impersonation "cannot override user" 401.
 
+Each has a counterpart on the client's side of the divide:
+
+| Interceptor | Its equivalent for the client's own requests |
+| --- | --- |
+| `bodyInterceptorFn` | the `uiLanguage` configuration key |
+| `authInterceptorFn` | the client sets the headers itself |
+| `auditInterceptorFn` | the `client.api.*` functions add the audit information to their own bodies |
+| `errorInterceptorFn` | the `auth.recoverFromUnauthorized` hook, which `bootstrapApp` wires to `signIn()` |
+| `toastInterceptorFn` | `provideAtomicNotifications()` |
+
 :::note
-`@sinequa/atomic`'s own authentication calls (`getCsrfToken`, `getJWToken`, the pre-login, OAuth/SAML)
-use `fetch` directly — **not** Angular's `HttpClient` — so they do **not** pass through these
-interceptors (which is why, for example, a failed CSRF probe never triggers the 401 interceptor).
+`@sinequa/atomic`'s own calls — the authentication handshake (`getCsrfToken`, `requestWebTokenSession`,
+the pre-login, OAuth/SAML) **and** every API call issued through the client — use `fetch` directly, not
+Angular's `HttpClient`, so they do **not** pass through these interceptors. That is why a failed CSRF
+probe never triggers the 401 interceptor.
 :::
 
 ## Logout
@@ -170,4 +192,6 @@ interceptors (which is why, for example, a failed CSRF probe never triggers the 
 | Stuck on `/error` with `OAuth provider not found: …` (500 on `security.oauth`/`security.saml`) | `autoOAuthProvider` / `autoSAMLProvider` names a provider the backend doesn't know. | Fix (or remove) the provider in `setGlobalConfig`. The reason is shown on the error page; the app stops instead of firing further authenticated calls. |
 | `NG0203: ... injection context` at bootstrap | Code using `inject()` ran after an `await`. | Capture the injector before the `await` and re-enter via `runInInjectionContext` (already handled inside `bootstrapApp`). |
 | A protected request 401s in a loop | An interceptor retried after a still-failing refresh. | `errorInterceptor` retries only when `signIn()` re-authenticated, and at most once. |
+| **401** on every `api/v2/agent/*` call, or the assistant's attachment upload fails, while the rest of the application works | The interceptor chain was removed on the grounds that the library goes through the atomic client. Those two packages use Angular's `HttpClient`, which the client does not see. | Keep `authInterceptorFn` and `errorInterceptorFn` registered — see [The two request channels](./two-request-channels.mdx). |
+| The agent requests `undefined/api/v2/agent/...` | A client was provided at the application root. It holds a *snapshot* of the configuration, so `initializeConfig()` resolved `backendUrl` on it alone, while the agent reads `globalConfig`. | Leave the root on the default client; use `provideAtomicScope()` for a genuinely separate backend. |
 | Login screen spins then lands on `/error` although there is no provider | Legacy ambiguous `useCredentials && useSSO` state read as SSO. | Resolved in 2.0: an `unknown` mode deterministically falls back to `credentials` (the form is shown). |

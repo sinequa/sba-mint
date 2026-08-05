@@ -21,6 +21,11 @@ import { environment } from "./environments/environment";
 
 Object.assign(Datepicker.locales, fr, de);
 
+// Configures the client backing the whole application: `ATOMIC_CLIENT` resolves to it (app.config.ts
+// deliberately provides no client of its own), and `@sinequa/agent` / `@sinequa/assistant` read this
+// same object directly.
+// `uiLanguage` is NOT set here: `bootstrapApp` keeps it on the interface language, so it follows the
+// language the user picked instead of the "fr" this line used to hard-code.
 setGlobalConfig(environment);
 
 /**

@@ -32,63 +32,46 @@ This function was previously named `withBootstrapApp(applicationService, options
 
 ```mermaid
 flowchart TD
-    Start([bootstrapApp called]) --> Inject[Inject ApplicationService]
-    Inject --> Config[Set createRoutes flag in global config]
-    Config --> Auth[Call signIn function]
-    Auth -->|Authenticated| AuthSuccess[User authenticated]
-    Auth -->|Not authenticated| AuthSkip[Skip application initialization]
-    Auth -->|Error| AuthError[Log sign-in error]
+    Start([bootstrapApp called]) --> Config[Set createRoutes flag in global config]
+    Config --> Detect[await initializeAppConfig<br/>resolve authMode + backendUrl from pre-login]
+    Detect -->|Error e.g. 500 app not found| PreErr[navigate /error ?message]
+    Detect -->|OK| Inject[Inject ApplicationService<br/>backendUrl now set]
+    Inject --> Auth[Call signIn]
+    Auth -->|Authenticated| Init[await applicationService.initialize with createRoutes]
+    Auth -->|Not authenticated| AuthSkip[Skip initialization]
+    Auth -->|Throws| AuthError[Log sign-in error]
 
-    AuthSuccess --> Init[Await applicationService.initialize with createRoutes]
+    Init -->|Success| True[Resolves true]
+    Init -->|Error| InitErr[navigate /error ?message]
 
-    Init -->|Success| InitSuccess[Log: Application initialized successfully]
-    Init -->|Error| InitError[Log: Error initializing application]
-
-    AuthSkip --> False[Resolves false]
+    PreErr --> False[Resolves false]
+    AuthSkip --> False
     AuthError --> False
-    InitError --> False
-    InitSuccess --> True[Resolves true]
+    InitErr --> False
 
     style Start fill:#e1f5fe
     style True fill:#e8f5e8
     style False fill:#fff3e0
     style AuthError fill:#ffebee
-    style InitError fill:#ffebee
+    style PreErr fill:#ffebee
+    style InitErr fill:#ffebee
 ```
 
-### Bootstrap Flow
+### Error handling
 
-```mermaid
-flowchart TD
-    A[bootstrapApp function called] --> B[Inject ApplicationService + set createRoutes in global config]
-    B --> C[Call signIn function]
-    C -->|Authentication success| D[Await applicationService.initialize createRoutes]
-    C -->|Not authenticated| E[Log info and skip initialization]
-    C -->|Authentication error| F[Log error]
+The promise **never rejects** (except the `NG0203` programming error). Failures are funnelled to one
+of two outcomes:
 
-    D -->|Success| G[Resolve true]
-    D -->|Error| H[Log error message]
+| Failure | Outcome |
+|---|---|
+| Pre-login (`initializeAppConfig`) fails — e.g. a 500 `app not found: '<app>'` for a bad app name | navigate to `/error` with `?message=<reason>`, resolve `false` |
+| `signIn()` throws | log, resolve `false` (no navigation — the auth flow already decided where to go) |
+| User not authenticated | log info, resolve `false` (e.g. redirected to the login page) |
+| `ApplicationService.initialize()` fails after sign-in | navigate to `/error` with `?message=<reason>`, resolve `false` |
 
-    E --> I[Resolve false]
-    F --> I
-    H --> I
-```
-
-### Error Handling Flow
-
-```mermaid
-flowchart TD
-    A[Error in signIn] --> B[Log error to console]
-    B --> C[Promise resolves false]
-
-    D[Error in applicationService.initialize] --> E[Log error to console]
-    E --> F[Promise resolves false]
-
-    style A fill:#ffebee
-    style D fill:#ffebee
-    style C fill:#fff3e0
-    style F fill:#fff3e0
-```
+The error reason comes from the Sinequa error envelope surfaced by `@sinequa/atomic` (`errorMessage`,
+e.g. `app not found: '<app>'`) and is read back by the `ErrorComponent` from the `message` query
+param. See *[Authentication flows](../authentication-flows.md)*.
 
 ### Usage
 
@@ -116,12 +99,16 @@ export const appConfig: ApplicationConfig = {
 
 The function performs the following steps:
 
-1. **Injection Context Check**: Asserts it runs within an Angular injection context, then injects `ApplicationService`
-2. **Global Configuration**: Sets the `createRoutes` flag in the global config via `setGlobalConfig` — early, so the flag is defined even when sign-in fails
-3. **Authentication Check**: Calls the `signIn()` function to ensure the user is authenticated
-4. **Conditional Initialization**: If the user is authenticated, **awaits** `applicationService.initialize(createRoutes)` — the returned promise only resolves once the stores (app, principal, user settings) and optional routes are ready
-5. **Comprehensive Logging**: Provides detailed console logs for each step and outcome
-6. **Error Resilience**: All errors are caught and logged; the promise resolves to `false` instead of rejecting
+1. **Injection Context Check**: Asserts it runs within an Angular injection context (captures the `EnvironmentInjector` to re-enter it after `await`s, and resolves `ATOMIC_CLIENT`)
+2. **Configuration**: Sets the `createRoutes` flag on the injected client via `client.configure()` — early, so the flag is defined even when sign-in fails
+3. **Interface language**: Subscribes to `TranslocoService.langChanges$` and pushes each value into the client with `client.configure({ uiLanguage })`, so every request carries the language the user is reading the interface in. `langChanges$` replays its current value, so the initial language is set too. This takes precedence over a `uiLanguage` passed in the client configuration; the service is resolved optionally, so an application without transloco keeps what it configured
+4. **Unauthorized recovery**: Wires `auth.recoverFromUnauthorized` to `signIn()`, so the client re-establishes the session on a `401` and replays the request once. It refuses while a sign-in is already in flight — otherwise the sign-in would wait on itself
+5. **Config resolution**: `await client.initializeConfig()` — resolves `authMode` and `backendUrl` from the server pre-login **before** any service/store is constructed (no bootstrap race, no `/undefined/api/v1/...`). On failure (e.g. a bad app name → 500), navigates to `/error` with the reason and resolves `false`
+6. **Service injection**: Injects `ApplicationService` **after** config resolution (so its dependent stores capture the resolved `backendUrl`)
+7. **Authentication**: Calls `signIn()` to ensure the user is authenticated
+8. **Conditional Initialization**: If authenticated, **awaits** `applicationService.initialize(createRoutes)` — resolves only once the stores (app, principal, user settings) and optional routes are ready. On failure, navigates to `/error` with the reason and resolves `false`
+9. **Comprehensive Logging**: Provides detailed console logs for each step and outcome
+10. **Error Resilience**: All errors are caught; the promise resolves to `false` (navigating to `/error` when there is a reason to surface) instead of rejecting
 
 ### Key Features
 
@@ -132,9 +119,10 @@ The function performs the following steps:
 
 ### Error Scenarios
 
-- **Authentication Failure**: Logs the error and resolves `false`
-- **User Not Authenticated**: Logs an info message and resolves `false` (e.g. the user is being redirected to the login page)
-- **Application Initialization Failure**: Logs the error and resolves `false`
+- **Pre-login / config resolution failure** (`initializeAppConfig`): navigates to `/error` with the reason (`?message`) and resolves `false` — e.g. a bad app name returns a 500 `app not found: '<app>'`
+- **Authentication Failure** (`signIn` throws): logs the error and resolves `false`
+- **User Not Authenticated**: logs an info message and resolves `false` (e.g. the user is being redirected to the login page)
+- **Application Initialization Failure**: navigates to `/error` with the reason (`?message`) and resolves `false`
 
 ### Dependencies
 

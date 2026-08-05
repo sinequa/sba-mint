@@ -1,11 +1,11 @@
 import { registerLocaleData } from "@angular/common";
-import { provideHttpClient } from "@angular/common/http";
-import { type AtomicClientConfig, globalConfig } from "@sinequa/atomic";
+import { provideHttpClient, withInterceptors } from "@angular/common/http";
 import localeDe from "@angular/common/locales/de";
 import localeFr from "@angular/common/locales/fr";
 import { ApplicationConfig, LOCALE_ID, provideAppInitializer, provideZonelessChangeDetection } from "@angular/core";
 import { provideRouter, RouteReuseStrategy, withComponentInputBinding, withHashLocation } from "@angular/router";
 import { CustomReuseStrategy } from "@config/custom-reuse-strategy";
+import { appInterceptors } from "@config/interceptors/http-interceptors";
 import { provideAgent } from "@config/providers/agent.providers";
 import { provideAssistant } from "@config/providers/assistant.providers";
 import { provideTranslocoProviders } from "@config/transloco/transloco-providers";
@@ -14,7 +14,6 @@ import {
   BOOKMARKS_CONFIG,
   BOOKMARKS_OPTIONS,
   bootstrapApp,
-  provideAtomicClient,
   provideAtomicNotifications,
   COLLECTIONS_CONFIG,
   COLLECTIONS_OPTIONS,
@@ -42,19 +41,25 @@ export const appConfig: ApplicationConfig = {
   providers: [
     provideZonelessChangeDetection(),
     provideRouter(routes, withHashLocation(), withComponentInputBinding()),
-    // No Sinequa interceptor anymore: every backend call goes through the @sinequa/atomic client,
-    // which carries the auth headers itself. HttpClient stays for the rest (transloco, assets…).
-    provideHttpClient(),
+    // Two channels reach the backend, and each carries its own authentication.
+    //  - `@sinequa/atomic`'s client: adds CSRF, bearer and impersonation headers itself.
+    //  - Angular's HttpClient: used by `@sinequa/agent` and `@sinequa/assistant`, which build their
+    //    own requests (`api/v1/dev.plugin`, `api/v2/agent/*`) and know nothing of the client.
+    // The interceptor chain below serves that second channel. Dropping it answered 401 on every
+    // agent call. It lives in its own file: the `spfx` build swaps it for http-interceptors.spfx.ts
+    // (fileReplacements in angular.json) to insert the Azure AD interceptor.
+    provideHttpClient(withInterceptors(appInterceptors)),
 
-    // The application's Sinequa client. Configured through a FUNCTION, not an object: the spfx
-    // build only learns `backendUrl`/`app` from its host web part at start-up (see main.spfx.ts),
-    // after this file has been evaluated — the function is called when the injector builds the
-    // client, so it sees those values.
-    provideAtomicClient(() => ({
-      ...(globalConfig as AtomicClientConfig),
-      // Was hard-coded in the (now removed) body interceptor.
-      uiLanguage: "fr"
-    })),
+    // NO `provideAtomicClient()` here, deliberately. `ATOMIC_CLIENT` then resolves to the client
+    // backing the free functions, whose configuration IS `globalConfig` — by live reference. That
+    // matters because `@sinequa/agent` and `@sinequa/assistant` read `globalConfig.backendUrl` /
+    // `.app` / `.userOverride*` directly and know nothing of the client: an isolated client keeps a
+    // *snapshot* of the configuration, so `initializeConfig()` would resolve `backendUrl` on the
+    // client alone and the agent would build `undefined/api/v2/agent/...`.
+    // One configuration object, so the impersonation toggle reaches the agent too, with no mirror
+    // to maintain. Configured in main.ts / main.spfx.ts via `setGlobalConfig()`.
+    // A route branch serving a SECOND backend still gets its own client through
+    // `provideAtomicScope()` — that is the intended split, not this.
 
     // This provider is used to configure the route reuse strategy of the application.
     // By default, Angular destroys a component when navigating away from its route and re-creates it when navigating back to that route.
@@ -65,7 +70,9 @@ export const appConfig: ApplicationConfig = {
     // `X.call(props)` de n'importe où sans passer `{ injector }` à chaque fois.
     provideCallable(),
 
-    // Surfaces failed backend requests as toasts (replaces toastInterceptorFn).
+    // Surfaces failed backend requests as toasts, for the requests going through the client. It
+    // complements `toastInterceptorFn` rather than replacing it: that one covers the HttpClient
+    // channel. The two sets of requests are disjoint, so a failure raises one toast, not two.
     provideAtomicNotifications(),
 
     // Signs the user in and bootstraps the application. `bootstrapApp` injects ApplicationService

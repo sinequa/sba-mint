@@ -129,6 +129,7 @@ const sidebars = {
   atomicAngular: [
     "atomic-angular/intro",
     "atomic-angular/changelog",
+    "atomic-angular/authentication-flows",
     {
       type: "category",
       label: "Components",

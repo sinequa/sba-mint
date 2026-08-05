@@ -11,6 +11,25 @@ You do not have to provide one. `ATOMIC_CLIENT` defaults to the client backing t
 
 You provide one when you want the application to own its configuration explicitly, and you *must* provide one per backend when serving two (see [provideAtomicScope](./atomic-scope.md)).
 
+### When *not* to provide one
+
+:::caution
+A single-backend application that also uses `@sinequa/agent` or `@sinequa/assistant` should **not** provide a client at the root.
+:::
+
+Those packages read `globalConfig.backendUrl`, `.app` and `.userOverride*` directly — they know nothing of `ATOMIC_CLIENT`. A client created by `provideAtomicClient()` keeps a *snapshot* of the configuration it was handed, so `initializeConfig()` resolves `backendUrl` on that client alone and the agent goes on building `undefined/api/v2/agent/…`. Nothing warns you: the rest of the application works, because it goes through the client.
+
+Leaving the root on the default client keeps one configuration object for everyone — `initializeConfig()` writes into it, and so does every later `client.configure()`, including the impersonation toggle. Configure it from your entry point:
+
+```ts
+// main.ts — no provideAtomicClient() in app.config.ts
+setGlobalConfig(environment);
+```
+
+Do not set `uiLanguage` there: `bootstrapApp()` keeps it on the interface language by following `TranslocoService.langChanges$`, so it tracks what the user actually picked instead of a constant fixed at build time. It drives the `locale` field of request bodies too.
+
+A route branch serving a **second** backend still gets its own client through `provideAtomicScope()`. That is the split this API is for.
+
 ### At the application root
 
 ```ts
@@ -31,9 +50,11 @@ export const appConfig: ApplicationConfig = {
 Pass a **function** instead of an object. The object form is captured when the providers are declared; the function form runs when the injector builds the client — late enough to see values set during start-up.
 
 ```ts
-// main.spfx.ts sets backendUrl/app from the host web part, after this module is evaluated.
-provideAtomicClient(() => ({ ...globalConfig, uiLanguage: "fr" }) as AtomicClientConfig)
+// The host web part supplies backendUrl/app after this module is evaluated.
+provideAtomicClient(() => ({ ...environment, ...hostOverrides() }))
 ```
+
+`AtomicClientConfig` accepts every application configuration key — `autoOAuthProvider`, `uiLanguage`, `createRoutes` and the rest — not just the ones the client documents, and all of them are optional. So spreading an `environment` needs no cast, and `app` may be left out entirely: `initializeConfig()` derives it from the browser URL (`/app/<name>`). Reading the values back out of `globalConfig` works too, but then keep the root on the default client rather than creating a second one (see above).
 
 ### Reading the client
 
@@ -67,13 +88,15 @@ It answers from the stored token when there is one, asks the server otherwise, n
 
 `client.api` exposes the whole Sinequa API bound to that client — the same functions as the free `fetchQuery`/`fetchPrincipal`/… exports, minus their trailing context parameter.
 
-## Do not mix the two channels
+## Do not mix free functions and a provided client
 
 :::caution
 Once an application provides a client, calling a **free function** runs on a *different* client — the default one, configured from `globalConfig`, which your provider never updates.
 :::
 
 The two share the browser session (same storage keys, unless you set `storagePrefix`), so the failure is silent: requests still succeed, but they use a configuration nobody maintains. In practice `backendUrl` is the one that bites, since `initializeConfig()` writes it to the client only.
+
+This is not a reason to avoid the client **API**, only the isolation. On the default client the two are the same state: `client.configure(patch)` writes into `globalConfig`, and `client.config` reads it live. An application can therefore adopt `injectAtomicClient()` everywhere and provide no client at all — which is what an application using `@sinequa/agent` or `@sinequa/assistant` should do (see [When *not* to provide one](#when-not-to-provide-one)).
 
 Migrating a call is mechanical:
 
@@ -90,7 +113,7 @@ One trap: the legacy `useCredentials` / `useSSO` / `useSAML` flags are derived g
 
 ## Reacting to authentication events
 
-The client is also the extension point that replaced the HTTP interceptors:
+The client is also the extension point covering its own requests, as the [HTTP interceptors](../interceptors/error.md) cover those going through Angular's `HttpClient`:
 
 ```ts
 client.auth.on("unauthorized", ({ endpoint }) => …);   // a request came back 401

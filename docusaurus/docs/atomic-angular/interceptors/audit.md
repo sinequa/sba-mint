@@ -3,7 +3,12 @@ title: AuditInterceptorFn
 sidebar_class_name: update
 ---
 
-Intercepts HTTP requests to add audit information when the request URL includes the configured API path. If the request body is JSON-serializable and not an `HttpParams` instance, additional audit metadata is injected via `addAuditAdditionalInfo`.
+Serves the **Angular `HttpClient` channel**: it adds the audit information to `api/v1` request bodies.
+The `@sinequa/atomic` API functions already add it to their own, so this covers the requests they never
+see — those `@sinequa/agent`, `@sinequa/assistant` or your own code build with `HttpClient`.
+
+Requests whose URL does not contain `api/v1` are passed through. When the body is JSON-serializable and
+not an `HttpParams` instance, the audit metadata is injected via `addAuditAdditionalInfo`.
 
 ## Usage
 

@@ -3,104 +3,98 @@ title: Bookmarks
 sidebar_class_name: update
 ---
 
-The `Bookmarks` feature provides an user interface and logic for managing bookmarked articles or items within your Angular application. It allows users view and remove bookmarks, and integrates with stores and services for persistence and state management.
+The `Bookmarks` feature displays the current user's bookmarked documents as a paginated,
+accessible list — click a row to reopen the document in the preview drawer, use the
+hover-revealed action to remove it.
+
+## Features
+
+- Paginated list of the user's bookmarks (`UserSettingsStore.bookmarks`)
+- Click a bookmark to reopen the underlying document in the preview drawer
+- Remove a bookmark via a hover-revealed delete action
+- Author / parent-folder badges per entry, when present
+- "Load more" / "See all" footer, configurable via `BOOKMARKS_CONFIG`
+- Built on the shared `ListPanel`/`ListPanelHeader`/`ListPanelFooter` primitives (ARIA listbox) —
+  same pattern as `Collections`, `RecentSearches` and `SavedSearches`
 
 ## Usage
 
+### Basic Example
+
 ```ts title="sample.component.ts"
+import { Component } from "@angular/core";
 import { BookmarksComponent } from "@sinequa/atomic-angular";
 
 @Component({
-    selector: "sample-component",
-    imports: [BookmarksComponent],
-    template: `
-    <bookmarks />
-    `,
+  selector: "sample-component",
+  imports: [BookmarksComponent],
+  template: `<bookmarks />`
 })
-export class SampleComponent {
-    // The component automatically loads and displays user bookmarks
-}
+export class SampleComponent {}
 ```
 
-### Properties
+### Custom Options
 
-| Property         | Type                       | Description                                 |
-|-----------------|----------------------------|---------------------------------------------|
-| `bookmarks`     | `computed<Bookmark[]>`   | List of all bookmarks                   |
-| `range`       | `signal<number>`                  | Current range of bookmarks to display. Defaults to 10          |
-| `paginatedBookmarks`     | `computed<Bookmark[]>`   | List of displayed bookmarks according to the current range                   |
-| `hasMore`         | `computed<boolean>`            | Whether there are more bookmarks to be displayed              |
+```ts title="sample.component.ts"
+import { Component } from "@angular/core";
+import { BOOKMARKS_CONFIG, BookmarksComponent, BookmarksConfig } from "@sinequa/atomic-angular";
 
-### Methods
-
-| Method                | Description                                 |
-|----------------------|---------------------------------------------|
-| `onClick(bookmark)`  | Opens a bookmarked document in the preview drawer                   |
-| `onDelete(bookmark, event)`| Removes an item from the bookmarks              |
-| `loadMore()`   | Expands the range to display more bookmarks                       |
-
-## Customization
-
-You can customize the behavior and display of the bookmarks feature using the `BOOKMARKS_CONFIG` injection token. It allows you to configure options such as the pagination, the visibility of the "Load More" button, and the route used for bookmarks navigation.
-
-### BOOKMARKS_CONFIG
-
-`BOOKMARKS_CONFIG` is the default configuration object for bookmarks. It defines properties such as:
-
-- `itemsPerPage`: Number of bookmarks to display per page (default: 10)
-- `showLoadMore`: Whether to show a "Load More" button (default: true)
-- `routerLink`: The route to use for bookmarks navigation (default: '/bookmarks')
-
-You can override these defaults by providing your own options.
-
-### Example: Providing Custom Options (Standalone API)
-
-```ts
-import { BOOKMARKS_CONFIG, BookmarksConfig, BookmarksComponent } from '@sinequa/atomic-angular';
-
-const customBookmarksOptions: BookmarksConfig = {
+const customOptions: BookmarksConfig = {
   itemsPerPage: 20,
   showLoadMore: true,
-  routerLink: '/my-bookmarks'
+  routerLink: "/my-bookmarks"
 };
 
 @Component({
-  selector: 'app-root',
+  selector: "sample-component",
   imports: [BookmarksComponent],
-  providers: [
-    { provide: BOOKMARKS_CONFIG, useValue: customBookmarksOptions }
-  ],
+  providers: [{ provide: BOOKMARKS_CONFIG, useValue: customOptions }],
   template: `<bookmarks />`
 })
-export class AppComponent {}
+export class SampleComponent {}
 ```
 
-This approach allows you to:
+## API Reference
 
-- Change pagination and display options for bookmarks
-- Customize routing and UI behavior
-- Apply different configurations in different parts of your app
+### Inputs
 
-See the `BOOKMARKS_CONFIG` definitions in your codebase for all available options.
+| Name | Type | Default | Description |
+| --- | --- | --- | --- |
+| `options` | `BookmarksConfig` | `BOOKMARKS_CONFIG` value (`{ itemsPerPage: 10, showLoadMore: true, routerLink: '/bookmarks' }`) | Overrides pagination size, "load more" visibility and the "see more" route, merged over the injected `BOOKMARKS_CONFIG`. |
 
-### Features
+### Outputs
 
-- View and remove bookmarks
-- Persistent storage (via store or backend)
-- Integrates with article or item components
-- Customizable parameters
+_None — clicking a bookmark opens the document directly via `DrawerStackService`; there is no output to subscribe to._
 
-## Visual Schema
+## Schemas
+
+### Component Interaction
 
 ```mermaid
 flowchart TD
-    User -- interacts --> BookmarksComponent
-    BookmarksComponent -- injects --> UserSettingsStore
-    BookmarksComponent -- calls --> UserSettingsStore
-    UserSettingsStore -- persists --> BackendOrLocalStorage
+    Bookmarks[BookmarksComponent] --> Header[ListPanelHeader]
+    Bookmarks --> Panel[ListPanel]
+    Bookmarks --> Footer[ListPanelFooter]
+    Panel -- "itemClick(bookmark)" --> Bookmarks
+    Panel -- "delete({item, index})" --> Bookmarks
+    Footer -- "loadMore()" --> Bookmarks
+```
+
+### Store Interaction
+
+```mermaid
+flowchart TD
+    User -- clicks a row --> BookmarksComponent
+    BookmarksComponent -- reads bookmarks --> UserSettingsStore
+    BookmarksComponent -- "unbookmark(id)" --> UserSettingsStore
+    BookmarksComponent -- search + open --> QueryService
+    QueryService --> DrawerStackService
+    UserSettingsStore -- persists --> Backend
 ```
 
 ## Notes
 
-- Bookmarks are typically user-specific and may be stored locally or on the backend.
-- The component can be used standalone or integrated into toolbars, drawers, or menus.
+- `BookmarksConfig` is an alias of the shared `ListPanelConfig` (`{ itemsPerPage?, showLoadMore?, routerLink? }`), also used by `Collections`, `RecentSearches` and `SavedSearches`.
+- Row content (icon, label, author/parent-folder badges) is rendered by `ListPanel` via a projected `<ng-template listPanelItem>` — see `features/bookmarks/bookmarks.html` for the exact markup.
+- Clicking a bookmark re-runs its associated query to resolve the current document, then opens it via `DrawerStackService`; if the record can't be found, a fallback search retries against the default query.
+- Bookmarks are user-specific and persisted via `UserSettingsStore` (backend-backed).

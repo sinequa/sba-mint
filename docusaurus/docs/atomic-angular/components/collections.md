@@ -1,102 +1,99 @@
 ---
 title: Collections
+sidebar_class_name: update
 ---
 
-The `Collections` feature allows users to view and manage named groups of articles or items (collections) in your Angular application. Collections can be used for organizing, sharing, or batch-processing items.
+The `Collections` feature displays the current user's saved collections (baskets) as a paginated,
+accessible list — click a row to open a search scoped to that collection, use the
+hover-revealed action to delete it.
+
+## Features
+
+- Paginated list of the user's collections (`UserSettingsStore.baskets`)
+- Click a collection to open a search scoped to it
+- Delete a collection via a hover-revealed action, with a confirmation dialog
+- "Load more" / "See all" footer, configurable via `COLLECTIONS_CONFIG`
+- Built on the shared `ListPanel`/`ListPanelHeader`/`ListPanelFooter` primitives (ARIA listbox) —
+  same pattern as `Bookmarks`, `RecentSearches` and `SavedSearches`
 
 ## Usage
 
+### Basic Example
+
 ```ts title="sample.component.ts"
-import { CollectionsComponent } from "@angular/atomic-angular";
+import { Component } from "@angular/core";
+import { CollectionsComponent } from "@sinequa/atomic-angular";
 
 @Component({
-    selector: "sample-component",
-    imports: [CollectionsComponent],
-    template: `
-    <collections />
-    `,
+  selector: "sample-component",
+  imports: [CollectionsComponent],
+  template: `<collections />`
 })
-export class SampleComponent {
-    // The component automatically loads and displays user collections
-}
+export class SampleComponent {}
 ```
 
-### Properties
+### Custom Options
 
-| Property         | Type                         | Description                                 |
-|-----------------|------------------------------|---------------------------------------------|
-| `range`   | `signal<number>`   | The current range of displayed collections                    |
-| `collections`   | `computed<Basket[]>`   | List of all user collections                    |
-| `paginatedCollections`   | `computed<Basket[]>`   | List of the displayed user collections                    |
-| `hasMore`         | `computed<boolean>`            | Whether there are more collections to be displayed              |
+```ts title="sample.component.ts"
+import { Component } from "@angular/core";
+import { COLLECTIONS_CONFIG, CollectionsComponent, CollectionsConfig } from "@sinequa/atomic-angular";
 
-### Methods
+const customOptions: CollectionsConfig = {
+  itemsPerPage: 20,
+  showLoadMore: true,
+  routerLink: "/my-collections"
+};
 
-| Method                | Description                                 |
-|----------------------|---------------------------------------------|
-| `onClick(collection)`| Redirects to the search page with a filter on the clicked collection                     |
-| `onDelete(collection, index, event)`| Deletes a collection                      |
-| `loadMore(event)`| Expands the range to display more collections    |
+@Component({
+  selector: "sample-component",
+  imports: [CollectionsComponent],
+  providers: [{ provide: COLLECTIONS_CONFIG, useValue: customOptions }],
+  template: `<collections />`
+})
+export class SampleComponent {}
+```
 
-### Features
+## API Reference
 
-- Open and delete collections
-- UI for managing and viewing collections
+### Inputs
 
-## Visual Schema
+| Name | Type | Default | Description |
+| --- | --- | --- | --- |
+| `options` | `CollectionsConfig` | `COLLECTIONS_CONFIG` value (`{ itemsPerPage: 10, showLoadMore: false, routerLink: '/collections' }`) | Overrides pagination size, "load more" visibility and the "see more" route, merged over the injected `COLLECTIONS_CONFIG`. |
+
+### Outputs
+
+_None — clicking a collection navigates directly via the router; there is no output to subscribe to._
+
+## Schemas
+
+### Component Interaction
 
 ```mermaid
 flowchart TD
-    User -- interacts --> CollectionsComponent
-    CollectionsComponent -- injects --> UserSettingsStore
-    CollectionsComponent -- calls --> UserSettingsStore
-    UserSettingsStore -- persists --> BackendOrLocalStorage
+    Collections[CollectionsComponent] --> Header[ListPanelHeader]
+    Collections --> Panel[ListPanel]
+    Collections --> Footer[ListPanelFooter]
+    Panel -- "itemClick(collection)" --> Collections
+    Panel -- "delete({item, index})" --> Collections
+    Footer -- "loadMore()" --> Collections
+    Collections -- "DeleteCollection.call()" --> DeleteCollectionDialog
+```
+
+### Store Interaction
+
+```mermaid
+flowchart TD
+    User -- clicks a row --> CollectionsComponent
+    CollectionsComponent -- reads baskets --> UserSettingsStore
+    DeleteCollectionDialog -- "deleteBasket(index)" --> UserSettingsStore
+    CollectionsComponent -- "navigate /search?b=name" --> Router
+    UserSettingsStore -- persists --> Backend
 ```
 
 ## Notes
 
-- The component can be used in sidebars, drawers, or as a standalone page.
-
-## Customization
-
-You can customize the behavior and display of the collections feature using the `COLLECTIONS_CONFIG` injection token. It allows you to configure options such as pagination, the visibility of the "Load More" button, and the route used for collections navigation.
-
-### COLLECTIONS_OPTIONS
-
-`COLLECTIONS_OPTIONS` is the default configuration object for collections. It defines properties such as:
-
-- `itemsPerPage`: Number of collections to display per page (default: 10)
-- `showLoadMore`: Whether to show a "Load More" button (default: false)
-- `routerLink`: The route to use for collections navigation (default: '/collections')
-
-You can override these defaults by providing your own options.
-
-### Example: Providing Custom Options (Standalone API)
-
-```ts
-import { COLLECTIONS_CONFIG, CollectionsConfig, CollectionsComponent } from '@sinequa/atomic-angular';
-
-const customCollectionsOptions: CollectionsConfig = {
-  itemsPerPage: 20,
-  showLoadMore: true,
-  routerLink: '/my-collections'
-};
-
-@Component({
-  selector: 'app-root',
-  imports: [CollectionsComponent],
-  providers: [
-    { provide: COLLECTIONS_CONFIG, useValue: customCollectionsOptions }
-  ],
-  template: `<collections />`
-})
-export class AppComponent {}
-```
-
-This approach allows you to:
-
-- Change pagination and display options for collections
-- Customize routing and UI behavior
-- Apply different configurations in different parts of your app
-
-See the `COLLECTIONS_CONFIG` definitions in your codebase for all available options.
+- `CollectionsConfig` is an alias of the shared `ListPanelConfig` (`{ itemsPerPage?, showLoadMore?, routerLink? }`), also used by `Bookmarks`, `RecentSearches` and `SavedSearches`.
+- Row content (icon, label) is rendered by `ListPanel` via a projected `<ng-template listPanelItem>` — see `features/collections/collections.html`.
+- Deleting a collection opens the `DeleteCollection` confirmation dialog (`createCallable`); confirming calls `UserSettingsStore.deleteBasket(index)`.
+- To add documents to a collection, see the separate `Add to Collection` dialog.
