@@ -39,6 +39,12 @@ export function fetchServerPage(
     return lastValueFrom(
       queryService.search(query).pipe(
         map(result => {
+          // `QueryService.search()` emits even when the request failed, carrying the error as `$error`
+          // rather than erroring the observable. TanStack Query signals a failure by *rejecting*, so
+          // the two contracts are bridged here: resolving with the empty result made a broken backend
+          // arrive as a page that loaded with no records, and the page then rendered "no results".
+          if (result.$error) throw result.$error;
+
           result.records?.map((article: Article) => {
             return { ...article, value: article.title, type: "default" };
           });

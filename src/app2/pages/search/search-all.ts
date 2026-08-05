@@ -27,7 +27,7 @@ import {
   SelectionStore,
   UserSettingsStore
 } from "@sinequa/atomic-angular";
-import { BreakpointObserverService, ButtonComponent, cn, FilterIcon, IconButtonComponent, XMarkIcon } from "@sinequa/ui";
+import { BreakpointObserverService, ButtonComponent, cn, FilterIcon, FrownIcon, IconButtonComponent, XMarkIcon } from "@sinequa/ui";
 import { injectInfiniteQuery } from "@tanstack/angular-query-experimental";
 import { injectUrlQueryParamsSync } from "../../../composables/url-query-params-sync";
 import { SearchActionsComponent } from "./search-actions";
@@ -56,6 +56,7 @@ type Result = R & { nextPage?: number; previousPage?: number };
     ButtonComponent,
     IconButtonComponent,
     FilterIcon,
+    FrownIcon,
     XMarkIcon,
     TranslocoPipe
   ],

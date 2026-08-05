@@ -163,5 +163,8 @@
   },
   "closeSidebar": "Close sidebar",
   "openSidebar": "Open sidebar",
-  "all": "all"
+  "all": "all",
+  "searchFailed": "The search could not be completed.",
+  "searchFailedSuggestion": "The server refused the query. Try again, and contact your administrator if the problem persists.",
+  "retry": "Try again"
 }

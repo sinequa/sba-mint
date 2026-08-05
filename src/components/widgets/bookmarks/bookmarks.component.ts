@@ -1,7 +1,7 @@
 import { NgComponentOutlet } from "@angular/common";
-import { afterNextRender, ChangeDetectorRef, Component, computed, effect, inject, signal, Type } from "@angular/core";
+import { afterNextRender, Component, computed, effect, inject, signal, Type } from "@angular/core";
 import { TranslocoPipe, TranslocoService } from "@jsverse/transloco";
-import { Article, LegacyFilter, Query } from "@sinequa/atomic";
+import { Article, error, LegacyFilter, Query } from "@sinequa/atomic";
 import { ApplicationService, AppStore, Bookmark, QueryService, UserSettingsStore } from "@sinequa/atomic-angular";
 import { BookmarkIcon, TrashCanIcon } from "@sinequa/ui";
 import { toast } from "ngx-sonner";
@@ -19,8 +19,6 @@ interface BookmarkArticle {
   templateUrl: "./bookmarks.component.html"
 })
 export class BookmarksComponent {
-  cdr = inject(ChangeDetectorRef);
-
   private readonly transloco = inject(TranslocoService);
 
   private readonly userSettingsStore = inject(UserSettingsStore);
@@ -48,25 +46,41 @@ export class BookmarksComponent {
   }
 
   public async loadBookmarks(): Promise<void> {
-    if (!this.bookmarks()) return;
+    const bookmarks = this.bookmarks();
+    if (!bookmarks?.length) return;
 
-    const list: BookmarkArticle[] = [];
-    this.bookmarks().forEach(async bookmark => {
-      const q = this.appStore.getQueryByName(bookmark.queryName || "");
-      const name = q ? q.name : this.defaultQueryName();
-      const query: Partial<Query> = {
-        name,
-        filters: {
-          field: "id",
-          value: bookmark.id
-        } as LegacyFilter
-      };
-      const response = await firstValueFrom(this.queryService.search(query, false));
-      const article = response.records[0];
-      list.push({ bookmark, article });
-      this.bookmarksArticle.set(list);
-      this.cdr.detectChanges();
-    });
+    // `Promise.all` over `map`, not `forEach(async …)`: a forEach does not await its callbacks, so this
+    // method resolved before any of them had run and a rejection escaped as an unhandled one.
+    const list = await Promise.all(
+      bookmarks.map(async (bookmark): Promise<BookmarkArticle> => {
+        const q = this.appStore.getQueryByName(bookmark.queryName || "");
+        const name = q ? q.name : this.defaultQueryName();
+        const query: Partial<Query> = {
+          name,
+          filters: {
+            field: "id",
+            value: bookmark.id
+          } as LegacyFilter
+        };
+
+        const response = await firstValueFrom(this.queryService.search(query, false));
+
+        // `search()` emits even when the request failed, carrying the error as `$error`. Reading
+        // `records[0]` regardless threw a TypeError on `undefined`, and inside an un-awaited callback
+        // it surfaced as an unhandled rejection rather than as the failed request it was. The bookmark
+        // still lists — only its article is missing, which the template already allows for.
+        if (response.$error) {
+          error("bookmarks.loadBookmarks failure - error: ", response.$error);
+          return { bookmark };
+        }
+
+        return { bookmark, article: response.records?.[0] };
+      })
+    );
+
+    // A new array, so the signal notifies: pushing into one reference and setting it again did not,
+    // this application being zoneless. That is what the manual `detectChanges()` was compensating for.
+    this.bookmarksArticle.set(list);
   }
 
   getArticleType(docType: string): Type<unknown> {

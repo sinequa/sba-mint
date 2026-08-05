@@ -143,5 +143,8 @@
   },
   "closeSidebar": "Seitenleiste schließen",
   "openSidebar": "Seitenleiste öffnen",
-  "all": "alles"
+  "all": "alles",
+  "searchFailed": "Die Suche konnte nicht abgeschlossen werden.",
+  "searchFailedSuggestion": "Der Server hat die Anfrage abgelehnt. Versuchen Sie es erneut und wenden Sie sich an Ihren Administrator, wenn das Problem bestehen bleibt.",
+  "retry": "Erneut versuchen"
 }
