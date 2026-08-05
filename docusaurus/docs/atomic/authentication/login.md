@@ -13,7 +13,11 @@ Emits a `'authenticated'` DOM event with `{ authenticated: boolean }` in its `de
 |-----------|------|:--------:|-------------|
 | `credentials` | `Credentials` | | Optional username/password credentials |
 
-**Returns** `Promise<boolean>` — `true` if authentication succeeded, `false` otherwise.
+**Returns** `Promise<boolean>` — `true` if the user is authenticated, `false` otherwise.
+
+:::info
+Called without credentials, `login()` always checks for an existing session first — including in `credentials` mode, where nothing can be authenticated automatically but an already-established session must still be reported as `true`. Only when no session is found does the mode-specific handshake run.
+:::
 
 **Example**
 

@@ -1,6 +1,6 @@
 ---
 title: filter
-sidebar_class_name: new
+sidebar_class_name: update
 ---
 
 The `filter` object groups small builder functions that return structured `Filter` objects for `query.filters`. They produce plain objects matching the `Filter` model — there is nothing to serialize yourself; the backend interprets the result.
@@ -46,6 +46,12 @@ filter.or(filter.eq('authors', 'alice'), filter.eq('authors', 'fred'));
 - **Composable** — keep leaves in a variable or React state and rebuild the tree on demand (`filter.and(...selection)`); nothing to reset between renders.
 - **Serializable as-is** — the result is a plain `Filter` object you pass straight to `fetchQuery({ filters })`; no `.build()` step, no class instances.
 
+## Playground
+
+Try the helper live: edit the snippet and watch the resulting `Filter` object update. Everything runs in your browser — no backend call.
+
+<!-- fumadocs:filter-playground -->
+
 ## Leaf builders
 
 Each returns a single-condition filter on one `field`.
@@ -79,6 +85,40 @@ filter.in('docformat', ['pdf', 'doc']);  // { field: 'docformat', operator: 'in'
 filter.between('modified', '2024-01-01', '2024-12-31');
 filter.isNotNull('company');             // { field: 'company', operator: 'notnull' }
 ```
+
+## Distribution buckets
+
+`filter.distribution(field, expression)` is the one builder that **parses** rather than assembles. It exists because a distribution aggregation — `Dates`, `Size` — does not return values in its items: it returns whole expressions.
+
+```typescript
+// What a `Dates` item actually carries:
+item.value; // 'modified`This year[fr]Cette année`:>= 2026-01-01'
+```
+
+Passing that through as a value earns a **`500 — "Field type error"`**: the backend reads an expression where a date belongs. `filter.distribution` extracts the comparisons instead, honouring all four bounds — buckets are half-open, so a lower bound is inclusive and an upper bound is not.
+
+```typescript title="distribution.ts"
+import { filter } from '@sinequa/atomic';
+
+filter.distribution('modified', 'modified`This year`:>= 2026-01-01');
+// → { field: 'modified', operator: 'gte', value: '2026-01-01' }
+
+filter.distribution('size', 'size`Medium`:(>= 1048576 AND < 10485760)');
+// → { operator: 'and', filters: [ {…operator: 'gte'…}, {…operator: 'lt'…} ] }
+
+filter.distribution('authors', 'alice');
+// → undefined — not a bucket
+```
+
+It returns `undefined` when the expression carries no comparison, which is the signal to fall back to an ordinary leaf:
+
+```typescript
+const built = filter.distribution(field, item.value) ?? filter.contains(field, String(item.value));
+```
+
+:::caution Two bounds can share a value
+`This year` is `>= 2026-01-01` and `Before this year` is `< 2026-01-01` — the **same value**, differing only by operator. Code that identifies an applied filter by its value alone treats the two as one, and removing either removes both.
+:::
 
 ## Combinators
 
@@ -127,6 +167,35 @@ const filters = filter.and(
 :::tip Pass the result straight to `query.filters`
 `query.filters` accepts `Filter | Filter[] | ExprFilter` (plus the legacy types). Every `filter.*` result — including `undefined` from a collapsed combinator — is assignable as-is.
 :::
+
+## Converting from `LegacyFilter`
+
+`legacyFilterToFilter(legacy)` converts a `LegacyFilter` (the shape used by older filter components and stored query params) into the structured `Filter` model, using the `filter.*` helpers above. Use it when migrating UI state built against the legacy shape, or when a component needs to expose its selection as a structured `Filter` without duplicating the conversion logic.
+
+| Function | Returns | Notes |
+|--------|---------|-------|
+| `legacyFilterToFilter(legacy)` | `Filter \| undefined` | Converts `in`, `and`/`or`/`not`, `between`, scalar leaves, `null`/`notnull`, and the operator-less `{ field, value }` form (treated as `eq`) |
+
+It drops the legacy-only fields (`name`, `display`) and returns `undefined` for an absent filter or a degenerate shape (leaf without `field`/`value`, empty `in`/combinator) — consistent with the `filter.and`/`or` collapsing rules.
+
+**Example**
+
+```typescript title="legacy-conversion.ts"
+import { legacyFilterToFilter } from '@sinequa/atomic';
+
+legacyFilterToFilter({ operator: 'in', field: 'docformat', values: ['pdf', 'doc'] });
+// { field: 'docformat', operator: 'in', values: ['pdf', 'doc'] }
+
+legacyFilterToFilter({
+  operator: 'and',
+  field: 'modified',
+  filters: [
+    { field: 'modified', operator: 'gte', value: '2024-01-01' },
+    { field: 'modified', operator: 'lte', value: '2024-01-10' },
+  ],
+});
+// { operator: 'and', filters: [{ field: 'modified', operator: 'gte', value: '2024-01-01' }, ...] }
+```
 
 ## See also
 

@@ -40,6 +40,39 @@ aggregationsService.loadMore(query, aggregation).subscribe(updated => {
 });
 ```
 
+:::note The response is not a `Result`
+`loadMore` sends `action: "aggregate"`, which the server answers with `aggregations`, `id`, `queryName` and `attributes` — no `records`, no `rowCount`, no `page`. That response is typed `AggregateResult` (from `@sinequa/atomic`), not `Result`. Unlike `QueryService.search()`, this method **errors** the observable on a failed request rather than emitting.
+:::
+
+### `toFilter()`
+
+Converts one aggregation item into the `LegacyFilter` the stores expect.
+
+```typescript
+toFilter(item: AggregationItem, field: string, name: string, isDistribution: boolean): LegacyFilter
+```
+
+| Name | Type | Required | Description |
+|------|------|:--------:|-------------|
+| `item` | `AggregationItem` | ✓ | The item the user picked. |
+| `field` | `string` | ✓ | The aggregation's column. |
+| `name` | `string` | ✓ | The aggregation's name — carried onto every leaf. |
+| `isDistribution` | `boolean` | ✓ | Whether the aggregation is a distribution (`Dates`, `Size`). |
+
+**Returns** `LegacyFilter` — a single leaf, or an `and` of two for a bucket with both bounds.
+
+A distribution item carries an **expression**, not a value: ``modified`This year`:>= 2026-01-01``. Sent through as a value it earns a `500 — "Field type error"`. The parsing is done by `filter.distribution` in `@sinequa/atomic` — the single implementation, recognising all four bounds. What this method adds is what a structured `Filter` has no room for and the store needs:
+
+- **`name` on every leaf** — what makes `QueryParamsStore.updateFilter` *replace* the aggregation's entry instead of merging into it. Merging can only ever grow a selection; replacing is the only way one can shrink.
+- **`display`** — the readable label, which the applied-filter chips render.
+
+```typescript
+service.toFilter(item, 'modified', 'Dates', true);
+// → { field: 'modified', operator: 'gte', value: '2026-01-01', name: 'Dates', display: 'This year' }
+```
+
+Throws when `isDistribution` is `true` and the item carries no comparison at all.
+
 ### `open()`
 
 Opens a node in a tree aggregation to reveal its children.

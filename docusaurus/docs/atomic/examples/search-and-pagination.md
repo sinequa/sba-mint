@@ -56,6 +56,43 @@ result.nextPage;     // 3 (or undefined on the last page)
 const totalPages = Math.max(1, Math.ceil(result.rowCount / result.pageSize));
 ```
 
+Both come from `resultPages(result)`, exported for the same computation on a result you hold yourself:
+
+```js
+import { resultPages } from '@sinequa/atomic';
+
+resultPages({ page: 2, pageSize: 10, rowCount: 55 }); // { nextPage: 3, previousPage: 1 }
+resultPages(aggregateResponse);                       // { nextPage: undefined, previousPage: undefined }
+```
+
+:::caution Not every response has pages
+A query sent with `action: "aggregate"` answers with `aggregations` and little else — no `page`, no `rowCount`. `resultPages` reports **both** bounds as `undefined` there, rather than computing `Math.ceil(undefined / undefined)`: `NaN` compares `false` against everything, which made a response with *no* pages read exactly like one on its *last* page. Type such a response as [`AggregateResult`](#aggregate-responses), not `Result`.
+:::
+
+### Aggregate responses
+
+`Result` describes a **search** response. A query sent with `action: "aggregate"` — paging through a single aggregation's items, as a "load more" does — is answered with four keys and nothing else of use:
+
+```js
+{ id, queryName, aggregations, attributes }
+```
+
+Type those with `AggregateResult`. Typed as a `Result`, twelve fields the server never sent look available — `records`, `rowCount`, `page`, `pageSize`, `tab`, `tabs`, `sort`, `hasRelevance`, `columnCount`, `totalRowCount`, `cursorRowCount` and `queryIntents` — and reading any of them yields `undefined` while the type promises otherwise.
+
+```ts
+import type { AggregateResult } from '@sinequa/atomic';
+
+const more: AggregateResult = await post('api/v1/query', {
+  app,
+  query: { ...query, action: 'aggregate', aggregations: { Dates: { skip: 10, count: 10 } } },
+});
+more.aggregations[0].items; // ✅
+```
+
+:::note `queryIntents` is optional on a search too
+The server omits the key entirely unless the query carries a query-intent configuration, so `Result.queryIntents` is declared optional. Guard it before iterating.
+:::
+
 ## 3. Bulk queries
 
 `fetchBulkQuery()` runs several queries in parallel — handy for prefetching adjacent pages or running the same text against different query services.
