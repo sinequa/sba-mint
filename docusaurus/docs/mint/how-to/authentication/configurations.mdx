@@ -36,6 +36,13 @@ Make sure to set the configuration before bootstrapping the application in the `
 (pre-login). You only set them manually for local development or to override the server.
 :::
 
+:::tip Do not set `uiLanguage`
+`bootstrapApp` keeps it on the interface language by following `TranslocoService.langChanges$`, and that
+takes precedence over a configured value. Setting it here pins the server's responses to one language
+whatever the user picked. See
+[`ui-language` follows the interface](./two-request-channels.mdx#ui-language-follows-the-interface).
+:::
+
 ### Example: OAuth Provider
 
 Here's how you can do it with an OAuth provider:
@@ -292,7 +299,7 @@ export const routes: ExtendedRoutes = [
 
 ## Required interceptors
 
-Authentication relies on two HTTP interceptors being registered in `provideHttpClient(withInterceptors([...]))`:
+Two HTTP interceptors must be registered in `provideHttpClient(withInterceptors([...]))`:
 
 - **`authInterceptorFn`** — adds the auth headers (`Sinequa-csrf-token`, `Authorization: Bearer …`,
   user-override headers). Without it, requests go out **unauthenticated**.
@@ -300,6 +307,18 @@ Authentication relies on two HTTP interceptors being registered in `provideHttpC
 
 `bodyInterceptorFn`, `auditInterceptorFn` and `toastInterceptorFn` are also recommended. See
 [Flow → HTTP interceptors](./flow.md#http-interceptors) for their roles and ordering.
+
+:::info What these interceptors are for
+They serve the **Angular `HttpClient` channel**. The library's own stores and services do not use
+`HttpClient` — they go through the `@sinequa/atomic` client, which carries its own headers. But
+`@sinequa/agent` and `@sinequa/assistant` build their requests with `HttpClient` (`api/v1/dev.plugin`,
+`api/v2/agent/*`, the chat attachment upload), as may your own code, and the interceptors are what
+authenticates those.
+
+That is why the chain cannot simply be dropped once the application uses the client: removing it
+answers **401** on every agent call. See [The two request channels](./two-request-channels.mdx) for the
+audit that tells you what your application actually needs.
+:::
 
 ## Example of a complete main.ts file
 
@@ -347,3 +366,14 @@ bootstrapApplication(App, {
   ],
 });
 ```
+
+:::note Where the atomic client fits in
+This example provides no `provideAtomicClient()`, and that is deliberate: `ATOMIC_CLIENT` then resolves
+to the client whose configuration **is** `globalConfig` — the same object `setGlobalConfig()` writes to,
+and the one `@sinequa/agent` and `@sinequa/assistant` read directly. You can still use the client API
+everywhere through `injectAtomicClient()`; you only skip the isolation.
+
+Provide a client of your own when you serve a second backend, or a second application of the same
+backend — see [The two request channels](./two-request-channels.mdx) and
+[provideAtomicScope](../../../atomic-angular/providers/atomic-scope.md).
+:::
