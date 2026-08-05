@@ -3,13 +3,13 @@
  * Built on top of Infima — overrides the default variables to match
  * the clean, minimal aesthetic of nextjs.org/docs.
  */
-@import url('https://fonts.googleapis.com/css2?family=Geist+Mono:wght@100..900&family=Geist:wght@100..900&display=swap');
+@import url("https://fonts.googleapis.com/css2?family=Geist+Mono:wght@100..900&family=Geist:wght@100..900&display=swap");
 
 /* ===== DESIGN TOKENS ===== */
 :root {
   /* Fonts */
-  --font-sans: 'Geist', 'Geist Fallback', Arial, Apple Color Emoji, Segoe UI Emoji, Segoe UI Symbol;
-  --font-mono: 'Geist Mono', 'Geist Mono Fallback', 'Courier New', Courier, monospace;
+  --font-sans: "Geist", "Geist Fallback", Arial, Apple Color Emoji, Segoe UI Emoji, Segoe UI Symbol;
+  --font-mono: "Geist Mono", "Geist Mono Fallback", "Courier New", Courier, monospace;
   --ifm-font-family-base: var(--font-sans);
   --ifm-font-family-monospace: var(--font-mono);
   --ifm-font-size-base: 17px;
@@ -87,7 +87,7 @@
   --ifm-scrollbar-thumb-hover-background-color: rgba(0, 0, 0, 0.3);
 }
 
-[data-theme='dark'] {
+[data-theme="dark"] {
   /* Primary color scale */
   --ifm-color-primary-lightest: #ffece2;
   --ifm-color-primary-lighter: #ffc7aa;
@@ -215,7 +215,9 @@ input#search-bar-input {
 .menu__link {
   border-radius: var(--ifm-global-radius);
   font-weight: 400;
-  transition: background-color 0.15s ease, color 0.15s ease;
+  transition:
+    background-color 0.15s ease,
+    color 0.15s ease;
   line-height: 1.5;
 }
 
@@ -361,7 +363,7 @@ code {
   border: 1px solid rgba(0, 0, 0, 0.06);
 }
 
-[data-theme='dark'] code {
+[data-theme="dark"] code {
   border-color: rgba(255, 255, 255, 0.06);
 }
 
@@ -465,13 +467,17 @@ figure {
 
 figure img {
   border-radius: 8px;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12), 0 1px 8px rgba(0, 0, 0, 0.06);
+  box-shadow:
+    0 1px 3px rgba(0, 0, 0, 0.12),
+    0 1px 8px rgba(0, 0, 0, 0.06);
   max-width: 100%;
   height: auto;
 }
 
-[data-theme='dark'] figure img {
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.4), 0 1px 8px rgba(0, 0, 0, 0.3);
+[data-theme="dark"] figure img {
+  box-shadow:
+    0 1px 3px rgba(0, 0, 0, 0.4),
+    0 1px 8px rgba(0, 0, 0, 0.3);
 }
 
 figcaption {
@@ -523,17 +529,21 @@ kbd {
   background: #ffffff;
   font-weight: 500;
   font-family: var(--font-mono);
-  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.1), 0 2px 0 rgba(0, 0, 0, 0.08);
+  box-shadow:
+    0 0 0 1px rgba(0, 0, 0, 0.1),
+    0 2px 0 rgba(0, 0, 0, 0.08);
   border: none;
   text-align: center;
   box-sizing: border-box;
   display: inline-block;
 }
 
-[data-theme='dark'] kbd {
+[data-theme="dark"] kbd {
   color: #ededed;
   background: #1a1a1a;
-  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.1), 0 2px 0 rgba(0, 0, 0, 0.4);
+  box-shadow:
+    0 0 0 1px rgba(255, 255, 255, 0.1),
+    0 2px 0 rgba(0, 0, 0, 0.4);
 }
 
 /* ===== FOOTER ===== */
@@ -578,52 +588,85 @@ kbd {
   color: hsl(19, 69%, 59%);
 }
 
-/* ===== FEATURE BADGES (new / draft / update / deprecated) ===== */
+/* ===== FEATURE STATE BULLETS (new / draft / update / deprecated) =====
+   A coloured dot rather than a text badge: it costs no horizontal room, so long sidebar
+   labels are not pushed out, and the four states stay distinguishable at a glance.
+   The state name is kept as visually-hidden text (::before) so screen readers and
+   in-page search still reach it — a colour alone carries no meaning for everyone. */
 .new,
 .draft,
 .update,
 .deprecated {
   position: relative;
+  /* Room for the dot, so a long label never runs underneath it. */
+  padding-right: 1.25rem;
+}
+
+/* Each state names its two shades once; the shared rule below draws with them. */
+.new {
+  --state-color: var(--ifm-color-primary);
+  --state-color-ring: var(--ifm-color-primary-lighter);
+}
+
+.draft {
+  --state-color: var(--ifm-color-warning);
+  --state-color-ring: var(--ifm-color-warning-lighter);
+}
+
+.update {
+  --state-color: var(--ifm-color-success);
+  --state-color-ring: var(--ifm-color-success-lighter);
+}
+
+.deprecated {
+  --state-color: var(--ifm-color-danger);
+  --state-color-ring: var(--ifm-color-danger-lighter);
+}
+
+.new::before,
+.draft::before,
+.update::before,
+.deprecated::before {
+  /* Visually hidden, still announced. */
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 
 .new::after,
 .draft::after,
 .update::after,
 .deprecated::after {
+  content: "";
   position: absolute;
-  font-size: 10px;
-  color: white;
-  top: -2px;
-  right: 0;
-  transform: translateY(50%);
-  padding: 0 0.25rem;
-  border-radius: 4px;
+  top: 50%;
+  right: 0.5rem;
+  transform: translateY(-50%);
+  width: 0.3125rem;
+  height: 0.3125rem;
+  border-radius: 50%;
+  background-color: var(--state-color);
+  /* A ring in the state's own lighter shade rather than a neutral halo: it separates the dot
+     from the sidebar background without introducing a colour of its own. Thinned to 1.5px so
+     it stays a ring around the dot instead of overwhelming it at this size. */
+  box-shadow: 0 0 0 1.5px var(--state-color-ring);
 }
 
-.new::after {
-  content: 'new';
-  color: var(--ifm-color-primary);
-  border: 1px solid var(--ifm-color-primary);
-  background-color: rgb(from var(--ifm-color-primary) r g b / 0.1);
+.new::before {
+  content: "new";
 }
 
-.draft::after {
-  content: 'draft';
-  color: var(--ifm-color-warning);
-  border: 1px solid var(--ifm-color-warning);
-  background-color: rgb(from var(--ifm-color-warning) r g b / 0.1);
+.draft::before {
+  content: "draft";
 }
 
-.update::after {
-  content: 'update';
-  color: var(--ifm-color-success);
-  border: 1px solid var(--ifm-color-success);
-  background-color: rgb(from var(--ifm-color-success) r g b / 0.1);
+.update::before {
+  content: "update";
 }
 
-.deprecated::after {
-  content: 'deprecated';
-  color: var(--ifm-color-danger);
-  border: 1px solid var(--ifm-color-danger);
-  background-color: rgb(from var(--ifm-color-danger) r g b / 0.1);
+.deprecated::before {
+  content: "deprecated";
 }
