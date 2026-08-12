@@ -82,3 +82,20 @@ body {
   font-family: "Hanken Grotesk", sans-serif;
   position: relative;
 }
+
+@layer components {
+  /* `TooltipDirective` (@sinequa/ui) appends its <tooltip class="tooltip"> to the body
+     and only sets left/top inline. Without this rule the element stays in the normal
+     flow at the end of the body and grows the document height (vertical scrollbar on
+     hover). Kept here since theme.css was dropped. */
+  .tooltip {
+    position: fixed;
+    background-color: var(--tooltip, #182021);
+    color: var(--tooltip-foreground, #f2f2f3);
+    padding: 3px 6px;
+    border-radius: 4px;
+    font-size: 13px;
+    pointer-events: none;
+    z-index: 1000;
+  }
+}
