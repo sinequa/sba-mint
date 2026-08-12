@@ -1,8 +1,13 @@
 import { Component, computed, effect, inject, input, model, output } from "@angular/core";
-import { FormsModule } from "@angular/forms";
-import { TranslocoPipe } from "@jsverse/transloco";
+import { TranslocoService } from "@jsverse/transloco";
 import { PreviewData } from "@sinequa/atomic";
 import { AppStore, CConverter } from "@sinequa/atomic-angular";
+import { SelectComponent } from "@sinequa/galactik";
+
+/** One configured converter, paired with the matching entry of `previewData.conversions`. */
+export type ConverterOption = CConverter & {
+  conversion: NonNullable<PreviewData["conversions"]>[number] | undefined;
+};
 
 /**
  * Converter (multi-format) select
@@ -26,24 +31,23 @@ import { AppStore, CConverter } from "@sinequa/atomic-angular";
 @Component({
   selector: "converter-select",
   standalone: true,
-  imports: [FormsModule, TranslocoPipe],
+  imports: [SelectComponent],
   template: `
     @if (converterOptions().length) {
-      <select
-        class="h-8 rounded-md border border-foreground/10 bg-background px-2 hover:bg-muted hover:outline hover:outline-primary focus:bg-muted focus:outline focus:outline-primary"
-        [(ngModel)]="currentConversionIndex">
-        @for (option of converterOptions(); track $index) {
-          <option [value]="$index">{{ option.name | transloco }}</option>
-        }
-      </select>
+      <!-- w-auto cancels the SelectMenu's own w-full (it is built as a full-width form field);
+           tailwind-merge inside the component resolves the conflict. -->
+      <SelectMenu size="sm" class="w-auto" [options]="converterOptions()" [label]="optionLabel" [(value)]="currentConversion" />
     }
   `,
   host: {
+    // a real display, so the host lines up as a flex item instead of an inline box
+    class: "inline-flex items-center",
     "[class.hidden]": "!converterOptions().length"
   }
 })
 export class ConverterSelectComponent {
   protected readonly appStore = inject(AppStore);
+  protected readonly translocoService = inject(TranslocoService);
 
   /** Loaded preview data, whose `conversions` are matched against the configured converters. */
   previewData = input<PreviewData | undefined>(undefined);
@@ -52,11 +56,14 @@ export class ConverterSelectComponent {
 
   previewMultiConversion = computed(() => this.appStore.general()?.features?.previewMultiConversion);
 
-  /** Index of the selected option inside {@link converterOptions}. */
-  currentConversionIndex = model<number>(-1);
-  currentConversion = computed<CConverter | undefined>(() =>
-    this.currentConversionIndex() === -1 ? undefined : this.converterOptions()[this.currentConversionIndex()]
-  );
+  /**
+   * Selected option. `null` and not `undefined` when empty: that is the empty state galactik's
+   * SelectMenu binds to.
+   */
+  currentConversion = model<ConverterOption | null>(null);
+
+  /** Option label — SelectMenu takes a text function, so the translation happens here. */
+  protected readonly optionLabel = (option: ConverterOption) => this.translocoService.translate(option.name);
 
   /** Configured converters (display: true) that have a matching conversion in the preview data. */
   converters = computed(() =>
@@ -91,14 +98,15 @@ export class ConverterSelectComponent {
     effect(() => {
       // setting the current conversion to the first conversion
       // (the conversions being sorted to be defaults then primaries first, the first element will always be the one to pick by default)
-      if (this.previewMultiConversion() && this.converterOptions()?.length) {
-        this.currentConversionIndex.set(0);
+      const [first] = this.converterOptions();
+      if (this.previewMultiConversion() && first) {
+        this.currentConversion.set(first);
       }
     });
 
     effect(() => {
       if (this.previewMultiConversion()) {
-        this.onConversionSelect.emit(this.currentConversion());
+        this.onConversionSelect.emit(this.currentConversion() ?? undefined);
       }
     });
   }

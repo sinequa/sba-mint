@@ -69,8 +69,8 @@ export type PreviewTab = "summary" | "preview" | "discussion";
           }
         }
 
-        <!-- converter options -->
-        <converter-select class="ms-auto" [previewData]="previewData()" (onConversionSelect)="onConversionChange($event)" />
+        <!-- converter options — self-center against the TabList's items-end, see preview-dialog -->
+        <converter-select class="ms-auto self-center" [previewData]="previewData()" (onConversionSelect)="onConversionChange($event)" />
       </TabList>
       <!-- tabs content -->
       <div class="relative h-full grow overflow-auto">
