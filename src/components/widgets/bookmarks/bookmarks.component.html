@@ -12,7 +12,7 @@
         <div class="flex">
           <span class="line-clamp-1 grow text-neutral-500">{{ bookmark.bookmark.id }}</span>
           <button
-            class="text-alert ms-1 hover:scale-125"
+            class="ms-1 text-(--font-error-base) hover:scale-125"
             [attr.title]="'bookmarks.removeBookmark' | transloco"
             [attr.aria-label]="'bookmarks.removeBookmark' | transloco"
             (click)="onDelete(bookmark.bookmark)">

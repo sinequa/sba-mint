@@ -31,7 +31,7 @@ import { SquareCheckBigIcon, SquareIcon, SquareMinusIcon } from "@sinequa/ui";
   template: `
     <!-- did you mean and sponsored links -->
     <div class="px-3">
-      <DidYouMean class="text-alert py-1 empty:hidden" [result]="result()" />
+      <DidYouMean class="py-1 text-(--font-error-base) empty:hidden" [result]="result()" />
       <sponsored-results />
     </div>
 
