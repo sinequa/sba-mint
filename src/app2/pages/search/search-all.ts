@@ -27,7 +27,8 @@ import {
   SelectionStore,
   UserSettingsStore
 } from "@sinequa/atomic-angular";
-import { BreakpointObserverService, ButtonComponent, cn, FilterIcon, FrownIcon, IconButtonComponent, XMarkIcon } from "@sinequa/ui";
+import { ButtonComponent, cn } from "@sinequa/galactik";
+import { BreakpointObserverService, FilterIcon, FrownIcon, XMarkIcon } from "@sinequa/ui";
 import { injectInfiniteQuery } from "@tanstack/angular-query-experimental";
 import { injectUrlQueryParamsSync } from "../../../composables/url-query-params-sync";
 import { SearchActionsComponent } from "./search-actions";
@@ -54,7 +55,6 @@ type Result = R & { nextPage?: number; previousPage?: number };
     SearchActionsComponent,
     SearchWithAutocompleteComponent,
     ButtonComponent,
-    IconButtonComponent,
     FilterIcon,
     FrownIcon,
     XMarkIcon,
@@ -76,6 +76,76 @@ type Result = R & { nextPage?: number; previousPage?: number };
         transition:
           bottom 300ms ease-in-out,
           transform 300ms ease-in-out;
+      }
+
+      /* Main column width. Animating the old class swap was impossible: it went from
+         "mx-auto max-w-5xl" to "grow w-[30%]", and max-width none/auto is not interpolable. A
+         single max-width, always a length or a percentage, is — so the column slides instead of
+         snapping. Only the >=64rem breakpoints matter here: below 1024px the template takes the
+         isMobile() branch. */
+      .main-column {
+        --main-column-max-width: 56rem;
+
+        max-width: var(--main-column-max-width);
+        transition: max-width 300ms ease-out;
+      }
+
+      @media (min-width: 80rem) {
+        .main-column {
+          --main-column-max-width: 64rem;
+        }
+      }
+
+      /* two classes, so it outranks the breakpoint rule above whatever the source order */
+      .main-column.with-preview {
+        --main-column-max-width: 50%;
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        .main-column {
+          transition-duration: 1ms;
+        }
+      }
+
+      /* Preview enter/leave, driven by Angular's animate.enter / animate.leave: the leave
+         animation is awaited before the element is removed from the DOM, which a bare @if
+         could not do. The emulated encapsulation namespaces both the @keyframes and the
+         animation-name that references them, so these names stay component-local. */
+      @keyframes search-preview-in {
+        from {
+          opacity: 0;
+          transform: translateX(1.5rem);
+        }
+        to {
+          opacity: 1;
+          transform: none;
+        }
+      }
+
+      @keyframes search-preview-out {
+        from {
+          opacity: 1;
+          transform: none;
+        }
+        to {
+          opacity: 0;
+          transform: translateX(1.5rem);
+        }
+      }
+
+      .preview-enter {
+        animation: search-preview-in 250ms ease-out;
+      }
+
+      .preview-leave {
+        animation: search-preview-out 200ms ease-in forwards;
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        .preview-enter,
+        .preview-leave {
+          animation-duration: 1ms;
+        }
       }
     `
   ],

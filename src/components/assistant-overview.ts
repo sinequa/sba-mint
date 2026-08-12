@@ -3,16 +3,20 @@ import { AssistantComponent } from "@components/assistant/assistant";
 import { getState } from "@ngrx/signals";
 import { CCApp, debug } from "@sinequa/atomic";
 import { AppStore, QueryParamsStore, UserSettingsStore } from "@sinequa/atomic-angular";
-import { CardComponent, CardContentComponent, CardHeaderComponent, ChevronRightIcon, cn, SpinnerIcon, SparklesIcon } from "@sinequa/ui";
+import { SparklesIcon, SpinnerIcon } from "@sinequa/ui";
 
 @Component({
   selector: "app-search-overview",
-  imports: [ChevronRightIcon, CardContentComponent, AssistantComponent, CardComponent, CardHeaderComponent, SpinnerIcon, SparklesIcon],
+  imports: [AssistantComponent, SpinnerIcon, SparklesIcon],
   template: `
     @if (allowAI()) {
       <div class="h-full [--height:350px]">
-        <Card variant="ai" hover="no" class="mb-4 h-full border-none bg-linear-to-r from-ai-from/20 via-ai-via/20 to-ai-to/20 shadow-none">
-          <CardHeader class="flex cursor-pointer items-center gap-1 px-0 text-base font-semibold text-ai-card-foreground" (click)="onAssistantCollapse()">
+        <!-- former Card/CardHeader/CardContent (@sinequa/ui): galactik dropped the component, and
+             its "ai" variant only pulled the removed --ai-from/--ai-via/--ai-to tokens. Plain markup
+             plus accent tokens instead — the slots carried almost no classes of their own. -->
+        <section
+          class="mb-4 flex h-full flex-col gap-2.5 rounded-(--radius-lg) bg-linear-to-r from-(--bg-accent-base-alt)/40 to-(--bg-accent-hover)/40 p-4">
+          <header class="flex items-center gap-1 text-base font-semibold text-(--font-accent-base)">
             <div class="flex size-8 items-center justify-center">
               @if (isStreaming()) {
                 <SpinnerIcon class="animate-spin"></SpinnerIcon>
@@ -22,40 +26,68 @@ import { CardComponent, CardContentComponent, CardHeaderComponent, ChevronRightI
             </div>
 
             <h2>AI Overview</h2>
+          </header>
 
-            <button
-              variant="none"
-              [class]="
-                cn('ms-auto cursor-pointer [&_svg]:transition-transform [&_svg]:duration-150 [&_svg]:ease-in-out', !assistantCollapsed() && '[&_svg]:rotate-90')
-              "
-              aria-label="toggle assistant">
-              <ChevronRightIcon />
-            </button>
-          </CardHeader>
-
+          <!-- first-mount latch: once the user has asked for the assistant it stays instantiated,
+               so toggling the switch off only hides it (see the host binding) and never tears the
+               chat session down -->
           @if (showAssistant()) {
-            <CardContent [class]="cn('h-full px-0', assistantCollapsed() && 'hidden')">
-              <assistant
-                [class.hidden]="assistantCollapsed()"
-                [showAssistant]="showAssistant()"
-                [instanceId]="instanceId()"
-                (isStreaming)="isStreaming.set($event)" />
-            </CardContent>
+            <div class="h-full">
+              <assistant [showAssistant]="showAssistant()" [instanceId]="instanceId()" (isStreaming)="isStreaming.set($event)" />
+            </div>
           }
-        </Card>
+        </section>
       </div>
     }
-  `
+  `,
+  host: {
+    // whole block hidden, header included — the visibility switch lives in app-search-actions.
+    // A private class rather than Tailwind's `hidden`, so the transition below owns `display`.
+    "[class.collapsed]": "assistantCollapsed()"
+  },
+  styles: [
+    `
+      /* Can't use animate.enter/leave here: the component is never destroyed (that's the point —
+         the chat session must survive a toggle), so we transition it instead. "display" needs
+         "allow-discrete" to defer "none" until the fade-out ends, and @starting-style to give the
+         fade-in a state to start from — without it the element pops in, having no previous
+         rendered state to interpolate away from. */
+      :host {
+        display: block;
+        transition:
+          opacity 250ms ease-out,
+          transform 250ms ease-out,
+          display 250ms allow-discrete;
+      }
+
+      :host(.collapsed) {
+        display: none;
+        opacity: 0;
+        transform: translateY(-0.5rem);
+      }
+
+      @starting-style {
+        :host(:not(.collapsed)) {
+          opacity: 0;
+          transform: translateY(-0.5rem);
+        }
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        :host {
+          transition-duration: 1ms;
+        }
+      }
+    `
+  ]
 })
 export class SearchOverviewComponent {
-  cn = cn;
-
   protected readonly appStore = inject(AppStore);
   protected readonly appFeatures = this.appStore.general()?.features;
   protected readonly userSettingsStore = inject(UserSettingsStore);
   protected readonly queryParamsStore = inject(QueryParamsStore);
 
-  // the Assistant is expanded and visible by default
+  // collapsed until the user settings say otherwise — so nothing is fetched on a first visit
   protected readonly assistantCollapsed = signal<boolean>(true);
   protected readonly showAssistant = signal<boolean>(false);
   protected readonly isStreaming = signal<boolean>(false);
@@ -90,14 +122,5 @@ export class SearchOverviewComponent {
         }
       });
     });
-  }
-
-  /**
-   * Switch the assistant collapsed status.
-   */
-  async onAssistantCollapse() {
-    const collapsed = !this.assistantCollapsed();
-    await this.userSettingsStore.updateAssistantCollapsed(collapsed);
-    this.assistantCollapsed.set(collapsed);
   }
 }
