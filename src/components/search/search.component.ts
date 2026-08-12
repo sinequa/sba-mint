@@ -1,19 +1,5 @@
 import { FocusMonitor, FocusOrigin } from "@angular/cdk/a11y";
-import {
-  booleanAttribute,
-  Component,
-  computed,
-  DestroyRef,
-  Directive,
-  effect,
-  ElementRef,
-  inject,
-  input,
-  model,
-  output,
-  signal,
-  viewChild
-} from "@angular/core";
+import { booleanAttribute, Component, computed, DestroyRef, effect, ElementRef, inject, input, model, output, signal, viewChild } from "@angular/core";
 import { takeUntilDestroyed } from "@angular/core/rxjs-interop";
 import { FormControl, FormGroup, ReactiveFormsModule } from "@angular/forms";
 import { ActivatedRoute, Router } from "@angular/router";
@@ -23,74 +9,46 @@ import { toast } from "ngx-sonner";
 import { debounceTime, Subject } from "rxjs";
 
 import { CCApp, warn } from "@sinequa/atomic";
-import { AppStore, AutocompleteService, QueryParamsStore, SearchItem } from "@sinequa/atomic-angular";
-import {
-  ButtonComponent,
-  cn,
-  DialogService,
-  SearchInputComponent,
-  SearchInputFooter,
-  SendHorizontalIconComponent,
-  SparklesIcon,
-  type SearchVariants
-} from "@sinequa/ui";
+import { AppStore, QueryParamsStore, SearchItem } from "@sinequa/atomic-angular";
+import { ButtonComponent, SearchBarComponent, type SearchBarVariants } from "@sinequa/galactik";
+import { cn, SparklesIcon } from "@sinequa/ui";
 
 import { SavedSearchPopover } from "./saved-search-popover/saved-search-popover";
 
 @Component({
   selector: "app-search",
-  imports: [
-    ReactiveFormsModule,
-    TranslocoPipe,
-    ButtonComponent,
-    SendHorizontalIconComponent,
-    SparklesIcon,
-    SearchInputComponent,
-    SavedSearchPopover,
-    SearchInputFooter
-  ],
+  imports: [ReactiveFormsModule, TranslocoPipe, ButtonComponent, SparklesIcon, SearchBarComponent, SavedSearchPopover],
   templateUrl: "./search.component.html",
   host: {
     "(keydown.enter)": "emitText($event)"
   },
-  styles: [
-    `
-      :host {
-        /* Hides cancel button from input that as type='search' */
-        input[type="search"]::-webkit-search-cancel-button {
-          -webkit-appearance: none;
-        }
-      }
-    `
-  ],
+  // no styles: galactik's SearchBar already neutralizes the native
+  // `input[type=search]` clear/reveal pseudo-elements
   providers: [provideTranslocoScope("search-input")]
 })
 export class SearchComponent {
   cn = cn;
 
-  // search input reference (optional: read before view init by the projected autocomplete)
-  inputComponent = viewChild<SearchInputComponent>(SearchInputComponent);
+  // search bar reference (optional: read before view init by the projected autocomplete)
+  inputComponent = viewChild<SearchBarComponent>(SearchBarComponent);
 
   /**
-   * The `ngCombobox` instance of the inner SearchInput. The projected
+   * The `ngCombobox` instance of the inner SearchBar. The projected
    * autocomplete binds its `ngComboboxPopup` template to it, and the
    * expansion state replaces the former Dropdown open/close logic.
    */
   combobox = computed(() => this.inputComponent()?.combobox());
-  // search input footer reference
-  searchFooterComponent = viewChild.required<ElementRef>("searchInputFooter");
 
   protected readonly route = inject(ActivatedRoute);
   protected readonly router = inject(Router);
-  protected readonly autocompleteService = inject(AutocompleteService);
   protected readonly queryParamsStore = inject(QueryParamsStore);
   protected readonly appStore = inject(AppStore);
   protected readonly translocoService = inject(TranslocoService);
-  protected readonly dialogService = inject(DialogService);
   protected readonly appFeatures = this.appStore.general()?.features;
 
   public readonly showSave = input(true, { transform: booleanAttribute });
-  public readonly variant = input<SearchVariants["variant"]>("default");
+  /** galactik SearchBar scale — `medium` keeps the 36px height the former SearchInput had. */
+  public readonly size = input<SearchBarVariants["size"]>("medium");
 
   readonly debounced = output<string>();
   readonly validated = output<string>();
@@ -126,10 +84,6 @@ export class SearchComponent {
       return "standalone-assistant";
     }
   });
-
-  // Since SearchInputFooter is always defined, it has its p-2 class making a blank space,
-  // this computed allows to remove the padding
-  protected hasFooter = computed(() => !!this.searchFooterComponent().nativeElement.childNodes.length);
 
   protected allowEmptySearch = computed(() => {
     const { queryName } = this.route.snapshot.data;
@@ -284,10 +238,14 @@ export class SearchComponent {
     }
   }
 
-  onSearch(e: Event) {
-    e.stopImmediatePropagation();
+  /**
+   * Handles the SearchBar built-in send button (`search` output). The component
+   * emits the current query and has already stopped the event propagation, so
+   * no DOM event reaches this handler.
+   */
+  onSearchText(value: string): void {
     this.collapse();
-    const text = this.searchInputText()?.trim() ?? "";
+    const text = value.trim();
     if (this.allowEmptySearch() === false && text.length === 0) {
       const message = this.translocoService.translate("searchInput.allowEmptySearch");
       warn(message);
@@ -313,25 +271,8 @@ export class SearchComponent {
     // to prevent the routerLink to be triggered when selecting an autocomplete item with the keyboard
     e.preventDefault();
     e.stopImmediatePropagation();
+    // the button is only `aria-disabled` (see the template), so guard here too
+    if (this.searchInputText() === "") return;
     this.router.navigate(["/assistant"], { queryParams: { q: this.searchInputText(), f: this.filters() } });
   }
-
-  /**
-   * Handles click events by stopping the event's immediate propagation
-   * and closing the associated dropdown component.
-   *
-   * @param e - The event object triggered by the click.
-   */
-  handleClick(e: Event): void {
-    // click comes from the filter button in the footer, we don't want the input to be focused again
-    // so we stop the event propagation and close the popup
-    e.stopImmediatePropagation();
-    this.collapse();
-  }
 }
-
-@Directive({
-  selector: ".search-footer, search-footer, SearchFooter, searchfooter",
-  standalone: true
-})
-export class SearchFooter {}
