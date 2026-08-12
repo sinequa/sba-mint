@@ -146,3 +146,21 @@ body {
     z-index: 1000;
   }
 }
+
+/* Sidebar trigger — the IconButton in `sidebar-trigger` (@sinequa/ui) hovers to
+ * `--bg-primary-light`, which resolves to the very same --sage-200 as the sidebar's
+ * `--sidebar-foreground`: the icon vanished into its own hover background. Re-tint it
+ * with the sidebar palette instead.
+ * Deliberately outside any @layer: Tailwind's `hover:bg-(--bg-primary-light)` lives in
+ * the `utilities` layer, which outranks `components` whatever the specificity, while
+ * unlayered rules outrank every layer. */
+sidebar [data-sidebar="trigger"] button:hover,
+sheet-content [data-sidebar="trigger"] button:hover {
+  background-color: var(--sidebar-accent);
+  color: var(--sidebar-accent-foreground);
+}
+
+sidebar [data-sidebar="trigger"] button:active,
+sheet-content [data-sidebar="trigger"] button:active {
+  background-color: var(--sidebar-active);
+}
