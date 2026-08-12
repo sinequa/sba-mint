@@ -32,14 +32,16 @@
   --ast-input-color: var(--font-primary-base);
   --ast-muted-color: var(--muted-foreground);
 
-  --ast-uploaded-doc-hover-background: var(--sage-700);
+  /* list hovers use the same token as galactik's own ListItem and MenuItem, so hovering an
+     uploaded document or a saved chat looks like hovering any other list in the app */
+  --ast-uploaded-doc-hover-background: var(--bg-primary-lighter);
   --ast-reference-expanded-hover-bg: var(--background);
   --ast-reference-passages-color: var(--font-primary-base);
   --ast-reference-icon-color: var(--font-primary-base);
   --ast-reference-icon-active-color: var(--bg-primary-base);
   --ast-reference-background-color: var(--pink-200);
   --ast-message-reference-color: var(--cyan-950);
-  --ast-saved-chat-hover-background: var(--almond-50);
+  --ast-saved-chat-hover-background: var(--bg-primary-lighter);
 
   --ast-message-table-border-color: var(--stroke-neutral-disabled);
   --ast-message-table-tr-bg: var(--background);
@@ -144,7 +146,10 @@ sq-document-list {
   Two orange spots the library hardcodes instead of exposing a variable, so they need a selector.
   Unlayered: the library's own rules are injected at runtime, after the linked stylesheet.
 */
-.upload-btn {
+/* The library styles this as `.file-upload-container .upload-btn` (0,2,0) with
+   ViewEncapsulation.None, and injects it at runtime — so a bare `.upload-btn` loses on source
+   order at equal specificity. Prefixing with the host element wins without !important. */
+sq-document-upload .file-upload-container .upload-btn {
   /* was a blue -> pink -> orange gradient */
   background: var(--bg-primary-base);
   color: var(--font-neutral-white);
@@ -152,6 +157,11 @@ sq-document-list {
   &:hover {
     background: var(--bg-primary-hovered);
   }
+}
+
+/* the date group heading above the uploaded files is a hardcoded #a9a9a9 */
+sq-document-upload .file-upload-container .file-list h6 {
+  color: var(--font-primary-muted);
 }
 
 /* checked checkboxes: the lib sets --bs-form-check-checked-* to #ff854a on the element itself,

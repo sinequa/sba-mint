@@ -1,8 +1,8 @@
 import { Component, viewChild } from "@angular/core";
 import { TranslocoPipe } from "@jsverse/transloco";
 import { DocumentListComponent, DocumentUploadComponent } from "@sinequa/assistant/chat";
+import { ButtonComponent } from "@sinequa/galactik";
 import {
-  ButtonComponent,
   DialogComponent,
   DialogContentComponent,
   DialogFooterComponent,
@@ -39,17 +39,25 @@ import {
 
         <sq-document-upload #sqDocumentUpload />
 
-        <div class="rounded-2xl border border-gray-200 p-4 shadow dark:bg-menu">
-          <div class="flex items-center text-muted-foreground">
+        <div class="rounded-2xl border border-(--stroke-neutral-disabled) p-4 shadow">
+          <div class="flex items-center text-(--font-primary-muted)">
             <h3 class="pointer-events-none grow text-sm font-semibold">
               <FolderOpenIcon class="me-1" />
               {{ "assistant.uploaded" | transloco }}
             </h3>
-            <button variant="ghost" [title]="'assistant.refresh' | transloco" [attr.aria-label]="'assistant.refresh' | transloco">
+            <!-- galactik has no "ghost" variant: tertiary + iconOnly is its icon-button pairing -->
+            <button
+              variant="tertiary"
+              [iconOnly]="true"
+              size="sm"
+              [title]="'assistant.refresh' | transloco"
+              [attr.aria-label]="'assistant.refresh' | transloco">
               <SyncIcon />
             </button>
             <button
-              variant="ghost"
+              variant="tertiary"
+              [iconOnly]="true"
+              size="sm"
               [title]="'assistant.delete-all' | transloco"
               [attr.aria-label]="'assistant.delete-all' | transloco"
               (click)="documentList?.deleteAllDocuments()">
@@ -60,7 +68,7 @@ import {
         </div>
 
         <DialogFooter class="mt-4">
-          <button variant="outline" (click)="uploadDialog.close()">
+          <button variant="secondary" (click)="uploadDialog.close()">
             {{ "close" | transloco }}
           </button>
         </DialogFooter>
