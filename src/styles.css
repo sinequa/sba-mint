@@ -3,6 +3,9 @@
 /* Application specific styles */
 @import "./styles/galactik-tokens.css";
 @import "./styles/datepicker/styles.css";
+/* third-party component overrides — angular cdk, and the Assistant chat (bootstrap classes,
+   --ast-* theming). Was imported by theme.css, which is gone. */
+@import "./css-overrides/styles.css";
 
 @plugin "@tailwindcss/typography";
 
@@ -11,10 +14,16 @@
 @source "../node_modules/@sinequa/galactik";
 @source "../node_modules/@sinequa/atomic-angular";
 @source "../node_modules/@sinequa/agent";
+/* the Assistant markup uses plenty of plain Tailwind class names: scanning it lets Tailwind emit
+   them, so css-overrides/bootstrap-to-tailwind.css only has to cover real Bootstrap classes */
+@source "../node_modules/@sinequa/assistant";
 @source not "../docusaurus/";
 
 :root {
   --mobile-header-height: 3.5rem;
+
+  /* consumed by css-overrides/angular-cdk.css — CDK overlays have no z-index without it */
+  --cdk-z-index-overlay: 5000;
 
   /* --family-base */
 

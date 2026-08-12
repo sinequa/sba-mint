@@ -1,60 +1,85 @@
+/*
+  Overrides for the Assistant chat (@sinequa/assistant/chat).
+
+  Colours go through the library's own --ast-* theming variables wherever it exposes one: the lib
+  reads them with built-in Sinequa-blue fallbacks, so setting them here is what aligns the chat with
+  the app theme. Only where no variable exists do we reach for its internal class names.
+*/
 sq-chat-v3 {
+  /* Theming contract of the library, mapped onto galactik tokens.
+     Scoped to sq-chat-v3 rather than :root — it only concerns the chat. */
+  --ast-primary-color: var(--bg-primary-base);
+  --ast-primary-bg: var(--almond-100);
+
+  --ast-secondary-color: var(--pink-950);
+  --ast-secondary-bg: var(--almond-50);
+
+  --ast-action-buttons-color: var(--font-primary-base);
+  --ast-action-buttons-hover-color: var(--bg-primary-base);
+
+  --ast-input-bg: var(--background);
+  --ast-input-color: var(--font-primary-base);
+  --ast-muted-color: var(--muted-foreground);
+
+  --ast-uploaded-doc-hover-background: var(--sage-700);
+  --ast-reference-expanded-hover-bg: var(--background);
+  --ast-reference-passages-color: var(--font-primary-base);
+  --ast-reference-icon-color: var(--font-primary-base);
+  --ast-reference-background-color: var(--pink-200);
+  --ast-message-reference-color: var(--cyan-950);
+  --ast-saved-chat-hover-background: var(--almond-50);
+
+  --ast-message-table-border-color: var(--stroke-neutral-disabled);
+  --ast-message-table-tr-bg: var(--background);
+  --ast-message-table-tr-border-color: var(--stroke-neutral-disabled);
+
+  /* 24px action buttons (--ast-size-5 is the library's own scale) */
+  --ast-size-5: 1.5rem;
+
   ul {
     scrollbar-width: thin;
     padding: 0;
   }
 
   sq-chat-message {
+    /* the collapsed "sources" summary and its list: the lib leaves them muted grey, too faint
+       against the message background */
     summary.text-muted,
     summary.text-muted + ul {
-      color: light-dark(var(--color-gray-900), var(--color-white));
+      color: var(--font-primary-base);
 
       .text-success {
-        color: var(--color-success);
+        color: var(--font-success-base);
       }
     }
   }
 
   div.ast-input-container {
-    border: 1px solid lightgray;
-  }
-  div.ast-input-container textarea {
-    color: var(--color-foreground) !important;
+    border: 1px solid var(--stroke-neutral-disabled);
   }
 
-  /* User message styles */
-  .message-user {
-    & .message-content {
-      color: var(--ast-primary-foreground);
-      --ast-user-font-weight: 500;
-    }
+  /* Message text colour — the only reason we still target the lib's internal classes: it sets the
+     bubble background and font-weight from variables, but never the text colour. */
+  .message-user .message-content,
+  .message-assistant .message-content {
+    color: var(--almond-950);
   }
 
-  /* Assistant message styles */
-  .message-assistant {
-    & .message-content {
-      color: var(--ast-secondary-foreground);
-      --ast-user-font-weight: 500;
-      & strong {
-        color: var(--ast-color-strong);
-        font-weight: 600;
-      }
-    }
+  .message-assistant .message-content strong {
+    color: var(--font-primary-base);
+    font-weight: 600;
   }
 
   table {
-    color: light-dark(var(--color-gray-900), var(--color-white));
+    color: var(--font-primary-base);
   }
 
   .references li {
     list-style: none;
   }
 
-  .sq-chat-message-actions {
-    --ast-size-5: 1.5rem;
-    & button:hover {
-      transform: scale(1.25);
-    }
+  .sq-chat-message-actions button:hover {
+    transform: scale(1.25);
   }
 
   @media (max-width: 48rem) {
@@ -72,37 +97,24 @@ sq-chat-v3 {
   }
 }
 
-/* when the assistant is in a Card with variant="ai" */
-/* set the ai-foreground color appropriately */
-card[variant="ai"] {
-  sq-chat-message {
-    summary.text-muted,
-    summary.text-muted + ul {
-      color: var(--ai-card-foreground);
-    }
-  }
-}
-
 /*
-  Styles for the custom <sq-document-list> component.
-  This section contains overrides and customizations for the chat-v3 interface,
-  specifically targeting the document list element to ensure consistent appearance
-  and behavior within the application.
+  Styles for the custom <sq-document-list> component: bootstrap alerts, which have no Tailwind
+  equivalent, wired onto the semantic tokens.
 */
 sq-document-list {
   .alert {
-    border-radius: 0.375rem;
+    border-radius: var(--radius-xs);
     padding: 0.5rem 1rem;
 
     &.alert-warning {
-      background-color: var(--color-yellow-50);
-      color: var(--color-yellow-800);
-      border: 1px solid var(--color-yellow-300);
+      background-color: var(--bg-warning-lightest);
+      color: var(--font-warning-base);
+      border: 1px solid var(--stroke-warning-muted);
     }
     &.alert-danger {
-      background-color: var(--color-red-800);
-      color: var(--color-red-50);
-      border: 1px solid var(--color-red-300);
+      background-color: var(--bg-error-lightest);
+      color: var(--font-error-base);
+      border: 1px solid var(--stroke-error-muted);
     }
   }
 }
@@ -118,31 +130,8 @@ sq-document-list {
     right: 50%;
     text-align: center;
     bottom: 75px;
-    background-color: var(--color-muted) !important;
-    color: var(--color-muted-foreground) !important;
-  }
-}
-
-/* code-block overrides */
-code-block-reference {
-  position: relative;
-
-  .card.mb-2 {
-    position: relative;
-    display: flex;
-    justify-content: flex-end;
-  }
-
-  .card-header {
-    position: absolute;
-    top: 10px;
-    right: 4px;
-
-    span.me-auto {
-      font-size: 0.7em;
-      color: wheat;
-      margin-inline-end: 0.75rem;
-    }
+    background-color: var(--muted) !important;
+    color: var(--muted-foreground) !important;
   }
 }
 
@@ -151,6 +140,23 @@ code-block-reference {
     .file-upload-container,
     .dropzone {
       background-color: transparent !important;
+    }
+  }
+
+  /* light-dark() is avoided project-wide (Chrome bug), so the dark values live here */
+  sq-chat-v3 {
+    sq-chat-message {
+      summary.text-muted,
+      summary.text-muted + ul {
+        color: var(--font-primary-light);
+      }
+    }
+
+    .message-user .message-content,
+    .message-assistant .message-content,
+    .message-assistant .message-content strong,
+    table {
+      color: var(--font-neutral-white);
     }
   }
 }
