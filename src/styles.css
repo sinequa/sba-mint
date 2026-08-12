@@ -116,6 +116,15 @@ body {
   position: relative;
 }
 
+@layer utilities {
+  /* Reserves the scrollbar's width whether it is showing or not, so content does not shift
+     sideways when a list grows past its container. Tailwind has no equivalent; this utility used
+     to live in theme.css and is still referenced (assistant.layout.ts). */
+  .scrollbar-stable {
+    scrollbar-gutter: stable;
+  }
+}
+
 @layer components {
   /* Collapsed sidebar: the small logo turns into the expand trigger on hover.
      `sidebar-trigger` is a flex sibling of `.logo-small`, so without this it sits
