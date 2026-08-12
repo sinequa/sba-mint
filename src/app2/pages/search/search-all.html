@@ -106,7 +106,7 @@
         [allowAI]="allowAI()"
         (selectAll)="selectAll()" />
 
-      <div class="min-h-0 flex-1 overflow-y-auto">
+      <div class="min-h-0 flex-1 scrollbar-thin overflow-y-auto">
         <!-- always instantiated: the component gates itself on `allowAI` and hides itself when the
              switch is off, so toggling never tears the chat session down. No `block` class here —
              its :host owns `display`, which the collapse transition animates as a discrete
@@ -158,7 +158,7 @@
         [allowAI]="allowAI()"
         (selectAll)="selectAll()" />
 
-      <div class="overflow-y-auto">
+      <div class="scrollbar-thin overflow-y-auto">
         <!-- always instantiated: the component gates itself on `allowAI` and hides itself when the
              switch is off, so toggling never tears the chat session down. No `block` class here —
              its :host owns `display`, which the collapse transition animates as a discrete
