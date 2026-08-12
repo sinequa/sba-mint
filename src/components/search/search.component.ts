@@ -183,7 +183,13 @@ export class SearchComponent {
         .pipe(takeUntilDestroyed(this.destroyRef))
         .subscribe(origin => {
           this.lastFocusOrigin.set(origin);
-          if (origin === "keyboard") {
+          // URL-bar behavior: any user-driven focus (click, tap, Tab) expands the
+          // suggestions — with an empty input they are the recent searches /
+          // bookmarks. `program` is excluded on purpose: a programmatic refocus
+          // (after committing a suggestion or validating a search) must not
+          // re-expand the popup we just collapsed. `null` means blur — the
+          // combobox collapses itself on focusout.
+          if (origin === "keyboard" || origin === "mouse" || origin === "touch") {
             this.combobox()?.expanded.set(true);
           }
         });
