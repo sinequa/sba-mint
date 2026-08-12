@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, inject, input, viewChild } from "@angular/core";
+import { ChangeDetectionStrategy, Component, inject, input, signal, viewChild } from "@angular/core";
 import { AssistantComponent } from "@components/assistant/assistant";
 import { AssistantUploadComponent } from "@components/assistant/document-upload/assistant-upload.component";
 import { SheetPreviewerComponent } from "@components/preview/sheet-previewer";
@@ -7,11 +7,14 @@ import { provideTranslocoScope, TranslocoPipe } from "@jsverse/transloco";
 import { SavedChatsComponent } from "@sinequa/assistant/chat";
 import { SpellingCorrectionMode } from "@sinequa/atomic";
 import { AggregationComponent } from "@sinequa/atomic-angular";
+import { ButtonComponent } from "@sinequa/galactik";
 import {
   BreakpointObserverService,
-  ButtonComponent,
+  ChevronDownIconComponent,
+  ChevronUpIcon,
   cn,
-  IconButtonComponent,
+  CommentsIcon,
+  PlusIcon,
   SheetService,
   SidebarGroupComponent,
   SidebarGroupContentComponent,
@@ -40,7 +43,10 @@ import { injectAssistantLayout } from "../../../composables/inject-assistant-lay
     SidebarMenuButtonComponent,
     SheetPreviewerComponent,
     AggregationComponent,
-    IconButtonComponent
+    CommentsIcon,
+    PlusIcon,
+    ChevronUpIcon,
+    ChevronDownIconComponent
   ],
   providers: [SidebarService, SheetService, provideTranslocoScope("filters")],
   template: `
@@ -49,24 +55,48 @@ import { injectAssistantLayout } from "../../../composables/inject-assistant-lay
             <!-- tricky way to force Angular to recreate the assistant component when the principal changes -->
             @for (key of [layout.assistantKey()]; track key) {
               @if (layout.showSavedChats()) {
-                <section class="border-foreground/10 h-56 max-h-56 rounded-2xl border p-4">
+                <!-- height, not max-height: the inner component sizes itself off the parent
+                     (h-[calc(100%-2rem)]). Both values are lengths, so the swap animates. -->
+                <section [class]="cn('shrink-0 p-4 transition-[height] duration-300 ease-out', savedChatsExpanded() ? 'h-[70vh]' : 'h-56')">
                   <div class="flex items-center justify-between">
-                    <h3 class="text-muted-foreground pointer-events-none font-semibold">
-                      <i class="far fa-comments me-1"></i>
+                    <h3 class="pointer-events-none flex items-center font-semibold text-(--font-primary-muted)">
+                      <!-- FontAwesome is no longer loaded anywhere (see fontawesome-icons.md): the
+                           former <i class="far fa-*"> rendered nothing at all -->
+                      <comments-icon class="me-1" />
                       {{ 'assistant.saved-chats' | transloco }}
                     </h3>
-                    <button
-                      variant="none"
-                      icon-button
-                      [title]="'assistant.new-discussion' | transloco"
-                      [attr.aria-label]="'assistant.new-discussion' | transloco"
-                      (click)="layout.startNewChat()">
-                      <i class="far fa-plus"></i>
-                    </button>
+                    <div class="flex items-center">
+                      @let expandLabel = (savedChatsExpanded() ? 'assistant.collapse-saved-chats' : 'assistant.expand-saved-chats') | transloco;
+                      <button
+                        variant="tertiary"
+                        [iconOnly]="true"
+                        size="sm"
+                        [title]="expandLabel"
+                        [attr.aria-label]="expandLabel"
+                        [attr.aria-expanded]="savedChatsExpanded()"
+                        (click)="savedChatsExpanded.set(!savedChatsExpanded())">
+                        @if (savedChatsExpanded()) {
+                          <chevron-up-icon />
+                        } @else {
+                          <chevron-down-icon />
+                        }
+                      </button>
+                      <button
+                        variant="tertiary"
+                        [iconOnly]="true"
+                        size="sm"
+                        [title]="'assistant.new-discussion' | transloco"
+                        [attr.aria-label]="'assistant.new-discussion' | transloco"
+                        (click)="layout.startNewChat()">
+                        <plus-icon />
+                      </button>
+                    </div>
                   </div>
-                  <!-- height of the saved chat component is 100% of the parent's height - 2rem (padding)  -->
+                  <!-- height of the saved chat component is 100% of the parent's height - 2rem (padding).
+                       scrollbar-stable reserves the gutter so the list does not shift sideways when
+                       expanding makes the scrollbar appear or disappear. -->
                   <sq-saved-chats-v3
-                    class="block h-[calc(100%-2rem)] overflow-auto"
+                    class="block h-[calc(100%-2rem)] scrollbar-stable scrollbar-thin overflow-y-auto"
                     [instanceId]="layout.instanceId()"
                     (load)="layout.handleLoadSavedChat($event)">
                   </sq-saved-chats-v3>
@@ -74,7 +104,7 @@ import { injectAssistantLayout } from "../../../composables/inject-assistant-lay
               }
             }
             <section class="grow">
-              <Aggregation #treepath name="Sources" column="treepath" showFiltersCount [collapsible]="true" class="border-foreground/10 rounded-2xl border p-4" />
+              <Aggregation #treepath name="Sources" column="treepath" showFiltersCount [collapsible]="true" class="p-4" />
             </section>
             <!-- tricky way to force Angular to recreate the assistant component when the principal changes -->
             @for (key of [layout.assistantKey()]; track key) {
@@ -104,7 +134,7 @@ import { injectAssistantLayout } from "../../../composables/inject-assistant-lay
             <sidebar-group-content>
               <sidebar-menu>
                 <sidebar-menu-button (click)="layout.startNewChat(); sheetService.toggle()">
-                  <i class="far fa-plus"></i>
+                  <plus-icon />
                   <span sr-only>{{ 'assistant.new-discussion' | transloco }}</span>
                 </sidebar-menu-button>
               </sidebar-menu>
@@ -127,6 +157,9 @@ import { injectAssistantLayout } from "../../../composables/inject-assistant-lay
 export class AssistantLayoutComponent implements OnRouteAttached {
   readonly cn = cn;
   readonly chat = viewChild(AssistantComponent);
+
+  /** Taller saved-chats list, to see more of them at once. Local to the page, not persisted. */
+  readonly savedChatsExpanded = signal(false);
 
   readonly breakpointObserverService = inject(BreakpointObserverService);
   readonly sidebarService = inject(SidebarService);

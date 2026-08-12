@@ -11,19 +11,13 @@ sq-saved-chats-v3 {
 
       &.btn-danger {
         /* make the delete button red */
-        background-color: var(--color-destructive);
-        color: white;
+        background-color: var(--bg-error-base);
+        color: var(--font-neutral-white);
         &:hover {
-          background-color: oklch(from var(--color-destructive) l c h / 0.75);
+          background-color: oklch(from var(--bg-error-base) l c h / 0.75);
         }
       }
     }
-  }
-
-  .dark sq-dialog-delete-saved-chat > dialog,
-  .dark sq-dialog-rename-saved-chat > dialog {
-    background: var(--background);
-    color: var(--color-foreground);
   }
 }
 
@@ -34,5 +28,13 @@ sq-saved-chats-v3 {
       background-color: var(--background);
       color: var(--foreground);
     }
+  }
+
+  /* `.dark` sits on <html>, so these can never match from inside sq-saved-chats-v3 —
+     they used to be nested in it and were dead. */
+  sq-dialog-delete-saved-chat > dialog,
+  sq-dialog-rename-saved-chat > dialog {
+    background: var(--background);
+    color: var(--foreground);
   }
 }

@@ -101,6 +101,7 @@ export type ActiveSuggestion = { id: string; item: S } | undefined;
 
       ul {
         scrollbar-width: thin;
+        scrollbar-color: var(--stroke-primary-light) transparent;
       }
     `
   ]

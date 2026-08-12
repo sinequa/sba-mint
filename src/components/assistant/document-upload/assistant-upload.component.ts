@@ -10,7 +10,7 @@ import { UploadDialog } from "./upload.dialog";
   selector: "assistant-upload, AssistantUpload",
   imports: [TranslocoPipe, DocumentOverviewComponent, FolderOpenIcon],
   template: `
-    <section class="rounded-2xl border border-foreground/10 p-4">
+    <section class="p-4">
       <div class="flex items-center gap-2 text-muted-foreground">
         <FolderOpenIcon />
         <h3 class="pointer-events-none font-semibold">

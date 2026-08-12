@@ -46,17 +46,11 @@
                   {{ "previewDialog.find" | transloco }}
                 </Tab>
 
-                <!-- converter options -->
-                @if (converterOptions().length) {
-                  <div class="grow"></div>
-                  <select
-                    class="h-8 w-32 rounded-md border border-foreground/10 bg-background px-2 hover:bg-muted hover:outline hover:outline-primary focus:bg-muted focus:outline focus:outline-primary"
-                    [(ngModel)]="currentConversionIndex">
-                    @for (option of converterOptions(); track $index) {
-                      <option [value]="$index">{{ option.name | transloco }}</option>
-                    }
-                  </select>
-                }
+                <!-- converter options — hides itself when there is nothing to pick, so no @if here.
+                     `self-center` because TabList variant="inner" is `items-end` (tabs must sit on the
+                     bottom border): bottom-aligning a 24px select against 36px tabs would drop its
+                     label 6px below theirs. -->
+                <converter-select class="ms-auto self-center" [previewData]="previewData()" (onConversionSelect)="currentConversion.set($event)" />
               </TabList>
             </Tabs>
           </div>

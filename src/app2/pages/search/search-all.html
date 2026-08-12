@@ -46,7 +46,7 @@
   }
   <!-- if no results have been found -->
   @else {
-    <NoResult class="bg-warning text-warning-foreground mt-4" />
+    <NoResult class="mt-4 bg-(--bg-warning-base-alt) text-(--font-warning-base)" />
   }
 </ng-template>
 
@@ -61,7 +61,7 @@
     <div class="flex h-full w-full flex-col gap-2 rounded-3xl border border-(--popover-border) bg-(--popover) px-4 py-3 shadow-lg">
       <div class="flex items-center justify-between">
         <span class="font-semibold">{{ "filters" | transloco }}</span>
-        <button variant="none" icon-button (click)="toggleFilters()" [attr.aria-label]="'close' | transloco">
+        <button variant="tertiary" [iconOnly]="true" (click)="toggleFilters()" [attr.aria-label]="'close' | transloco">
           <xmark-icon />
         </button>
       </div>
@@ -89,8 +89,8 @@
 
       @if (hasAsideFilters() && !isMobile()) {
         <button
-          variant="none"
-          icon-button
+          variant="tertiary"
+          [iconOnly]="true"
           class="mt-2 self-start"
           (click)="toggleFilters()"
           [title]="'filters' | transloco"
@@ -103,14 +103,15 @@
         [class]="cn('bg-background z-1 flex flex-col gap-1 has-[+ul>li.no-records]:hidden')"
         [result]="result()"
         [selectedAll]="selectedAll()"
+        [allowAI]="allowAI()"
         (selectAll)="selectAll()" />
 
-      <div class="min-h-0 flex-1 overflow-y-auto">
-        @if (allowAI() && hasRowCount()) {
-          <div class="mx-2.5 mt-2">
-            <app-search-overview class="block h-full w-full" />
-          </div>
-        }
+      <div class="min-h-0 flex-1 scrollbar-thin overflow-y-auto">
+        <!-- always instantiated: the component gates itself on `allowAI` and hides itself when the
+             switch is off, so toggling never tears the chat session down. No `block` class here —
+             its :host owns `display`, which the collapse transition animates as a discrete
+             property. -->
+        <app-search-overview class="mx-2.5 mt-2 w-full" />
         <ng-container *ngTemplateOutlet="resultsList" />
       </div>
     </div>
@@ -131,9 +132,11 @@
     @if (hasAsideFilters()) {
       <ng-container *ngTemplateOutlet="filtersDrawer" />
     }
-    <!-- column 2 — main results -->
-    <div
-      [class]="cn('relative flex w-full flex-col px-2.5', !allowAI() && !hasPreview() ? 'mx-auto sm:max-w-3xl lg:max-w-4xl xl:max-w-5xl' : 'grow sm:w-[30%]')">
+    <!-- column 2 — main results. Centered by default; only the preview pushes it left, so it can
+         claim the room it needs to stay usable. `mx-auto` stays on in both states: the auto margins
+         only have slack to center it while there is no preview claiming the rest of the row. Width
+         is driven by a single animatable max-width (see the styles block), not by swapping classes. -->
+    <div class="main-column relative mx-auto flex w-full flex-col px-2.5" [class.with-preview]="hasPreview()">
       <search-with-autocomplete class="w-full py-4" />
 
       @if (isTabSearchActive()) {
@@ -141,7 +144,7 @@
       }
       <div class="flex items-center gap-2 pt-4 pb-4">
         @if (hasAsideFilters()) {
-          <button variant="none" icon-button (click)="toggleFilters()" [title]="'filters' | transloco" [attr.aria-label]="'filters' | transloco">
+          <button variant="tertiary" [iconOnly]="true" (click)="toggleFilters()" [title]="'filters' | transloco" [attr.aria-label]="'filters' | transloco">
             <filter-icon />
           </button>
         }
@@ -152,40 +155,29 @@
         [class]="cn('bg-background z-1 flex flex-col gap-1 has-[+ul>li.no-records]:hidden')"
         [result]="result()"
         [selectedAll]="selectedAll()"
+        [allowAI]="allowAI()"
         (selectAll)="selectAll()" />
 
-      <div class="overflow-y-auto">
+      <div class="scrollbar-thin overflow-y-auto">
+        <!-- always instantiated: the component gates itself on `allowAI` and hides itself when the
+             switch is off, so toggling never tears the chat session down. No `block` class here —
+             its :host owns `display`, which the collapse transition animates as a discrete
+             property. -->
+        <app-search-overview class="mt-2 w-full" />
         <ng-container *ngTemplateOutlet="resultsList" />
       </div>
     </div>
 
-    <!-- column 3 -->
-    @if (hasPreview() || (allowAI() && hasRowCount())) {
+    <!-- column 3 — preview only. The overview no longer trades places with it (it now sits above
+         the results list), so the slide-out/relay classes are gone. -->
+    @if (hasPreview()) {
+      <!-- no explicit width: `grow` claims whatever the main column's max-width leaves, so the two
+           can never add up past the row and fight over the gap and margins -->
       <div
-        [class]="cn('m-4 hidden h-full grow [--height:350px] lg:block lg:w-1/4 lg:max-w-1/2', hasPreview() && 'border-aside-border rounded border lg:w-1/2')">
-        <div class="relative size-full">
-          <preview
-            [class]="
-              cn(
-                'absolute inset-0 size-full',
-                hasPreview() && 'animate-slide-in-right z-0',
-                !hasPreview() && 'animate-slide-out-right z-1 translate-x-full opacity-0'
-              )
-            " />
-
-          <!-- if assistant is allowed -->
-          @if (allowAI()) {
-            <app-search-overview
-              [class]="
-                cn(
-                  'absolute inset-0 hidden h-full w-full',
-                  !hasPreview() && 'animate-slide-in-right z-0',
-                  hasPreview() && 'animate-slide-out-right z-1 translate-x-full transform opacity-0',
-                  (currentKeys()?.text?.length || 0) > 0 && 'block'
-                )
-              " />
-          }
-        </div>
+        class="m-4 hidden h-full grow rounded border border-(--stroke-neutral-disabled) lg:block"
+        animate.enter="preview-enter"
+        animate.leave="preview-leave">
+        <preview class="size-full" />
       </div>
     }
   </div>

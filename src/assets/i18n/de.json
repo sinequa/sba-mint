@@ -108,6 +108,7 @@
   "help": "Hilfe",
   "administration": "Verwaltung",
   "askAI": "KI fragen",
+  "aiOverview": "KI-Übersicht",
   "pageTitle": {
     "home": "Startseite",
     "search": "Suche",
@@ -127,7 +128,9 @@
     "upload": "Hochladen",
     "uploaded": "Hochgeladen",
     "delete-all": "Alle löschen",
-    "refresh": "Aktualisieren"
+    "refresh": "Aktualisieren",
+    "expand-saved-chats": "Mehr Unterhaltungen anzeigen",
+    "collapse-saved-chats": "Weniger Unterhaltungen anzeigen"
   },
   "toggleDocumentSelection": "Dokumentenauswahl umschalten",
   "previewDialog": {

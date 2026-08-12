@@ -2,7 +2,10 @@
   <ng-template ngComboboxPopup [combobox]="cb">
     <!-- pointerdown is prevented so clicks inside the popup never blur the input
          (a blur would collapse the popup before the click handlers run) -->
-    <div class="bg-menu absolute inset-x-0 top-full z-20 mt-1 overflow-hidden rounded-lg shadow-lg" (pointerdown)="$event.preventDefault()">
+    <!-- container styled after galactik's `selectMenuVariants` (select-menu) -->
+    <div
+      class="absolute inset-x-0 top-full z-20 mt-(--spacing-3xs) overflow-hidden rounded-(--radius-sm) border border-solid border-(--stroke-primary-light) bg-(--bg-neutral-white) shadow-(--shadow-1)"
+      (pointerdown)="$event.preventDefault()">
       @if (suggestions()) {
         <ul
           ngComboboxWidget
@@ -10,46 +13,59 @@
           #lb="ngListbox"
           focusMode="activedescendant"
           id="search-suggestions"
-          class="bg-menu text-foreground my-2 max-h-80 scroll-pt-8 overflow-auto overscroll-contain px-2 pb-1"
+          class="max-h-80 scroll-pt-8 overflow-auto overscroll-contain bg-(--bg-neutral-white) py-(--spacing-3xs) text-(--font-primary-base)"
           aria-label="suggestions list"
           [activeDescendant]="lb.activeDescendant()"
           (valueChange)="onListboxValueChange($event)">
           @for (suggest of suggestions(); track $index) {
             @if (suggest.$isDivider) {
               <!-- decorative: hidden from AT, a separator is not a valid listbox child -->
-              <Separator aria-hidden="true" />
+              <Separator class="bg-(--stroke-primary-light)" aria-hidden="true" />
             } @else if (suggest.$isTitle) {
-              <li role="presentation" class="text-muted-foreground sticky top-0 cursor-pointer bg-inherit p-2 text-xs font-semibold capitalize">
+              <!-- sticky: needs its own opaque background so rows scroll underneath -->
+              <li
+                role="presentation"
+                class="sticky top-0 bg-(--bg-neutral-white) px-(--spacing-md) py-(--spacing-2xs) text-(length:--size-sm) font-semibold tracking-wider text-(--font-primary-muted) uppercase">
                 {{ suggest.category | transloco }}
               </li>
             } @else {
+              <!-- row styled after galactik's `selectOptionVariants` (select-option) -->
               <li
                 ngOption
                 [value]="suggest"
                 [label]="suggest.display ?? ''"
-                class="data-list-item data-[active=true]:bg-foreground/10 flex cursor-pointer items-center gap-2 rounded-md p-2"
+                class="data-list-item flex w-full cursor-pointer items-center gap-(--spacing-xs) px-(--spacing-md) py-(--spacing-xs) text-left text-(length:--size-base) text-(--font-primary-muted) transition-[background-color] duration-100 ease-[ease] hover:bg-(--bg-primary-lighter) hover:outline-none focus-visible:bg-(--bg-primary-lighter) focus-visible:outline-none aria-selected:text-(--font-primary-dark) data-[active=true]:bg-(--bg-primary-lighter) motion-reduce:transition-none"
                 [attr.data-text]="suggest.display"
                 [attr.aria-label]="suggest.display"
                 (click)="commitSuggestion(suggest, $event)">
-                <ng-container *ngComponentOutlet="getIconForCategory(suggest.category); inputs: { class: 'size-4' }"></ng-container>
+                <ng-container
+                  *ngComponentOutlet="
+                    getIconForCategory(suggest.category);
+                    inputs: { class: 'size-(--icon-md) shrink-0 text-(--font-primary-muted)' }
+                  "></ng-container>
 
-                <p class="line-clamp-1 text-ellipsis">
+                <p class="min-w-0 flex-1 truncate font-medium text-(--font-primary-base)">
                   @for (chunk of suggest.display! | highlightWord: text() : 10; track $index) {
-                    <span [class]="{ 'font-bold': chunk.match }">{{ chunk.text }}</span>
+                    <span [class]="{ 'font-semibold': chunk.match }">{{ chunk.text }}</span>
                   }
                 </p>
               </li>
             }
           } @empty {
-            <li role="presentation" class="text-muted-foreground px-2">
+            <!-- styled after galactik's `.select-empty` -->
+            <li role="presentation" class="px-(--spacing-md) py-(--spacing-md) text-(length:--size-base) text-(--font-primary-muted) italic">
               {{ "searchInput.noSuggestions" | transloco }}
             </li>
           }
         </ul>
       }
       @if (advancedSearch()) {
-        <Separator />
-        <button class="m-2 h-7 text-xs" (click)="openAdvancedSearch()">
+        <Separator class="my-0 bg-(--stroke-primary-light)" />
+        <!-- `secondary` is the only button variant fully driven by galactik tokens -->
+        <button
+          variant="secondary"
+          class="m-(--spacing-2xs) h-(--row-height-sm) gap-(--spacing-2xs) px-(--spacing-xs) text-(length:--size-sm)"
+          (click)="openAdvancedSearch()">
           <sliders-icon />
           {{ "searchInput.advancedSearch" | transloco }}
         </button>

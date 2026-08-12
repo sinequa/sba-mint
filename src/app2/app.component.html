@@ -13,10 +13,7 @@
   <sidebar-inset class="w-95 overflow-clip">
     <div>
       <header class="bg-background fixed top-0 z-10 flex h-(--mobile-header-height) w-full shrink-0 items-center gap-2 border-b border-gray-200 px-4 md:hidden">
-        <sidebar-trigger
-          [style.--sidebar-accent]="'var(--color-almond-100)'"
-          [style.--sidebar-accent-foreground]="'var(--color-almond-950)'"
-          class="rounded-full" />
+        <sidebar-trigger class="rounded-full" />
       </header>
       <router-outlet></router-outlet>
     </div>
@@ -32,9 +29,9 @@
     unstyled: true,
     classes: {
       toast: 'min-w-80 w-80 flex gap-1 items-center shadow-md rounded-md p-4',
-      success: 'bg-success text-success-foreground',
-      error: 'bg-error text-error-foreground',
-      info: 'bg-info text-info-foreground',
-      warning: 'bg-warning text-warning-foreground'
+      success: 'bg-(--bg-success-base-alt) text-(--font-success-base)',
+      error: 'bg-(--bg-error-base-alt) text-(--font-error-base)',
+      info: 'bg-(--bg-info-base-alt) text-(--font-info-base)',
+      warning: 'bg-(--bg-warning-base-alt) text-(--font-warning-base)'
     }
   }" />

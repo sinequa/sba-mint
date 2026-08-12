@@ -108,6 +108,7 @@
   "help": "Help",
   "administration": "Administration",
   "askAI": "Ask AI",
+  "aiOverview": "AI Overview",
   "pageTitle": {
     "home": "Home",
     "search": "Search",
@@ -127,7 +128,9 @@
     "upload": "Upload",
     "uploaded": "Uploaded",
     "delete-all": "Delete All",
-    "refresh": "Refresh"
+    "refresh": "Refresh",
+    "expand-saved-chats": "Show more discussions",
+    "collapse-saved-chats": "Show fewer discussions"
   },
   "toggleDocumentSelection": "Toggle document selection",
   "homeWidgetTabs": "Home page widget list",

@@ -108,6 +108,7 @@
   "help": "Aide",
   "administration": "Administration",
   "askAI": "Demander à l'IA",
+  "aiOverview": "Synthèse IA",
   "pageTitle": {
     "home": "Accueil",
     "search": "Recherche",
@@ -127,7 +128,9 @@
     "upload": "Téléverser",
     "uploaded": "Importé",
     "delete-all": "Tout supprimer",
-    "refresh": "Rafraîchir"
+    "refresh": "Rafraîchir",
+    "expand-saved-chats": "Afficher plus de discussions",
+    "collapse-saved-chats": "Afficher moins de discussions"
   },
   "toggleDocumentSelection": "Basculer la sélection du document",
   "homeWidgetTabs": "Liste d'onglets des widgets de la page d'accueil",
