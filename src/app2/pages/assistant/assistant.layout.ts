@@ -49,7 +49,7 @@ import { injectAssistantLayout } from "../../../composables/inject-assistant-lay
             <!-- tricky way to force Angular to recreate the assistant component when the principal changes -->
             @for (key of [layout.assistantKey()]; track key) {
               @if (layout.showSavedChats()) {
-                <section class="border-foreground/10 h-56 max-h-56 rounded-2xl border p-4">
+                <section class="h-56 max-h-56 p-4">
                   <div class="flex items-center justify-between">
                     <h3 class="text-muted-foreground pointer-events-none font-semibold">
                       <i class="far fa-comments me-1"></i>
@@ -74,7 +74,7 @@ import { injectAssistantLayout } from "../../../composables/inject-assistant-lay
               }
             }
             <section class="grow">
-              <Aggregation #treepath name="Sources" column="treepath" showFiltersCount [collapsible]="true" class="border-foreground/10 rounded-2xl border p-4" />
+              <Aggregation #treepath name="Sources" column="treepath" showFiltersCount [collapsible]="true" class="p-4" />
             </section>
             <!-- tricky way to force Angular to recreate the assistant component when the principal changes -->
             @for (key of [layout.assistantKey()]; track key) {
