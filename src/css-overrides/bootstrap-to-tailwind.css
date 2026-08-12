@@ -8,13 +8,18 @@
 */
 
 /*
-  `h-100` is the one genuine clash: Bootstrap means height:100%, while Tailwind reads it as its own
-  `h-<number>` utility and emits 25rem. Since the Assistant ships the class and Tailwind now scans
-  the library, both rules exist — so this one stays OUTSIDE any @layer, where it outranks every
-  layer whatever the emission order. Inside `utilities` it would only win by being emitted last.
+  `h-100` and `w-100` are the genuine clashes: Bootstrap means 100%, while Tailwind reads them as its
+  own `h-/w-<number>` utilities and emits 25rem. Since the Assistant ships those classes and Tailwind
+  now scans the library, both rules exist — so these stay OUTSIDE any @layer, where they outrank
+  every layer whatever the emission order. Inside `utilities` they would only win by being emitted
+  last.
 */
 .h-100 {
   height: 100%;
+}
+
+.w-100 {
+  width: 100%;
 }
 
 @layer utilities {
@@ -22,8 +27,20 @@
   .d-flex {
     @apply flex;
   }
+  .d-block {
+    @apply block;
+  }
   .flex-column {
     @apply flex-col;
+  }
+  .justify-content-end {
+    @apply justify-end;
+  }
+  .align-items-center {
+    @apply items-center;
+  }
+  .position-relative {
+    @apply relative;
   }
 
   /* `flex-grow-1` and `text-end` are deliberately absent: Tailwind reads them as its own
@@ -48,6 +65,38 @@
   }
   .list-group > .list-group-item:last-child {
     @apply rounded-b-md border-b-0;
+  }
+
+  /* cards — wraps the chat's rendered tables (<table-tools>) and their copy / download toolbar */
+  .card {
+    @apply flex flex-col rounded-(--radius-sm) border;
+
+    border-color: var(--stroke-neutral-disabled);
+    background-color: var(--background);
+  }
+  .card-header {
+    /* `gap` because the toolbar buttons sit side by side with nothing between them, and the
+       rounding matches .card so the header does not square off its top corners */
+    @apply flex items-center gap-1 rounded-t-(--radius-sm) border-b px-2 py-1.5;
+
+    border-color: var(--stroke-neutral-disabled);
+    background-color: var(--bg-primary-lightest);
+  }
+  /* Those toolbar buttons hold a single 16px icon, so the filled grey block and the text-button
+     padding of `btn btn-light btn-sm` read as oversized. Scoped to .card-header (0,2,0, so it wins
+     over .btn-light and .btn-sm) to leave the library's ~40 other btn-light alone. */
+  .card-header .btn-light {
+    /* inline-flex, not just justify-center: .btn is inline-block (as in Bootstrap), so without a
+       flex context the icon sits on the text baseline instead of being centred. */
+    @apply inline-flex size-8 shrink-0 items-center justify-center rounded-(--radius-sm) p-0;
+
+    background-color: transparent;
+    border-color: transparent;
+    color: var(--font-primary-base);
+
+    &:hover {
+      background-color: var(--bg-primary-lighter);
+    }
   }
 
   /* typography */
