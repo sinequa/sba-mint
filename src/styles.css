@@ -58,6 +58,30 @@
   --sidebar-active-foreground: var(--white);
   --sidebar-border: var(--sage-900);
   --sidebar-ring: var(--pink-400);
+
+  /* Logos
+   * `bootstrapApp()` (@sinequa/atomic-angular) sets --logo-{light,dark}-{small,large,sidebar}
+   * and --logo-alt-text on <html> from the `general` JSON config. The *-url values below are
+   * the built-in fallbacks used when that config is absent or incomplete.
+   * Consumed as `content-(--logo-large)` / `bg-(image:--logo-small)` in the templates. */
+  --logo-small-url: url("./assets/logo/logo-small-white.svg");
+  --logo-large-url: url("./assets/logo/logo-sinequa.svg");
+  --logo-large-alt-url: url("./assets/logo/logo-sinequa-white.svg");
+
+  --logo-small: var(--logo-light-small, var(--logo-small-url));
+  --logo-large: var(--logo-light-large, var(--logo-large-url));
+  --logo-sidebar: var(--logo-light-sidebar, var(--logo-large-alt-url));
+  --logo-large-alt: var(--logo-large-alt-url);
+  --logo-alt-text: "Sinequa logo";
+}
+
+/* Dark theme — the class is toggled on <html> in app.component.ts */
+.dark {
+  --logo-large-url: url("./assets/logo/logo-sinequa-white.svg");
+
+  --logo-small: var(--logo-dark-small, var(--logo-small-url));
+  --logo-large: var(--logo-dark-large, var(--logo-large-url));
+  --logo-sidebar: var(--logo-dark-sidebar, var(--logo-large-alt-url));
 }
 
 *,
@@ -84,6 +108,29 @@ body {
 }
 
 @layer components {
+  /* Collapsed sidebar: the small logo turns into the expand trigger on hover.
+     `sidebar-trigger` is a flex sibling of `.logo-small`, so without this it sits
+     next to the logo and overflows the 2rem box instead of overlaying it. */
+  .logo-collapse-container sidebar-trigger {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    transition: opacity 2ms;
+  }
+
+  .logo-collapse-container sidebar-trigger button {
+    width: 100%;
+    height: 100%;
+  }
+
+  [data-collapsible="icon"] [data-slot="sidebar-inner"]:hover .logo-collapse-container sidebar-trigger {
+    opacity: 1;
+  }
+
+  [data-collapsible="icon"] [data-slot="sidebar-inner"]:hover .logo-collapse-container .logo-small {
+    opacity: 0;
+  }
+
   /* `TooltipDirective` (@sinequa/ui) appends its <tooltip class="tooltip"> to the body
      and only sets left/top inline. Without this rule the element stays in the normal
      flow at the end of the body and grows the document height (vertical scrollbar on
