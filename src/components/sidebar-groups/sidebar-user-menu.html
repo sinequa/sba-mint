@@ -104,11 +104,14 @@
     <div class="dialog-sep"></div>
 
     @if (allowAgent()) {
-      <MenuItem value="agent-debug">
+      <!-- Item bascule : c'est le MenuItem qui porte le rôle et l'état (un contrôle interactif dans un
+           `menuitem` serait invalide, et resterait hors de la navigation clavier du menu). Le switch n'est
+           qu'un indicateur, d'où `presentational`. Le menu reste ouvert à l'activation. -->
+      <MenuItem value="agent-debug" role="menuitemcheckbox" [checked]="debug()">
         <debug-icon class="dialog-item-icon" />
         <span class="label truncate">Agent Debug</span>
         <!-- Le Switch galactik est une cible tactile de 44×44 : bridée ici pour ne pas gonfler la rangée. -->
-        <Switch class="h-6 w-auto" [(checked)]="debug" />
+        <Switch class="h-6 w-auto" [checked]="debug()" presentational />
       </MenuItem>
       <div class="dialog-sep"></div>
     }
