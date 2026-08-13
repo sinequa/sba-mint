@@ -14,7 +14,7 @@ import { CommentIcon, SidebarMenuButtonComponent, SidebarMenuComponent, SidebarM
             aria-hidden
             [tooltip]="isCollapsed() ? ('chats' | transloco) : ''"
             tooltip-position="right"
-            class="text-lg"
+            class="text-lg rounded-(--radius-sm)"
             routerLink="/assistant"
             routerLinkActive="active"
             #rlaAssistant="routerLinkActive"

@@ -25,7 +25,7 @@ import { injectCurrentUrl } from "../../utils/routing";
       @let agent = 'agent' | transloco;
       <!-- Agent parent entry (mirrors the Search parent entry). -->
       <sidebar-menu-item aria-label="agent" class="group-data-[collapsible=icon]:items-center">
-        <sidebar-menu-button aria-hidden [tooltip]="isCollapsed() ? agent : ''" tooltip-position="right" class="text-lg" routerLink="/chat/new" routerLinkActive="active" #rla2="routerLinkActive" [attr.data-active]="rla2.isActive || null">
+        <sidebar-menu-button aria-hidden [tooltip]="isCollapsed() ? agent : ''" tooltip-position="right" class="text-lg rounded-(--radius-sm)" routerLink="/chat/new" routerLinkActive="active" #rla2="routerLinkActive" [attr.data-active]="rla2.isActive || null">
           <robot-icon />
           <span class="text-sm">{{ agent }}</span>
         </sidebar-menu-button>
@@ -44,7 +44,7 @@ import { injectCurrentUrl } from "../../utils/routing";
           [class.cursor-not-allowed]="!canNavigate()"
           [class.pointer-events-none]="!canNavigate()"
           (click)="onNewChat()">
-          <sidebar-menu-button aria-hidden [tooltip]="isCollapsed() ? newChat : ''" tooltip-position="right" class="text-lg">
+          <sidebar-menu-button aria-hidden [tooltip]="isCollapsed() ? newChat : ''" tooltip-position="right" class="text-lg rounded-(--radius-sm)">
             <new-chat-icon />
             <span class="text-sm">{{ newChat }}</span>
           </sidebar-menu-button>
@@ -53,7 +53,7 @@ import { injectCurrentUrl } from "../../utils/routing";
 
         @let searchChats = 'searchChats' | transloco;
         <sidebar-menu-item [attr.aria-label]="searchChats" class="group-data-[collapsible=icon]:items-center">
-          <sidebar-menu-button aria-hidden [tooltip]="isCollapsed() ? searchChats : ''" tooltip-position="right" class="text-lg" (click)="savedChatsDialog.open()">
+          <sidebar-menu-button aria-hidden [tooltip]="isCollapsed() ? searchChats : ''" tooltip-position="right" class="text-lg rounded-(--radius-sm)" (click)="savedChatsDialog.open()">
             <magnifying-glass-icon />
             <span class="text-sm">{{ searchChats }}</span>
           </sidebar-menu-button>

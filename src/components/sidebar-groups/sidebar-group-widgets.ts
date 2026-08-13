@@ -67,7 +67,7 @@ let widgetsSidebarGroupUid = 0;
                   @if (menu.name !== "alerts") {
                     <sidebar-menu-button
                       aria-hidden
-                      class="text-lg"
+                      class="text-lg rounded-(--radius-sm)"
                       [routerLink]="menu.routerLink"
                       routerLinkActive="active"
                       #rla="routerLinkActive"
@@ -90,7 +90,7 @@ let widgetsSidebarGroupUid = 0;
                   }
                 } @else if (menu.name === "alerts") {
                   <sidebar-menu-button
-                    class="text-lg w-full rounded-lg border-neutral-300"
+                    class="text-lg w-full rounded-(--radius-sm) border-neutral-300"
                     [attr.popovertarget]="popoverId"
                     (click)="popoverRef.toggle()">
                     <span [tooltip]="isCollapsed() ? (menu.display | transloco) : ''" tooltip-position="right" aria-hidden="true">
@@ -104,12 +104,12 @@ let widgetsSidebarGroupUid = 0;
                     [id]="popoverId"
                     placement="right-start"
                     [offset]="8"
-                    class="w-95 max-w-md min-w-sm z-(--z-popover,10) p-3 shadow-2xl rounded-3xl border border-(--popover-border) bg-(--popover) text-(--popover-foreground)">
+                    class="w-95 max-w-md min-w-sm z-(--z-popover,10) p-3 shadow-(--shadow-1) rounded-(--radius-sm) border border-(--popover-border) bg-(--popover) text-(--popover-foreground)">
                     <ng-container [ngComponentOutlet]="menu.component"></ng-container>
                   </div>
                 } @else {
                   <sidebar-menu-button
-                    class="text-lg w-full rounded-lg border-neutral-300"
+                    class="text-lg w-full rounded-(--radius-sm) border-neutral-300"
                     [attr.data-active]="rla.isActive || null"
                     [attr.popovertarget]="popoverId"
                     (click)="popoverRef.toggle()">
@@ -124,7 +124,7 @@ let widgetsSidebarGroupUid = 0;
                     [id]="popoverId"
                     placement="right-start"
                     [offset]="8"
-                    class="w-95 max-w-md min-w-sm z-(--z-dropdown,10) p-3 shadow-2xl rounded-3xl border border-(--popover-border) bg-(--popover) text-(--popover-foreground)">
+                    class="w-95 max-w-md min-w-sm z-(--z-dropdown,10) p-3 shadow-(--shadow-1) rounded-(--radius-sm) border border-(--popover-border) bg-(--popover) text-(--popover-foreground)">
                     <ng-container [ngComponentOutlet]="menu.component"></ng-container>
                   </div>
                   <sidebar-menu-action [routerLink]="menu.routerLink" routerLinkActive="active" #rla="routerLinkActive">

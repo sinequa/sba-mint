@@ -28,7 +28,7 @@ import { WidgetsSidebarGroupComponent } from "./sidebar-group-widgets";
               aria-hidden
               [tooltip]="isCollapsed() ? ('home' | transloco) : ''"
               tooltip-position="right"
-              class="text-lg"
+              class="text-lg rounded-(--radius-sm)"
               routerLink="/home"
               routerLinkActive="active"
               #rlaHome="routerLinkActive"
@@ -53,7 +53,7 @@ import { WidgetsSidebarGroupComponent } from "./sidebar-group-widgets";
                 aria-hidden
                 [tooltip]="isCollapsed() ? ('search' | transloco) : ''"
                 tooltip-position="right"
-                class="text-lg"
+                class="text-lg rounded-(--radius-sm)"
                 routerLink="/search"
                 routerLinkActive="active"
                 #rlaSearch="routerLinkActive"
