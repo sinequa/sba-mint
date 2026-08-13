@@ -135,7 +135,19 @@ Variantes de bouton : `ghost` → `tertiary` · `outline` → `secondary` · `de
 - **Inputs silencieusement disparus.** `TabComponent` galactik n'a pas de `shadow`, `TabsComponent`
   pas de `variant`, et `TabsComponent` n'expose ni `activeTabValue()` ni `setActiveTab()`. Un
   `shadow="none"` survivant est un attribut HTML inerte, pas une erreur de compilation — d'où
-  l'intérêt de relire les templates plutôt que de se fier au build.
+  l'intérêt de relire les templates plutôt que de se fier au build. Même famille : le `MenuItem`
+  galactik n'a ni `variant` ni `decoration` — un `variant="destructive"` hérité de `@sinequa/ui` ne
+  colore plus rien. La couleur se pose en token (`class="text-(--font-error-base)"`), **et sur
+  l'icône séparément** : `[&_.dialog-item-icon]:text-(--font-primary-muted)` du cva pèse deux classes
+  et bat un utilitaire de couleur posé sur l'item.
+- **L'échelle `--radius-*` grossit tout `@sinequa/ui`.** Le point ci-dessus sur `rounded-sm` a un
+  corollaire : comme galactik redéfinit toute la série, **chaque** `rounded-*` écrit dans un `cva()` de
+  `@sinequa/ui` monte d'un ou deux crans — le `rounded-md` de `sidebar-menu-button` passe de 6 à 12px.
+  Personne ne l'a demandé, et cumulé à des `rounded-3xl` (28px) écrits en dur, le rendu part en
+  coins très ronds. Référence retenue lors de la reprise de la sidebar : **`--radius-sm` (8px) pour une
+  surface flottante, `--radius-xs` (4px) pour une rangée** — c'est ce que fait le cva du menu galactik.
+  Écrire `rounded-(--radius-sm)` plutôt que `rounded-sm` : rendu identique, mais la valeur cesse de
+  dépendre du décalage d'échelle.
 - **`DialogContent` galactik est une surface complète.** Il pose lui-même
   `fixed top-1/2 left-1/2 -translate-*`, `flex flex-col items-start`, `max-h-[calc(100dvh-2rem)]` et
   une largeur fixe par `size` (sm 400 / md 520 / lg 720 / xl 960px). Son input `class` est passé en
@@ -186,9 +198,10 @@ Variantes de bouton : `ghost` → `tertiary` · `outline` → `secondary` · `de
 Par dossier, pas par classe : la bascule des `<button>` étant atomique par fichier, migrer tokens +
 composants d'un même fichier en une passe. Un dossier déjà fait sert de référence au suivant —
 `components/preview/` (fait ; le plus complet : boutons, onglets, dialog, select, sheet), puis
-`components/cards/`, `components/widgets/`, `components/sidebar-groups/`, `components/user-menu/`.
+`components/sidebar-groups/` (fait ; menu utilisateur, cf. plus bas), puis `components/cards/`,
+`components/widgets/`.
 
-## Reste à traiter dans `src/` — 12 classes, 12 fichiers
+## Reste à traiter dans `src/` — 10 classes, 10 fichiers
 
 | Fichier | Classes mortes |
 |---|---|
@@ -198,17 +211,26 @@ composants d'un même fichier en une passe. Un dossier déjà fait sert de réf�
 | `components/cards/record/record-card.html` | `bg-muted` `text-card-foreground` |
 | `components/cards/slide/slide-card.html` | `bg-muted` `text-card-foreground` `text-primary` |
 | `components/search-input.ts` | `text-foreground` |
-| `components/sidebar-groups/sidebar-user-menu.html` | `bg-menu-bg` `border-menu-border` |
-| `components/user-menu/user-menu.html` | `bg-accent` `text-accent-foreground` |
 | `components/widgets/collections/collections.component.ts` | `text-destructive` `text-primary` |
 | `components/widgets/recent-searches/recent-searches.component.ts` | `text-destructive` `text-muted-foreground` |
 | `components/widgets/saved-searches/saved-searches.component.html` | `text-destructive` `text-muted-foreground` |
 | `index.html` | `text-foreground` |
 
 `components/preview/` a été traité entièrement (tokens **et** bascule des composants vers galactik),
-ce qui a retiré 4 fichiers et 5 classes de ce tableau. Les plus rentables ensuite :
+ce qui a retiré 4 fichiers et 5 classes de ce tableau. Le menu utilisateur de la sidebar l'a été
+ensuite (`sidebar-user-menu`, `-2` fichiers) : `components/user-menu/` a été **supprimé** au passage,
+ce composant n'étant plus monté nulle part depuis le passage à `app2`. Les plus rentables ensuite :
 `text-muted-foreground` (4 fichiers), `text-foreground` (3), `text-destructive` (3),
 `text-primary` (2).
+
+### Le menu utilisateur — ce qui a servi de référence
+
+Le `Menu` galactik style son contenu depuis l'hôte via des classes marqueurs, pas via des inputs.
+Un item se compose donc `<icône class="dialog-item-icon">` + `<span class="label">` +
+`<élément class="arrow">`, un séparateur s'écrit `<div class="dialog-sep">`, et les surfaces
+(`<Menu>`, `<SubMenu>`) n'ont **rien** à recevoir : `dialogVariants` pose déjà fond, rayon, ombre et
+padding. Toute classe passée en `class` arrive **après** dans le `cn()` — elle écrase la lib au lieu
+de la compléter, ce qui était précisément le défaut du fichier avant migration.
 
 ## Le gros morceau : `@sinequa/ui`
 

@@ -173,69 +173,72 @@ export const appConfig: ApplicationConfig = {
 The user menu uses an `AllLanguages` array to render language options dynamically via `NgComponentOutlet`.
 Add an entry for German in the component class:
 
-```ts title="src/components/user-menu/user-menu.ts"
+```ts title="src/components/sidebar-groups/sidebar-user-menu.ts"
 // add
-import { FlagGermanIconComponent } from '@sinequa/ui';
+import { FlagGermanIcon } from '@sinequa/ui';
 
 @Component({
-  selector: 'user-menu',
+  selector: 'sidebar-user-menu-content',
   imports: [
     NgComponentOutlet,
     FormsModule,
     MenuComponent,
     MenuContentComponent,
     MenuItemComponent,
+    MenuTriggerDirective,
+    SubMenuComponent,
     TranslocoPipe,
-    OverrideUserDialogComponent,
-    ResetUserSettingsDialogComponent,
     UserIcon,
-    ChevronRightIcon,
-    AvatarComponent,
-    AvatarImageComponent,
-    AvatarFallbackComponent,
-    Separator
+    ChevronRightIcon
+    // …
   ],
-  templateUrl: './user-menu.html',
+  templateUrl: './sidebar-user-menu.html',
   providers: [provideTranslocoScope('user-menu')]
 })
-export class UserMenuComponent {
+export class SidebarUserMenuComponent {
   AllLanguages: { code: SupportedLanguage; label: string; icon: Type<unknown> }[] = [
-    { code: 'en', label: 'English', icon: FlagEnglishIconComponent },
-    { code: 'fr', label: 'Français', icon: FlagFrenchIconComponent },
+    { code: 'en', label: 'English', icon: FlagEnglishIcon },
+    { code: 'fr', label: 'Français', icon: FlagFrenchIcon },
     // add
-    { code: 'de', label: 'Deutsch', icon: FlagGermanIconComponent }
+    { code: 'de', label: 'Deutsch', icon: FlagGermanIcon }
   ];
 }
 ```
 
 :::note
-`FlagGermanIconComponent` must be imported from `@sinequa/ui`. There is no need to add it to the component's `imports` array — it is rendered dynamically by `NgComponentOutlet` at runtime.
+`FlagGermanIcon` must be imported from `@sinequa/ui`. There is no need to add it to the component's `imports` array — it is rendered dynamically by `NgComponentOutlet` at runtime.
 :::
 
 The HTML template iterates over `AllLanguages` and renders each flag with `*ngComponentOutlet`, so no template changes are needed:
 
-```html title="src/components/user-menu/user-menu.html"
-<MenuContent position="left-start" class="max-w-fit min-w-40">
+```html title="src/components/sidebar-groups/sidebar-user-menu.html"
+<SubMenu #languageSubMenu="ngMenu" [placement]="menuPosition()" class="max-w-fit min-w-40">
   @for (lang of AllLanguages; track lang.code) {
-    <MenuItem (click)="changeLanguage(lang.code)" class="justify-between">
-      <span>{{ lang.label }}</span>
-      <div class="flex items-center gap-2">
+    <MenuItem [value]="lang.code">
+      <span class="label">{{ lang.label }}</span>
+      <div class="flex items-center gap-(--spacing-2xs)">
         @if (currentActiveLang() === lang.code) {
-          <i class="fa-fw fas fa-check text-sm"></i>
+          <check-icon class="size-(--icon-sm)" />
         }
         <ng-container *ngComponentOutlet="lang.icon"></ng-container>
       </div>
     </MenuItem>
   }
-</MenuContent>
+</SubMenu>
 ```
+
+:::note
+The menu is built with the `Menu` component from `@sinequa/galactik`: selecting an item emits its `value`
+through the single `(itemSelected)` handler of the parent `<Menu>` — add the new language code to the
+`switch` in `handleClick()` if it is not already covered.
+:::
 
 ### 🗣️ Update the User Menu Translations
 
 To ensure the user menu supports German, add a `de.json` file in the `src/assets/i18n/user-menu` directory.
 
 :::note
-Language names (English, Français, Deutsch) are now hardcoded in the `AllLanguages` array in `user-menu.ts` and are no longer driven by translation keys.
+Language names (English, Français, Deutsch) are now hardcoded in the `AllLanguages` array in `sidebar-user-menu.ts` and are no longer driven by translation keys.
 :::
 
 ```json title="src/assets/i18n/user-menu/de.json"

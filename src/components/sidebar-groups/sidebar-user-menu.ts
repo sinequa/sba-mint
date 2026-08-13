@@ -1,7 +1,5 @@
-import { Menu } from "@angular/aria/menu";
 import { NgComponentOutlet } from "@angular/common";
 import { Component, computed, effect, inject, Injector, model, signal, Type, untracked } from "@angular/core";
-import { FormsModule } from "@angular/forms";
 import { Router } from "@angular/router";
 import { Placement } from "@floating-ui/dom";
 import { provideTranslocoScope, TranslocoPipe, TranslocoService } from "@jsverse/transloco";
@@ -18,7 +16,7 @@ import {
   UserProfile,
   UserSettingsStore
 } from "@sinequa/atomic-angular";
-import { MenuComponent, MenuContentComponent, MenuItemComponent, MenuTriggerDirective, SubMenuComponent } from "@sinequa/galactik";
+import { MenuComponent, MenuContentComponent, MenuItemComponent, MenuTriggerDirective, SubMenuComponent, SwitchComponent } from "@sinequa/galactik";
 import {
   ArrowRightFromBracketIcon,
   ArrowUpRightFromSquareIcon,
@@ -33,9 +31,7 @@ import {
   KeyIcon,
   MoonIcon,
   PaletteIcon,
-  Separator,
   SunBrightIcon,
-  SwitchComponent,
   TrashIcon,
   UserIcon,
   UserSecretIcon
@@ -48,17 +44,17 @@ type Theme = (typeof THEME)[number];
 const SUPPORTED_LANGUAGES = ["en", "fr", "de"] as const;
 type SupportedLanguage = (typeof SUPPORTED_LANGUAGES)[number];
 
+const isTheme = (value: string): value is Theme => THEME.includes(value as Theme);
+const isSupportedLanguage = (value: string): value is SupportedLanguage => SUPPORTED_LANGUAGES.includes(value as SupportedLanguage);
+
 @Component({
   selector: "sidebar-user-menu-content",
   imports: [
-    FormsModule,
-    Menu,
     MenuComponent,
     MenuContentComponent,
     MenuItemComponent,
     TranslocoPipe,
     ChevronRightIcon,
-    Separator,
     NgComponentOutlet,
     DebugIcon,
     SwitchComponent,
@@ -145,16 +141,20 @@ export class SidebarUserMenuComponent {
   }
 
   handleClick(e: string | undefined) {
+    if (!e) return;
+
+    // Thèmes et langues sont testés par appartenance aux tableaux qui alimentent les sous-menus :
+    // une entrée ajoutée à AllThemes / AllLanguages est prise en compte ici sans modification.
+    if (isTheme(e)) {
+      this.switchTheme(e);
+      return;
+    }
+    if (isSupportedLanguage(e)) {
+      this.changeLanguage(e);
+      return;
+    }
+
     switch (e) {
-      case "light":
-      case "dark":
-      case "system":
-        this.switchTheme(e);
-        break;
-      case "en":
-      case "fr":
-        this.changeLanguage(e);
-        break;
       case "profile":
         UserProfile.call(undefined, { injector: this.injector });
         break;
