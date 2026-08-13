@@ -87,7 +87,7 @@ import { filter } from "rxjs";
           @if (isAdminOrDelegatedAdmin()) {
             @let administration = "administration" | transloco;
             <sidebar-menu-item [attr.aria-label]="administration" class="group-data-[collapsible=icon]:items-center" (click)="openAdmin()">
-              <sidebar-menu-button class="text-lg" [tooltip]="isCollapsed() ? administration : ''" tooltip-position="right">
+              <sidebar-menu-button class="text-lg rounded-(--radius-sm)" [tooltip]="isCollapsed() ? administration : ''" tooltip-position="right">
                 <gear-icon aria-hidden="true" />
                 <span class="text-sm">{{ administration }}</span>
               </sidebar-menu-button>
@@ -95,7 +95,7 @@ import { filter } from "rxjs";
           }
           @let help = "help" | transloco;
           <sidebar-menu-item [attr.aria-label]="help" class="group-data-[collapsible=icon]:items-center" (click)="openHelp()">
-            <sidebar-menu-button class="text-lg" [tooltip]="isCollapsed() ? help : ''" tooltip-position="right">
+            <sidebar-menu-button class="text-lg rounded-(--radius-sm)" [tooltip]="isCollapsed() ? help : ''" tooltip-position="right">
               <question-circle-icon />
               <span class="text-sm">{{ help }}</span>
             </sidebar-menu-button>
@@ -104,7 +104,7 @@ import { filter } from "rxjs";
           @if (isAdminOrDelegatedAdmin()) {
             <sidebar-user-menu-content>
               <sidebar-menu-item>
-                <sidebar-menu-button [tooltip]="isCollapsed() ? fullname() || email() : ''" tooltip-position="right" size="lg" class="group/avatar">
+                <sidebar-menu-button [tooltip]="isCollapsed() ? fullname() || email() : ''" tooltip-position="right" size="lg" class="group/avatar rounded-(--radius-sm)">
                   <Avatar class="size-8">
                     <AvatarImage [src]="profilePhoto()" width="44" height="44" alt="avatar" />
                     <AvatarFallback>
@@ -125,7 +125,7 @@ import { filter } from "rxjs";
             </sidebar-user-menu-content>
           } @else {
             <sidebar-menu-item>
-              <sidebar-menu-button [tooltip]="isCollapsed() ? fullname() || email() : ''" tooltip-position="right" size="lg">
+              <sidebar-menu-button [tooltip]="isCollapsed() ? fullname() || email() : ''" tooltip-position="right" size="lg" class="rounded-(--radius-sm)">
                 <Avatar class="size-8">
                   <AvatarImage [src]="profilePhoto()" width="44" height="44" alt="avatar" />
                   <AvatarFallback>
