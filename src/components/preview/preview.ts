@@ -3,7 +3,9 @@ import { EventManager } from "@angular/platform-browser";
 import { provideTranslocoScope, TranslocoPipe, TranslocoService } from "@jsverse/transloco";
 import { Article as A } from "@sinequa/atomic";
 import { AdvancedSearch, ApplicationService, CConverter, PreviewService, SelectionStore } from "@sinequa/atomic-angular";
-import { ButtonComponent, IconButtonComponent, SheetService, XMarkIcon } from "@sinequa/ui";
+import { ButtonComponent } from "@sinequa/galactik";
+// icons and the sheet have no galactik equivalent yet — see GALACTIK_TOKENS_MIGRATION.md
+import { SheetService, XMarkIcon } from "@sinequa/ui";
 import { PreviewContentComponent } from "./preview-content/preview-content";
 import { PreviewHeaderComponent } from "./preview-header/preview-header";
 import { PreviewNavbarComponent } from "./preview-navbar/preview-navbar";
@@ -34,7 +36,6 @@ type Article = A & {
     AdvancedSearch,
     PreviewContentComponent,
     ButtonComponent,
-    IconButtonComponent,
     XMarkIcon,
     TranslocoPipe
   ],

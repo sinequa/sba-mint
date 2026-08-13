@@ -3,7 +3,8 @@ import { TranslocoPipe } from "@jsverse/transloco";
 
 import { Article as A, LegacyFilter } from "@sinequa/atomic";
 import { AppStore, DocumentLocatorComponent, MetadataComponent, QueryParamsStore, TranslocoDateImpurePipe } from "@sinequa/atomic-angular";
-import { ChevronRightIcon, IconButtonComponent } from "@sinequa/ui";
+// icons only — galactik does not export them yet (see GALACTIK_TOKENS_MIGRATION.md)
+import { ChevronRightIcon } from "@sinequa/ui";
 
 export type PreviewTab = "summary" | "preview" | "discussion";
 type Article = A & {
@@ -23,21 +24,21 @@ type Article = A & {
 @Component({
   selector: "preview-header, PreviewHeader, previewheader",
   standalone: true,
-  imports: [TranslocoPipe, TranslocoDateImpurePipe, DocumentLocatorComponent, MetadataComponent, ChevronRightIcon, IconButtonComponent],
+  imports: [TranslocoPipe, TranslocoDateImpurePipe, DocumentLocatorComponent, MetadataComponent, ChevronRightIcon],
   templateUrl: "./preview-header.html",
   styles: [
     `
       tr {
         display: grid;
         grid-template-columns: 25% auto;
-        margin-bottom: --spacing(1);
+        margin-bottom: var(--spacing-3xs);
 
         th {
           text-align: start;
-          color: var(--color-muted-foreground);
-          font-weight: var(--font-medium);
-          font-size: var(--text-xs);
-          line-height: var(--text-xs--line-height);
+          color: var(--font-primary-muted);
+          font-weight: var(--weight-semibold);
+          font-size: var(--size-sm);
+          line-height: var(--line-height-2);
           align-self: center;
         }
       }

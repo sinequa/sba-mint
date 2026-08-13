@@ -14,26 +14,26 @@ type Article = A & {
   selector: "agent-preview",
   imports: [PreviewNavbarComponent, PreviewHeaderComponent, ConverterSelectComponent, PreviewContentComponent],
   template: `
-    <div class="flex max-w-[inherit] flex-col size-full">
+    <div class="flex size-full max-w-[inherit] flex-col">
       <preview-navbar
-        class="block border-b border-muted-foreground/18"
+        class="block border-b border-(--stroke-neutral-disabled)"
         [isPrimary]="!conversion() || conversion()!.primary === true || conversion()!.conversion?.isPrimary === true"
         [config]="{ showSearchButton: false }"
         [article]="article()"
         (onClose)="onClose.emit()" />
 
-      <div class="@container relative flex h-full flex-col gap-0.5">
+      <div class="@container relative flex h-full flex-col gap-(--spacing-4xs)">
         @if (id()) {
           @if (article()) {
-            <section class="relative hidden border-b border-muted-foreground/18 ps-6 pe-1 py-1 @min-md:block">
+            <section class="relative hidden border-b border-(--stroke-neutral-disabled) py-(--spacing-3xs) pe-(--spacing-3xs) ps-(--spacing-xl) @min-md:block">
               <preview-header [article]="article()!" />
               <section class="absolute bottom-0 left-0 w-full overflow-hidden" [class.invisible]="!loading()">
-                <div class="h-0.5 animate-progress bg-linear-to-r from-ai-from via-ai-via to-ai-to"></div>
+                <div class="animate-progress h-(--spacing-4xs) bg-linear-to-r from-(--bg-accent-base-alt)/40 to-(--bg-accent-hover)/40"></div>
               </section>
             </section>
           }
           <!-- multiformat (converter) dropdown only — no summary/discussion tabs in the agent -->
-          <converter-select class="self-end pe-4 pt-1" [previewData]="previewData()" (onConversionSelect)="conversion.set($event)" />
+          <converter-select class="self-end pt-(--spacing-3xs) pe-(--spacing-md)" [previewData]="previewData()" (onConversionSelect)="conversion.set($event)" />
           <preview-content class="h-full" [conversion]="conversion()" (onLoadedData)="previewData.set($event)" />
         } @else {
           <preview-content class="h-full" />

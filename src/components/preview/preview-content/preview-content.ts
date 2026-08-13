@@ -14,7 +14,9 @@ import {
   QueryService,
   SelectionStore
 } from "@sinequa/atomic-angular";
-import { BreakpointObserverService, cn, ImageIcon, SpinnerIcon } from "@sinequa/ui";
+import { cn } from "@sinequa/galactik";
+// icons + the breakpoint service have no galactik equivalent yet (see GALACTIK_TOKENS_MIGRATION.md)
+import { BreakpointObserverService, ImageIcon, SpinnerIcon } from "@sinequa/ui";
 import { catchError, of } from "rxjs";
 import { MarkdownPipe } from "@pipes/markdown.pipe";
 import { PreviewActionsComponent } from "./preview-actions";
@@ -48,7 +50,7 @@ const LOAD_SAFETY_NET_MS = 1500;
   template: `
     @if (previewDataResource.isLoading()) {
       <div class="flex h-full w-full items-center justify-center">
-        <spinner-icon class="mb-6 animate-spin text-6xl text-primary" />
+        <spinner-icon class="mb-(--spacing-xl) size-(--icon-3xl) animate-spin text-(--font-primary-base)" />
       </div>
     } @else if (isMarkdown()) {
       <!-- Markdown conversion: fetch the raw markdown content and render it in a div using the
@@ -56,61 +58,65 @@ const LOAD_SAFETY_NET_MS = 1500;
            loading it into the iframe. -->
       @if (markdownResource.isLoading()) {
         <div class="flex h-full w-full items-center justify-center">
-          <spinner-icon class="mb-6 animate-spin text-6xl text-primary" />
+          <spinner-icon class="mb-(--spacing-xl) size-(--icon-3xl) animate-spin text-(--font-primary-base)" />
         </div>
       } @else if (markdownResource.hasValue() && markdownResource.value()) {
-        <div class="h-[calc(100%-0.5rem)] overflow-auto rounded-sm bg-background px-8 py-6 shadow-xs">
+        <div
+          class="h-[calc(100%-0.5rem)] overflow-auto rounded-(--radius-sm) bg-(--bg-neutral-white) px-(--spacing-2xl) py-(--spacing-xl) shadow-(--shadow-1)">
           <div class="prose max-w-none dark:prose-invert" [innerHTML]="markdownResource.value() | markdown"></div>
         </div>
       } @else {
         <div class="flex h-full w-full items-center justify-center">
-          <p class="text-center text-xl">
-            <image-icon class="mb-6 text-6xl text-secondary" /><br />
+          <p class="text-center text-(length:--size-2xl)">
+            <image-icon class="mb-(--spacing-xl) size-(--icon-3xl) text-(--font-secondary-base)" /><br />
             {{ "previewUnavailable" | transloco }}
           </p>
         </div>
       }
     } @else if (previewValidationResource.isLoading()) {
       <div class="flex h-full w-full items-center justify-center">
-        <spinner-icon class="mb-6 animate-spin text-6xl text-primary" />
+        <spinner-icon class="mb-(--spacing-xl) size-(--icon-3xl) animate-spin text-(--font-primary-base)" />
       </div>
     } @else if (previewValidationResource.hasValue() && previewUrl()) {
-      <div class="relative flex h-[calc(100%-0.5rem)] flex-col gap-4">
+      <div class="relative flex h-[calc(100%-0.5rem)] flex-col gap-(--spacing-md)">
         <!-- Overlay shown while the (new) iframe content loads and is scrolled to the right page,
              so the user never sees the intermediate scroll jump. -->
         @if (!contentReady()) {
-          <div class="absolute inset-0 z-20 flex items-center justify-center rounded-sm bg-background">
-            <spinner-icon class="animate-spin mb-6 text-6xl text-primary" />
+          <div class="absolute inset-0 z-20 flex items-center justify-center rounded-(--radius-sm) bg-(--bg-neutral-white)">
+            <spinner-icon class="mb-(--spacing-xl) size-(--icon-3xl) animate-spin text-(--font-primary-base)" />
           </div>
         }
-        <preview-navigator class="absolute top-4 left-8 inline-flex items-center rounded-md bg-muted/90 text-sm" />
+        <preview-navigator
+          class="absolute top-(--spacing-md) left-(--spacing-2xl) inline-flex items-center rounded-(--radius-md) bg-(--bg-neutral-base)/90 text-(length:--size-base)" />
         <preview-actions
           [isPrimary]="!conversion() || conversion()!.primary === true"
           [aiDescriptionShown]="aiDescriptionShown()"
           [class]="
             cn(
-              'absolute right-4 inline-flex justify-end rounded-md bg-muted/90 dark:bg-muted/10 dark:text-background dark:[&_button]:hover:text-foreground',
-              breakpointService.isMobile() ? 'bottom-4' : 'top-4'
+              'absolute right-(--spacing-md) inline-flex justify-end rounded-(--radius-md) bg-(--bg-neutral-base)/90',
+              breakpointService.isMobile() ? 'bottom-(--spacing-md)' : 'top-(--spacing-md)'
             )
           " />
         @if (previewData(); as pd) {
           <article-highlights
             #highlights
-            class="absolute bottom-4 left-8 z-10 max-h-[60%] w-72 overflow-y-auto rounded-(--radius-md) bg-(--background)/70 shadow-(--shadow-2) transition-colors hover:bg-(--background)"
+            class="absolute bottom-(--spacing-md) left-(--spacing-2xl) z-10 max-h-[60%] w-72 overflow-y-auto rounded-(--radius-md) bg-(--bg-neutral-white)/70 shadow-(--shadow-2) transition-colors hover:bg-(--bg-neutral-white)"
             [previewData]="pd"
             (mouseleave)="highlights.collapse()" />
         }
         <iframe
           #preview
           frameborder="0"
-          [class]="cn('h-full grow rounded-sm bg-[#fff] shadow-xs transition-opacity', contentReady() ? 'opacity-100' : 'opacity-0')"
+          [class]="
+            cn('h-full grow rounded-(--radius-sm) bg-(--absolute-white) shadow-(--shadow-1) transition-opacity', contentReady() ? 'opacity-100' : 'opacity-0')
+          "
           [src]="previewUrl()"
           (load)="onLoaded()"></iframe>
       </div>
     } @else if (previewDataResource.hasValue() === false || (previewValidationResource.hasValue() === false && previewUrl())) {
       <div class="flex h-full w-full items-center justify-center">
-        <p class="text-center text-xl">
-          <image-icon class="mb-6 text-6xl text-secondary" /><br />
+        <p class="text-center text-(length:--size-2xl)">
+          <image-icon class="mb-(--spacing-xl) size-(--icon-3xl) text-(--font-secondary-base)" /><br />
           {{ "previewUnavailable" | transloco }}
         </p>
       </div>

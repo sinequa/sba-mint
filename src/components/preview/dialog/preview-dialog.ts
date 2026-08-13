@@ -4,17 +4,19 @@ import { TranslocoPipe } from "@jsverse/transloco";
 import { getState } from "@ngrx/signals";
 import { Article, CCApp, PreviewData, Query } from "@sinequa/atomic";
 import { AdvancedSearch, AppStore, CConverter, PreviewService, SelectionStore } from "@sinequa/atomic-angular";
-import { TabComponent, TabListComponent, TabsComponent } from "@sinequa/galactik";
 import {
   ButtonComponent,
-  ChevronLeftIconComponent,
-  ChevronRightIcon,
   DialogComponent,
   DialogContentComponent,
   DialogHeaderComponent,
   DialogTitleComponent,
-  Separator
-} from "@sinequa/ui";
+  TabComponent,
+  TabListComponent,
+  TabsComponent
+} from "@sinequa/galactik";
+// icons only — galactik does not export them yet. `Separator` has no galactik equivalent either:
+// replaced by native markup + tokens in the template (see GALACTIK_TOKENS_MIGRATION.md).
+import { ChevronsLeftIcon, ChevronsRightIcon, CommentsIcon, MagnifyingGlassIcon, SparklesIcon } from "@sinequa/ui";
 import { AssistantComponent } from "../../assistant/assistant";
 import { PreviewContentComponent } from "../preview-content/preview-content";
 
@@ -42,9 +44,11 @@ import { PreviewContentComponent } from "../preview-content/preview-content";
     TranslocoPipe,
     AssistantComponent,
     AdvancedSearch,
-    ChevronRightIcon,
-    ChevronLeftIconComponent,
-    Separator,
+    ChevronsRightIcon,
+    ChevronsLeftIcon,
+    CommentsIcon,
+    SparklesIcon,
+    MagnifyingGlassIcon,
     TabsComponent,
     TabListComponent,
     TabComponent,
@@ -112,6 +116,28 @@ export class PreviewDialogComponent {
         this.activeTab.set("find");
       }
     });
+  }
+
+  /**
+   * Mirrors the TabList's selection into {@link activeTab}, which drives the sidebar content.
+   *
+   * `selectedTab` is a model of @angular/aria/tabs holding the selected tab's `value`, so it is
+   * typed `string | undefined` — narrowed back here rather than in the template. `undefined` is
+   * ignored: the sidebar always shows one of the three panels.
+   */
+  onSelectedTabChange(value: string | undefined): void {
+    if (value === "chat" || value === "summary" || value === "find") {
+      this.activeTab.set(value);
+    }
+  }
+
+  /**
+   * Rail entry: reopens the sidebar straight onto the requested tab, so going from collapsed to
+   * "read the summary" is one click rather than expand-then-pick.
+   */
+  openOn(tab: "chat" | "summary" | "find"): void {
+    this.activeTab.set(tab);
+    this.sidebarExpanded.set(true);
   }
 
   open(article: Article) {

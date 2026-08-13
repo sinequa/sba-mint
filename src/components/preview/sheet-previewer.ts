@@ -1,9 +1,10 @@
-import { Component, computed, effect, inject, input, signal } from "@angular/core";
+import { Component, computed, inject, input, signal } from "@angular/core";
 import { TranslocoService } from "@jsverse/transloco";
-import { getState } from "@ngrx/signals";
 import { Article as A } from "@sinequa/atomic";
 import { ApplicationService, SelectionService, SelectionStore } from "@sinequa/atomic-angular";
-import { BreakpointObserverService, cn, SheetComponent, SheetHeaderComponent, SheetService, SheetTitleComponent } from "@sinequa/ui";
+import { cn } from "@sinequa/galactik";
+// the sheet + the breakpoint service have no galactik equivalent yet (see GALACTIK_TOKENS_MIGRATION.md)
+import { BreakpointObserverService, SheetComponent, SheetHeaderComponent, SheetService, SheetTitleComponent } from "@sinequa/ui";
 import { PreviewComponent } from "./preview";
 import { PreviewContentComponent } from "./preview-content/preview-content";
 
@@ -53,7 +54,7 @@ type Article = A & {
         @if (breakpointService.isMobile()) {
           <sheet-header>
             <sheet-title class="truncate overflow-hidden text-left">
-              <span class="font-bold text-primary">{{ article().title }}</span>
+              <span class="font-bold text-(--font-primary-base)">{{ article().title }}</span>
             </sheet-title>
           </sheet-header>
 
