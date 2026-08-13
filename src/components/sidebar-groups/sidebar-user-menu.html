@@ -110,8 +110,10 @@
       <MenuItem value="agent-debug" role="menuitemcheckbox" [checked]="debug()">
         <debug-icon class="dialog-item-icon" />
         <span class="label truncate">Agent Debug</span>
-        <!-- Le Switch galactik est une cible tactile de 44×44 : bridée ici pour ne pas gonfler la rangée. -->
-        <Switch class="h-6 w-auto" [checked]="debug()" presentational />
+        <!-- La cible tactile de 44×44 du Switch est neutralisée (`h-auto w-auto`) : décoratif, il n'a plus
+             à être cliquable. En `xsmall` son rail mesure 18px, soit exactement l'interlignage du label —
+             la rangée garde donc la hauteur des autres. -->
+        <Switch size="xsmall" class="h-auto w-auto" [checked]="debug()" presentational />
       </MenuItem>
       <div class="dialog-sep"></div>
     }
