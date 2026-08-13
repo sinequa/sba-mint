@@ -155,6 +155,9 @@ export class SidebarUserMenuComponent {
     }
 
     switch (e) {
+      case "agent-debug":
+        this.debug.update(value => !value);
+        break;
       case "profile":
         UserProfile.call(undefined, { injector: this.injector });
         break;
