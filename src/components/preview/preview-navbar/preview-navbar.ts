@@ -3,18 +3,10 @@ import { Component, computed, Input, inject, input, model, output, signal, viewC
 import { TranslocoPipe, TranslocoService } from "@jsverse/transloco";
 import { Article } from "@sinequa/atomic";
 import { AppStore, BookmarkButtonComponent, PreviewService, QueryParamsStore, SelectionStore } from "@sinequa/atomic-angular";
-import {
-  ArrowLeftIcon,
-  ArrowUpRightFromSquareIcon,
-  ButtonComponent,
-  CircleCheckIconComponent,
-  cn,
-  EyeIcon,
-  EyeSlashIcon,
-  LinkIcon,
-  Separator,
-  SheetCloseDirective
-} from "@sinequa/ui";
+import { ButtonComponent } from "@sinequa/galactik";
+// icons + the sheet directive have no galactik equivalent yet (see GALACTIK_TOKENS_MIGRATION.md).
+// `Separator` is gone too: replaced by native markup + tokens in the template.
+import { ArrowLeftIcon, ArrowUpRightFromSquareIcon, CircleCheckIconComponent, EyeIcon, EyeSlashIcon, LinkIcon, SheetCloseDirective } from "@sinequa/ui";
 import { toast } from "ngx-sonner";
 import { PreviewDialogComponent } from "../dialog/preview-dialog";
 
@@ -62,7 +54,6 @@ const DEFAULT_CONFIG: PreviewNavbarConfig = {
     LinkIcon,
     CircleCheckIconComponent,
     PreviewDialogComponent,
-    Separator,
     SheetCloseDirective,
     ArrowLeftIcon,
     ArrowUpRightFromSquareIcon,
@@ -73,8 +64,6 @@ const DEFAULT_CONFIG: PreviewNavbarConfig = {
   providers: []
 })
 export class PreviewNavbarComponent {
-  cn = cn;
-
   protected readonly previewService = inject(PreviewService);
   protected readonly location = inject(Location);
   private readonly transloco = inject(TranslocoService);

@@ -3,15 +3,9 @@ import { TranslocoPipe } from "@jsverse/transloco";
 import { getState } from "@ngrx/signals";
 
 import { PreviewService, SelectionStore } from "@sinequa/atomic-angular";
-import {
-  ArrowsMaximizeIcon,
-  ButtonComponent,
-  IconButtonComponent,
-  MagnifyingGlassMinusIcon,
-  MagnifyingGlassPlusIcon,
-  SlashIcon,
-  SparklesIcon
-} from "@sinequa/ui";
+import { ButtonComponent } from "@sinequa/galactik";
+// icons only — galactik does not export them yet (see GALACTIK_TOKENS_MIGRATION.md)
+import { MagnifyingGlassMinusIcon, MagnifyingGlassPlusIcon, SlashIcon, SparklesIcon } from "@sinequa/ui";
 
 /**
  * Preview actions component
@@ -27,37 +21,46 @@ import {
  */
 @Component({
   selector: "preview-actions",
-  imports: [
-    TranslocoPipe,
-    ButtonComponent,
-    ArrowsMaximizeIcon,
-    MagnifyingGlassPlusIcon,
-    MagnifyingGlassMinusIcon,
-    SparklesIcon,
-    SlashIcon,
-    IconButtonComponent
-  ],
+  imports: [TranslocoPipe, ButtonComponent, MagnifyingGlassPlusIcon, MagnifyingGlassMinusIcon, SparklesIcon, SlashIcon],
   template: `
-    <button variant="none" icon-button [attr.title]="'preview.zoomFit' | transloco" (click)="zoomFit()">
-      <arrows-maximize-icon class="shrink-0" />
+    <button variant="tertiary" [iconOnly]="true" size="sm" [attr.title]="'preview.zoomFit' | transloco" (click)="zoomFit()">
+      <!-- lucide "expand" (arrows towards the four corners), inline because @sinequa/ui does not
+           ship it. Its ArrowsMaximizeIcon is lucide "maximize-2" — two diagonal arrows, the very
+           shape the navbar already uses for "open in a dialog": the same picture for two different
+           actions. Fitting the document to the viewport is an expand in all four directions. -->
+      <svg
+        class="size-(--icon-md) shrink-0"
+        xmlns="http://www.w3.org/2000/svg"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+        aria-hidden="true">
+        <path d="m21 21-6-6m6 6v-4.8m0 4.8h-4.8" />
+        <path d="M3 16.2V21m0 0h4.8M3 21l6-6" />
+        <path d="M21 7.8V3m0 0h-4.8M21 3l-6 6" />
+        <path d="M3 7.8V3m0 0h4.8M3 3l6 6" />
+      </svg>
     </button>
 
-    <button variant="none" icon-button [attr.title]="'preview.zoomIn' | transloco" (click)="zoomIn()">
+    <button variant="tertiary" [iconOnly]="true" size="sm" [attr.title]="'preview.zoomIn' | transloco" (click)="zoomIn()">
       <magnifying-glass-plus-icon class="shrink-0" />
     </button>
 
-    <button variant="none" icon-button [attr.title]="'preview.zoomOut' | transloco" (click)="zoomOut()">
+    <button variant="tertiary" [iconOnly]="true" size="sm" [attr.title]="'preview.zoomOut' | transloco" (click)="zoomOut()">
       <magnifying-glass-minus-icon class="shrink-0" />
     </button>
 
     @if (isPrimary()) {
       @if (hasAIDescription()) {
         @if (showAIDescription()) {
-          <button variant="none" icon-button [attr.title]="'preview.toggleAIDescription' | transloco" (click)="toggleAIDescription()">
+          <button variant="tertiary" [iconOnly]="true" size="sm" [attr.title]="'preview.toggleAIDescription' | transloco" (click)="toggleAIDescription()">
             <sparkles-icon class="shrink-0" />
           </button>
         } @else {
-          <button variant="none" icon-button [attr.title]="'preview.toggleAIDescription' | transloco" (click)="toggleAIDescription()">
+          <button variant="tertiary" [iconOnly]="true" size="sm" [attr.title]="'preview.toggleAIDescription' | transloco" (click)="toggleAIDescription()">
             <span class="relative inline-flex shrink-0 items-center justify-center">
               <sparkles-icon />
               <slash-icon class="absolute" />

@@ -1,33 +1,46 @@
-<nav class="@container flex gap-2 p-2">
-  <button variant="ghost" class="group" title="Back" (click)="handleClose()" sheetClose>
+<!-- Icon toolbar: every button is `[iconOnly]` at size md, like the <bookmark-button> next to them.
+     galactik's base radius is --radius-2xl (24px) and the iconOnly compound makes the button square
+     (w-9 = h-9 = 36px), so the radii overlap and the browser clamps them to half the side — a perfect
+     circle. Labels stay in the DOM as sr-only and are mirrored in `title`, so the icons keep a name
+     for screen readers and a tooltip on hover.
+
+     No @container on the <nav>: nothing here is container-relative any more, and
+     `container-type: inline-size` acts as the containing block for `position: fixed` descendants —
+     it would centre the projected <preview-dialog> surface on this toolbar instead of the viewport. -->
+<nav class="flex gap-(--spacing-2xs) p-(--spacing-2xs)">
+  <button variant="tertiary" size="md" [iconOnly]="true" class="group" [attr.title]="'back' | transloco" (click)="handleClose()" sheetClose>
     <span class="opacity-60 group-hover:-translate-x-0.5">
       <arrow-left-icon />
     </span>
-    <span sr-only class="hidden @min-md:inline">{{ "back" | transloco }}</span>
+    <span class="sr-only">{{ "back" | transloco }}</span>
   </button>
   <ng-container *ngTemplateOutlet="actions"></ng-container>
 </nav>
 
 <ng-template #actions>
   @if (navConfig.showOpenButton) {
-    <button variant="ghost" [attr.title]="'open' | transloco" [disabled]="!isExternalLinkValid()" (click)="openClicked()">
+    <button variant="tertiary" size="md" [iconOnly]="true" [attr.title]="'open' | transloco" [disabled]="!isExternalLinkValid()" (click)="openClicked()">
       <arrow-up-right-from-square-icon />
-      <span sr-only class="hidden @min-md:inline">{{ "open" | transloco }}</span>
+      <span class="sr-only">{{ "open" | transloco }}</span>
     </button>
 
-    <Separator orientation="vertical" />
+    <div role="separator" aria-orientation="vertical" class="my-(--spacing-3xs) w-px shrink-0 bg-(--stroke-neutral-disabled)"></div>
   }
 
   @if (expandPreview()) {
-    <button variant="ghost" [attr.title]="'expand' | transloco" (click)="onExpand()">
-      <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" viewBox="0 0 256 256">
+    <!-- title on previewDialog.expand, not the bare `expand` key: that one does not exist in any
+         i18n file, so transloco was echoing the key itself as the tooltip. -->
+    <button variant="tertiary" size="md" [iconOnly]="true" [attr.title]="'previewDialog.expand' | transloco" (click)="onExpand()">
+      <!-- no equivalent icon in @sinequa/ui: ArrowsMaximizeIcon already stands for "zoom fit" in
+           <preview-actions>, so this one stays inline. -->
+      <svg class="size-(--icon-md) shrink-0" xmlns="http://www.w3.org/2000/svg" fill="currentColor" viewBox="0 0 256 256" aria-hidden="true">
         <path
           d="M216,48V96a8,8,0,0,1-16,0V67.31l-50.34,50.35a8,8,0,0,1-11.32-11.32L188.69,56H160a8,8,0,0,1,0-16h48A8,8,0,0,1,216,48ZM106.34,138.34,56,188.69V160a8,8,0,0,0-16,0v48a8,8,0,0,0,8,8H96a8,8,0,0,0,0-16H67.31l50.35-50.34a8,8,0,0,0-11.32-11.32Z"></path>
       </svg>
-      <span sr-only class="hidden @min-md:inline">{{ "previewDialog.expand" | transloco }}</span>
+      <span class="sr-only">{{ "previewDialog.expand" | transloco }}</span>
     </button>
 
-    <Separator orientation="vertical" />
+    <div role="separator" aria-orientation="vertical" class="my-(--spacing-3xs) w-px shrink-0 bg-(--stroke-neutral-disabled)"></div>
   }
 
   @if (canBookmark()) {
@@ -35,26 +48,27 @@
   }
 
   @if (isExternalLinkValid()) {
-    <button variant="ghost" [iconOnly]="true" [attr.title]="'preview.copyPreviewLink' | transloco" (click)="copyLink()">
+    <button variant="tertiary" size="md" [iconOnly]="true" [attr.title]="'preview.copyPreviewLink' | transloco" (click)="copyLink()">
       @if (copied()) {
-        <circle-check class="size-4" />
+        <circle-check class="size-(--icon-md)" />
       } @else {
-        <link-icon class="size-4" />
+        <link-icon class="size-(--icon-md)" />
       }
+      <span class="sr-only">{{ "preview.copyPreviewLink" | transloco }}</span>
     </button>
   }
 
   @if (navConfig.showSearchButton && article() && isPrimary()) {
-    <div class="ml-auto *:flex *:items-center *:gap-2 *:text-nowrap">
+    <div class="ms-auto">
       @if (extended()) {
-        <button variant="ghost" (click)="toggleExtended()">
+        <button variant="tertiary" size="md" [iconOnly]="true" [attr.title]="'preview.hideSearch' | transloco" (click)="toggleExtended()">
           <eye-slash-icon />
-          <span sr-only class="hidden @min-3xl:inline">{{ "preview.hideSearch" | transloco }}</span>
+          <span class="sr-only">{{ "preview.hideSearch" | transloco }}</span>
         </button>
       } @else {
-        <button variant="ghost" (click)="toggleExtended()">
+        <button variant="tertiary" size="md" [iconOnly]="true" [attr.title]="'preview.searchInDocument' | transloco" (click)="toggleExtended()">
           <eye-icon />
-          <span sr-only class="hidden @min-3xl:inline">{{ "preview.searchInDocument" | transloco }}</span>
+          <span class="sr-only">{{ "preview.searchInDocument" | transloco }}</span>
         </button>
       }
     </div>

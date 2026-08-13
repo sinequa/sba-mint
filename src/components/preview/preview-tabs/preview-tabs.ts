@@ -4,6 +4,7 @@ import { getState } from "@ngrx/signals";
 import { Article, CCApp, PreviewData, Query } from "@sinequa/atomic";
 import { AppStore, CConverter, SelectionStore } from "@sinequa/atomic-angular";
 import { TabComponent, TabListComponent, TabPanelComponent, TabsComponent } from "@sinequa/galactik";
+// icons only — galactik does not export them yet (see GALACTIK_TOKENS_MIGRATION.md)
 import { CommentsIcon, SparklesIcon, SpinnerIcon } from "@sinequa/ui";
 import { AssistantComponent } from "../../assistant/assistant";
 import { ConverterSelectComponent } from "../converter-select/converter-select";
@@ -42,29 +43,41 @@ export type PreviewTab = "summary" | "preview" | "discussion";
     TabComponent
   ],
   template: `
-    <Tabs class="@container block h-full px-4">
+    <Tabs class="@container block h-full px-(--spacing-md)">
       <!-- tabs list -->
-      <TabList class="w-fullhidden @min-lg:flex" variant="inner" selectedTab="preview" aria-label="preview tabs">
-        <Tab variant="secondary" shadow="none" value="preview">
-          <span sr-only>{{ "preview.documentPreview" | transloco }}</span>
+      <!-- Labelling rule. The first tab has no icon, so its label is the only affordance: it always
+           shows (galactik's Tab truncates it on its own, hence the title carrying the full text).
+           The icon tabs show icon + label whenever the tab bar is wide enough, and fall back to the
+           icon alone below @xl (36rem/576px). That threshold is measured, not guessed: the three
+           labelled tabs need 421px and the converter dropdown about 130px. Mind that a container
+           query resolves against the CONTENT box — the px-(--spacing-md) here means a 692px-wide tab
+           bar only queries as 660px, so a higher threshold silently never matches.
+           The label stays in the DOM as sr-only, so it is announced even when hidden. That pairing
+           only works because index.html now loads FontAwesome into a "vendor" cascade layer: its
+           unlayered .sr-only used to outrank Tailwind's layered .not-sr-only, and kept the label
+           hidden at every width.
+           (No backticks in this comment: it lives inside a TS template literal.) -->
+      <TabList class="hidden w-full @min-lg:flex" variant="inner" selectedTab="preview" aria-label="preview tabs">
+        <Tab variant="secondary" value="preview" [attr.title]="'preview.documentPreview' | transloco">
+          <span>{{ "preview.documentPreview" | transloco }}</span>
         </Tab>
 
         @if (displaySummary() || displayChatWithDoc()) {
           @if (displaySummary()) {
-            <Tab variant="secondary" shadow="none" value="summary" (click)="setSummaryAssistant()">
+            <Tab variant="secondary" value="summary" [attr.title]="'preview.summarize' | transloco" (click)="setSummaryAssistant()">
               @if (isStreaming()) {
-                <SpinnerIcon class="size-4 animate-spin" />
+                <SpinnerIcon class="size-(--icon-md) animate-spin" />
               } @else {
                 <sparkles-icon />
               }
-              <span>{{ "preview.summarize" | transloco }}</span>
+              <span class="sr-only @min-xl:not-sr-only">{{ "preview.summarize" | transloco }}</span>
             </Tab>
           }
 
           @if (displayChatWithDoc()) {
-            <Tab variant="secondary" shadow="none" value="discussion" (click)="setChatWithDocAssistant()">
+            <Tab variant="secondary" value="discussion" [attr.title]="'preview.discussion' | transloco" (click)="setChatWithDocAssistant()">
               <comments-icon />
-              <span sr-only class="hidden @min-md:inline">{{ "preview.discussion" | transloco }}</span>
+              <span class="sr-only @min-xl:not-sr-only">{{ "preview.discussion" | transloco }}</span>
             </Tab>
           }
         }
@@ -95,7 +108,7 @@ export type PreviewTab = "summary" | "preview" | "discussion";
 
         <!-- Preview Tab Content -->
         <TabPanel value="preview" class="absolute inset-0">
-          <preview-content class="h-[calc(100%-3rem)] pr-1" [conversion]="conversion()" (onLoadedData)="previewData.set($event)" />
+          <preview-content class="h-[calc(100%-3rem)] pe-(--spacing-3xs)" [conversion]="conversion()" (onLoadedData)="previewData.set($event)" />
         </TabPanel>
       </div>
     </Tabs>

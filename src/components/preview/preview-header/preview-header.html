@@ -1,19 +1,25 @@
 <details [open]="!headerCollapsed()" class="group">
-  <summary class="flex cursor-pointer items-center justify-between gap-2" (click)="headerCollapsed.set(!headerCollapsed())">
+  <summary class="flex cursor-pointer items-center justify-between gap-(--spacing-2xs)" (click)="headerCollapsed.set(!headerCollapsed())">
     <p class="me-auto truncate font-bold">{{ article().title }}</p>
 
-    <icon-button title="Open/Close" class="cursor-pointer [&_svg]:transition-transform [&_svg]:duration-150 [&_svg]:ease-in-out group-open:[&_svg]:rotate-90">
+    <!-- The <summary> is already the interactive control (click + keyboard + focus ring): the chevron
+         stays decorative. It used to be an `<icon-button>`, which is only a styling directive in
+         @sinequa/ui — turning it into a real galactik <button> would nest a button inside the summary
+         and swallow the toggle. -->
+    <span
+      aria-hidden="true"
+      class="flex size-(--row-height-sm) shrink-0 items-center justify-center rounded-(--radius-xs) text-(--font-primary-muted) [&_svg]:transition-transform [&_svg]:duration-150 [&_svg]:ease-in-out group-open:[&_svg]:rotate-90">
       <chevronright />
-      <span class="sr-only">{{ "filters.toggle" | transloco }}</span>
-    </icon-button>
+    </span>
+    <span class="sr-only">{{ "filters.toggle" | transloco }}</span>
   </summary>
 
   <!-- the "table" is encapsuled inside a div because "table" is displayed as "flex" and "hidden" does not works with "flex"  -->
-  <table class="flex w-full flex-col gap-1">
+  <table class="flex w-full flex-col gap-(--spacing-3xs)">
     <tr>
       <th>{{ "location" | transloco }}</th>
 
-      <td class="flex items-center gap-2 overflow-hidden">
+      <td class="flex items-center gap-(--spacing-2xs) overflow-hidden">
         <DocumentLocator [article]="article()" aggregation="Sources" />
       </td>
     </tr>
@@ -22,7 +28,7 @@
       <tr>
         <th>{{ "lastUpdatedBy" | transloco }}</th>
 
-        <td class="flex flex-wrap gap-2">
+        <td class="flex flex-wrap gap-(--spacing-2xs)">
           <Metadata variant="secondary" [article]="article()!" metadata="authors" />
         </td>
       </tr>
@@ -32,7 +38,7 @@
       <tr>
         <th>{{ "lastUpdatedOn" | transloco }}</th>
 
-        <td class="flex gap-2">
+        <td class="flex gap-(--spacing-2xs)">
           <p>{{ article()!.modified | translocoDate: "mediumDate" }}</p>
         </td>
       </tr>
@@ -42,11 +48,11 @@
       <tr>
         <th>{{ "labels" | transloco }}</th>
 
-        <td class="flex flex-col gap-1">
+        <td class="flex flex-col gap-(--spacing-3xs)">
           <!-- public labels-->
           <Metadata class="cursor-pointer" [article]="article()!" [metadata]="labels.public" (click)="onMetadataClick($event)" />
           <!-- private labels -->
-          <Metadata class="bg-secondary/20 cursor-pointer" [article]="article()!" [metadata]="labels.private" (click)="onMetadataClick($event)" />
+          <Metadata class="cursor-pointer bg-(--bg-secondary-lightest)" [article]="article()!" [metadata]="labels.private" (click)="onMetadataClick($event)" />
         </td>
       </tr>
     }

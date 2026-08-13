@@ -1,10 +1,44 @@
 <dialog #dialog (closed)="article.set(undefined)">
-  <DialogContent class="h-full max-h-[calc(100%-2rem)] grid-rows-[auto_1fr] sm:w-full sm:max-w-[98%]">
-    <DialogHeader>
+  <!-- galactik's DialogContent owns its surface: fixed + centered, `flex flex-col items-start`,
+       max-h-[calc(100dvh-2rem)] and a fixed width per `size` (xl = 960px). The preview needs the
+       whole viewport instead, hence the overrides below — its `class` input is merged last, so
+       tailwind-merge lets them win. `items-stretch` is required once we switch to `grid`, otherwise
+       the cva's `items-start` collapses the rows. -->
+  <DialogContent size="xl" class="grid h-[calc(100dvh-2rem)] w-[calc(100vw-2rem)] max-w-none grid-rows-[auto_1fr] items-stretch gap-(--spacing-md)">
+    <!-- The sidebar toggle sits in the header, next to the close button: both are window-level
+         controls, and it keeps the tab bar starting flush against the preview instead of being
+         pushed right by a button and a separator.
+         DialogHeader renders [title][close][free slot] in that order, so the projected button would
+         land to the RIGHT of the close button — `order-1` on .modal-close puts it back last, and
+         `ms-auto` on ours packs the two together on the right. -->
+    <DialogHeader class="gap-(--spacing-2xs) [&_.modal-close]:order-1">
       <DialogTitle>{{ this.article()?.title }}</DialogTitle>
+
+      <button
+        variant="tertiary"
+        [iconOnly]="true"
+        size="md"
+        class="ms-auto"
+        [attr.title]="(sidebarExpanded() ? 'previewDialog.collapseSidebar' : 'previewDialog.expandSidebar') | transloco"
+        [attr.aria-label]="(sidebarExpanded() ? 'previewDialog.collapseSidebar' : 'previewDialog.expandSidebar') | transloco"
+        [attr.aria-expanded]="sidebarExpanded()"
+        aria-controls="preview-dialog-sidebar"
+        (click)="sidebarExpanded.set(!sidebarExpanded())">
+        <!-- double chevrons: this collapses a panel towards the right, it does not navigate -->
+        @if (sidebarExpanded()) {
+          <ChevronsRight />
+        } @else {
+          <ChevronsLeft />
+        }
+      </button>
     </DialogHeader>
 
-    <div class="flex grow gap-4 overflow-auto">
+    <!-- Two columns: the preview on the left, the chat/summary/find sidebar on the right.
+         Deliberately NOT a <DialogBody>: that slot is styled from the parent modal cva through
+         `[&_.modal-body]:flex [&_.modal-body]:flex-col`, a two-class selector no local `flex-row`
+         can outrank — the columns would stack vertically. A plain div carries the modal's own
+         horizontal padding instead. -->
+    <div class="flex min-h-0 w-full gap-(--spacing-md) px-(--spacing-xl) pb-(--spacing-xl)">
       @if (article()) {
         <preview-content
           [article]="article()"
@@ -13,60 +47,113 @@
           class="h-full"
           [class]="{ 'w-2/3': sidebarExpanded(), grow: !sidebarExpanded() }" />
 
-        <div class="grid grid-rows-[auto_1fr]" [class]="{ 'w-1/3': sidebarExpanded() }">
-          <div class="flex items-center gap-1">
-            <button
-              variant="ghost"
-              size="icon"
-              [title]="(sidebarExpanded() ? 'previewDialog.collapseSidebar' : 'previewDialog.expandSidebar') | transloco"
-              [attr.aria-label]="(sidebarExpanded() ? 'previewDialog.collapseSidebar' : 'previewDialog.expandSidebar') | transloco"
-              (click)="sidebarExpanded.set(!sidebarExpanded())">
-              @if (sidebarExpanded()) {
-                <ChevronRight />
-              } @else {
-                <ChevronLeft />
-              }
-            </button>
-            @if (sidebarExpanded()) {
-              <Separator orientation="vertical" />
+        <!-- Collapsed, the sidebar becomes a 44px icon rail rather than a lone floating chevron:
+             each icon reopens the panel straight onto its tab, the way the app sidebar behaves
+             (collapsible="icon"). Rail and sidebar are SIBLINGS toggled with [hidden], never @if —
+             the two <assistant> must stay mounted or the chat session dies on every collapse.
+             The width switch is deliberately not animated: transitioning it would reflow the iframe
+             on every frame, which is what froze the UI on large documents (ES-31592). -->
+        <div class="flex min-h-0 shrink-0" [class]="sidebarExpanded() ? 'w-1/3' : 'w-(--row-height-lg)'">
+          <!-- collapsed state: the rail. Nothing but the tab entries — each one expands on its own
+               tab, so a dedicated "expand" button here would only duplicate them; the header toggle
+               covers the case where no particular tab is wanted. -->
+          <div class="flex w-full flex-col items-center gap-(--spacing-3xs) py-(--spacing-2xs)" [hidden]="sidebarExpanded()">
+            <!-- one entry per tab, same icons and same conditions as the tab bar below.
+                 `title` and not the ui TooltipDirective: that one appends its tooltip to the <body>,
+                 which sits under a dialog opened with showModal() (top layer) — invisible. -->
+            @if (displayChatWithDocContent()) {
+              <button
+                variant="tertiary"
+                [iconOnly]="true"
+                size="md"
+                [class]="activeTab() === 'chat' ? 'bg-(--bg-primary-lighter)' : ''"
+                [attr.aria-current]="activeTab() === 'chat' ? 'true' : null"
+                [attr.title]="'previewDialog.chat' | transloco"
+                (click)="openOn('chat')">
+                <comments-icon />
+                <span class="sr-only">{{ "previewDialog.chat" | transloco }}</span>
+              </button>
             }
-            <Tabs variant="ghost" [hidden]="!sidebarExpanded()">
-              <TabList class="w-full px-2" variant="inner" [selectedTab]="activeTab()">
-                @if (displayChatWithDocContent()) {
-                  <Tab variant="secondary" class="w-fit" shadow="none" value="previewDialog-chat" (click)="activeTab.set('chat')">
-                    {{ "previewDialog.chat" | transloco }}
-                  </Tab>
-                }
-                @if (displaySummaryContent()) {
-                  <Tab variant="secondary" class="w-fit" shadow="none" value="previewDialog-summary" (click)="activeTab.set('summary')">
-                    {{ "previewDialog.summary" | transloco }}
-                  </Tab>
-                }
-                <Tab variant="secondary" class="w-fit" shadow="none" value="previewDialog-find" (click)="activeTab.set('find')">
-                  {{ "previewDialog.find" | transloco }}
-                </Tab>
+            @if (displaySummaryContent()) {
+              <button
+                variant="tertiary"
+                [iconOnly]="true"
+                size="md"
+                [class]="activeTab() === 'summary' ? 'bg-(--bg-primary-lighter)' : ''"
+                [attr.aria-current]="activeTab() === 'summary' ? 'true' : null"
+                [attr.title]="'previewDialog.summary' | transloco"
+                (click)="openOn('summary')">
+                <sparkles-icon />
+                <span class="sr-only">{{ "previewDialog.summary" | transloco }}</span>
+              </button>
+            }
+            <button
+              variant="tertiary"
+              [iconOnly]="true"
+              size="md"
+              [class]="activeTab() === 'find' ? 'bg-(--bg-primary-lighter)' : ''"
+              [attr.aria-current]="activeTab() === 'find' ? 'true' : null"
+              [attr.title]="'previewDialog.find' | transloco"
+              (click)="openOn('find')">
+              <magnifying-glass-icon />
+              <span class="sr-only">{{ "previewDialog.find" | transloco }}</span>
+            </button>
+          </div>
 
-                <!-- converter options — hides itself when there is nothing to pick, so no @if here.
+          <!-- expanded state: the sidebar itself -->
+          <div id="preview-dialog-sidebar" class="grid min-w-0 grow grid-rows-[auto_1fr]" [hidden]="!sidebarExpanded()">
+            <div class="flex items-center">
+              <!-- `value` must match what `selectedTab` is given: galactik delegates to
+                 @angular/aria/tabs, whose selectedTab is a model holding the selected tab's value.
+                 They used to disagree (`previewDialog-chat` vs `chat`), so a click selected the tab
+                 internally and the binding immediately wrote back an unknown value, clearing it —
+                 the selection only stuck on a second click, once activeTab no longer changed.
+                 The TabList is now the single source of truth: it notifies, we store. -->
+              <Tabs>
+                <TabList class="w-full px-(--spacing-2xs)" variant="inner" [selectedTab]="activeTab()" (selectedTabChange)="onSelectedTabChange($event)">
+                  <!-- Same icon as the matching rail entry, so the collapsed and expanded states
+                       read as one control. The label always shows (there is room in a third of the
+                       screen); galactik's Tab truncates it on its own, hence the title. -->
+                  @if (displayChatWithDocContent()) {
+                    <Tab variant="secondary" class="w-fit" value="chat" [attr.title]="'previewDialog.chat' | transloco">
+                      <comments-icon />
+                      <span>{{ "previewDialog.chat" | transloco }}</span>
+                    </Tab>
+                  }
+                  @if (displaySummaryContent()) {
+                    <Tab variant="secondary" class="w-fit" value="summary" [attr.title]="'previewDialog.summary' | transloco">
+                      <sparkles-icon />
+                      <span>{{ "previewDialog.summary" | transloco }}</span>
+                    </Tab>
+                  }
+                  <Tab variant="secondary" class="w-fit" value="find" [attr.title]="'previewDialog.find' | transloco">
+                    <magnifying-glass-icon />
+                    <span>{{ "previewDialog.find" | transloco }}</span>
+                  </Tab>
+
+                  <!-- converter options — hides itself when there is nothing to pick, so no @if here.
                      `self-center` because TabList variant="inner" is `items-end` (tabs must sit on the
                      bottom border): bottom-aligning a 24px select against 36px tabs would drop its
                      label 6px below theirs. -->
-                <converter-select class="ms-auto self-center" [previewData]="previewData()" (onConversionSelect)="currentConversion.set($event)" />
-              </TabList>
-            </Tabs>
-          </div>
-          <div class="relative overflow-hidden" [hidden]="!sidebarExpanded()">
-            @if (displayChatWithDocContent()) {
-              <assistant [hidden]="activeTab() !== 'chat'" [instanceId]="chatWithDocIntanceId()" [query]="chatWithDocQuery" [showAssistant]="true" />
-            }
-            @if (displaySummaryContent()) {
-              <assistant [hidden]="activeTab() !== 'summary'" [instanceId]="summarizeInstanceId()" [query]="miniPreviewQuery" [showAssistant]="true" />
-            }
-            <advanced-search
-              [hidden]="activeTab() !== 'find'"
-              class="absolute h-full w-full overflow-y-auto"
-              [article]="article()!"
-              (selected)="open($event)"
-              previewStrategy="emit" />
+                  <converter-select class="ms-auto self-center" [previewData]="previewData()" (onConversionSelect)="currentConversion.set($event)" />
+                </TabList>
+              </Tabs>
+            </div>
+
+            <div class="relative overflow-hidden">
+              @if (displayChatWithDocContent()) {
+                <assistant [hidden]="activeTab() !== 'chat'" [instanceId]="chatWithDocIntanceId()" [query]="chatWithDocQuery" [showAssistant]="true" />
+              }
+              @if (displaySummaryContent()) {
+                <assistant [hidden]="activeTab() !== 'summary'" [instanceId]="summarizeInstanceId()" [query]="miniPreviewQuery" [showAssistant]="true" />
+              }
+              <advanced-search
+                [hidden]="activeTab() !== 'find'"
+                class="absolute h-full w-full overflow-y-auto"
+                [article]="article()!"
+                (selected)="open($event)"
+                previewStrategy="emit" />
+            </div>
           </div>
         </div>
       }
