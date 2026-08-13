@@ -1,5 +1,19 @@
 /* You can add global styles to this file, and also import other style files */
+
+/* Cascade layer order, declared before anything else so it is this one that stands.
+   `vendor` sits between the base reset and the components: see the FontAwesome import below. */
+@layer theme, base, vendor, components, utilities;
+
 @import "tailwindcss";
+
+/* FontAwesome, in the `vendor` layer — it used to be a plain <link> in index.html, i.e. unlayered,
+   and unlayered rules outrank every layered one whatever their specificity or order. Of its 4848
+   classes only two are not `fa-` prefixed — `.sr-only` and `.sr-only-focusable` — but those two
+   were enough to beat Tailwind's `.not-sr-only` (and every `@min-*:not-sr-only` variant), which
+   live in `@layer utilities`: a label written `sr-only @min-xl:not-sr-only` stayed hidden at any
+   width. Verified in the browser, before and after.
+   The minified build is used since this is now inlined into styles.css rather than fetched. */
+@import "./assets/vendors/fontawesome-pro-6.5.1-web/css/all.min.css" layer(vendor);
 /* Application specific styles */
 @import "./styles/galactik-tokens.css";
 @import "./styles/datepicker/styles.css";
