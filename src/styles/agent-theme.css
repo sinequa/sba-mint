@@ -202,6 +202,28 @@ html.agent-theme {
 }
 
 /*
+  `neutral-foreground-white` est le seul token que la lib emploie dans DEUX rôles opposés :
+
+  - comme **fond** de ses champs de saisie — `bg-neutral-foreground-white` sur l'input de la modale de
+    renommage d'un chat sauvegardé, sur le `select` et le `textarea` du formulaire de feedback
+    (16 occurrences). Un fond doit s'assombrir en sombre ;
+  - comme **couleur de texte** sur une surface déjà remplie — `hover:text-neutral-foreground-white`
+    du bouton primaire, l'icône de fermeture des vignettes (11 occurrences). Là il doit rester clair.
+
+  Un `@theme` ne donne qu'une valeur par nom, donc l'un des deux rôles est nécessairement servi de
+  travers. Le `@theme` ci-dessus garde la sémantique de **texte** (`--font-neutral-white`, correcte
+  pour les 11), et la règle ci-dessous rattrape les 16 fonds. Sans elle, l'input de la modale de
+  renommage sortait en gris clair sur gris clair en thème sombre.
+
+  Volontairement **hors layer** : la classe `bg-neutral-foreground-white` que Tailwind émet vit dans
+  `@layer utilities`, que tout layer perd par définition. Une règle non layered l'emporte quelle que
+  soit sa position. Elle reste filtrée par `html.agent-theme`, donc sans effet hors de /chat.
+*/
+html.agent-theme .bg-neutral-foreground-white {
+  background-color: var(--bg-neutral-white);
+}
+
+/*
   Variables lues en `var()` brut par la lib — dans ses `styles:` de composants et ses classes
   arbitraires — donc hors du champ du `@theme`. Elles vivent dans le layer `agent`, qui passe après
   `theme` : leurs valeurs l'emportent sur les défauts. Filtrées elles aussi, par le sélecteur.

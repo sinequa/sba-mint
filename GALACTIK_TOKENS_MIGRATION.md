@@ -256,6 +256,15 @@ tableau ci-dessous retrouveraient alors leurs couleurs d'un coup.
 - `--color-gray-*` n'est **pas** redéfini. La lib a été écrite contre l'ancienne rampe de gris
   galactik, décalée d'environ deux crans par rapport à celle de Mint, et `bg-gray-*` est utilisé
   ailleurs dans l'app : la palette Tailwind par défaut est le moindre mal.
+- **`neutral-foreground-white` est employé dans deux rôles opposés** par la lib : comme *fond* de ses
+  champs de saisie (`bg-neutral-foreground-white` — input de la modale de renommage, `select` et
+  `textarea` du feedback, 16 occurrences) et comme *couleur de texte* sur une surface déjà remplie
+  (`hover:text-neutral-foreground-white` du bouton primaire, icône de fermeture des vignettes, 11
+  occurrences). Un fond doit s'assombrir en sombre, un texte sur fond rempli doit rester clair : un
+  `@theme` ne donnant qu'une valeur par nom, l'un des deux est forcément mal servi. Le `@theme` garde
+  la sémantique de texte (`--font-neutral-white`) et une règle **hors layer** rattrape les fonds —
+  hors layer parce que la classe émise vit dans `@layer utilities`, que tout layer perd par
+  définition. C'est le même raisonnement que pour `css-overrides/chat-v3.css`.
 
 ## Reste à traiter dans `src/` — 7 classes, 9 fichiers
 
