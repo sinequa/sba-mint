@@ -132,6 +132,8 @@
     "expand-saved-chats": "Show more discussions",
     "collapse-saved-chats": "Show fewer discussions"
   },
+  "skipToContent": "Skip to main content",
+  "navigation": "Main navigation",
   "toggleDocumentSelection": "Toggle document selection",
   "homeWidgetTabs": "Home page widget list",
   "msg#sort": {

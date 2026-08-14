@@ -1,7 +1,7 @@
 import { afterNextRender, Component, DestroyRef, computed, effect, inject } from "@angular/core";
 import { toSignal } from "@angular/core/rxjs-interop";
 import { RouterOutlet } from "@angular/router";
-import { TranslocoService } from "@jsverse/transloco";
+import { TranslocoPipe, TranslocoService } from "@jsverse/transloco";
 import { LoggerService } from "@sinequa/agent";
 import { ApplicationStore, FeatureFlags, MultiSelectionToolbarComponent, UserSettingsStore } from "@sinequa/atomic-angular";
 import { SidebarInsetComponent, SidebarProviderComponent, SidebarTriggerComponent } from "@sinequa/ui";
@@ -20,7 +20,8 @@ import { injectCurrentUrl } from "../utils/routing";
     MultiSelectionToolbarComponent,
     SidebarProviderComponent,
     SidebarInsetComponent,
-    SidebarTriggerComponent
+    SidebarTriggerComponent,
+    TranslocoPipe
   ],
   providers: [LoggerService],
   templateUrl: "./app.component.html"
@@ -41,12 +42,29 @@ export class AppComponent {
   // Routes that render without the application chrome (no sidebar): auth screens and the error page.
   protected readonly isChromelessRoute = computed(() => /^\/(login|logout|auth|error)/.test(this.currentUrl() ?? ""));
 
+  /**
+   * Cible du lien d'évitement. Un simple `href="#main-content"` déplace le défilement mais pas le
+   * focus sur la plupart des navigateurs — et l'application utilise un routage à hash, où le
+   * fragment déclencherait en plus une navigation. On pose donc le focus nous-mêmes.
+   */
+  protected focusMainContent(event: Event): void {
+    event.preventDefault();
+    const main = document.getElementById("main-content");
+    main?.focus();
+    main?.scrollIntoView({ block: "start" });
+  }
+
   constructor() {
     this.setupApplicationLanguage();
     this.applicationStore.updateReadyState(true);
 
     // Avertissement « application en cours de développement » affiché une fois au démarrage.
-    afterNextRender(() => void UnderDevelopment.call());
+    // `?noDevNotice` le supprime : la modale pose un overlay et piège le focus pendant 10 s, ce qui
+    // rend la page inauditable par un outil automatisé (audit a11y, e2e). Le test porte sur `href`
+    // et non sur `search`, l'application pouvant être servie avec un routage à hash.
+    afterNextRender(() => {
+      if (!/[?&]noDevNotice\b/.test(location.href)) void UnderDevelopment.call();
+    });
 
     const controller = new AbortController();
 

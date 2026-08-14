@@ -12,7 +12,17 @@ import { injectAtomicClient, AggregationsStore, ApplicationService, AppStore, Fi
   template: `
     <div>
       <header>
-        <img fetchpriority="high" loading="lazy" class="mx-auto mt-auto mb-8 w-64 content-[var(--logo-large)/var(--logo-alt-text)] md:mb-16" alt="Logo Sinequa by ChapsVision" />
+        <!-- Le <h1> est visuellement porté par le logo, mais la page n'exposait aucun titre : la
+             navigation par en-têtes, premier réflexe au lecteur d'écran, ne renvoyait rien. -->
+        @if (pageTitle(); as title) {
+          <h1 class="sr-only">{{ title }}</h1>
+        }
+        <!-- Pas d'attribut alt ici : l'image vient de la propriété CSS content, dont la partie
+             après le slash est le texte alternatif — il écrase l'attribut HTML, qui donnait donc
+             une seconde alternative, divergente et morte. Le nom exposé vient de --logo-alt-text,
+             alimenté par la configuration de l'application.
+             fetchpriority="high" sans loading="lazy" : les deux se contredisaient. -->
+        <img fetchpriority="high" class="mx-auto mt-auto mb-8 w-64 content-[var(--logo-large)/var(--logo-alt-text)] md:mb-16" alt="" />
       </header>
       <div class="md:m-auto md:w-[80%]">
         <div class="mx-2 flex flex-col gap-16">
@@ -43,7 +53,8 @@ export class HomeComponent {
   // Translated tab title via the service's selectTranslate — NOT the translateSignal helper, which
   // auto-injects any active provideTranslocoScope and would resolve the key in the wrong namespace.
   // selectTranslate waits for the async file (no raw-key flash) and re-emits on language change.
-  private readonly pageTitle = toSignal(this.transloco.selectTranslate("pageTitle.home"));
+  // `protected` : sert aussi de <h1> visuellement masqué dans le template.
+  protected readonly pageTitle = toSignal(this.transloco.selectTranslate("pageTitle.home"));
 
   defaultUserFeatures = {
     bookmarks: true,

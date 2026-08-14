@@ -25,7 +25,7 @@ import { WidgetsSidebarGroupComponent } from "./sidebar-group-widgets";
         <sidebar-menu>
           <sidebar-menu-item class="group-data-[collapsible=icon]:items-center">
             <sidebar-menu-button
-              aria-hidden
+              aria-hidden="true" tabindex="-1"
               [tooltip]="isCollapsed() ? ('home' | transloco) : ''"
               tooltip-position="right"
               class="text-lg rounded-(--radius-sm)"
@@ -50,7 +50,7 @@ import { WidgetsSidebarGroupComponent } from "./sidebar-group-widgets";
           @if (!isSearchRoute()) {
             <sidebar-menu-item class="group-data-[collapsible=icon]:items-center">
               <sidebar-menu-button
-                aria-hidden
+                aria-hidden="true" tabindex="-1"
                 [tooltip]="isCollapsed() ? ('search' | transloco) : ''"
                 tooltip-position="right"
                 class="text-lg rounded-(--radius-sm)"

@@ -1,7 +1,18 @@
 <!-- Main content goes here -->
 <sidebar-provider [style.--sidebar-width-icon]="'4rem'">
   @if (!isChromelessRoute()) {
-    <app-sidebar />
+    <!-- Lien d'évitement (WCAG 2.4.1) : premier arrêt de tabulation de la page, visible seulement
+         au focus. Sans lui, atteindre le contenu au clavier impose de traverser toute la navigation
+         à chaque page. `not-sr-only` a besoin des classes de position pour ne pas rester à 0×0. -->
+    <a
+      class="sr-only focus:not-sr-only focus:absolute focus:start-2 focus:top-2 focus:z-50 focus:rounded-(--radius-sm) focus:bg-(--bg-neutral-white) focus:px-4 focus:py-2 focus:text-(--font-primary-base) focus:outline-2 focus:outline-(--stroke-focus) focus:outline-solid"
+      href="#main-content"
+      (click)="focusMainContent($event)">
+      {{ "skipToContent" | transloco }}
+    </a>
+    <nav [attr.aria-label]="'navigation' | transloco">
+      <app-sidebar />
+    </nav>
   }
 
   <!-- `overflow-clip`, not `overflow-hidden`: both clip identically, but `hidden` is a *scrollable*
@@ -10,12 +21,27 @@
        the preview iframe is same-origin, so a fragment navigation inside it (the converter's
        `location.href = "#page"`, our next-page action) scrolled the whole application by 186px with
        no way to recover. `clip` forbids scrolling entirely (ES-31592 is the same mechanism). -->
-  <sidebar-inset class="w-95 overflow-clip">
-    <div>
-      <header class="bg-background fixed top-0 z-10 flex h-(--mobile-header-height) w-full shrink-0 items-center gap-2 border-b border-gray-200 px-4 md:hidden">
+  <!-- `min-w-0` : sans lui, le `min-width: auto` par défaut d'un item flex plante l'inset à la
+       largeur déclarée par `w-95` (380px), qui devient un plancher. La page défilait alors
+       horizontalement sous 380px — mesuré à 380px de `scrollWidth` pour 320px de viewport, la
+       largeur de référence de WCAG 1.4.10. Le comportement au-dessus de 380px est inchangé :
+       `flex-1` continue de faire croître l'inset. -->
+  <sidebar-inset class="w-95 min-w-0 overflow-clip">
+    <!-- `h-full overflow-y-auto` : l'inset est `overflow-clip`, donc rien ne défilait au-dessus de
+         sa hauteur. En vue mobile la page d'accueil empile les quatre widgets (1270px de contenu
+         pour 844px d'écran) et les deux dernières sections étaient inatteignables. Le défilement est
+         porté ici, à l'intérieur de l'inset : celui-ci garde son `clip` — et donc la protection
+         contre les `scrollIntoView` de l'iframe de preview décrite ci-dessus — tandis que ce
+         conteneur défile avec une barre visible, récupérable à la souris comme au clavier. -->
+    <div class="h-full scrollbar-thin overflow-y-auto">
+      <header class="fixed top-0 z-10 flex h-(--mobile-header-height) w-full shrink-0 items-center gap-2 border-b border-gray-200 bg-background px-4 md:hidden">
         <sidebar-trigger class="rounded-full" />
       </header>
-      <router-outlet></router-outlet>
+      <!-- `tabindex="-1"` : cible du lien d'évitement, focalisable par script sans entrer dans
+           l'ordre de tabulation. -->
+      <main id="main-content" tabindex="-1" class="outline-none">
+        <router-outlet></router-outlet>
+      </main>
     </div>
   </sidebar-inset>
 </sidebar-provider>

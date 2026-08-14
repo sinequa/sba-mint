@@ -20,7 +20,8 @@ import { SavedSearchPopover } from "./saved-search-popover/saved-search-popover"
   imports: [ReactiveFormsModule, TranslocoPipe, ButtonComponent, SparklesIcon, SearchBarComponent, SavedSearchPopover],
   templateUrl: "./search.component.html",
   host: {
-    "(keydown.enter)": "emitText($event)"
+    "(keydown.enter)": "emitText($event)",
+    "(focusout)": "collapseOnFocusLeave($event)"
   },
   // no styles: galactik's SearchBar already neutralizes the native
   // `input[type=search]` clear/reveal pseudo-elements
@@ -191,6 +192,22 @@ export class SearchComponent {
   /** Collapses the suggestions popup (replaces the former Dropdown close()). */
   collapse(): void {
     this.combobox()?.expanded.set(false);
+  }
+
+  /**
+   * Collapses the popup once focus leaves the search block entirely.
+   *
+   * The combobox does not collapse on its own here: the popup is a DOM descendant of this
+   * component, so tabbing from the input walks *into* the suggestions instead of leaving them, and
+   * the panel stayed open over the page once focus had moved on. `relatedTarget` tells an inside
+   * move from a real exit; `null` (focus left the document) leaves the popup alone, so an
+   * alt-tab does not discard what the user was reading.
+   */
+  protected collapseOnFocusLeave(event: FocusEvent): void {
+    const next = event.relatedTarget;
+    if (!next || !(next instanceof Node)) return;
+    if ((this.el.nativeElement as HTMLElement).contains(next)) return;
+    this.collapse();
   }
 
   public setInput(text: string | undefined, silent: boolean = true): void {
