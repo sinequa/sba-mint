@@ -8,17 +8,20 @@
 /*
   Theming contract of the library, mapped onto galactik tokens.
 
-  Two reasons this sits on :root and not on sq-chat-v3:
-  - several of the library's components render OUTSIDE the chat element (sq-saved-chats-v3, its
-    dialogs, the reference tooltips) and would not inherit a chat-scoped value — they kept falling
-    back to the library's built-in Sinequa orange;
-  - the library ships its own `.dark { … }` overriding 19 of these variables with an orange
-    (#ffa258) accent. Galactik has no dark variants, so we simply reassert the same values:
-    `:root.dark` (0,2,0) outranks the library's `.dark` (0,1,0) whatever the injection order,
-    which a plain `:root` could not do.
+  This sits on :root and not on sq-chat-v3 because several of the library's components render
+  OUTSIDE the chat element (sq-saved-chats-v3, its dialogs, the reference tooltips) and would not
+  inherit a chat-scoped value — they kept falling back to the library's built-in Sinequa orange.
+
+  The dark block is a separate ruleset, and repeats EVERY variable rather than only the ones whose
+  value changes. That is not redundancy: the library ships its own `.dark { … }` overriding 20 of
+  them with an orange (#ffa258) accent, injected at runtime after this sheet, so a variable left out
+  here falls back to that orange. `:root.dark` (0,2,0) outranks `.dark` (0,1,0) whatever the order.
+
+  Most entries below point at a *semantic* galactik token, which flips on its own through
+  styles/galactik-tokens-dark.css — those are copied verbatim into the dark block. Only the handful
+  aimed at a raw primitive need a real dark value.
 */
-:root,
-:root.dark {
+:root {
   --ast-primary-color: var(--bg-primary-base);
   --ast-primary-bg: var(--almond-100);
 
@@ -54,8 +57,45 @@
   --ast-error-color: var(--font-error-base);
   --ast-report-bg: var(--background);
 
-  /* 24px action buttons (--ast-size-5 is the library's own scale) */
+  /* 24px action buttons (--ast-size-5 is the library's own scale). Not part of the library's own
+     `.dark` block, so it needs no dark counterpart. */
   --ast-size-5: 1.5rem;
+}
+
+:root.dark {
+  --ast-primary-color: var(--bg-primary-base);
+  /* the five values below are the only ones that really change: their light form is a primitive,
+     which by definition does not flip. Chosen as the mirror shade of the same ramp. */
+  --ast-primary-bg: var(--almond-900);
+
+  --ast-secondary-color: var(--pink-100);
+  --ast-secondary-bg: var(--almond-950);
+
+  --ast-action-buttons-color: var(--font-primary-base);
+  --ast-action-buttons-hover-color: var(--bg-primary-base);
+
+  --ast-input-bg: var(--background);
+  --ast-input-color: var(--font-primary-base);
+  --ast-muted-color: var(--muted-foreground);
+
+  --ast-uploaded-doc-hover-background: var(--bg-primary-lighter);
+  --ast-reference-expanded-hover-bg: var(--background);
+  --ast-reference-passages-color: var(--font-primary-base);
+  --ast-reference-icon-color: var(--font-primary-base);
+  --ast-reference-icon-active-color: var(--bg-primary-base);
+  --ast-reference-background-color: var(--pink-800);
+  --ast-message-reference-color: var(--cyan-100);
+  --ast-saved-chat-hover-background: var(--bg-primary-lighter);
+
+  --ast-message-table-border-color: var(--stroke-neutral-disabled);
+  --ast-message-table-tr-bg: var(--background);
+  --ast-message-table-tr-border-color: var(--stroke-neutral-disabled);
+
+  --ast-warning-bg: var(--bg-warning-lightest);
+  --ast-warning-color: var(--font-warning-base);
+  --ast-error-bg: var(--bg-error-lightest);
+  --ast-error-color: var(--font-error-base);
+  --ast-report-bg: var(--background);
 }
 
 sq-chat-v3 {
@@ -82,10 +122,12 @@ sq-chat-v3 {
   }
 
   /* Message text colour — the only reason we still target the lib's internal classes: it sets the
-     bubble background and font-weight from variables, but never the text colour. */
+     bubble background and font-weight from variables, but never the text colour.
+     `--font-secondary-pressed` is the semantic token whose light value IS --almond-950, so the
+     colour flips on its own in dark mode and needs no override further down. */
   .message-user .message-content,
   .message-assistant .message-content {
-    color: var(--almond-950);
+    color: var(--font-secondary-pressed);
   }
 
   .message-assistant .message-content strong {
@@ -187,28 +229,16 @@ input.form-check-input {
   }
 }
 
+/* The chat's dark text colours used to be restated here, because galactik had no dark tokens. It has
+   now (styles/galactik-tokens-dark.css) and every colour above goes through a semantic token, so
+   those overrides are gone — one of them was even inverted, repainting the collapsed "sources"
+   summary in sage-700 on a dark background. Only this one remains, since it is a layout decision
+   and not a colour: the library paints an opaque upload panel that clashes with a dark page. */
 .dark {
   sq-document-upload {
     .file-upload-container,
     .dropzone {
       background-color: transparent !important;
-    }
-  }
-
-  /* light-dark() is avoided project-wide (Chrome bug), so the dark values live here */
-  sq-chat-v3 {
-    sq-chat-message {
-      summary.text-muted,
-      summary.text-muted + ul {
-        color: var(--font-primary-light);
-      }
-    }
-
-    .message-user .message-content,
-    .message-assistant .message-content,
-    .message-assistant .message-content strong,
-    table {
-      color: var(--font-neutral-white);
     }
   }
 }

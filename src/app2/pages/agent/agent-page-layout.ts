@@ -52,7 +52,7 @@ type Panel = "chat" | "preview";
         <ResizablePanel [defaultSize]="0" [minSize]="25" [class.max-md:hidden]="activeMobilePanel() !== 'preview'">
           <div class="sticky top-14 h-full me-8">
             <div class="relative h-full">
-              <agent-preview class="absolute inset-4 w-full h-[calc(100%-2rem)] bg-tool-card-widget border-tool-card-border flex flex-col gap-2 rounded-2xl border" (onClose)="closePreview()" />
+              <agent-preview class="absolute inset-4 w-full h-[calc(100%-2rem)] bg-(--bg-neutral-white) border-(--stroke-neutral-disabled) flex flex-col gap-2 rounded-(--radius-lg) border" (onClose)="closePreview()" />
             </div>
           </div>
         </ResizablePanel>
@@ -69,7 +69,10 @@ type Panel = "chat" | "preview";
     AgentDebugDirective
   ],
   host: {
-    class: "flex h-screen text-foreground bg-background",
+    // Galactik tokens rather than `text-foreground bg-background`: those utilities only exist inside
+    // the agent library's own theme bundle, and Mint's own templates stay on explicit tokens
+    // (GALACTIK_TOKENS_MIGRATION.md).
+    class: "flex h-screen text-(--font-primary-base) bg-(--bg-neutral-white)",
     "(agent-saved-chat)": "onSavedChatEvent($event)"
   }
 })

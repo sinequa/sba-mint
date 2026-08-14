@@ -25,7 +25,7 @@
   display: flex;
   flex-direction: column;
   border-radius: 0.5rem;
-  background-color: #fff;
+  background-color: var(--bg-neutral-white);
   padding: 1rem;
 }
 
@@ -51,7 +51,7 @@
 }
 
 .prev-btn {
-  background-color: #fff;
+  background-color: var(--bg-neutral-white);
   color: var(--font-neutral-muted);
   /* text-gray-500 */
   padding: 0.625rem;
@@ -62,7 +62,7 @@
 }
 
 .prev-btn:focus {
-  box-shadow: 0 0 0 2px #e5e7eb;
+  box-shadow: 0 0 0 2px var(--stroke-neutral-disabled);
   /* ring-gray-200 */
 }
 
@@ -78,7 +78,7 @@
   border-radius: 0.5rem;
   color: var(--font-neutral-base);
   /* text-gray-900 */
-  background-color: #fff;
+  background-color: var(--bg-neutral-white);
   font-weight: 600;
   /* padding-top: 0.625rem; */
   /* padding-bottom: 0.625rem; */
@@ -99,7 +99,7 @@
 }
 
 .next-btn {
-  background-color: #fff;
+  background-color: var(--bg-neutral-white);
   border-radius: 0.5rem;
   color: var(--font-neutral-muted);
   /* text-gray-500 */
@@ -128,7 +128,7 @@
 } */
 
 .today-btn {
-  color: #fff;
+  color: var(--font-neutral-white);
   background-color: var(--bg-primary-base);
   /* bg-blue-700 */
   font-weight: 500;
@@ -157,7 +157,7 @@
 .clear-btn {
   color: var(--font-neutral-base);
   /* text-gray-900 */
-  background-color: #fff;
+  background-color: var(--bg-neutral-white);
   border: 1px solid var(--stroke-neutral-disabled);
   /* border-gray-300 */
   font-weight: 500;

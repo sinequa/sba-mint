@@ -5,6 +5,7 @@ import { TranslocoService } from "@jsverse/transloco";
 import { AgentReconnectingDetail, NotificationsService, SIGNALR_RETRY_DELAYS, SIGNALR_RETRY_DELAYS_DEFAULT } from "@sinequa/agent";
 import { notify } from "@sinequa/atomic";
 import { ApplicationService } from "@sinequa/atomic-angular";
+import { disableAgentTheme, enableAgentTheme } from "./agent-theme";
 
 @Component({
   selector: "app-agent-layout",
@@ -26,6 +27,12 @@ export class AgentLayoutComponent {
   private readonly transloco = inject(TranslocoService);
 
   constructor() {
+    // Switch the agent library's theme on for the whole /chat feature (this layout spans /chat and
+    // all its children, so moving between /chat/new and /chat/:id never toggles it), and off again
+    // when leaving. See agent-theme.ts for why the values are gated rather than the rules.
+    enableAgentTheme();
+    this.destroyRef.onDestroy(() => disableAgentTheme());
+
     // selectTranslate waits for the async translation file (no raw-key flash) and re-emits on
     // language change. No preview/selection guard here, so a direct subscription is enough — no
     // toSignal + effect needed. (Deliberately the service call, not the translateSignal helper,

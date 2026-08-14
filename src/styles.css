@@ -1,8 +1,13 @@
 /* You can add global styles to this file, and also import other style files */
 
-/* Cascade layer order, declared before anything else so it is this one that stands.
-   `vendor` sits between the base reset and the components: see the FontAwesome import below. */
-@layer theme, base, vendor, components, utilities;
+/* Cascade layer order, declared before anything else so it is this one that stands — and it has to
+   live here rather than in the sheet that uses it, since layer order is fixed by the first
+   declaration the browser meets and this file loads first.
+   `vendor` sits between the base reset and the components: see the FontAwesome import below.
+   `agent` is claimed by `styles/agent-theme.css`: it sits after `theme` so the variables the agent
+   library reads raw outrank the `@theme` defaults, and before `components` so it never fights the
+   app's own rules. */
+@layer theme, base, vendor, agent, components, utilities;
 
 @import "tailwindcss";
 
@@ -16,6 +21,17 @@
 @import "./assets/vendors/fontawesome-pro-6.5.1-web/css/all.min.css" layer(vendor);
 /* Application specific styles */
 @import "./styles/galactik-tokens.css";
+/* Dark variant of the same tokens: it only reassigns the semantic ones, so every galactik consumer
+   flips at once — atomic-angular components, the agent component (through styles/agent.css) and
+   Mint's own templates. */
+@import "./styles/galactik-tokens-dark.css";
+/* Theme contract of @sinequa/agent, mapped onto galactik and gated on the /chat route. Has to be
+   part of THIS Tailwind pass — see the long comment at the top of the file for why a separate
+   bundle cannot work. */
+@import "./styles/agent-theme.css";
+/* Utilities shipped by the agent library itself: backdrop-glass, shadow-menu(-dark),
+   animate-thinking-dot (its thinking dots), pmenu-scrollbar, plus two .sheet-portal rules. */
+@import "../node_modules/@sinequa/agent/css/utilities.css";
 @import "./styles/datepicker/styles.css";
 /* third-party component overrides — angular cdk, and the Assistant chat (bootstrap classes,
    --ast-* theming). Was imported by theme.css, which is gone. */
@@ -41,9 +57,20 @@
 
   /* --family-base */
 
-  /* Éléments de structure (Layout) */
-  --background: #ffffff;
-  --foreground: #0f172a; /* Texte principal */
+  /* Tokens référencés par @sinequa/agent 4.1.0 mais absents du design system galactik :
+   * `bg-(--bg-success-lighter)` dans ses templates, `--sage-975` dans le bloc `:host` de son
+   * SettingsModal. Ce sont des défauts de la lib, d'où leur place ici et non dans
+   * styles/galactik-tokens.css, qui reste le miroir fidèle du DS. À retirer si galactik les publie. */
+  --sage-975: #222d30;
+  --bg-success-lighter: var(--green-100);
+
+  /* Éléments de structure (Layout).
+   * Ces variables applicatives sont branchées sur des tokens galactik *sémantiques* et non sur des
+   * primitives ni des valeurs en dur : c'est ce qui leur fait suivre galactik-tokens-dark.css sans
+   * qu'on écrive un second bloc. Une valeur en dur ici resterait claire en thème sombre — c'est
+   * précisément ce qui rendait blancs les dialogs de css-overrides/saved-chat-v3.css. */
+  --background: var(--bg-neutral-white);
+  --foreground: var(--font-primary-base); /* Texte principal */
 
   --primary: var(--bg-primary-base);
   --primary-foreground: var(--font-primary-base);
@@ -54,33 +81,47 @@
   --accent-foreground: var(--font-accent-base);
 
   /* Textes secondaires et raccourcis clavier */
-  --muted: #f1f5f9;
-  --muted-foreground: #64748b;
+  --muted: var(--bg-neutral-base);
+  --muted-foreground: var(--font-neutral-muted);
 
   /* Conteneur du Menu */
-  --popover: #ffffff; /* Fond du menu */
-  --popover-foreground: #0f172a; /* Texte par défaut dans le menu */
-  --popover-border: #e2e8f0; /* Bordure du menu */
+  --popover: var(--bg-neutral-white); /* Fond du menu */
+  --popover-foreground: var(--font-primary-base); /* Texte par défaut dans le menu */
+  --popover-border: var(--stroke-neutral-disabled); /* Bordure du menu */
 
   --border: var(--stroke-neutral-disabled); /* Couleur de bordure générique */
 
-  --card: var(--sage-50); /* Fond des cartes et conteneurs */
+  --card: var(--bg-primary-lightest); /* Fond des cartes et conteneurs */
 
   /* Arrondi partagé */
   --radius-popover: 0.5rem;
 
   --ring: var(--stroke-focus);
 
+  /* Consommées par la règle `.tooltip` plus bas, qui n'avait que des valeurs de repli en dur.
+   * Un tooltip est une surface *inversée* par rapport à la page, donc la paire doit s'inverser
+   * ensemble. Piège à éviter : `--font-neutral-black` / `--font-neutral-white` désignent « la
+   * couleur de texte noire / blanche », que galactik inverse chacune de son côté en sombre — les
+   * utiliser en paire donne du clair sur clair, illisible. `--font-primary-dark` (sage-950 en clair,
+   * grey-200 en sombre) et `--bg-neutral-white` (blanc en clair, grey-950 en sombre) s'inversent
+   * bien comme couple : ~11:1 de contraste en clair, ~10:1 en sombre. */
+  --tooltip: var(--font-primary-dark);
+  --tooltip-foreground: var(--bg-neutral-white);
+
+  /* Sidebar : seul bloc où une paire `:root` / `.dark` explicite est justifiée. Elle est déjà
+   * sombre en thème clair, donc elle doit s'ajuster et non s'inverser — un token sémantique
+   * l'aurait retournée. Valeurs transposées des paires `light-dark()` du theme.css de l'app démo
+   * de l'agent, qui sert de référence pour le mode sombre. */
   --sidebar: var(--sage-950);
   --sidebar-foreground: var(--sage-200);
-  --sidebar-primary: oklch(0.648 0.2 131.684);
-  --sidebar-primary-foreground: oklch(0.986 0.031 120.757);
   --sidebar-accent: oklch(from var(--sage-800) l c h / 30%);
   --sidebar-accent-foreground: var(--sage-50);
   --sidebar-active: var(--sage-700);
-  --sidebar-active-foreground: var(--white);
+  /* était `var(--white)`, qui n'existe nulle part : Tailwind expose `--color-white`, pas `--white`.
+     La déclaration était donc invalide et le libellé actif héritait sa couleur. */
+  --sidebar-active-foreground: var(--absolute-pure-white);
   --sidebar-border: var(--sage-900);
-  --sidebar-ring: var(--pink-400);
+  --sidebar-ring: var(--stroke-focus);
 
   /* Logos
    * `bootstrapApp()` (@sinequa/atomic-angular) sets --logo-{light,dark}-{small,large,sidebar}
@@ -98,8 +139,18 @@
   --logo-alt-text: "Sinequa logo";
 }
 
-/* Dark theme — the class is toggled on <html> in app.component.ts */
+/* Dark theme — the class is toggled on <html> in app.component.ts.
+   Everything else flips through styles/galactik-tokens-dark.css: only the sidebar needs an explicit
+   pair (see the comment above), plus the logos. */
 .dark {
+  --sidebar: var(--sage-900);
+  --sidebar-foreground: var(--sage-100);
+  --sidebar-accent: oklch(from var(--sage-975) l c h / 30%);
+  --sidebar-accent-foreground: var(--sage-50);
+  --sidebar-active: var(--sage-975);
+  --sidebar-active-foreground: var(--absolute-pure-white);
+  --sidebar-border: oklch(1 0 0 / 10%);
+
   --logo-large-url: url("./assets/logo/logo-sinequa-white.svg");
 
   --logo-small: var(--logo-dark-small, var(--logo-small-url));
