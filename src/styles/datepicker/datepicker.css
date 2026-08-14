@@ -26,19 +26,21 @@
   padding-bottom: 4px;
 }
 
+/* Surface du calendrier. `--bg-neutral-white` et non un blanc en dur : c'est le même token que le
+   `DialogContent` de galactik, donc le calendrier se fond dans la modale « Custom Range » au lieu de
+   s'y coller comme une dalle claire — ce qu'il faisait en sombre, où datepicker-dark.css (supprimé)
+   le peignait en `--grey-700`. */
 .datepicker-picker {
   display: flex;
   flex-direction: column;
   border-radius: 4px;
-  background-color: hsl(0, 0%, 100%);
+  background-color: var(--bg-neutral-white);
 }
 
 .datepicker-dropdown .datepicker-picker {
   border-radius: 0.5rem;
-  background-color: #fff;
-  box-shadow:
-    0 10px 15px -3px rgba(0, 0, 0, 0.1),
-    0 4px 6px -4px rgba(0, 0, 0, 0.1);
+  background-color: var(--bg-neutral-white);
+  box-shadow: var(--shadow-2);
   padding: 1rem;
 }
 
@@ -53,7 +55,8 @@
 } */
 
 .datepicker-title {
-  background-color: #fff;
+  background-color: var(--bg-neutral-white);
+  color: var(--font-neutral-base);
   padding-left: 0.5rem;
   padding-right: 0.5rem;
   padding-top: 0.75rem;
@@ -212,7 +215,7 @@
 
 .datepicker .week {
   flex: auto;
-  color: #b8b8b8;
+  color: var(--font-neutral-disabled);
   font-size: 0.75rem;
 }
 
@@ -237,41 +240,41 @@
 
 .datepicker-cell.focused:not(.selected) {
   background-color: var(--datepicker-today);
-  color: #fff;
+  color: var(--font-neutral-white);
 }
 
 .datepicker-cell.selected,
 .datepicker-cell.selected:hover {
   background-color: var(--datepicker-selected);
-  color: #fff;
+  color: var(--font-neutral-white);
   font-weight: 600;
 }
 
 .datepicker-cell.disabled {
-  color: gainsboro;
+  color: var(--font-neutral-disabled);
 }
 
 .datepicker-cell.prev:not(.disabled),
 .datepicker-cell.next:not(.disabled) {
-  color: hsl(0, 0%, 48%);
+  color: var(--font-neutral-muted);
 }
 
 .datepicker-cell.prev.selected,
 .datepicker-cell.next.selected {
-  color: #e6e6e6;
+  color: var(--font-neutral-light);
 }
 
 .datepicker-cell.highlighted:not(.selected):not(.range):not(.today) {
   border-radius: 0;
-  background-color: hsl(0, 0%, 96%);
+  background-color: var(--bg-neutral-base);
 }
 
 .datepicker-cell.highlighted:not(.selected):not(.range):not(.today):not(.disabled):hover {
-  background-color: #efefef;
+  background-color: var(--bg-neutral-hovered);
 }
 
 .datepicker-cell.highlighted:not(.selected):not(.range):not(.today).focused {
-  background-color: #e9e9e9;
+  background-color: var(--bg-neutral-hovered);
 }
 
 .datepicker-cell.today:not(.selected) {
@@ -279,22 +282,27 @@
 }
 
 .datepicker-cell.today:not(.selected):not(.disabled) {
-  color: #fff;
+  color: var(--font-neutral-white);
 }
 
 .datepicker-cell.today.focused:not(.selected) {
   background-color: var(--bg-accent-pressed);
 }
 
+/* Bornes et intérieur de l'intervalle. Ils étaient sur des gris fixes (#b8b8b8, gainsboro, #d7d7d7),
+   donc quasi invisibles en sombre alors que c'est précisément la modale d'un intervalle de dates.
+   Passés sur l'échelle `primary`, qui se resserre autour du fond en clair et s'en écarte en sombre.
+   Le texte va sur `--font-primary-base` et non plus sur du blanc : sur une borne claire (sage-200 en
+   clair) le blanc était à peine lisible. */
 .datepicker-cell.range-end:not(.selected),
 .datepicker-cell.range-start:not(.selected) {
-  background-color: #b8b8b8;
-  color: #fff;
+  background-color: var(--bg-primary-light);
+  color: var(--font-primary-base);
 }
 
 .datepicker-cell.range-end.focused:not(.selected),
 .datepicker-cell.range-start.focused:not(.selected) {
-  background-color: #b3b3b3;
+  background-color: var(--bg-primary-pressed);
 }
 
 .datepicker-cell.range-start:not(.range-end) {
@@ -307,19 +315,19 @@
 
 .datepicker-cell.range {
   border-radius: 0;
-  background-color: gainsboro;
+  background-color: var(--bg-primary-lighter);
 }
 
 .datepicker-cell.range:not(.disabled):not(.focused):not(.today):hover {
-  background-color: #d7d7d7;
+  background-color: var(--bg-primary-light);
 }
 
 .datepicker-cell.range.disabled {
-  color: #c6c6c6;
+  color: var(--font-neutral-disabled);
 }
 
 .datepicker-cell.range.focused {
-  background-color: #d1d1d1;
+  background-color: var(--bg-primary-light);
 }
 
 .datepicker-input.in-edit {
