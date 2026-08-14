@@ -18,6 +18,10 @@ Contrainte à connaître : en Tailwind v4, un utilitaire de la forme `bg-<nom>` 
 token est déclaré dans un `@theme`. Une variable dans `:root` ne suffit pas — c'est pourquoi il n'y
 a pas de correctif global, seulement des remplacements dans les templates.
 
+**Une exception, et une seule : `@sinequa/agent`.** Ses classes vivent dans ses `cva()` et ses
+templates compilés, donc elles ne sont pas réécribles depuis Mint et la règle ci-dessus ne s'y
+applique pas — voir la section « Le cas `@sinequa/agent` » plus bas.
+
 ## Correspondances
 
 Les plus fréquentes, vérifiées présentes dans `src/styles/galactik-tokens.css` :
@@ -201,11 +205,62 @@ composants d'un même fichier en une passe. Un dossier déjà fait sert de réf�
 `components/sidebar-groups/` (fait ; menu utilisateur, cf. plus bas), puis `components/cards/`,
 `components/widgets/`.
 
-## Reste à traiter dans `src/` — 10 classes, 10 fichiers
+## Le cas `@sinequa/agent`
+
+La lib de l'agent ne livre **aucun** thème : elle attend un `@theme` Tailwind v4 de l'application
+consommatrice (c'est ce que fait son app démo, `projects/demo/src/theme.css`). Sans lui, ~750
+occurrences de `bg-primary` (149), `text-primary` (458), `bg-menu-bg` (54), `bg-tool-card-widget`,
+`border-stroke-primary-*`, `bg-sage-*`… n'émettent rien : tool-cards transparentes, modales sans
+fond, bordures `currentColor` pleines. Ces classes étant dans du markup compilé, la migration par
+template est impossible — d'où le contrat rétabli dans `src/styles/agent-theme.css`, branché sur les
+tokens galactik.
+
+**Deux passes Tailwind ne peuvent pas se partager `@layer utilities`.** La première tentative fut un
+second point d'entrée Tailwind, bundlé à part (`inject: false`) et rattaché par la route agent, pour
+que son `@theme` n'existe nulle part ailleurs. Ça ne marche pas, et le mode d'échec vaut d'être
+retenu : Tailwind garantit que ses variantes (`md:block`, `hover:…`) sont émises **après** les
+utilitaires nus (`hidden`, `bg-…`) pour gagner à spécificité égale — mais seulement *à l'intérieur
+d'une passe*. Deux passes qui écrivent dans le même layer perdent la garantie, puisque les règles de
+la seconde feuille passent après **toutes** celles de la première. Le `.hidden` du bundle agent
+battait donc le `.md\:block` du bundle principal, et la sidebar de Mint (`hidden md:block`)
+disparaissait entièrement sur `/chat`. Aucun ordre de layer ne répare ça : la collision se reproduit
+en miroir dans l'autre sens.
+
+**Ce qui marche : une seule passe, et un filtre sur la valeur des tokens.** `agent-theme.css` est
+importé par `styles.css`, donc les règles sont globales — c'est la valeur qui est restreinte. Chaque
+entrée s'écrit `var(--agt-gate, <token galactik>)` :
+
+- hors `/chat`, `--agt-gate` vaut une valeur **vide**, `var()` substitue du vide et la déclaration
+  devient `background-color: ;`. Elle est alors *invalid at computed-value time*, donc résolue en
+  `unset` : `transparent` pour un fond, `currentColor` pour une bordure, la valeur héritée pour une
+  couleur de texte — c'est-à-dire exactement ce que produit l'absence de règle aujourd'hui ;
+- sur `/chat`, `AgentLayoutComponent` pose la classe `agent-theme` sur `<html>`
+  (`app2/pages/agent/agent-theme.ts`), `--agt-gate` devient `initial` — garanti invalide — et chaque
+  `var()` se rabat sur son token galactik.
+
+Pour repasser en global, une ligne suffit : `--agt-gate: initial` sur `:root`. Les 9 fichiers du
+tableau ci-dessous retrouveraient alors leurs couleurs d'un coup.
+
+À savoir aussi :
+
+- le `@theme` est en **`@theme static`** : la lib lit plusieurs de ces variables en `var()` brut
+  (`ring-[var(--color-focus)]`, le `:host{--sidebar: light-dark(var(--color-sage-100), …)}` de son
+  `SettingsModal`), usages que Tailwind ne détecte pas et dont il élaguerait les variables ;
+- `styles.css` importe aussi `@sinequa/agent/css/utilities.css`, qui livre `backdrop-glass`,
+  `shadow-menu` / `shadow-menu-dark`, `animate-thinking-dot` et `pmenu-scrollbar` — plus deux règles
+  **non layered** sur `.sheet-portal`, qui donnent enfin un voile au backdrop des sheets (cf. la note
+  sur `bg-backdrop` plus bas) ;
+- `@custom-variant dark (&:where(.dark, .dark *))` est rétabli : l'app bascule une classe `.dark`, et
+  sans lui les 63 `dark:` de la lib retombaient sur `prefers-color-scheme`. Aucun impact sur les
+  templates de Mint, qui n'utilisent aucun `dark:` ;
+- `--color-gray-*` n'est **pas** redéfini. La lib a été écrite contre l'ancienne rampe de gris
+  galactik, décalée d'environ deux crans par rapport à celle de Mint, et `bg-gray-*` est utilisé
+  ailleurs dans l'app : la palette Tailwind par défaut est le moindre mal.
+
+## Reste à traiter dans `src/` — 7 classes, 9 fichiers
 
 | Fichier | Classes mortes |
 |---|---|
-| `app2/pages/agent/agent-page-layout.ts` | `bg-tool-card-widget` `border-tool-card-border` `text-foreground` |
 | `app2/pages/assistant/assistant.layout.ts` | `text-muted-foreground` |
 | `components/assistant/document-upload/assistant-upload.component.ts` | `text-muted-foreground` |
 | `components/cards/record/record-card.html` | `bg-muted` `text-card-foreground` |
@@ -219,9 +274,10 @@ composants d'un même fichier en une passe. Un dossier déjà fait sert de réf�
 `components/preview/` a été traité entièrement (tokens **et** bascule des composants vers galactik),
 ce qui a retiré 4 fichiers et 5 classes de ce tableau. Le menu utilisateur de la sidebar l'a été
 ensuite (`sidebar-user-menu`, `-2` fichiers) : `components/user-menu/` a été **supprimé** au passage,
-ce composant n'étant plus monté nulle part depuis le passage à `app2`. Les plus rentables ensuite :
-`text-muted-foreground` (4 fichiers), `text-foreground` (3), `text-destructive` (3),
-`text-primary` (2).
+ce composant n'étant plus monté nulle part depuis le passage à `app2`. Puis
+`app2/pages/agent/agent-page-layout.ts` (`-1` fichier, `-3` classes), en même temps que le thème de
+l'agent. Les plus rentables ensuite : `text-muted-foreground` (4 fichiers), `text-destructive` (3),
+`text-primary` (2), `text-foreground` (2).
 
 ### Le menu utilisateur — ce qui a servi de référence
 
@@ -267,13 +323,38 @@ composant ne peut pas importer les deux — la bascule est donc atomique par fic
   du navigateur ne convient pas.
 - `bg-backdrop` est mort **des deux côtés** : `@sinequa/ui` comme galactik l'utilisent pour le `<div>`
   de backdrop du mode `[dialog]` attribut, qui reste donc transparent. Un `<dialog>` natif ouvert par
-  `showModal()` n'est pas concerné : c'est le `::backdrop` du navigateur qui s'affiche.
+  `showModal()` n'est pas concerné : c'est le `::backdrop` du navigateur qui s'affiche. Les *sheets*
+  font désormais exception : l'`utilities.css` de `@sinequa/agent`, importé par `styles.css`, pose une
+  règle non layered `.sheet-portal sheet-overlay { background-color: rgba(24, 32, 33, 0.3) }` — donc
+  la sidebar mobile de Mint, rendue dans un sheet, a enfin un voile.
 - `scrollbar-thin` est mort lui aussi (aucun plugin scrollbar n'est déclaré dans `styles.css`).
-- Le thème sombre est incomplet depuis la suppression de `src/themes/chapsvision.css` :
-  `galactik-tokens.css` n'a **aucun** bloc `.dark`, et `styles.css` non plus (`--background:
-  #ffffff` en dur). Les overrides de l'assistant réaffirment donc les mêmes valeurs en clair et en
-  sombre (cf. `:root, :root.dark` dans `css-overrides/chat-v3.css`). Une revue complète du dark mode
-  est un chantier à part.
+
+## Mode sombre
+
+Rétabli, avec le traitement de l'agent pour référence et sans quitter les tokens. Trois pièces :
+
+- **`src/styles/galactik-tokens-dark.css`** — transposé du thème sombre de l'app démo de l'agent. Il
+  ne réassigne que des tokens *sémantiques* (`--font-*`, `--bg-*`, `--stroke-*`, `--shadow-*`,
+  `--scrim-*`) vers d'autres primitives, jamais les primitives elles-mêmes : tout ce qui consomme
+  galactik bascule donc d'un coup, y compris les composants `@sinequa/atomic-angular`. Deux écarts
+  assumés vis-à-vis de la référence, documentés en tête du fichier : `--grey-250` n'existe pas ici
+  (Mint suit une version plus récente de galactik, la rampe de gris diffère), et les tokens que la
+  version claire n'a pas ne sont pas repris.
+- **`src/styles.css`** — les variables applicatives sont branchées sur des tokens sémantiques et non
+  plus sur des valeurs en dur, ce qui leur fait suivre le fichier ci-dessus sans second bloc. Seule la
+  sidebar garde une paire `:root` / `.dark` explicite : elle est déjà sombre en clair, donc elle doit
+  s'ajuster et non s'inverser (valeurs transposées des paires `light-dark()` de la démo). Corrigé au
+  passage : `--sidebar-active-foreground: var(--white)` visait une variable inexistante.
+- **`css-overrides/chat-v3.css`** — l'Assistant est déprécié, donc traité au minimum viable : le bloc
+  `:root, :root.dark` qui réaffirmait les valeurs claires dans les deux thèmes est découpé en deux.
+  Attention, **chaque** variable est redéclarée côté sombre même quand son mapping ne change pas : la
+  lib injecte son propre `.dark` (0,1,0) au runtime après notre feuille, et toute variable omise
+  retombe sur son orange `#ffa258`. Seul `:root.dark` (0,2,0) le bat. Le reste s'ajustera au fil des
+  tests, via les `--ast-*`.
+
+Ce qui reste : une revue écran par écran. Beaucoup n'ont jamais été regardés en sombre, donc des
+contrastes ratés sont à prévoir — les corriger **en changeant de token**, jamais en écrivant une
+couleur en dur, sinon on recrée le problème que ce document décrit.
 
 ## Comment vérifier qu'une classe est morte
 
@@ -286,3 +367,8 @@ grep -nE "^\s*\.text-muted-foreground \{" /tmp/build-check/browser/styles.css   
 
 Sur le dev server : `curl -sk https://localhost:4200/styles.css | grep …` (HTTPS, certificat
 auto-signé, d'où le `-k`).
+
+Depuis le thème de l'agent, « la règle existe » ne suffit plus : une centaine de classes émettent
+désormais une règle qui se résout en `unset` hors de `/chat`. Si le grep trouve la règle, lire sa
+valeur — un `var(--agt-gate, …)` signifie « vivante seulement sur la page agent », et l'inspecteur du
+navigateur affiche alors la déclaration barrée sur les autres pages.
