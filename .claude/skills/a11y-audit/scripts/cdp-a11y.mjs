@@ -1,0 +1,672 @@
+#!/usr/bin/env node
+/**
+ * Accessibility audit harness — drives a real Edge (or any Chromium) over the Chrome DevTools
+ * Protocol and reports WCAG 2.2 AA issues for a page, in every interactive state and theme.
+ *
+ * Zero dependency in the project: Node >= 22 ships a global WebSocket, and axe-core is installed
+ * on first run into `vendor/` (git-ignored), never into the app's package.json.
+ *
+ * Usage:
+ *   node cdp-a11y.mjs --url https://localhost:4200/home
+ *   node cdp-a11y.mjs --url https://localhost:4200/search --themes light --states default
+ *
+ * Options:
+ *   --url <url>          page to audit (required)
+ *   --themes <list>      light,dark            (default: light,dark)
+ *   --states <list>      subset of the route's declared states (default: all of them)
+ *   --port <n>           CDP port              (default: 9222)
+ *   --out <dir>          report directory      (default: ../reports/<route>)
+ *   --no-launch          fail instead of starting Edge when the CDP port is closed
+ *   --auth-timeout <ms>  how long to wait for the user to sign in (default: 300000)
+ *   --keyboard-stops <n> max Tab presses in the keyboard walk (default: 60)
+ */
+
+import { spawn } from "node:child_process";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { dirname, join, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+import { readySelectorForRoute, statesForRoute } from "./states.mjs";
+
+const HERE = dirname(fileURLToPath(import.meta.url));
+const SKILL_DIR = resolve(HERE, "..");
+const VENDOR_DIR = join(SKILL_DIR, "vendor");
+const AXE_PATH = join(VENDOR_DIR, "node_modules", "axe-core", "axe.min.js");
+
+const EDGE_CANDIDATES = [
+  "C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe",
+  "C:\\Program Files\\Microsoft\\Edge\\Application\\msedge.exe"
+];
+
+// WCAG 2.2 AA + the best-practice ruleset (reported separately, never mixed with real failures).
+const AXE_TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa", "best-practice"];
+
+// ---------------------------------------------------------------------------- args
+
+function parseArgs(argv) {
+  const args = { themes: "light,dark", port: "9222", launch: true, authTimeout: "300000", keyboardStops: "60" };
+  for (let i = 0; i < argv.length; i++) {
+    const arg = argv[i];
+    if (arg === "--no-launch") args.launch = false;
+    else if (arg.startsWith("--")) {
+      const key = arg.slice(2).replace(/-([a-z])/g, (_, c) => c.toUpperCase());
+      args[key] = argv[i + 1]?.startsWith("--") ? "true" : argv[++i];
+    }
+  }
+  if (!args.url) fail("--url is required, e.g. --url https://localhost:4200/home");
+  return args;
+}
+
+const log = (...parts) => console.log(...parts);
+const fail = message => {
+  console.error(`\n✖ ${message}\n`);
+  process.exit(1);
+};
+const sleep = ms => new Promise(done => setTimeout(done, ms));
+
+// ---------------------------------------------------------------------------- CDP client
+
+class CDP {
+  #socket;
+  #nextId = 1;
+  #pending = new Map();
+
+  static async attach(port, targetUrl) {
+    const target = await CDP.#findTarget(port, targetUrl);
+    const client = new CDP();
+    await client.#connect(target.webSocketDebuggerUrl);
+    return client;
+  }
+
+  static async #findTarget(port, targetUrl) {
+    const targets = await fetch(`http://127.0.0.1:${port}/json/list`).then(r => r.json());
+    const pages = targets.filter(t => t.type === "page" && !t.url.startsWith("devtools://"));
+    if (!pages.length) throw new Error("no page target exposed on the CDP port");
+    const host = new URL(targetUrl).host;
+    // Prefer a tab already on the audited host — the user may have several tabs open.
+    return pages.find(t => t.url.includes(host)) ?? pages[0];
+  }
+
+  #connect(wsUrl) {
+    return new Promise((done, reject) => {
+      this.#socket = new WebSocket(wsUrl);
+      this.#socket.addEventListener("open", () => done());
+      this.#socket.addEventListener("error", () => reject(new Error(`cannot open ${wsUrl}`)));
+      this.#socket.addEventListener("message", event => {
+        const message = JSON.parse(event.data);
+        const pending = this.#pending.get(message.id);
+        if (!pending) return; // an event we do not subscribe to
+        this.#pending.delete(message.id);
+        message.error ? pending.reject(new Error(`${message.error.message} (${JSON.stringify(message.error.data ?? "")})`)) : pending.resolve(message.result);
+      });
+    });
+  }
+
+  send(method, params = {}) {
+    const id = this.#nextId++;
+    this.#socket.send(JSON.stringify({ id, method, params }));
+    return new Promise((resolve, reject) => {
+      this.#pending.set(id, { resolve, reject });
+      setTimeout(() => {
+        if (this.#pending.delete(id)) reject(new Error(`CDP timeout on ${method}`));
+      }, 120_000);
+    });
+  }
+
+  /** Evaluates an expression in the page and returns its value (promises are awaited). */
+  async evaluate(expression) {
+    const { result, exceptionDetails } = await this.send("Runtime.evaluate", {
+      expression,
+      awaitPromise: true,
+      returnByValue: true
+    });
+    if (exceptionDetails) throw new Error(exceptionDetails.exception?.description ?? exceptionDetails.text);
+    return result.value;
+  }
+
+  close() {
+    this.#socket?.close();
+  }
+}
+
+// ---------------------------------------------------------------------------- bootstrap
+
+async function ensureAxe() {
+  if (existsSync(AXE_PATH)) return readFileSync(AXE_PATH, "utf8");
+  log("· axe-core absent — installation dans vendor/ (hors dépôt)…");
+  mkdirSync(VENDOR_DIR, { recursive: true });
+  writeFileSync(join(VENDOR_DIR, "package.json"), JSON.stringify({ name: "a11y-audit-vendor", private: true }, null, 2));
+  await new Promise((done, reject) => {
+    const npm = spawn("npm", ["install", "axe-core", "--no-save", "--no-audit", "--no-fund", "--silent"], {
+      cwd: VENDOR_DIR,
+      stdio: "inherit",
+      shell: true
+    });
+    npm.on("exit", code => (code === 0 ? done() : reject(new Error(`npm install axe-core a échoué (code ${code})`))));
+  });
+  if (!existsSync(AXE_PATH)) throw new Error(`axe-core installé mais ${AXE_PATH} est introuvable`);
+  return readFileSync(AXE_PATH, "utf8");
+}
+
+async function ensureBrowser(port, url, allowLaunch) {
+  const reachable = await fetch(`http://127.0.0.1:${port}/json/version`)
+    .then(() => true)
+    .catch(() => false);
+  if (reachable) {
+    log(`· navigateur déjà à l'écoute sur le port ${port}`);
+    return;
+  }
+  if (!allowLaunch) fail(`aucun navigateur sur le port ${port} (et --no-launch est actif)`);
+
+  const edge = EDGE_CANDIDATES.find(existsSync);
+  if (!edge) fail("msedge.exe introuvable — lancez Edge manuellement avec --remote-debugging-port");
+  const profile = join(SKILL_DIR, ".edge-profile");
+  log(`· démarrage d'Edge (profil jetable ${profile})…`);
+  spawn(
+    edge,
+    [
+      `--remote-debugging-port=${port}`,
+      `--user-data-dir=${profile}`,
+      "--ignore-certificate-errors", // the dev server serves a self-signed cert
+      "--no-first-run",
+      "--no-default-browser-check",
+      "--new-window",
+      url
+    ],
+    { detached: true, stdio: "ignore" }
+  ).unref();
+
+  for (let i = 0; i < 60; i++) {
+    await sleep(500);
+    const up = await fetch(`http://127.0.0.1:${port}/json/version`)
+      .then(() => true)
+      .catch(() => false);
+    if (up) return;
+  }
+  fail("Edge n'a pas ouvert le port CDP dans les 30 s");
+}
+
+// ---------------------------------------------------------------------------- page helpers
+
+const PAGE_READY = `(() => {
+  const root = document.querySelector('app-root, [ng-version]');
+  return !!root && root.children.length > 0 && document.readyState === 'complete';
+})()`;
+
+/** Waits for the app to be rendered on the audited route, letting the user sign in meanwhile. */
+async function waitForApp(cdp, url, timeoutMs) {
+  const target = new URL(url);
+  const deadline = Date.now() + Number(timeoutMs);
+  let announced = false;
+  while (Date.now() < deadline) {
+    const state = await cdp
+      .evaluate(`({ href: location.href, ready: ${PAGE_READY} })`)
+      .catch(() => null); // navigation in flight: the execution context is being replaced
+    if (state) {
+      const onRoute = state.href.startsWith(target.origin) && new URL(state.href).pathname.startsWith(target.pathname);
+      if (onRoute && state.ready) return;
+      if (!announced && state.href && !state.href.startsWith(target.origin)) {
+        log(`\n  ⏳ Authentification requise — connectez-vous dans la fenêtre Edge.\n     (page courante : ${state.href})\n`);
+        announced = true;
+      }
+    }
+    await sleep(1000);
+  }
+  fail("délai d'authentification dépassé — la page auditée n'a jamais été atteinte");
+}
+
+async function gotoState(cdp, url, readySelector) {
+  await cdp.send("Page.navigate", { url });
+  await sleep(500);
+  await waitForApp(cdp, url, 60_000);
+  // `app-root` exists long before the route is painted: without waiting for a selector that only
+  // the rendered route produces, every state after the first one is audited on an empty shell —
+  // axe then reports a spotlessly clean page.
+  const appeared = await waitForSelector(cdp, readySelector, 30_000);
+  if (!appeared) log(`    ⚠ page jamais rendue (sélecteur « ${readySelector} » absent) — état probablement inexploitable`);
+  await waitForStableDom(cdp);
+}
+
+async function waitForSelector(cdp, selector, timeoutMs) {
+  const deadline = Date.now() + timeoutMs;
+  while (Date.now() < deadline) {
+    const found = await cdp.evaluate(`!!document.querySelector(${JSON.stringify(selector)})`).catch(() => false);
+    if (found) return true;
+    await sleep(300);
+  }
+  return false;
+}
+
+/** Waits until the DOM stops growing — the aggregations and widgets land asynchronously. */
+async function waitForStableDom(cdp, tries = 12) {
+  let previous = -1;
+  for (let i = 0; i < tries; i++) {
+    const count = await cdp.evaluate("document.getElementsByTagName('*').length").catch(() => -1);
+    if (count > 0 && count === previous) return;
+    previous = count;
+    await sleep(500);
+  }
+}
+
+/**
+ * Switches the theme and *proves* it took effect.
+ *
+ * The app re-syncs the `dark` class from persisted user settings (app.component.ts) and from the
+ * `prefers-color-scheme` listener, so a single `classList.toggle` can be silently reverted — the
+ * page then paints a light background with dark-theme token values, and every contrast reading is
+ * an artefact. The returned witness is stored in the report so a contrast finding can be trusted.
+ */
+async function applyTheme(cdp, theme) {
+  const wantDark = theme === "dark";
+  await cdp.send("Emulation.setEmulatedMedia", { features: [{ name: "prefers-color-scheme", value: theme }] });
+
+  let witness = null;
+  for (let attempt = 0; attempt < 6; attempt++) {
+    await cdp.evaluate(`document.documentElement.classList.toggle('dark', ${wantDark}), true`);
+    await sleep(500); // CSS transitions on colour are 150 ms; leave room for the app's own effects
+    witness = await cdp.evaluate(`(() => {
+      const root = getComputedStyle(document.documentElement);
+      return {
+        darkClass: document.documentElement.classList.contains('dark'),
+        fontSecondaryAlt: root.getPropertyValue('--font-secondary-base-alt').trim(),
+        bodyBackground: getComputedStyle(document.body).backgroundColor
+      };
+    })()`);
+    if (witness.darkClass === wantDark) {
+      // Second reading: the app may re-toggle a tick later, which is exactly the hybrid state.
+      await sleep(400);
+      const again = await cdp.evaluate("document.documentElement.classList.contains('dark')");
+      if (again === wantDark) return { ...witness, verified: true };
+    }
+  }
+  log(`    ⚠ thème « ${theme} » non stabilisé — les mesures de contraste de cet état sont à écarter`);
+  return { ...witness, verified: false };
+}
+
+const CSS_PATH_FN = `
+  function cssPath(el) {
+    const parts = [];
+    while (el && el.nodeType === 1 && parts.length < 6) {
+      let part = el.tagName.toLowerCase();
+      if (el.id) { parts.unshift(part + '#' + el.id); break; }
+      const cls = (el.getAttribute('class') || '').trim().split(/\\s+/).filter(Boolean).slice(0, 2).join('.');
+      if (cls) part += '.' + cls;
+      parts.unshift(part);
+      el = el.parentElement;
+    }
+    return parts.join(' > ');
+  }`;
+
+// ---------------------------------------------------------------------------- actions
+
+async function runAction(cdp, action) {
+  switch (action.type) {
+    case "click":
+      await cdp.evaluate(`(() => {
+        const el = document.querySelector(${JSON.stringify(action.selector)});
+        if (!el) return false;
+        el.scrollIntoView({ block: 'center' });
+        el.focus?.();
+        el.click();
+        return true;
+      })()`);
+      await sleep(400);
+      break;
+    case "clickEach": {
+      const count = await cdp.evaluate(`document.querySelectorAll(${JSON.stringify(action.selector)}).length`);
+      for (let i = 0; i < count; i++) {
+        await cdp.evaluate(`(() => {
+          const el = document.querySelectorAll(${JSON.stringify(action.selector)})[${i}];
+          if (el) { el.focus?.(); el.click(); }
+          return true;
+        })()`);
+        await sleep(action.delay ?? 400);
+      }
+      break;
+    }
+    case "type":
+      await cdp.evaluate(`(() => {
+        const el = document.querySelector(${JSON.stringify(action.selector)});
+        if (!el) return false;
+        el.focus();
+        return true;
+      })()`);
+      for (const char of action.text) {
+        await cdp.send("Input.dispatchKeyEvent", { type: "keyDown", text: char, key: char });
+        await cdp.send("Input.dispatchKeyEvent", { type: "keyUp", key: char });
+        await sleep(80);
+      }
+      await sleep(600);
+      break;
+    case "key":
+      await pressKey(cdp, action.key);
+      break;
+    case "waitFor": {
+      const deadline = Date.now() + (action.timeout ?? 5000);
+      while (Date.now() < deadline) {
+        if (await cdp.evaluate(`!!document.querySelector(${JSON.stringify(action.selector)})`)) return;
+        await sleep(200);
+      }
+      log(`    ⚠ waitFor: ${action.selector} jamais apparu`);
+      break;
+    }
+    case "wait":
+      await sleep(action.ms);
+      break;
+    case "eval":
+      await cdp.evaluate(action.expression);
+      break;
+  }
+}
+
+const KEYS = {
+  Tab: { windowsVirtualKeyCode: 9, code: "Tab", key: "Tab" },
+  Escape: { windowsVirtualKeyCode: 27, code: "Escape", key: "Escape" },
+  Enter: { windowsVirtualKeyCode: 13, code: "Enter", key: "Enter" },
+  ArrowDown: { windowsVirtualKeyCode: 40, code: "ArrowDown", key: "ArrowDown" },
+  ArrowRight: { windowsVirtualKeyCode: 39, code: "ArrowRight", key: "ArrowRight" },
+  ArrowLeft: { windowsVirtualKeyCode: 37, code: "ArrowLeft", key: "ArrowLeft" },
+  Space: { windowsVirtualKeyCode: 32, code: "Space", key: " " }
+};
+
+async function pressKey(cdp, keyName, modifiers = 0) {
+  const descriptor = KEYS[keyName];
+  if (!descriptor) throw new Error(`touche non gérée : ${keyName}`);
+  const base = { ...descriptor, nativeVirtualKeyCode: descriptor.windowsVirtualKeyCode, modifiers };
+  await cdp.send("Input.dispatchKeyEvent", { type: "rawKeyDown", ...base });
+  await cdp.send("Input.dispatchKeyEvent", { type: "keyUp", ...base });
+  await sleep(120);
+}
+
+// ---------------------------------------------------------------------------- checks
+
+async function runAxe(cdp, axeSource) {
+  // Inject the library as its own script (never inlined in a template literal: 600 KB of source
+  // re-serialized per call would be pointless) — CDP evaluation bypasses the page CSP.
+  const alreadyThere = await cdp.evaluate("typeof window.axe !== 'undefined'");
+  if (!alreadyThere) {
+    const { exceptionDetails } = await cdp.send("Runtime.evaluate", { expression: axeSource, returnByValue: false });
+    if (exceptionDetails) throw new Error(`injection d'axe-core impossible : ${exceptionDetails.text}`);
+  }
+  const tags = JSON.stringify(AXE_TAGS);
+  return cdp.evaluate(`
+    axe.run(document, { runOnly: { type: 'tag', values: ${tags} }, resultTypes: ['violations', 'incomplete'] })
+      .then(r => ({
+        violations: r.violations.map(v => ({
+          id: v.id, impact: v.impact, help: v.help, helpUrl: v.helpUrl,
+          tags: v.tags.filter(t => t.startsWith('wcag') || t === 'best-practice'),
+          nodes: v.nodes.slice(0, 8).map(n => ({
+            target: n.target.flat().join(' '),
+            html: n.html.slice(0, 260),
+            summary: (n.failureSummary || '').slice(0, 400)
+          })),
+          total: v.nodes.length
+        })),
+        incomplete: r.incomplete.map(v => ({
+          id: v.id, impact: v.impact, help: v.help,
+          nodes: v.nodes.slice(0, 4).map(n => ({ target: n.target.flat().join(' '), html: n.html.slice(0, 200) })),
+          total: v.nodes.length
+        }))
+      }))`);
+}
+
+/**
+ * Reads the accessibility tree the browser actually exposes — the DOM can look right while the
+ * AX tree is empty (an <img> with no src, an aria-label on an ignored node, …).
+ */
+async function analyzeAxTree(cdp) {
+  const { nodes } = await cdp.send("Accessibility.getFullAXTree");
+  const named = node => node.name?.value?.trim() ?? "";
+  const roleOf = node => node.role?.value ?? "";
+  const interactive = new Set(["button", "link", "checkbox", "radio", "textbox", "combobox", "searchbox", "tab", "menuitem", "switch", "slider", "option"]);
+  const landmarkRoles = new Set(["banner", "navigation", "main", "search", "complementary", "contentinfo", "form", "region"]);
+
+  const unnamed = [];
+  const landmarks = [];
+  const headings = [];
+  const tabs = [];
+  const comboboxes = [];
+  const images = [];
+
+  for (const node of nodes) {
+    const role = roleOf(node);
+    const name = named(node);
+    const prop = key => node.properties?.find(p => p.name === key)?.value?.value;
+    if (node.ignored) continue;
+
+    if (interactive.has(role) && !name && !prop("hidden")) {
+      unnamed.push({ role, backendId: node.backendDOMNodeId, description: node.description?.value ?? null });
+    }
+    if (landmarkRoles.has(role)) landmarks.push({ role, name });
+    if (role === "heading") headings.push({ level: prop("level") ?? null, name });
+    if (role === "tab") tabs.push({ name, selected: prop("selected") ?? null, disabled: prop("disabled") ?? null, controls: !!node.properties?.find(p => p.name === "controls") });
+    if (role === "combobox" || role === "searchbox") {
+      comboboxes.push({ role, name, expanded: prop("expanded") ?? null, hasPopup: prop("haspopup") ?? null, controls: !!node.properties?.find(p => p.name === "controls"), activedescendant: !!node.properties?.find(p => p.name === "activedescendant") });
+    }
+    if (role === "image" || role === "img") images.push({ name, backendId: node.backendDOMNodeId });
+  }
+
+  return { unnamed, landmarks, headings, tabs, comboboxes, images, totalNodes: nodes.length };
+}
+
+/** Walks the page with Tab and records what receives focus, in order. */
+async function keyboardWalk(cdp, maxStops) {
+  await cdp.evaluate("document.activeElement && document.activeElement.blur(), true");
+  const stops = [];
+  const seen = new Map();
+  let repeats = 0;
+
+  for (let i = 0; i < maxStops; i++) {
+    await pressKey(cdp, "Tab");
+    const stop = await cdp.evaluate(`(() => {
+      ${CSS_PATH_FN}
+      let el = document.activeElement;
+      while (el?.shadowRoot?.activeElement) el = el.shadowRoot.activeElement;
+      if (!el || el === document.body || el === document.documentElement) return { body: true };
+      const cs = getComputedStyle(el);
+      const rect = el.getBoundingClientRect();
+      return {
+        path: cssPath(el),
+        tag: el.tagName.toLowerCase(),
+        role: el.getAttribute('role'),
+        type: el.getAttribute('type'),
+        // \`labels\` d'abord : un champ nommé par un <label for> n'a ni aria-label ni texte propre,
+        // et serait sinon rapporté à tort comme dépourvu de nom accessible.
+        name: ((el.labels && el.labels.length ? el.labels[0].textContent : '') || el.getAttribute('aria-label') || el.getAttribute('aria-labelledby') || el.getAttribute('title') || el.innerText || el.value || '').trim().slice(0, 70),
+        tabindex: el.getAttribute('tabindex'),
+        ariaDisabled: el.getAttribute('aria-disabled'),
+        disabled: el.hasAttribute('disabled'),
+        activedescendant: el.getAttribute('aria-activedescendant'),
+        focusVisible: el.matches(':focus-visible'),
+        outline: cs.outlineStyle === 'none' ? 'none' : cs.outlineStyle + ' ' + cs.outlineWidth,
+        boxShadow: cs.boxShadow === 'none' ? 'none' : 'set',
+        // L'anneau est souvent porté par un conteneur via \`:has(:focus-visible)\` — la pilule de
+        // recherche en est un cas. Ne regarder que l'élément focalisé produirait un faux « pas de
+        // focus visible » alors que l'utilisateur voit parfaitement où il est.
+        ancestorRing: (() => {
+          let parent = el.parentElement;
+          for (let depth = 0; parent && depth < 3; depth++, parent = parent.parentElement) {
+            const pcs = getComputedStyle(parent);
+            if (pcs.outlineStyle !== 'none' && parseFloat(pcs.outlineWidth) > 0) return pcs.outlineStyle + ' ' + pcs.outlineWidth;
+            if (pcs.boxShadow !== 'none') return 'box-shadow';
+          }
+          return null;
+        })(),
+        size: Math.round(rect.width) + 'x' + Math.round(rect.height),
+        hidden: rect.width === 0 || rect.height === 0 || cs.visibility === 'hidden'
+      };
+    })()`);
+
+    if (stop.body) {
+      stops.push({ body: true });
+      if (stops.filter(s => s.body).length > 2) break; // cycled back through the browser chrome
+      continue;
+    }
+    const count = (seen.get(stop.path) ?? 0) + 1;
+    seen.set(stop.path, count);
+    if (count > 1) repeats++;
+    stops.push(stop);
+    if (repeats > 3) break; // focus is looping: either the walk is done or focus is trapped
+  }
+
+  const issues = [];
+  for (const stop of stops) {
+    if (stop.body) continue;
+    if (stop.hidden) issues.push({ kind: "focus-on-hidden", stop });
+    // Only conclusive when the browser itself applied `:focus-visible`. When it did not, the
+    // element was most likely focused programmatically by a previous action — reported apart
+    // instead of being counted as a missing focus indicator.
+    if (stop.focusVisible && stop.outline === "none" && stop.boxShadow === "none" && !stop.ancestorRing) issues.push({ kind: "no-visible-focus", stop });
+    else if (!stop.focusVisible) issues.push({ kind: "focus-visible-not-applied", stop, note: "à confirmer manuellement" });
+    if (Number(stop.tabindex) > 0) issues.push({ kind: "positive-tabindex", stop });
+    if (stop.ariaDisabled === "true" && stop.tabindex !== "-1") issues.push({ kind: "aria-disabled-focusable", stop });
+    if (!stop.name) issues.push({ kind: "focusable-without-name", stop });
+  }
+  return { stops, issues };
+}
+
+/** Escape must close whatever the state opened (WCAG 2.1.2 / ARIA APG). */
+async function escapeCheck(cdp) {
+  const before = await cdp.evaluate("document.querySelectorAll(\"[role='listbox'],[role='dialog'],[role='menu'],[data-state='open']\").length");
+  if (!before) return null;
+  await pressKey(cdp, "Escape");
+  await sleep(400);
+  const after = await cdp.evaluate("document.querySelectorAll(\"[role='listbox'],[role='dialog'],[role='menu'],[data-state='open']\").length");
+  return { before, after, closes: after < before };
+}
+
+/** WCAG 1.4.10 reflow: no horizontal scroll at 320 CSS px. */
+async function reflowCheck(cdp) {
+  await cdp.send("Emulation.setDeviceMetricsOverride", { width: 320, height: 800, deviceScaleFactor: 1, mobile: false });
+  await sleep(800);
+  const result = await cdp.evaluate(`({
+    scrollWidth: document.documentElement.scrollWidth,
+    clientWidth: document.documentElement.clientWidth,
+    overflowing: [...document.querySelectorAll('body *')]
+      .filter(el => el.getBoundingClientRect().right > 336)
+      .slice(0, 8)
+      .map(el => el.tagName.toLowerCase() + (el.className && typeof el.className === 'string' ? '.' + el.className.trim().split(/\\s+/).slice(0,2).join('.') : ''))
+  })`);
+  await cdp.send("Emulation.clearDeviceMetricsOverride");
+  await sleep(400);
+  return { ...result, horizontalScroll: result.scrollWidth > result.clientWidth + 2 };
+}
+
+// ---------------------------------------------------------------------------- main
+
+/**
+ * Mint shows a modal "application under development" notice on every load: it lays an overlay
+ * over the page and traps focus for 10 s, which makes every audited state look empty. The app
+ * honours `?noDevNotice` to skip it (src/app2/app.component.ts) — always audit with it on.
+ */
+function withoutDevNotice(rawUrl) {
+  if (/[?&]noDevNotice\b/.test(rawUrl)) return rawUrl;
+  const [beforeHash, hash] = rawUrl.split("#");
+  const joined = beforeHash + (beforeHash.includes("?") ? "&" : "?") + "noDevNotice=1";
+  return hash === undefined ? joined : `${joined}#${hash}`;
+}
+
+async function main() {
+  const args = parseArgs(process.argv.slice(2));
+  args.url = withoutDevNotice(args.url);
+  const route = new URL(args.url).pathname;
+  const outDir = resolve(args.out ? args.out : join(SKILL_DIR, "reports", route.replace(/\W+/g, "-").replace(/^-|-$/g, "") || "root"));
+  mkdirSync(outDir, { recursive: true });
+
+  const axeSource = await ensureAxe();
+  await ensureBrowser(args.port, args.url, args.launch);
+
+  const cdp = await CDP.attach(args.port, args.url);
+  for (const domain of ["Page", "DOM", "Runtime", "Accessibility"]) await cdp.send(`${domain}.enable`);
+  // Without focus emulation, a Tab dispatched while the Edge window sits in the background moves
+  // nothing: `activeElement` stays on <body> and the keyboard walk reports a 3-stop page.
+  await cdp.send("Emulation.setFocusEmulationEnabled", { enabled: true }).catch(() => log("· focus emulation indisponible — gardez la fenêtre Edge au premier plan"));
+  await cdp.send("Page.bringToFront").catch(() => {});
+
+  log(`\n▶ Audit a11y de ${args.url}`);
+  await cdp.send("Page.navigate", { url: args.url });
+  await sleep(1000);
+  await waitForApp(cdp, args.url, args.authTimeout);
+  log("· page prête\n");
+
+  const declared = statesForRoute(route);
+  const readySelector = readySelectorForRoute(route);
+  const stateNames = args.states ? args.states.split(",").filter(name => name in declared) : Object.keys(declared);
+  const themes = args.themes.split(",");
+  const report = { url: args.url, route, generatedAt: new Date().toISOString(), runs: [] };
+
+  for (const theme of themes) {
+    for (const stateName of stateNames) {
+      log(`── ${theme} / ${stateName}`);
+      await gotoState(cdp, args.url, readySelector);
+      const themeWitness = await applyTheme(cdp, theme);
+      for (const action of declared[stateName]) await runAction(cdp, action);
+      await sleep(500);
+
+      const run = { theme, state: stateName, themeWitness };
+      // Re-read the witness after the state's actions: they can trigger the app's own theme sync.
+      run.themeAtScan = await cdp.evaluate(`(() => {
+        const root = getComputedStyle(document.documentElement);
+        return {
+          darkClass: document.documentElement.classList.contains('dark'),
+          fontSecondaryAlt: root.getPropertyValue('--font-secondary-base-alt').trim()
+        };
+      })()`);
+      run.themeConsistent = run.themeAtScan.darkClass === (theme === "dark") && run.themeWitness.verified;
+      if (!run.themeConsistent) log("    ⚠ thème incohérent au moment du scan — contrastes non fiables pour cet état");
+      run.axe = await runAxe(cdp, axeSource);
+      run.ax = await analyzeAxTree(cdp);
+      run.keyboard = await keyboardWalk(cdp, Number(args.keyboardStops));
+      run.escape = await escapeCheck(cdp);
+      if (stateName === "default") run.reflow = await reflowCheck(cdp);
+
+      const criticals = run.axe.violations.filter(v => v.impact === "critical" || v.impact === "serious").length;
+      log(`   axe: ${run.axe.violations.length} violations (${criticals} critical/serious), ${run.axe.incomplete.length} à vérifier`);
+      log(`   AX : ${run.ax.unnamed.length} contrôles sans nom, ${run.ax.landmarks.length} landmarks`);
+      log(`   clavier: ${run.keyboard.stops.length} arrêts, ${run.keyboard.issues.length} problèmes\n`);
+      report.runs.push(run);
+    }
+  }
+
+  const outFile = join(outDir, `report-${new Date().toISOString().replace(/[:.]/g, "-")}.json`);
+  writeFileSync(outFile, JSON.stringify(report, null, 2));
+  writeFileSync(join(outDir, "latest.json"), JSON.stringify(report, null, 2));
+
+  summarize(report);
+  log(`\n✔ Rapport complet : ${outFile}\n`);
+  cdp.close();
+}
+
+function summarize(report) {
+  const byRule = new Map();
+  for (const run of report.runs) {
+    for (const violation of run.axe.violations) {
+      const entry = byRule.get(violation.id) ?? { ...violation, states: new Set(), nodesSeen: new Set() };
+      entry.states.add(`${run.theme}/${run.state}`);
+      for (const node of violation.nodes) entry.nodesSeen.add(node.target);
+      byRule.set(violation.id, entry);
+    }
+  }
+  const order = { critical: 0, serious: 1, moderate: 2, minor: 3 };
+  const sorted = [...byRule.values()].sort((a, b) => (order[a.impact] ?? 9) - (order[b.impact] ?? 9));
+
+  log("\n═══ SYNTHÈSE ═══");
+  for (const rule of sorted) {
+    log(`\n[${(rule.impact ?? "n/a").toUpperCase()}] ${rule.id} — ${rule.help}`);
+    log(`  WCAG   : ${rule.tags.join(", ")}`);
+    log(`  États  : ${[...rule.states].join(", ")}`);
+    log(`  Cibles : ${[...rule.nodesSeen].slice(0, 6).join(" | ")}`);
+  }
+  const keyboardIssues = report.runs.flatMap(run => run.keyboard.issues.map(issue => ({ ...issue, where: `${run.theme}/${run.state}` })));
+  const grouped = new Map();
+  for (const issue of keyboardIssues) {
+    const key = `${issue.kind}::${issue.stop.path}`;
+    if (!grouped.has(key)) grouped.set(key, { ...issue, count: 0 });
+    grouped.get(key).count++;
+  }
+  if (grouped.size) {
+    log("\n─── clavier ───");
+    for (const issue of grouped.values()) log(`  ${issue.kind}: ${issue.stop.path} « ${issue.stop.name} » (${issue.stop.size})`);
+  }
+}
+
+main().catch(error => fail(error.stack ?? error.message));

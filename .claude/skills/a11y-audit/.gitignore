@@ -1,0 +1,6 @@
+# axe-core installed on demand by scripts/cdp-a11y.mjs — never a project dependency
+vendor/
+# throwaway Edge profile used for the CDP session
+.edge-profile/
+# raw audit output
+reports/

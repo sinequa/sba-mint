@@ -1,6 +1,7 @@
 import { NgComponentOutlet } from "@angular/common";
-import { Component, signal, Type } from "@angular/core";
-import { TranslocoPipe } from "@jsverse/transloco";
+import { Component, inject, signal, Type } from "@angular/core";
+import { toSignal } from "@angular/core/rxjs-interop";
+import { TranslocoPipe, TranslocoService } from "@jsverse/transloco";
 import { BookmarksComponent, CollectionsComponent, RecentSearchesComponent, SavedSearchesComponent } from "@sinequa/atomic-angular";
 import { TabComponent, TabListComponent, TabPanelComponent, TabsComponent } from "@sinequa/galactik";
 import { BookmarkIcon, HistoryIcon, InboxIcon, Separator, StarIcon, TooltipDirective } from "@sinequa/ui";
@@ -60,9 +61,15 @@ const homeFeatures: HomeTab[] = [
   selector: "widgets-tabs",
   imports: [NgComponentOutlet, TranslocoPipe, TabsComponent, TabListComponent, TabComponent, TabPanelComponent, Separator, TooltipDirective],
   template: `
+    <!-- Titre de section, visuellement masqué : donne un point d'entrée à la navigation par
+         en-têtes, que la page d'accueil n'offrait nulle part. -->
+    @if (sectionTitle(); as title) {
+      <h2 class="sr-only">{{ title }}</h2>
+    }
+
     <!-- Desktop view -->
     <Tabs class="hidden max-h-full grow flex-col overflow-hidden md:flex">
-      <TabList class="flex w-full font-semibold" [selectedTab]="tabs()[0].name" aria-label="widgets tabs">
+      <TabList class="flex w-full font-semibold" [selectedTab]="tabs()[0].name" [attr.aria-label]="sectionTitle()">
         @for (tab of tabs(); track tab.name) {
           @let label = tab.label | transloco;
           <Tab tooltip="{{ label }}" [value]="tab.name" class="w-fit overflow-hidden" [attr.disabled]="tab.disabled ?? null">
@@ -87,9 +94,11 @@ const homeFeatures: HomeTab[] = [
     <div class="md:hidden">
       <!-- Mobile view content -->
       @for (tab of tabs(); track tab.name) {
-        <label class="my-4 flex items-center gap-2 border-b pb-2 font-semibold">
+        <!-- Un h3, et non un label : ces titres n'étiquettent aucun champ, et un label sans
+             attribut for n'a pas de sens pour les technologies d'assistance. -->
+        <h3 class="my-4 flex items-center gap-2 border-b pb-2 font-semibold">
           <span class="truncate">{{ tab.label | transloco }}</span>
-        </label>
+        </h3>
         <ng-container *ngComponentOutlet="tab.component; inputs: tab.inputs" />
       }
     </div>
@@ -97,4 +106,10 @@ const homeFeatures: HomeTab[] = [
 })
 export class WidgetsTabsComponent {
   readonly tabs = signal(homeFeatures);
+
+  // Traduction via le service, comme dans `home.ts` : `homeWidgetTabs` est une clé racine, or le
+  // pipe résoudrait dans le `provideTranslocoScope` actif de la page d'accueil — donc dans le
+  // mauvais namespace. `selectTranslate` attend le fichier et se réémet au changement de langue.
+  private readonly transloco = inject(TranslocoService);
+  protected readonly sectionTitle = toSignal(this.transloco.selectTranslate("homeWidgetTabs"));
 }

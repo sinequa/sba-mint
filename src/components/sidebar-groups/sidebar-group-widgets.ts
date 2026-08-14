@@ -66,7 +66,7 @@ let widgetsSidebarGroupUid = 0;
                   <!-- On mobile, navigate to a dedicated route -->
                   @if (menu.name !== "alerts") {
                     <sidebar-menu-button
-                      aria-hidden
+                      aria-hidden="true" tabindex="-1"
                       class="text-lg rounded-(--radius-sm)"
                       [routerLink]="menu.routerLink"
                       routerLinkActive="active"

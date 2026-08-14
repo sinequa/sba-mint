@@ -26,7 +26,10 @@
       id="autocomplete-anchor"
       [size]="size()"
       [placeholder]="placeholder"
-      [attr.aria-label]="placeholder"
+      /* `[ariaLabel]`, jamais `[attr.aria-label]` : l'hôte `<SearchBar>` est un élément personnalisé
+         sans rôle, où ARIA interdit l'attribut — il y était ignoré, et le champ n'avait pour tout
+         nom accessible que son placeholder. L'entrée le pose sur l'`<input>` interne. */
+      [ariaLabel]="placeholder"
       [value]="searchInputText()"
       (valueChange)="onValueChange($event)"
       (search)="onSearchText($event)">

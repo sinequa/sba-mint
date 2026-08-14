@@ -11,7 +11,7 @@ import { CommentIcon, SidebarMenuButtonComponent, SidebarMenuComponent, SidebarM
       <sidebar-menu>
         <sidebar-menu-item aria-label="Chats" class="group-data-[collapsible=icon]:items-center">
           <sidebar-menu-button
-            aria-hidden
+            aria-hidden="true" tabindex="-1"
             [tooltip]="isCollapsed() ? ('chats' | transloco) : ''"
             tooltip-position="right"
             class="text-lg rounded-(--radius-sm)"

@@ -132,6 +132,9 @@
     "expand-saved-chats": "Mehr Unterhaltungen anzeigen",
     "collapse-saved-chats": "Weniger Unterhaltungen anzeigen"
   },
+  "skipToContent": "Zum Hauptinhalt springen",
+  "navigation": "Hauptnavigation",
+  "homeWidgetTabs": "Widget-Liste der Startseite",
   "toggleDocumentSelection": "Dokumentenauswahl umschalten",
   "previewDialog": {
     "expand": "Expandieren",
