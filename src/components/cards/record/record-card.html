@@ -15,6 +15,11 @@
      none of this: its `cva` painted with `bg-foreground`, a token only the agent theme defines, so
      the card had no background, no hover and no visible selection at all.
 
+     `cursor-default` on the card, and the pointer left to the controls alone. The card as a whole
+     does open the preview, but `cursor-pointer` on it was inherited by everything inside — the
+     abstract, the date, the author — so nothing told the reader which parts actually do something.
+     The dedicated preview button carries that affordance instead.
+
      That selected state is styled from ARIA rather than from a class of its own: the title link
      carries `aria-current="true"`, so `has-[a[aria-current]]` reads the single state assistive
      technologies are told about. `aria-selected` — what galactik's list rows use — is unavailable
@@ -22,7 +27,7 @@
      first place. The hover is repeated on the selected state so that pointing at the open document
      does not lighten it back. -->
 <div
-  class="group/article group flex cursor-pointer flex-col gap-(--spacing-sm) rounded-(--radius-lg) p-(--spacing-md) text-(--font-primary-base) transition-[background-color] duration-100 ease-out hover:bg-(--bg-primary-lighter) has-[a[aria-current]]:bg-(--bg-primary-light) has-[a[aria-current]]:hover:bg-(--bg-primary-light)"
+  class="group/article group flex cursor-default flex-col gap-(--spacing-sm) rounded-(--radius-lg) p-(--spacing-md) text-(--font-primary-base) transition-[background-color] duration-100 ease-out hover:bg-(--bg-primary-lighter) has-[a[aria-current]]:bg-(--bg-primary-light) has-[a[aria-current]]:hover:bg-(--bg-primary-light)"
   (keydown.control.enter)="onCtrlEnter()">
   <!-- was CardHeader, whose only class was a `flex gap-1.5` that applied to nothing: the slot holds
        a single child. -->
@@ -116,17 +121,23 @@
                `--bg-primary-light`, the very colour of a selected card, so it would vanish on the
                document open in the preview; and the filled `grey` one puts grey-600 on grey-100,
                which is 4.46:1 and fails AA. Transparent with `--font-primary-base` clears 5.8:1 on
-               the selected card and 7.7:1 at rest. -->
-          <!-- The chip filters the search, so it is a button: it used to be a bare click handler on a
-               non-focusable element, which no keyboard could reach (and axe cannot see, there being
-               no interactive role to check). `variant="none"` makes galactik's ButtonComponent
-               return only the class given to it, so the button stays bare and the Tag keeps its own
-               outline instead of gaining a second one. `min-h-6` brings the target to the 24px floor
-               of WCAG 2.5.8 — the tag alone measured 21.6px high. -->
+               the selected card and 7.7:1 at rest.
+
+               It filters the search, so it is a button: it used to be a bare click handler on a
+               non-focusable element, which no keyboard could reach — and which axe cannot report
+               either, there being no interactive role to check. `variant="none"` makes galactik's
+               ButtonComponent return only the class given to it, so the button stays bare and the
+               Tag keeps its own outline rather than gaining a second one. `min-h-6` brings the
+               target to the 24px floor of WCAG 2.5.8; the tag alone measured 21.6px high.
+
+               The hover fills the tag rather than tinting it. A soft `--bg-secondary-lighter` was
+               tried first and measured 1.04 against the hovered card's own `--bg-primary-lighter`
+               — invisible exactly when it is needed, since hovering the chip also hovers the card.
+               Filled, it reads 6.77 against the card in light and 1.83 in dark. -->
           @if (docformatMetadata()) {
             <button
               variant="none"
-              class="flex min-h-6 cursor-pointer items-center rounded-(--radius-xs) focus-visible:outline-2 focus-visible:outline-(--stroke-focus)"
+              class="flex min-h-6 cursor-pointer items-center rounded-(--radius-xs) focus-visible:outline-2 focus-visible:outline-(--stroke-focus) hover:[&_tag]:bg-(--bg-primary-base) hover:[&_tag]:text-(--font-neutral-white)"
               [attr.tabindex]="controlTabIndex()"
               [attr.aria-label]="'filterOnValue' | transloco: { value: docformatMetadata()!.value }"
               (click)="setFilter(docformatMetadata()!.field, docformatMetadata()!.value, $event)">

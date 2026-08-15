@@ -6,7 +6,7 @@
      backgrounds only show around the text on the right. That is intended: the thumbnail keeps its
      own `rounded-s-lg` and covers the left half of the card. -->
 <div
-  class="group/article group flex cursor-pointer flex-row rounded-(--radius-lg) text-(--font-primary-base) transition-[background-color] duration-100 ease-out hover:bg-(--bg-primary-lighter) has-[a[aria-current]]:bg-(--bg-primary-light) has-[a[aria-current]]:hover:bg-(--bg-primary-light)"
+  class="group/article group flex cursor-default flex-row rounded-(--radius-lg) text-(--font-primary-base) transition-[background-color] duration-100 ease-out hover:bg-(--bg-primary-lighter) has-[a[aria-current]]:bg-(--bg-primary-light) has-[a[aria-current]]:hover:bg-(--bg-primary-light)"
   (keydown.control.enter)="onCtrlEnter()">
   <div class="relative max-w-40 min-w-32 shrink-0">
     @if (article().thumbnailUrl && !thumbnailFailed()) {
@@ -97,7 +97,7 @@
           @if (docformatMetadata()) {
             <button
               variant="none"
-              class="flex min-h-6 cursor-pointer items-center rounded-(--radius-xs) focus-visible:outline-2 focus-visible:outline-(--stroke-focus)"
+              class="flex min-h-6 cursor-pointer items-center rounded-(--radius-xs) focus-visible:outline-2 focus-visible:outline-(--stroke-focus) hover:[&_tag]:bg-(--bg-primary-base) hover:[&_tag]:text-(--font-neutral-white)"
               [attr.tabindex]="controlTabIndex()"
               [attr.aria-label]="'filterOnValue' | transloco: { value: docformatMetadata()!.value }"
               (click)="setFilter(docformatMetadata()!.field, docformatMetadata()!.value, $event)">
