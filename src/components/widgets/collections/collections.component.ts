@@ -1,7 +1,7 @@
 import { CdkDragDrop, DragDropModule } from "@angular/cdk/drag-drop";
 import { afterNextRender, ChangeDetectorRef, Component, ElementRef, effect, inject, Injector, signal, viewChild } from "@angular/core";
 import { FormsModule } from "@angular/forms";
-import { Router, RouterModule } from "@angular/router";
+import { RouterModule } from "@angular/router";
 import { TranslocoPipe, TranslocoService } from "@jsverse/transloco";
 import { error } from "@sinequa/atomic";
 
@@ -120,7 +120,6 @@ import { BarsIcon, InboxIcon, PenToSquareIcon, TrashIcon } from "@sinequa/ui";
   providers: [TranslocoDateImpurePipe]
 })
 export class CollectionsComponent {
-  readonly router = inject(Router);
   readonly userSettingsStore = inject(UserSettingsStore);
   readonly transloco = inject(TranslocoService);
   readonly applicationService = inject(ApplicationService);

@@ -24,38 +24,22 @@
     <!-- A grid, not a list: results hold several controls each (select, bookmark, preview, menu),
          which a `listbox` forbids and a plain list leaves without arrow-key navigation. ↑↓ move
          from one card to the next, Tab enters the focused card's own controls, and the list takes
-         a single tab stop instead of four per card.
-
-         Plain `div`s, a list element carrying a grid role being an inappropriate pairing.
-         `aria-rowcount` states the total the query reports, the list itself being filled as the
-         user scrolls, and `rowWrap="nowrap"` keeps ↑ on the first result from jumping to the last
-         — in a list fed by infinite scrolling, that is a trip to nowhere. -->
-    <div
-      ngGrid
-      rowWrap="nowrap"
-      class="mt-4 flex flex-col gap-2.5"
-      [attr.aria-label]="'searchResults' | transloco"
-      [attr.aria-rowcount]="result()?.rowCount ?? null"
-      (focusin)="loadMoreWhenFocusReachesTheEnd($event)">
-      @for (row of allRows(); track row.id) {
-        @let article = row;
-        <!-- One cell per row, holding the whole card: it is the card that takes the focus, so the
-             ring surrounds the result and scrolling lands on it. Its controls are then reached with
-             Tab (see the card templates, which drop them out of the tab order unless their card is
-             the focused one). Enter opens the preview, the card's own handler being out of reach
-             from a parent element. -->
-        <div ngGridRow>
-          <!-- `scroll-my-3`: moving the focus scrolls by the strict minimum, which leaves the card
-               flush against the edge and clips its ring. A scroll margin makes the browser treat
-               the card as taller than it is, so its own scroll-into-view keeps the ring — and a
-               little air — in view. No manual scrollIntoView needed. -->
-          <div ngGridCell class="scroll-my-3 rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2" (keydown.enter)="openArticle(article)">
-            <ng-container
-              *ngComponentOutlet="getArticleType(article?.docformat); inputs: { article, strategy: 'replace', allowAI: allowAI() && enabledUserInput() }" />
-          </div>
-        </div>
-      }
-    </div>
+         a single tab stop instead of four per card. The grid itself lives in `article-grid`, shared
+         with the bookmarks page; `aria-rowcount` is passed because this list is filled as the user
+         scrolls, so what is rendered is not the total. -->
+    <article-grid
+      class="mt-4 block"
+      [items]="allRows()"
+      [ariaLabel]="'searchResults' | transloco"
+      [ariaRowCount]="result()?.rowCount ?? null"
+      [trackBy]="trackArticle"
+      (rowActivate)="openArticle($event)"
+      (endApproached)="nextPage()">
+      <ng-template let-article>
+        <ng-container
+          *ngComponentOutlet="getArticleType(article?.docformat); inputs: { article, strategy: 'replace', allowAI: allowAI() && enabledUserInput() }" />
+      </ng-template>
+    </article-grid>
 
     <!-- infinite scroll trigger -->
     @if (query.hasNextPage()) {
