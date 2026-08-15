@@ -21,17 +21,22 @@
   }
   <!-- if results have been found -->
   @else if (hasRowCount()) {
-    <!-- display all records. Each card sits in its own <li>: they used to be direct children of the
-         list while carrying `role="option"`, with no listbox to belong to. -->
-    <ul class="mt-4 flex flex-col gap-2.5" role="list" [attr.aria-label]="'searchResults' | transloco">
+    <!-- A grid, not a list: results hold several controls each (select, bookmark, preview, menu),
+         which a `listbox` forbids and a plain list leaves without arrow-key navigation. The grid
+         pattern (@angular/aria) gives ↑↓ between results, ←→ between a result's controls, and a
+         single tab stop for the whole list instead of four per card. `aria-rowcount` states the
+         total the query reports, the list itself being filled as the user scrolls. -->
+    <!-- Plain divs, not ul/li: the ARIA roles here are grid/row, and a list element carrying a grid
+         role is flagged as an inappropriate pairing. -->
+    <div ngGrid class="mt-4 flex flex-col gap-2.5" [attr.aria-label]="'searchResults' | transloco" [attr.aria-rowcount]="result()?.rowCount ?? null">
       @for (row of allRows(); track row.id) {
         @let article = row;
-        <li>
+        <div ngGridRow>
           <ng-container
             *ngComponentOutlet="getArticleType(article?.docformat); inputs: { article, strategy: 'replace', allowAI: allowAI() && enabledUserInput() }" />
-        </li>
+        </div>
       }
-    </ul>
+    </div>
 
     <!-- infinite scroll trigger -->
     @if (query.hasNextPage()) {

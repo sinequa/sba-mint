@@ -6,6 +6,7 @@ import { PreviewComponent } from "@components/preview/preview";
 import { SheetPreviewerComponent } from "@components/preview/sheet-previewer";
 import { SearchWithAutocompleteComponent } from "@components/search/search-with-autocomplete";
 import { fetchServerPage } from "@config/fetch-server-page";
+import { Grid, GridRow } from "@angular/aria/grid";
 import { TranslocoPipe } from "@jsverse/transloco";
 import { getState } from "@ngrx/signals";
 import { getComponentsForDocumentType } from "@registry/document-type-registry";
@@ -55,6 +56,8 @@ type Result = R & { nextPage?: number; previousPage?: number };
     SearchActionsComponent,
     SearchWithAutocompleteComponent,
     ButtonComponent,
+    Grid,
+    GridRow,
     FilterIcon,
     FrownIcon,
     XMarkIcon,

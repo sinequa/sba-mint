@@ -1,42 +1,40 @@
 <!-- Same reasoning as record-card: no `option` role without a listbox, and no focusable card
      wrapping other controls. See record-card.html for the full rationale. -->
-<Card
-  class="group/article group text-card-foreground cursor-pointer flex-row gap-0 p-0"
-  [class.selected]="selected()"
-  [attr.aria-current]="selected() ? 'true' : null"
-  (keydown.control.enter)="onCtrlEnter()">
+<Card class="group/article group text-card-foreground cursor-pointer flex-row gap-0 p-0" [class.selected]="selected()" (keydown.control.enter)="onCtrlEnter()">
   <div class="relative max-w-40 min-w-32 shrink-0">
     @if (article().thumbnailUrl && !thumbnailFailed()) {
-      <img
-        class="ratio-video h-full w-full rounded-s-lg object-cover"
-        [src]="article().thumbnailUrl"
-        (error)="thumbnailFailed.set(true)"
-        alt="{{ article().title || 'Thumbnail image for the article' }}" />
+      <!-- Decorative: the thumbnail repeats the title, which the link right next to it already
+           carries. An `img` role here would also be a stray child of the grid row, outside any
+           cell. -->
+      <img class="ratio-video h-full w-full rounded-s-lg object-cover" [src]="article().thumbnailUrl" (error)="thumbnailFailed.set(true)" alt="" />
     } @else {
       <div class="flex size-full items-center justify-center rounded-s-lg bg-muted text-primary">
         <source [collection]="article().collection" [connector]="article().connector" />
       </div>
     }
 
-    <label
-      class="absolute top-1 left-4 z-10 flex size-10 min-w-10 cursor-pointer items-center justify-center rounded-full bg-muted group-hover/article:bg-muted/50 has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2"
-      (click)="$event.stopPropagation()">
-      <input
-        class="peer/checkbox sr-only"
-        type="checkbox"
-        [checked]="checked()"
-        [attr.aria-label]="'toggleDocumentSelection' | transloco"
-        (change)="onMultiSelectToggle($event)" />
-      @if (checked()) {
-        <SquareCheckBig class="text-lg" />
-      } @else {
-        <SquareIcon class="hidden text-lg group-hover/article:block peer-focus-visible/checkbox:block" />
-        <source
-          class="text-lg group-hover/article:hidden peer-focus-visible/checkbox:hidden"
-          [collection]="article().collection"
-          [connector]="article().connector" />
-      }
-    </label>
+    <span ngGridCell class="absolute top-1 left-4 z-10 inline-flex">
+      <label
+        class="flex size-10 min-w-10 cursor-pointer items-center justify-center rounded-full bg-muted group-hover/article:bg-muted/50 has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2"
+        (click)="$event.stopPropagation()">
+        <input
+          ngGridCellWidget
+          class="peer/checkbox sr-only"
+          type="checkbox"
+          [checked]="checked()"
+          [attr.aria-label]="'toggleDocumentSelection' | transloco"
+          (change)="onMultiSelectToggle($event)" />
+        @if (checked()) {
+          <SquareCheckBig class="text-lg" />
+        } @else {
+          <SquareIcon class="hidden text-lg group-hover/article:block peer-focus-visible/checkbox:block" />
+          <source
+            class="text-lg group-hover/article:hidden peer-focus-visible/checkbox:hidden"
+            [collection]="article().collection"
+            [connector]="article().connector" />
+        }
+      </label>
+    </span>
   </div>
 
   <CardContent class="flex grow flex-col gap-2 overflow-x-auto p-3 pt-4">
@@ -44,37 +42,64 @@
     <header class="flex grow items-center gap-3 overflow-auto">
       <!-- the overflow-hidden here constraints the flex to be inside it's parent -->
       <div class="flex grow flex-col overflow-hidden">
+        <!-- One grid cell per control, exactly as in record-card. -->
         <section class="flex items-baseline justify-between gap-2">
           <span class="inline-flex grow items-baseline gap-2 overflow-hidden text-ellipsis whitespace-nowrap">
-            <a
-              [title]="plainTitle()"
-              [attr.href]="documentUrl()"
-              [attr.target]="documentUrl() ? '_blank' : null"
-              [attr.rel]="documentUrl() ? 'noopener noreferrer' : null"
-              [attr.aria-label]="documentUrl() ? plainTitle() + ' ' + ('opensInNewWindow' | transloco) : null"
-              (click)="openExternal($event)"
-              class="truncate text-base font-bold empty:hidden {{ !!article().url1 ? 'hover:underline' : '' }}"
-              [innerHTML]="title() || '...'"></a>
+            <span ngGridCell class="inline-flex min-w-0 grow">
+              <!-- See record-card: `aria-current` marks the previewed document, and belongs on the
+                   link rather than on the card. -->
+              <a
+                ngGridCellWidget
+                [attr.aria-current]="selected() ? 'true' : null"
+                [title]="plainTitle()"
+                [attr.href]="documentUrl()"
+                [attr.target]="documentUrl() ? '_blank' : null"
+                [attr.rel]="documentUrl() ? 'noopener noreferrer' : null"
+                [attr.aria-label]="documentUrl() ? plainTitle() + ' ' + ('opensInNewWindow' | transloco) : null"
+                (click)="openExternal($event)"
+                class="truncate text-base font-bold empty:hidden {{ !!article().url1 ? 'hover:underline' : '' }}"
+                [innerHTML]="title() || '...'"></a>
+            </span>
 
             @if (showBookmark()) {
-              <bookmark-button [article]="article()" />
+              <!-- Tabbable only while its cell is active — see record-card for the rationale. -->
+              <span ngGridCell class="inline-flex">
+                <bookmark-button
+                  ngGridCellWidget
+                  #bookmarkWidget="ngGridCellWidget"
+                  [focusTarget]="innerControl"
+                  [tabIndex]="bookmarkWidget.active() ? 0 : -1"
+                  [article]="article()" />
+              </span>
             }
           </span>
 
           <!-- The card's own click opens the preview; this button is that same action made
                reachable, since the card is no longer a focus stop of its own. -->
-          <button
-            variant="tertiary"
-            size="sm"
-            [iconOnly]="true"
-            class="invisible shrink-0 group-focus-within/article:visible group-hover/article:visible [@media(hover:none)]:visible"
-            [attr.aria-label]="'openPreview' | transloco"
-            (click)="openPreview($event)">
-            <eye-icon />
-          </button>
+          <span ngGridCell class="inline-flex shrink-0">
+            <button
+              ngGridCellWidget
+              variant="tertiary"
+              size="sm"
+              [iconOnly]="true"
+              class="invisible group-focus-within/article:visible group-hover/article:visible [@media(hover:none)]:visible"
+              [attr.aria-label]="'openPreview' | transloco"
+              (click)="openPreview($event)">
+              <eye-icon />
+            </button>
+          </span>
 
           <!-- card context-menu -->
-          <card-menu [(article)]="article" [allowAI]="allowAI()" />
+          <span ngGridCell class="inline-flex shrink-0">
+            <card-menu
+              ngGridCellWidget
+              #menuWidget="ngGridCellWidget"
+              [focusTarget]="innerControl"
+              [tabIndex]="menuWidget.active() ? 0 : -1"
+              widgetType="complex"
+              [(article)]="article"
+              [allowAI]="allowAI()" />
+          </span>
         </section>
 
         <section class="flex items-center gap-2 text-xs">

@@ -1,3 +1,4 @@
+import { GridCell, GridCellWidget } from "@angular/aria/grid";
 import { Component, computed, DestroyRef, effect, inject, input, model, signal } from "@angular/core";
 import { DomSanitizer } from "@angular/platform-browser";
 import { TranslocoPipe } from "@jsverse/transloco";
@@ -63,6 +64,8 @@ const HIDDEN_METADATA = ["web", "htm", "html", "xhtm", "xhtml", "mht", "mhtml", 
     CardFooterComponent,
     CardMenuComponent,
     ButtonComponent,
+    GridCell,
+    GridCellWidget,
     EyeIcon,
     SquareCheckBigIcon,
     SquareIcon,
@@ -177,6 +180,12 @@ export class RecordCard {
       this.previewService.openExternal(this.article());
     }
   }
+
+  /**
+   * Where the grid should put the focus for controls whose host element is a component, not a
+   * focusable element: `<bookmark-button>` and `<card-menu>` both wrap a real `<button>`.
+   */
+  protected readonly innerControl = (host: HTMLElement): HTMLElement | null => host.querySelector("button");
 
   /**
    * Opens the preview from the card's own button.
