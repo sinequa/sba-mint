@@ -2,8 +2,8 @@ import { Component, inject, Injector, input, model } from "@angular/core";
 import { TranslocoPipe } from "@jsverse/transloco";
 import { Article as A, error } from "@sinequa/atomic";
 import { AddToCollection, AppStore, EditLabels, SelectionStore } from "@sinequa/atomic-angular";
-import { MenuComponent, MenuContentComponent, MenuItemComponent, MenuTriggerDirective } from "@sinequa/galactik";
-import { ButtonComponent, EllipsisVerticalIcon, IconButtonComponent, InboxIcon, PaperclipIcon, TagIcon } from "@sinequa/ui";
+import { ButtonComponent, MenuComponent, MenuContentComponent, MenuItemComponent, MenuTriggerDirective } from "@sinequa/galactik";
+import { EllipsisVerticalIcon, InboxIcon, PaperclipIcon, TagIcon } from "@sinequa/ui";
 import { QueryClient } from "@tanstack/angular-query-experimental";
 
 type Article = A & {
@@ -23,15 +23,19 @@ type Article = A & {
     TagIcon,
     InboxIcon,
     PaperclipIcon,
-    IconButtonComponent,
     MenuTriggerDirective
   ],
   template: `
     @let buttonLabel = "article.openMenu" | transloco;
+    <!-- galactik's button rather than the icon-button of @sinequa/ui: [iconOnly] is the equivalent
+         there, and it squares the button (w-6 at this size) so its radius-2xl closes into a circle.
+         size="sm" puts it at 24px — the size of the preview button right beside it, which this one
+         did not match, and the 24×24 floor of WCAG 2.5.8. -->
     <button
       [menuTrigger]="menu"
-      variant="none"
-      icon-button
+      variant="tertiary"
+      size="sm"
+      [iconOnly]="true"
       [title]="buttonLabel"
       [attr.aria-label]="buttonLabel"
       [attr.tabindex]="tabIndex()"
@@ -40,7 +44,11 @@ type Article = A & {
       <EllipsisVerticalIcon />
     </button>
 
-    <Menu #menu="menu" (itemSelected)="handleClick($event)" placement="right-start" class="invisible group-hover:visible">
+    <!-- No "invisible group-hover:visible" here: the menu hides itself through
+         data-[visible=false]:hidden, and the extra visibility:hidden was only lifted while the
+         pointer was over the card — so a menu opened from the keyboard, with nothing hovered,
+         stayed invisible. -->
+    <Menu #menu="menu" (itemSelected)="handleClick($event)" placement="right-start">
       <MenuContent>
         @if (appStore.allowLabels()) {
           <MenuItem value="editLabels" class="whitespace-nowrap">
@@ -53,7 +61,8 @@ type Article = A & {
           <span>{{ "article.addToCollection" | transloco }}</span>
         </MenuItem>
         @if (allowAI()) {
-          <MenuItem value="attachToAssistant" class="whitespace-nowrap" variant="ai">
+          <!-- variant="ai" was inert: galactik's MenuItem only takes a class input. -->
+          <MenuItem value="attachToAssistant" class="whitespace-nowrap">
             <PaperclipIcon />
             <span>{{ "article.addToAIOverview" | transloco }}</span>
           </MenuItem>
