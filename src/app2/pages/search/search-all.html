@@ -28,8 +28,12 @@
          total the query reports, the list itself being filled as the user scrolls. -->
     <!-- Plain divs, not ul/li: the ARIA roles here are grid/row, and a list element carrying a grid
          role is flagged as an inappropriate pairing. -->
+    <!-- `rowWrap="nowrap"`: the grid loops by default, so ↑ on the first result jumped to the last
+         one — in a list fed by infinite scrolling, that is a trip to nowhere. Navigation now stops
+         at both ends. -->
     <div
       ngGrid
+      rowWrap="nowrap"
       class="mt-4 flex flex-col gap-2.5"
       [attr.aria-label]="'searchResults' | transloco"
       [attr.aria-rowcount]="result()?.rowCount ?? null"
@@ -42,7 +46,11 @@
              the focused one). Enter opens the preview, the card's own handler being out of reach
              from a parent element. -->
         <div ngGridRow>
-          <div ngGridCell class="rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2" (keydown.enter)="openArticle(article)">
+          <!-- `scroll-my-3`: moving the focus scrolls by the strict minimum, which leaves the card
+               flush against the edge and clips its ring. A scroll margin makes the browser treat
+               the card as taller than it is, so its own scroll-into-view keeps the ring — and a
+               little air — in view. No manual scrollIntoView needed. -->
+          <div ngGridCell class="scroll-my-3 rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2" (keydown.enter)="openArticle(article)">
             <ng-container
               *ngComponentOutlet="getArticleType(article?.docformat); inputs: { article, strategy: 'replace', allowAI: allowAI() && enabledUserInput() }" />
           </div>
@@ -142,7 +150,9 @@
         [allowAI]="allowAI()"
         (selectAll)="selectAll()" />
 
-      <div class="min-h-0 flex-1 scrollbar-thin overflow-y-auto">
+      <!-- `px-1`: `overflow-y-auto` also clips the horizontal axis, and the focused card's ring —
+           2px wide, offset by 2px — was cut off on both sides. -->
+      <div class="min-h-0 flex-1 scrollbar-thin overflow-y-auto px-1">
         <!-- always instantiated: the component gates itself on `allowAI` and hides itself when the
              switch is off, so toggling never tears the chat session down. No `block` class here —
              its :host owns `display`, which the collapse transition animates as a discrete
@@ -197,7 +207,9 @@
         [allowAI]="allowAI()"
         (selectAll)="selectAll()" />
 
-      <div class="scrollbar-thin overflow-y-auto">
+      <!-- `px-1`: see the mobile branch — the vertical scroll clips the horizontal axis, and the
+           focused card's ring was cut off on both sides. -->
+      <div class="scrollbar-thin overflow-y-auto px-1">
         <!-- always instantiated: the component gates itself on `allowAI` and hides itself when the
              switch is off, so toggling never tears the chat session down. No `block` class here —
              its :host owns `display`, which the collapse transition animates as a discrete
