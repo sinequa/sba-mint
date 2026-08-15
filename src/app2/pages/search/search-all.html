@@ -22,15 +22,14 @@
   <!-- if results have been found -->
   @else if (hasRowCount()) {
     <!-- A grid, not a list: results hold several controls each (select, bookmark, preview, menu),
-         which a `listbox` forbids and a plain list leaves without arrow-key navigation. The grid
-         pattern (@angular/aria) gives ↑↓ between results, ←→ between a result's controls, and a
-         single tab stop for the whole list instead of four per card. `aria-rowcount` states the
-         total the query reports, the list itself being filled as the user scrolls. -->
-    <!-- Plain divs, not ul/li: the ARIA roles here are grid/row, and a list element carrying a grid
-         role is flagged as an inappropriate pairing. -->
-    <!-- `rowWrap="nowrap"`: the grid loops by default, so ↑ on the first result jumped to the last
-         one — in a list fed by infinite scrolling, that is a trip to nowhere. Navigation now stops
-         at both ends. -->
+         which a `listbox` forbids and a plain list leaves without arrow-key navigation. ↑↓ move
+         from one card to the next, Tab enters the focused card's own controls, and the list takes
+         a single tab stop instead of four per card.
+
+         Plain `div`s, a list element carrying a grid role being an inappropriate pairing.
+         `aria-rowcount` states the total the query reports, the list itself being filled as the
+         user scrolls, and `rowWrap="nowrap"` keeps ↑ on the first result from jumping to the last
+         — in a list fed by infinite scrolling, that is a trip to nowhere. -->
     <div
       ngGrid
       rowWrap="nowrap"
