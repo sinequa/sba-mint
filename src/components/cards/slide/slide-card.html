@@ -1,14 +1,23 @@
-<!-- Same reasoning as record-card: no `option` role without a listbox, and the focus handled by the
-     grid cell wrapping the card. See record-card.html for the full rationale. -->
-<Card class="group/article group text-card-foreground cursor-pointer flex-row gap-0 p-0" [class.selected]="selected()" (keydown.control.enter)="onCtrlEnter()">
+<!-- Same reasoning as record-card: no `option` role without a listbox, the focus handled by the grid
+     cell wrapping the card, a plain `div` in place of the `Card` directive, and the colours of a
+     list row. See record-card.html for the full rationale.
+
+     No padding here — the thumbnail runs edge to edge on the left — so the hover and selected
+     backgrounds only show around the text on the right. That is intended: the thumbnail keeps its
+     own `rounded-s-lg` and covers the left half of the card. -->
+<div
+  class="group/article group flex cursor-pointer flex-row rounded-(--radius-lg) text-(--font-primary-base) transition-[background-color] duration-100 ease-out hover:bg-(--bg-primary-lighter) has-[a[aria-current]]:bg-(--bg-primary-light) has-[a[aria-current]]:hover:bg-(--bg-primary-light)"
+  (keydown.control.enter)="onCtrlEnter()">
   <div class="relative max-w-40 min-w-32 shrink-0">
     @if (article().thumbnailUrl && !thumbnailFailed()) {
       <!-- Decorative: the thumbnail repeats the title, which the link right next to it already
            carries. An `img` role here would also be a stray child of the grid row, outside any
-           cell. -->
-      <img class="ratio-video h-full w-full rounded-s-lg object-cover" [src]="article().thumbnailUrl" (error)="thumbnailFailed.set(true)" alt="" />
+           cell.
+           `ratio-video` was an app utility lost with theme.css and defined nowhere since; the
+           thumbnail is already constrained by `h-full w-full object-cover`. -->
+      <img class="h-full w-full rounded-s-lg object-cover" [src]="article().thumbnailUrl" (error)="thumbnailFailed.set(true)" alt="" />
     } @else {
-      <div class="flex size-full items-center justify-center rounded-s-lg bg-muted text-primary">
+      <div class="flex size-full items-center justify-center rounded-s-lg bg-(--bg-neutral-base) text-(--font-primary-base)">
         <source [collection]="article().collection" [connector]="article().connector" />
       </div>
     }
@@ -16,7 +25,7 @@
     <!-- Covers the round slot rather than being `sr-only` — see record-card: a 1×1px target makes
          scroll-into-view aim at a single pixel. -->
     <label
-      class="absolute top-1 left-4 z-10 flex size-10 min-w-10 cursor-pointer items-center justify-center rounded-full bg-muted group-hover/article:bg-muted/50 has-[:focus-visible]:outline-2 has-[:focus-visible]:-outline-offset-2"
+      class="absolute top-(--spacing-3xs) left-(--spacing-md) z-10 flex size-10 min-w-10 cursor-pointer items-center justify-center rounded-full bg-(--bg-neutral-base) group-hover/article:bg-(--bg-neutral-base)/50 has-[:focus-visible]:outline-2 has-[:focus-visible]:-outline-offset-2"
       (click)="$event.stopPropagation()">
       <input
         class="peer/checkbox absolute inset-0 cursor-pointer opacity-0"
@@ -25,26 +34,28 @@
         [attr.tabindex]="controlTabIndex()"
         [attr.aria-label]="'toggleDocumentSelection' | transloco"
         (change)="onMultiSelectToggle($event)" />
+      <!-- Icon sizes as a font size — see record-card.html. -->
       @if (checked()) {
-        <SquareCheckBig class="text-lg" />
+        <SquareCheckBig class="text-(length:--icon-lg)" />
       } @else {
-        <SquareIcon class="hidden text-lg group-hover/article:block peer-focus-visible/checkbox:block" />
+        <SquareIcon class="hidden text-(length:--icon-lg) group-hover/article:block peer-focus-visible/checkbox:block" />
         <source
-          class="text-lg group-hover/article:hidden peer-focus-visible/checkbox:hidden"
+          class="text-(length:--icon-lg) group-hover/article:hidden peer-focus-visible/checkbox:hidden"
           [collection]="article().collection"
           [connector]="article().connector" />
       }
     </label>
   </div>
 
-  <CardContent class="flex grow flex-col gap-2 overflow-x-auto p-3 pt-4">
+  <!-- was CardContent, a directive that posed no class at all -->
+  <div class="flex grow flex-col gap-(--spacing-2xs) overflow-x-auto p-(--spacing-xs) pt-(--spacing-md)">
     <!-- Cascading overflow-auto to the title so it gets truncated -->
-    <header class="flex grow items-center gap-3 overflow-auto">
+    <header class="flex grow items-center gap-(--spacing-xs) overflow-auto">
       <!-- the overflow-hidden here constraints the flex to be inside it's parent -->
       <div class="flex grow flex-col overflow-hidden">
         <!-- Controls share the card's tab index, exactly as in record-card. -->
-        <section class="flex items-baseline justify-between gap-2">
-          <span class="inline-flex grow items-baseline gap-2 overflow-hidden text-ellipsis whitespace-nowrap">
+        <section class="flex items-baseline justify-between gap-(--spacing-2xs)">
+          <span class="inline-flex grow items-baseline gap-(--spacing-2xs) overflow-hidden text-ellipsis whitespace-nowrap">
             <!-- See record-card: `aria-current` marks the previewed document, and belongs on the
                    link rather than on the card. -->
             <a
@@ -56,7 +67,7 @@
               [attr.rel]="documentUrl() ? 'noopener noreferrer' : null"
               [attr.aria-label]="documentUrl() ? plainTitle() + ' ' + ('opensInNewWindow' | transloco) : null"
               (click)="openExternal($event)"
-              class="truncate text-base font-bold empty:hidden {{ !!article().url1 ? 'hover:underline' : '' }}"
+              class="truncate text-(length:--size-lg) font-bold empty:hidden {{ !!article().url1 ? 'hover:underline' : '' }}"
               [innerHTML]="title() || '...'"></a>
 
             @if (showBookmark()) {
@@ -81,22 +92,24 @@
           <card-menu [tabIndex]="controlTabIndex()" [(article)]="article" [allowAI]="allowAI()" />
         </section>
 
-        <section class="flex items-center gap-2 text-xs">
+        <section class="flex items-center gap-(--spacing-2xs) text-(length:--size-sm)">
+          <!-- galactik's Tag, outline rather than filled — see record-card.html. -->
           @if (docformatMetadata()) {
-            <Badge size="xs" variant="outline" (click)="setFilter(docformatMetadata()!.field, docformatMetadata()!.value, $event)">
+            <Tag variant="secondary" scheme="sage" size="xs" (click)="setFilter(docformatMetadata()!.field, docformatMetadata()!.value, $event)">
               {{ docformatMetadata()!.value }}
-            </Badge>
+            </Tag>
           }
 
-          <div class="divide-x-slash divide-xs flex gap-1 divide-gray-200">
+          <!-- `divide-x-slash divide-xs divide-gray-200` drew nothing — see record-card.html. -->
+          <div class="flex gap-(--spacing-3xs)">
             @if ((article().authors || { authors: [""] }).length > 0) {
               <span>
-                <user-icon class="mr-1" />
+                <user-icon class="mr-(--spacing-3xs)" />
                 {{ article().authors[0] }}
               </span>
             }
             @if (article().modified) {
-              <p class="flex items-baseline gap-1">
+              <p class="flex items-baseline gap-(--spacing-3xs)">
                 <calendar-day-icon />
                 <span class="w-max">{{ article()!.modified!.split(" ")[0] | translocoDate: "mediumDate" }}</span>
               </p>
@@ -111,7 +124,7 @@
     @if (customMetadata()?.length && article()) {
       @for (metadata of customMetadata(); track $index) {
         @if (metadata.fields) {
-          <div class="flex items-center gap-1 text-xs">
+          <div class="flex items-center gap-(--spacing-3xs) text-(length:--size-sm)">
             @for (field of metadata.fields; track $index) {
               <Metadata size="xs" [article]="article()" [metadata]="field" class="peer" (click)="onMetadataClick($event)" />
             }
@@ -121,5 +134,5 @@
     }
 
     <missing-terms [article]="article()" />
-  </CardContent>
-</Card>
+  </div>
+</div>

@@ -18,20 +18,8 @@ import {
   SourceComponent,
   TranslocoDateImpurePipe
 } from "@sinequa/atomic-angular";
-import { ButtonComponent } from "@sinequa/galactik";
-import {
-  BadgeComponent,
-  CalendarDayIcon,
-  CardComponent,
-  CardContentComponent,
-  CardFooterComponent,
-  CardHeaderComponent,
-  cn,
-  EyeIcon,
-  SquareCheckBigIcon,
-  SquareIcon,
-  UserIcon
-} from "@sinequa/ui";
+import { ButtonComponent, TagComponent } from "@sinequa/galactik";
+import { CalendarDayIcon, cn, EyeIcon, SquareCheckBigIcon, SquareIcon, UserIcon } from "@sinequa/ui";
 
 import { CardMenuComponent } from "../card-menu";
 
@@ -51,17 +39,13 @@ const HIDDEN_METADATA = ["web", "htm", "html", "xhtm", "xhtml", "mht", "mhtml", 
 @Component({
   selector: "record-card, recordcard, RecordCard",
   imports: [
-    BadgeComponent,
+    TagComponent,
     BookmarkButtonComponent,
     SourceComponent,
     TranslocoDateImpurePipe,
     TranslocoPipe,
     MissingTermsComponent,
     MetadataComponent,
-    CardComponent,
-    CardHeaderComponent,
-    CardContentComponent,
-    CardFooterComponent,
     CardMenuComponent,
     ButtonComponent,
     EyeIcon,
