@@ -36,7 +36,10 @@ import { cn } from "@sinequa/ui";
     </div>
   `,
   host: {
-    "[class]": 'cn("flex flex-col p-2 gap-3 pointer-events-none", "[&_span]:bg-muted-foreground/50 [&_span]:animate-pulse [&_span]:rounded-full")'
+    // `bg-muted-foreground/50` resolved to nothing outside the agent route, so the bars were invisible
+    // and the loading state showed as blank space. A galactik token instead.
+    "[class]":
+      'cn("flex flex-col p-(--spacing-2xs) gap-(--spacing-xs) pointer-events-none", "[&_span]:bg-(--bg-neutral-base) [&_span]:animate-pulse [&_span]:rounded-full")'
   }
 })
 export class CardSkeleton {
