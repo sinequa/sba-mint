@@ -14,7 +14,7 @@
            `opacity-0` rather than being `sr-only`, which at 1×1px made scroll-into-view aim at a
            single pixel. The click stops here so selecting a document does not also open it. -->
       <label
-        class="relative flex size-10 min-w-10 shrink-0 cursor-pointer items-center justify-center rounded-full bg-muted has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2"
+        class="relative flex size-10 min-w-10 shrink-0 cursor-pointer items-center justify-center rounded-full bg-muted has-[:focus-visible]:outline-2 has-[:focus-visible]:-outline-offset-2"
         (click)="$event.stopPropagation()">
         <input
           class="peer/checkbox absolute inset-0 cursor-pointer opacity-0"
