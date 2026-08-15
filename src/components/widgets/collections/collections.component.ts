@@ -6,33 +6,28 @@ import { TranslocoPipe, TranslocoService } from "@jsverse/transloco";
 import { error } from "@sinequa/atomic";
 
 import { ApplicationService, Basket, DeleteCollection, TranslocoDateImpurePipe, UserSettingsStore } from "@sinequa/atomic-angular";
-import { BarsIcon, ButtonComponent, InboxIcon, InputComponent, ListItemComponent, PenToSquareIcon, TrashIcon } from "@sinequa/ui";
+import { ButtonComponent, InputControlDirective } from "@sinequa/galactik";
+import { BarsIcon, InboxIcon, PenToSquareIcon, TrashIcon } from "@sinequa/ui";
 
 @Component({
   selector: "Collections",
-  imports: [
-    RouterModule,
-    FormsModule,
-    TranslocoPipe,
-    DragDropModule,
-    ButtonComponent,
-    InputComponent,
-    ListItemComponent,
-    InboxIcon,
-    PenToSquareIcon,
-    TrashIcon,
-    BarsIcon
-  ],
+  imports: [RouterModule, FormsModule, TranslocoPipe, DragDropModule, ButtonComponent, InputControlDirective, InboxIcon, PenToSquareIcon, TrashIcon, BarsIcon],
   template: `
     <h1 class="mt-6 mb-4 flex items-center gap-2 text-2xl font-semibold">
       <InboxIcon aria-hidden="true" />
       {{ "myCollections" | transloco }}
     </h1>
 
+    <!-- No tabindex on any of these buttons. They carried tabindex="0" and tabindex="1": a positive
+         value pulls the button ahead of every other control on the page, which is why it is an
+         anti-pattern. DOM order already gives the right sequence.
+         The input-control attribute is galactik's equivalent of the @sinequa/ui directive that used
+         to style input[type=text] implicitly — galactik styles inputs only when asked. -->
     @if (creating()) {
-      <span class="flex gap-2">
+      <span class="flex gap-(--spacing-2xs)">
         <input
           #createInput
+          input-control
           type="text"
           autocomplete="off"
           spellcheck="false"
@@ -43,16 +38,16 @@ import { BarsIcon, ButtonComponent, InboxIcon, InputComponent, ListItemComponent
           (keydown.enter)="postCreate()"
           (keydown.escape)="$event.preventDefault(); onCreate()" />
 
-        <button variant="outline" class="w-fit" tabindex="0" [attr.title]="'collections.cancelCreation' | transloco" (click)="onCreate()">
+        <button variant="secondary" class="w-fit" [attr.title]="'collections.cancelCreation' | transloco" (click)="onCreate()">
           {{ "collections.cancelCreation" | transloco }}
         </button>
-        <button tabindex="1" [attr.title]="'collections.save' | transloco" [disabled]="!newCollectionName().trim()" (click)="postCreate()">
+        <button [attr.title]="'collections.save' | transloco" [disabled]="!newCollectionName().trim()" (click)="postCreate()">
           {{ "collections.save" | transloco }}
         </button>
       </span>
     } @else {
       <div class="row-reverse flex">
-        <button tabindex="0" [attr.title]="'collections.createCollection' | transloco" (click)="onCreate()">
+        <button [attr.title]="'collections.createCollection' | transloco" (click)="onCreate()">
           {{ "collections.createCollection" | transloco }}
         </button>
       </div>
@@ -61,33 +56,45 @@ import { BarsIcon, ButtonComponent, InboxIcon, InputComponent, ListItemComponent
     <ul class="mt-4 flex flex-col gap-2" cdkDropList [cdkDropListData]="tmpCollections" (cdkDropListDropped)="dropped($event)">
       @for (collection of tmpCollections; track $index) {
         @if (modifiedIndex() === undefined || modifiedIndex() !== $index) {
-          <!-- class=" rounded-md p-1 hover:cursor-pointer hover:bg-blue-50" -->
+          <!-- The row opens the collection in search, so it is a link rather than a clickable li:
+               onClick did nothing but router.navigate(["/search"], { queryParams: { b: name } }).
+               The role="listitem" is gone too — redundant on a li, and it silently pulled in the
+               ListItem directive of @sinequa/ui, whose entire colour layer is dead. -->
           <li
-            class="group grid grid-cols-[min-content_auto_min-content_min-content_min-content] items-center"
-            role="listitem"
-            cdkDrag
-            (click)="onClick(collection)">
-            <InboxIcon class="ps-2" />
-
-            <span class="mx-2">{{ collection.name }}</span>
+            class="group grid grid-cols-[auto_min-content_min-content_min-content] items-center rounded-(--radius-xs) hover:bg-(--bg-primary-lighter)"
+            cdkDrag>
+            <!-- No per-row icon: the page heading already carries the inbox. -->
+            <a
+              class="flex items-center p-(--spacing-3xs) focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-(--stroke-focus)"
+              [routerLink]="['/search']"
+              [queryParams]="{ b: collection.name }">
+              <span class="mx-(--spacing-2xs)">{{ collection.name }}</span>
+            </a>
 
             <button
-              size="icon"
-              variant="ghost"
-              class="invisible text-primary group-hover:visible"
+              variant="tertiary"
+              size="sm"
+              [iconOnly]="true"
+              class="invisible group-focus-within:visible group-hover:visible [@media(hover:none)]:visible"
+              [attr.aria-label]="'renameCollection' | transloco"
               (click)="$event.stopPropagation(); onEdit(collection, $index)">
               <PenToSquareIcon />
             </button>
 
             <button
-              size="icon"
-              variant="ghost"
-              class="invisible text-destructive group-hover:visible"
+              variant="tertiary"
+              size="sm"
+              [iconOnly]="true"
+              class="invisible text-(--font-error-base) group-focus-within:visible group-hover:visible [@media(hover:none)]:visible"
+              [attr.aria-label]="'collections.deleteCollection' | transloco"
               (click)="$event.stopPropagation(); deleteCollection(collection, $index)">
               <TrashIcon />
             </button>
 
-            <button size="icon" variant="ghost">
+            <!-- Drag handle: cdkDrag makes the row draggable with a mouse, and this button is its
+                 visible affordance. It is decorative for assistive technology, reordering having no
+                 keyboard equivalent here — worth its own ticket. -->
+            <button variant="tertiary" size="sm" [iconOnly]="true" aria-hidden="true" tabindex="-1">
               <BarsIcon />
             </button>
           </li>
@@ -95,6 +102,7 @@ import { BarsIcon, ButtonComponent, InboxIcon, InputComponent, ListItemComponent
           <input
             class="grow"
             #renameInput
+            input-control
             type="text"
             autocomplete="off"
             spellcheck="false"
@@ -146,10 +154,6 @@ export class CollectionsComponent {
     }
     this.tmpCollections.splice(drop.currentIndex, 0, this.tmpCollections.splice(drop.previousIndex, 1)[0]);
     this.save().catch(err => error("update basket failed!", err));
-  }
-
-  onClick(collection: Basket): void {
-    this.router.navigate(["/search"], { queryParams: { b: collection.name } }).catch(err => error("navigation to /search failed!", err));
   }
 
   onEdit(collection: Basket, index: number): void {

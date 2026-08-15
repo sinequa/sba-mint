@@ -1,38 +1,53 @@
-<h1 class="mt-6 mb-4 flex items-center gap-2 text-2xl font-semibold">
+<h1 class="mt-(--spacing-xl) mb-(--spacing-md) flex items-center gap-(--spacing-2xs) text-(length:--size-3xl) font-semibold">
   <star-icon />
   {{ "mySavedSearches" | transloco }}
 </h1>
 
-<ul class="mt-4 flex flex-col gap-2" role="list">
+<ul class="mt-(--spacing-md) flex flex-col gap-(--spacing-2xs)">
   @for (savedSearch of savedSearches(); track savedSearch.display + $index) {
-    <a
-      class="group grid grid-cols-[min-content_auto_20%_min-content] items-center rounded-md p-1 hover:cursor-pointer hover:bg-foreground/5"
-      role="link"
-      (click)="onClick(savedSearch)"
-      (keydown.enter)="onClick(savedSearch)">
-      <star-icon class="ps-2" />
-
-      <span class="ms-2">
-        {{ savedSearch.display || savedSearch.label }}
-      </span>
-
-      <span class="text-muted-foreground">
-        {{ "in" | transloco }}
-
-        <span class="font-semibold capitalize">
-          {{ savedSearch.queryParams?.tab ?? "all" }}
+    <!-- A real link inside a real list item. It used to be an <a role="link"> with neither href nor
+         tabindex — unreachable by keyboard although it carried (keydown.enter) — and it sat as a
+         direct child of the <ul>, which only admits <li>. onClick() did nothing but
+         router.navigate([path], { queryParams }), so a routerLink says it better and gives back
+         everything a link brings: focus, Enter, open in a new tab. -->
+    <li class="group grid grid-cols-[1fr_min-content] items-center rounded-(--radius-xs) hover:bg-(--bg-primary-lighter)">
+      <!-- No per-row icon: the page heading already carries the star, repeating it on every line
+           adds nothing but noise — and one more thing for a screen reader to skip. -->
+      <a
+        class="grid grid-cols-[auto_20%] items-center p-(--spacing-3xs) focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-(--stroke-focus)"
+        [routerLink]="[savedSearch.queryParams?.path]"
+        [queryParams]="queryParamsOf(savedSearch)">
+        <span class="ms-(--spacing-2xs)">
+          {{ savedSearch.display || savedSearch.label }}
         </span>
 
-        @if (savedSearch.filterCount) {
-          ,
-          <span class="font-semibold lowercase"> {{ savedSearch.filterCount }} {{ "filters" | transloco }} </span>
-        }
-      </span>
+        <span class="text-(--font-primary-muted)">
+          {{ "in" | transloco }}
 
-      <button variant="ghost" size="icon" title="Remove saved search" class="invisible text-destructive group-hover:visible" (click)="onDelete($event, $index)">
+          <span class="font-semibold capitalize">
+            {{ savedSearch.queryParams?.tab ?? "all" }}
+          </span>
+
+          @if (savedSearch.filterCount) {
+            ,
+            <span class="font-semibold lowercase"> {{ savedSearch.filterCount }} {{ "filters" | transloco }} </span>
+          }
+        </span>
+      </a>
+
+      <!-- group-focus-within alongside group-hover: a control revealed by hover alone is invisible,
+           hence unfocusable, for anyone on a keyboard. The label was hardcoded English; the library
+           already ships the translation. -->
+      <button
+        variant="tertiary"
+        size="sm"
+        [iconOnly]="true"
+        class="invisible text-(--font-error-base) group-focus-within:visible group-hover:visible [@media(hover:none)]:visible"
+        [attr.aria-label]="'searches.saved.remove' | transloco"
+        (click)="onDelete($event, $index)">
         <TrashIcon />
       </button>
-    </a>
+    </li>
   } @empty {
     <li class="no-records">
       {{ "searches.saved.noSavedSearches" | transloco }}
