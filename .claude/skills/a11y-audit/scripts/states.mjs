@@ -40,10 +40,34 @@ export const STATES = {
     "sidebar-collapsed": [click("sidebar-trigger, [data-sidebar='trigger']"), waitMs(500)]
   },
 
+  // Angular renders a component with the exact tag written in the template, and the DOM lowercases
+  // it without inserting dashes: `<SearchBar>` is `searchbar`, `<FilterButton>` is `filterbutton`,
+  // `<Card>` is `card`. The kebab-case forms one would expect simply do not exist in the page.
+  // Neither Mint nor the libraries ship a single `data-testid`, so roles and tag names are all we
+  // have to drive the page with.
   "/search": {
     ...DEFAULT_STATE,
-    "facets-open": [click("filters-bar button, filters-bar [role='button']"), waitMs(500)],
-    "result-selected": [click("[data-testid='result'] input[type='checkbox'], article input[type='checkbox']"), waitMs(500)]
+    "autocomplete-open": [
+      click("#autocomplete-anchor input, searchbar input"),
+      type("#autocomplete-anchor input, searchbar input", "sin"),
+      waitFor("#search-suggestions, [role='listbox']", 6000)
+    ],
+    // The left drawer only exists when the query declares `position: 'left' | 'both'` facets; the
+    // opening button is the only one carrying a <filter-icon>.
+    "filters-drawer": [click(".main-column button:has(filter-icon)"), waitFor("aside-filters", 5000), waitMs(400)],
+    // A drawer that only closes on `mouseleave` (search-all.html) has no keyboard equivalent:
+    // tabbing away must not leave a half-open panel swallowing the focus.
+    "filters-drawer-tab-away": [click(".main-column button:has(filter-icon)"), waitMs(600), key("Tab"), waitMs(400)],
+    "facets-open": [click("filters-bar filterbutton button, filters-bar button[popovertarget]"), waitFor("[popover], [role='listbox']", 5000), waitMs(400)],
+    "sort-open": [click("sort-selector button[selectTrigger], sort-selector button"), waitMs(600)],
+    // Clicking a card both selects it and opens the preview column (selectArticle directive, on the
+    // card's host element).
+    "preview-open": [click("record-card"), waitFor("preview", 8000), waitMs(600)],
+    "preview-tabs": [click("record-card"), waitFor("preview", 8000), clickEach("preview [role='tab'], preview tab", 700)],
+    // Multi-selection is toggled by the card's checkbox, visually hidden but a real control.
+    "result-multiselected": [click("record-card input[type='checkbox']"), waitMs(600)],
+    tabs: [clickEach("navbar-tabs [role='tab'], navbar-tabs tab", 700)],
+    "overview-on": [click("app-search-actions switch button, app-search-actions switch"), waitMs(900)]
   },
 
   "/chat/new": DEFAULT_STATE,
@@ -58,7 +82,10 @@ export const STATES = {
  */
 export const READY_SELECTORS = {
   "/home": "widgets-tabs [role='tab'], search-with-autocomplete input",
-  "/search": "article, [data-testid='result'], .no-results",
+  // Result cards render as `<record-card>` / `<slide-card>`, never as `<article>`; `noresult` and
+  // the error block are the two other legitimate outcomes of a search. Targeted by element name
+  // rather than by the list's `aria-label`, which is translated and therefore not a stable hook.
+  "/search": "record-card, slide-card, noresult, div[role='alert']",
   "/chat/new": "textarea, [contenteditable='true']",
   "/assistant": "textarea, [contenteditable='true']"
 };
