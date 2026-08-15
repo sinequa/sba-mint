@@ -1,8 +1,9 @@
 <!-- No role and no tabindex on the card itself: `role="option"` demanded a listbox parent it never
      had, and a focusable card holding a link, a menu and two buttons is exactly the nested
      interactive control screen readers cannot announce. The card stays clickable for the mouse
-     (SelectArticleDirective on the host); the keyboard gets the explicit "open preview" button
-     below. `aria-current` carries what `aria-selected` used to, and is valid outside a listbox. -->
+     (SelectArticleDirective on the host); the keyboard navigates the grid declared in
+     search-all.html, one cell per control. What `aria-selected` used to say is now carried by
+     `aria-current` on the title link, where the row's own children are allowed to say it. -->
 <Card class="group/article group text-card-foreground cursor-pointer" [class.selected]="selected()" (keydown.control.enter)="onCtrlEnter()">
   <CardHeader class="shrink-0 grow">
     <!-- Cascading overflow-auto to the title so it gets truncated -->
