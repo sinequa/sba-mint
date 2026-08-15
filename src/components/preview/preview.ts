@@ -44,7 +44,10 @@ type Article = A & {
     // a single-column grid, so the root div keeps the `align-self: stretch` height it had when the
     // panel was a second column — a plain block would need an `h-full` that changes how the
     // document's ancestors resolve their height (and with it, how a scroll walks out of the iframe)
-    class: "grid h-full w-full",
+    // The radius matches the surface the panel fills (`--radius-lg` on its container in
+    // search-all.html): the host is what takes the focus, so without it the focus ring drew a
+    // rectangle around a rounded panel. Same fix as the filter button's pill in atomic-angular.
+    class: "grid h-full w-full rounded-(--radius-lg)",
     // -1, not 1: a positive tabindex jumps the element ahead of the whole document and no one can
     // reason about the resulting order. What the panel needs is to be focusable by script, which
     // is exactly what -1 gives — see the focus handover in the constructor.
