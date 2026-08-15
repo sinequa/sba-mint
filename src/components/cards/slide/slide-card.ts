@@ -2,8 +2,8 @@ import { Component, computed, signal } from "@angular/core";
 import { TranslocoPipe } from "@jsverse/transloco";
 
 import { BookmarkButtonComponent, MetadataComponent, MissingTermsComponent, SourceComponent, TranslocoDateImpurePipe } from "@sinequa/atomic-angular";
-import { ButtonComponent } from "@sinequa/galactik";
-import { BadgeComponent, CalendarDayIcon, CardComponent, CardContentComponent, EyeIcon, SquareCheckBigIcon, SquareIcon, UserIcon } from "@sinequa/ui";
+import { ButtonComponent, TagComponent } from "@sinequa/galactik";
+import { CalendarDayIcon, EyeIcon, SquareCheckBigIcon, SquareIcon, UserIcon } from "@sinequa/ui";
 
 import { CardMenuComponent } from "../card-menu";
 import { RecordCard } from "../record/record-card";
@@ -16,9 +16,7 @@ import { RecordCard } from "../record/record-card";
     TranslocoPipe,
     MissingTermsComponent,
     MetadataComponent,
-    CardComponent,
-    CardContentComponent,
-    BadgeComponent,
+    TagComponent,
     CardMenuComponent,
     SourceComponent,
     ButtonComponent,

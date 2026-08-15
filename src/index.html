@@ -16,7 +16,13 @@
     -->
   </head>
 
-  <body class="bg-background text-foreground text-base">
+  <!--
+    `bg-background` and `text-foreground` resolved to nothing: their tokens live only in the
+    `@theme` of styles/agent-theme.css, behind `var(--agt-gate, …)`, which is empty outside the
+    agent route. The page was therefore painted with the browser's own white and black, and did not
+    follow the dark theme at all. The application variables of styles.css are read directly instead.
+  -->
+  <body class="bg-(--background) text-base text-(--foreground)">
     <app-root></app-root>
   </body>
 </html>

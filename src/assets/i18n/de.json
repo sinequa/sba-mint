@@ -9,6 +9,7 @@
   "delete": "Löschen",
   "extracts": "Auszüge",
   "export": "Exportieren",
+  "filterOnValue": "Nach {value} filtern",
   "filters": "Filter",
   "from": "Von",
   "myCollections": "Meine Sammlungen",
