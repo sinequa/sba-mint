@@ -1,5 +1,5 @@
-<!-- Same reasoning as record-card: no `option` role without a listbox, and no focusable card
-     wrapping other controls. See record-card.html for the full rationale. -->
+<!-- Same reasoning as record-card: no `option` role without a listbox, and the focus handled by the
+     grid cell wrapping the card. See record-card.html for the full rationale. -->
 <Card class="group/article group text-card-foreground cursor-pointer flex-row gap-0 p-0" [class.selected]="selected()" (keydown.control.enter)="onCtrlEnter()">
   <div class="relative max-w-40 min-w-32 shrink-0">
     @if (article().thumbnailUrl && !thumbnailFailed()) {

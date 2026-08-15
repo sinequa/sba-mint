@@ -1,19 +1,18 @@
 <!-- No role and no tabindex on the card itself: `role="option"` demanded a listbox parent it never
      had, and a focusable card holding a link, a menu and two buttons is exactly the nested
      interactive control screen readers cannot announce. The card stays clickable for the mouse
-     (SelectArticleDirective on the host); the keyboard navigates the grid declared in
-     search-all.html, one cell per control. What `aria-selected` used to say is now carried by
-     `aria-current` on the title link, where the row's own children are allowed to say it. -->
+     (SelectArticleDirective on the host); the keyboard reaches it through the grid cell that wraps
+     it in search-all.html — ↑↓ from one card to the next, Tab into this card's own controls. What
+     `aria-selected` used to say is now carried by `aria-current` on the title link, where the
+     row's children are allowed to say it. -->
 <Card class="group/article group text-card-foreground cursor-pointer" [class.selected]="selected()" (keydown.control.enter)="onCtrlEnter()">
   <CardHeader class="shrink-0 grow">
     <!-- Cascading overflow-auto to the title so it gets truncated -->
     <header class="flex grow items-center gap-3 overflow-auto">
-      <!-- A real checkbox, only visually hidden: `hidden` took it out of the accessibility tree
-           altogether, leaving multi-selection reachable with a mouse and nothing else. The click
-           stops here so selecting a document does not also open its preview. -->
-      <!-- The checkbox covers the whole round slot instead of being `sr-only`: at 1×1px, scrolling
-           to the focused element aimed at a single pixel and left the card wherever it landed,
-           while `opacity-0` keeps the real geometry and the browser scrolls to the slot itself. -->
+      <!-- A real checkbox: `hidden` took it out of the accessibility tree altogether, leaving
+           multi-selection reachable with a mouse and nothing else. It covers the round slot with
+           `opacity-0` rather than being `sr-only`, which at 1×1px made scroll-into-view aim at a
+           single pixel. The click stops here so selecting a document does not also open it. -->
       <label
         class="relative flex size-10 min-w-10 shrink-0 cursor-pointer items-center justify-center rounded-full bg-muted has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2"
         (click)="$event.stopPropagation()">
