@@ -467,6 +467,25 @@ export class SearchAllComponent {
     this.query.hasNextPage() && this.query.fetchNextPage();
   }
 
+  /** How close to the end of the grid the focus must get before the next page is fetched. */
+  private static readonly ROWS_BEFORE_FETCHING_MORE = 2;
+
+  /**
+   * Fetches the next page when the keyboard reaches the end of the results.
+   *
+   * Infinite scrolling watches a sentinel placed after the list, and moving the focus scrolls by
+   * the strict minimum needed to reveal the focused cell — the sentinel therefore never enters the
+   * viewport, and arrow keys hit a wall on the last result where a mouse wheel would have loaded
+   * more. `nextPage()` is a no-op once there is nothing left to fetch.
+   */
+  protected loadMoreWhenFocusReachesTheEnd(event: FocusEvent): void {
+    const row = (event.target as HTMLElement | null)?.closest("[role='row']");
+    const rows = row?.parentElement?.children;
+    if (!row || !rows) return;
+
+    if ([...rows].indexOf(row) >= rows.length - SearchAllComponent.ROWS_BEFORE_FETCHING_MORE) this.nextPage();
+  }
+
   handleKeydownEnter(e: Event) {
     if (isNotInputEvent(e as KeyboardEvent)) {
       e.stopImmediatePropagation(); // required for the drawer to open properly
