@@ -93,11 +93,18 @@
         </section>
 
         <section class="flex items-center gap-(--spacing-2xs) text-(length:--size-sm)">
-          <!-- galactik's Tag, outline rather than filled — see record-card.html. -->
+          <!-- Outline tag inside a bare button — see record-card.html. -->
           @if (docformatMetadata()) {
-            <Tag variant="secondary" scheme="sage" size="xs" (click)="setFilter(docformatMetadata()!.field, docformatMetadata()!.value, $event)">
-              {{ docformatMetadata()!.value }}
-            </Tag>
+            <button
+              variant="none"
+              class="flex min-h-6 cursor-pointer items-center rounded-(--radius-xs) focus-visible:outline-2 focus-visible:outline-(--stroke-focus)"
+              [attr.tabindex]="controlTabIndex()"
+              [attr.aria-label]="'filterOnValue' | transloco: { value: docformatMetadata()!.value }"
+              (click)="setFilter(docformatMetadata()!.field, docformatMetadata()!.value, $event)">
+              <Tag variant="secondary" scheme="sage" size="xs">
+                {{ docformatMetadata()!.value }}
+              </Tag>
+            </button>
           }
 
           <!-- `divide-x-slash divide-xs divide-gray-200` drew nothing — see record-card.html. -->
