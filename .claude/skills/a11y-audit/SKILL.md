@@ -17,10 +17,18 @@ La route à auditer, `/home` par défaut. Si l'utilisateur n'en donne pas, deman
 
 ## Contexte fixe
 
+- **URL à auditer** : l'application route **sur le hash** (`withHashLocation()`,
+  `src/app2/app.config.ts`). Une page s'atteint par `https://localhost:4200/#/search?q=…`, jamais
+  par `/search`. Vérifier d'abord que le backend répond (`/api/v1/app` doit renvoyer 200 à travers
+  le proxy) : sinon la page reste vide et **axe rapporte une page parfaitement propre**.
 - **Serveur de dev** : `npm start` → configuration `development`, **HTTPS** sur
-  `https://localhost:4200`, proxy vers `su-sba.demo.sinequa.com` (`proxy.conf.json`).
+  `https://localhost:4200`, proxy vers `su-sba.demo.sinequa.com` (`proxy.conf.json`). Quand ce
+  backend est injoignable, `npm run start:local` proxifie vers un serveur Sinequa local
+  (`proxy.conf.local.json`, `http://localhost`).
 - **Authentification** : OAuth `identity-dev` (`src/environments/environment.ts`) — elle est
-  **manuelle**, l'utilisateur se connecte dans la fenêtre Edge, le script attend.
+  **manuelle**, l'utilisateur se connecte dans la fenêtre Edge, le script attend. Contre un
+  serveur local, c'est un login par credentials, c'est-à-dire **une route de l'application** et
+  non une autre origine.
 - **Certificat auto-signé** : Edge est lancé avec `--ignore-certificate-errors` sur un profil
   jetable — un Edge déjà ouvert sur le profil par défaut ignorerait le port de debug.
 - **Thème sombre** : classe `dark` sur `<html>`, synchronisée depuis les settings utilisateur
@@ -92,6 +100,11 @@ toujours le dernier passage.
   hybride (fond clair + tokens sombres) et de **fausses violations de contraste**. Chaque run
   enregistre `themeWitness` / `themeAtScan` / `themeConsistent` : une découverte de contraste sur
   un état où `themeConsistent` est faux doit être écartée, pas rapportée.
+- **Un parcours clavier court n'est pas une preuve** : la marche s'arrête au bout de 3 arrêts
+  déjà vus, et deux cartes de résultat voisines ont le même chemin CSS. Tout état ouvert par un
+  clic démarre en plein milieu de la liste et se termine donc en 6 arrêts. Pour conclure sur ce
+  qui est atteignable, refaire une marche depuis le premier élément focalisable du document, avec
+  un chemin qui distingue les frères (index parmi `parent.children`).
 - **Le focus ne bouge pas si la fenêtre est en arrière-plan** : `Emulation.setFocusEmulationEnabled`
   est activé au démarrage. Un parcours qui ne rapporte que 3 arrêts est le symptôme.
 - **`focus-visible` non appliqué ≠ focus invisible** : un élément focalisé par script n'est pas

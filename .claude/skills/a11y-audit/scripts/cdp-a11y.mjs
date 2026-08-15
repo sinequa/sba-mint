@@ -195,16 +195,22 @@ const PAGE_READY = `(() => {
 /** Waits for the app to be rendered on the audited route, letting the user sign in meanwhile. */
 async function waitForApp(cdp, url, timeoutMs) {
   const target = new URL(url);
-  const deadline = Date.now() + Number(timeoutMs);
+  const targetRoute = routeOf(url);
+  const startedAt = Date.now();
+  const deadline = startedAt + Number(timeoutMs);
   let announced = false;
   while (Date.now() < deadline) {
     const state = await cdp
       .evaluate(`({ href: location.href, ready: ${PAGE_READY} })`)
       .catch(() => null); // navigation in flight: the execution context is being replaced
     if (state) {
-      const onRoute = state.href.startsWith(target.origin) && new URL(state.href).pathname.startsWith(target.pathname);
+      const onRoute = state.href.startsWith(target.origin) && routeOf(state.href).startsWith(targetRoute);
       if (onRoute && state.ready) return;
-      if (!announced && state.href && !state.href.startsWith(target.origin)) {
+      // The sign-in page is not necessarily on another origin: with credentials authentication it
+      // is a route of the app itself, and only the route tells the two apart.
+      // …but a route change between two states also goes through here, so only speak up once the
+      // wait is clearly not a navigation.
+      if (!announced && state.href && Date.now() - startedAt > 8000) {
         log(`\n  ⏳ Authentification requise — connectez-vous dans la fenêtre Edge.\n     (page courante : ${state.href})\n`);
         announced = true;
       }
@@ -216,6 +222,11 @@ async function waitForApp(cdp, url, timeoutMs) {
 
 async function gotoState(cdp, url, readySelector) {
   await cdp.send("Page.navigate", { url });
+  await sleep(300);
+  // With hash routing, navigating to a URL that differs only by its fragment is a same-document
+  // navigation: the previous scenario's leftovers (open popover, selected record, toggled switch)
+  // would survive into the next state. Reload for real so every state starts from a fresh page.
+  if (new URL(url).hash) await cdp.send("Page.reload", {});
   await sleep(500);
   await waitForApp(cdp, url, 60_000);
   // `app-root` exists long before the route is painted: without waiting for a selector that only
@@ -558,6 +569,21 @@ async function reflowCheck(cdp) {
  * over the page and traps focus for 10 s, which makes every audited state look empty. The app
  * honours `?noDevNotice` to skip it (src/app2/app.component.ts) — always audit with it on.
  */
+/**
+ * The audited route, hash routing included.
+ *
+ * Mint routes on the fragment (`withHashLocation()`, app2/app.config.ts): `/search` really lives
+ * at `/#/search`, and such a URL has `/` for a pathname. Reading the pathname alone made the
+ * harness look up the states of `/`, fall back to "default only", and — worse — consider any
+ * rendered page as "on route", so a post-login redirect to `#/home` was audited as if it were the
+ * requested page.
+ */
+function routeOf(rawUrl) {
+  const url = new URL(rawUrl);
+  if (url.hash.startsWith("#/")) return url.hash.slice(1).split("?")[0].replace(/\/$/, "") || "/";
+  return url.pathname.replace(/(.)\/$/, "$1");
+}
+
 function withoutDevNotice(rawUrl) {
   if (/[?&]noDevNotice\b/.test(rawUrl)) return rawUrl;
   const [beforeHash, hash] = rawUrl.split("#");
@@ -568,7 +594,7 @@ function withoutDevNotice(rawUrl) {
 async function main() {
   const args = parseArgs(process.argv.slice(2));
   args.url = withoutDevNotice(args.url);
-  const route = new URL(args.url).pathname;
+  const route = routeOf(args.url);
   const outDir = resolve(args.out ? args.out : join(SKILL_DIR, "reports", route.replace(/\W+/g, "-").replace(/^-|-$/g, "") || "root"));
   mkdirSync(outDir, { recursive: true });
 

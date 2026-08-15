@@ -1,4 +1,4 @@
-import { afterNextRender, Component, computed, DestroyRef, DOCUMENT, ElementRef, effect, inject, output, signal, viewChild } from "@angular/core";
+import { afterNextRender, Component, computed, DestroyRef, DOCUMENT, ElementRef, effect, inject, Injector, output, signal, viewChild } from "@angular/core";
 import { EventManager } from "@angular/platform-browser";
 import { provideTranslocoScope, TranslocoPipe, TranslocoService } from "@jsverse/transloco";
 import { Article as A } from "@sinequa/atomic";
@@ -44,8 +44,18 @@ type Article = A & {
     // a single-column grid, so the root div keeps the `align-self: stretch` height it had when the
     // panel was a second column — a plain block would need an `h-full` that changes how the
     // document's ancestors resolve their height (and with it, how a scroll walks out of the iframe)
-    class: "grid h-full w-full",
-    tabindex: "1"
+    // The radius matches the surface the panel fills (`--radius-lg` on its container in
+    // search-all.html): the host is what takes the focus, so without it the focus ring drew a
+    // rectangle around a rounded panel. Same fix as the filter button's pill in atomic-angular.
+    class: "grid h-full w-full rounded-(--radius-lg)",
+    // -1, not 1: a positive tabindex jumps the element ahead of the whole document and no one can
+    // reason about the resulting order. What the panel needs is to be focusable by script, which
+    // is exactly what -1 gives — see the focus handover in the constructor.
+    tabindex: "-1",
+    // Named region: the panel is rendered after an endlessly growing result list, so being able to
+    // reach it by region is the difference between finding it and not.
+    role: "region",
+    "[attr.aria-label]": "regionLabel()"
   }
 })
 export class PreviewComponent {
@@ -76,13 +86,32 @@ export class PreviewComponent {
     return article as Article;
   });
 
+  /** Names the panel's region — the open document, or the generic preview title when untitled. */
+  protected readonly regionLabel = computed(() => this.selectionStore.article?.()?.title || this.transloco.translate("pageTitle.preview"));
+
   conversion = signal<CConverter | undefined>(undefined);
   eventManager = inject(EventManager);
   host = inject(ElementRef<HTMLElement>);
   document = inject(DOCUMENT);
   sheetService = inject(SheetService);
+  private readonly injector = inject(Injector);
 
   constructor(destroyRef: DestroyRef) {
+    // Where the focus came from, so closing the panel gives it back instead of dropping it on the
+    // body. Null when the document was opened by mouse — nothing to restore in that case.
+    const opener = this.document.activeElement as HTMLElement | null;
+    destroyRef.onDestroy(() => {
+      if (opener && opener !== this.document.body && opener.isConnected) opener.focus({ preventScroll: true });
+    });
+
+    // Hand the focus to the panel when a document opens. Without this the panel is unreachable in
+    // practice: it follows the result list in the DOM, and that list keeps growing as the user
+    // scrolls, so no realistic number of Tab presses ever gets there.
+    effect(() => {
+      if (!this.selectionStore.article?.()) return;
+      afterNextRender(() => this.host.nativeElement.focus({ preventScroll: true }), { injector: this.injector });
+    });
+
     afterNextRender(() => {
       // listen on the body, not on the panel: opening it from the navbar leaves the focus on the toggle button.
       // keydown, not keyup, so preventDefault still cancels the browser default action.

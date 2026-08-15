@@ -104,9 +104,12 @@ const LOAD_SAFETY_NET_MS = 1500;
             [previewData]="pd"
             (mouseleave)="highlights.collapse()" />
         }
+        <!-- Named frame: screen readers list a page's frames to navigate between them, and this one
+             showed up there with no title at all. -->
         <iframe
           #preview
           frameborder="0"
+          [title]="article()?.title || ('preview.documentPreview' | transloco)"
           [class]="
             cn('h-full grow rounded-(--radius-sm) bg-(--absolute-white) shadow-(--shadow-1) transition-opacity', contentReady() ? 'opacity-100' : 'opacity-0')
           "

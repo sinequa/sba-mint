@@ -247,3 +247,32 @@ sidebar [data-sidebar="trigger"] button:active,
 sheet-content [data-sidebar="trigger"] button:active {
   background-color: var(--sidebar-active);
 }
+
+/* Reduced motion, applied application-wide.
+ *
+ * The search page already neutralized its own preview animation, but the panels that actually
+ * move — the filters drawer, the multi-selection toolbar, the sidebar — kept sliding for 300 ms
+ * under `prefers-reduced-motion: reduce`. Durations are collapsed rather than removed so that
+ * anything waiting on `transitionend` or `animationend` still gets its event. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 1ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 1ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* Focus rings inside a result card are drawn inside the control.
+ *
+ * The card's layout clips on three levels — the header, the title span and the column that holds
+ * them — all of it there to truncate long titles with an ellipsis. An outward ring therefore gets
+ * cut off on whichever side the control touches: the checkbox on the left, the title underneath,
+ * the menu on the right. A negative offset keeps the ring within the control's own box, where
+ * nothing can clip it, and leaves the layout untouched. */
+record-card :focus-visible,
+slide-card :focus-visible {
+  outline-offset: -2px;
+}

@@ -1,5 +1,16 @@
 <!-- results list template — defined once, used in both mobile and desktop branches -->
 <ng-template #resultsList>
+  <!-- The skeleton is hidden from assistive technology, so loading and result count are announced
+       here instead — without it, running a search, filtering or sorting replaces the list in
+       complete silence (WCAG 4.1.3). -->
+  <p role="status" class="sr-only">
+    @if (query.isPending()) {
+      {{ "searchInProgress" | transloco }}
+    } @else if (hasRowCount()) {
+      {{ "resultCount" | transloco: { count: result()?.rowCount ?? 0 } }}
+    }
+  </p>
+
   <!-- skeleton part -->
   @if (query.isPending()) {
     <ul class="mt-4 flex flex-col gap-2 overflow-auto" aria-hidden="true">
@@ -10,14 +21,41 @@
   }
   <!-- if results have been found -->
   @else if (hasRowCount()) {
-    <!-- display all records -->
-    <ul class="mt-4 flex flex-col gap-2.5" role="list" aria-label="results">
+    <!-- A grid, not a list: results hold several controls each (select, bookmark, preview, menu),
+         which a `listbox` forbids and a plain list leaves without arrow-key navigation. ↑↓ move
+         from one card to the next, Tab enters the focused card's own controls, and the list takes
+         a single tab stop instead of four per card.
+
+         Plain `div`s, a list element carrying a grid role being an inappropriate pairing.
+         `aria-rowcount` states the total the query reports, the list itself being filled as the
+         user scrolls, and `rowWrap="nowrap"` keeps ↑ on the first result from jumping to the last
+         — in a list fed by infinite scrolling, that is a trip to nowhere. -->
+    <div
+      ngGrid
+      rowWrap="nowrap"
+      class="mt-4 flex flex-col gap-2.5"
+      [attr.aria-label]="'searchResults' | transloco"
+      [attr.aria-rowcount]="result()?.rowCount ?? null"
+      (focusin)="loadMoreWhenFocusReachesTheEnd($event)">
       @for (row of allRows(); track row.id) {
         @let article = row;
-        <ng-container
-          *ngComponentOutlet="getArticleType(article?.docformat); inputs: { article, strategy: 'replace', allowAI: allowAI() && enabledUserInput() }" />
+        <!-- One cell per row, holding the whole card: it is the card that takes the focus, so the
+             ring surrounds the result and scrolling lands on it. Its controls are then reached with
+             Tab (see the card templates, which drop them out of the tab order unless their card is
+             the focused one). Enter opens the preview, the card's own handler being out of reach
+             from a parent element. -->
+        <div ngGridRow>
+          <!-- `scroll-my-3`: moving the focus scrolls by the strict minimum, which leaves the card
+               flush against the edge and clips its ring. A scroll margin makes the browser treat
+               the card as taller than it is, so its own scroll-into-view keeps the ring — and a
+               little air — in view. No manual scrollIntoView needed. -->
+          <div ngGridCell class="scroll-my-3 rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2" (keydown.enter)="openArticle(article)">
+            <ng-container
+              *ngComponentOutlet="getArticleType(article?.docformat); inputs: { article, strategy: 'replace', allowAI: allowAI() && enabledUserInput() }" />
+          </div>
+        </div>
       }
-    </ul>
+    </div>
 
     <!-- infinite scroll trigger -->
     @if (query.hasNextPage()) {
@@ -82,7 +120,10 @@
     @if (hasAsideFilters()) {
       <ng-container *ngTemplateOutlet="filtersDrawer" />
     }
-    <div class="bg-background relative z-5 flex w-full flex-col p-4">
+    <div class="relative z-5 flex w-full flex-col bg-background p-4">
+      <!-- The page had no heading at any level, so navigating by headings — the first move with a
+           screen reader — landed nowhere. Visually hidden: the search bar already says it on screen. -->
+      <h1 class="sr-only">{{ "searchResults" | transloco }}</h1>
       <search-with-autocomplete class="w-full pt-11 md:pt-0" />
 
       @if (isTabSearchActive()) {
@@ -102,13 +143,15 @@
       }
 
       <app-search-actions
-        [class]="cn('bg-background z-1 flex flex-col gap-1 has-[+ul>li.no-records]:hidden')"
+        [class]="cn('z-1 flex flex-col gap-1 bg-background has-[+ul>li.no-records]:hidden')"
         [result]="result()"
         [selectedAll]="selectedAll()"
         [allowAI]="allowAI()"
         (selectAll)="selectAll()" />
 
-      <div class="min-h-0 flex-1 scrollbar-thin overflow-y-auto">
+      <!-- `px-1`: `overflow-y-auto` also clips the horizontal axis, and the focused card's ring —
+           2px wide, offset by 2px — was cut off on both sides. -->
+      <div class="min-h-0 flex-1 scrollbar-thin overflow-y-auto px-1">
         <!-- always instantiated: the component gates itself on `allowAI` and hides itself when the
              switch is off, so toggling never tears the chat session down. No `block` class here —
              its :host owns `display`, which the collapse transition animates as a discrete
@@ -139,6 +182,9 @@
          only have slack to center it while there is no preview claiming the rest of the row. Width
          is driven by a single animatable max-width (see the styles block), not by swapping classes. -->
     <div class="main-column relative mx-auto flex w-full flex-col px-2.5" [class.with-preview]="hasPreview()">
+      <!-- See the mobile branch: the page needs one level-one heading, and the search bar already
+           carries the same information on screen. -->
+      <h1 class="sr-only">{{ "searchResults" | transloco }}</h1>
       <search-with-autocomplete class="w-full py-4" />
 
       @if (isTabSearchActive()) {
@@ -154,13 +200,15 @@
       </div>
 
       <app-search-actions
-        [class]="cn('bg-background z-1 flex flex-col gap-1 has-[+ul>li.no-records]:hidden')"
+        [class]="cn('z-1 flex flex-col gap-1 bg-background has-[+ul>li.no-records]:hidden')"
         [result]="result()"
         [selectedAll]="selectedAll()"
         [allowAI]="allowAI()"
         (selectAll)="selectAll()" />
 
-      <div class="scrollbar-thin overflow-y-auto">
+      <!-- `px-1`: see the mobile branch — the vertical scroll clips the horizontal axis, and the
+           focused card's ring was cut off on both sides. -->
+      <div class="scrollbar-thin overflow-y-auto px-1">
         <!-- always instantiated: the component gates itself on `allowAI` and hides itself when the
              switch is off, so toggling never tears the chat session down. No `block` class here —
              its :host owns `display`, which the collapse transition animates as a discrete

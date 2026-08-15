@@ -1,34 +1,40 @@
-<Card
-  class="group/article group text-card-foreground cursor-pointer flex-row gap-0 p-0"
-  [class.selected]="selected()"
-  [attr.aria-selected]="selected()"
-  tabindex="0"
-  (keydown.control.enter)="onCtrlEnter()"
-  role="option">
+<!-- Same reasoning as record-card: no `option` role without a listbox, and the focus handled by the
+     grid cell wrapping the card. See record-card.html for the full rationale. -->
+<Card class="group/article group text-card-foreground cursor-pointer flex-row gap-0 p-0" [class.selected]="selected()" (keydown.control.enter)="onCtrlEnter()">
   <div class="relative max-w-40 min-w-32 shrink-0">
     @if (article().thumbnailUrl && !thumbnailFailed()) {
-      <img
-        class="ratio-video h-full w-full rounded-s-lg object-cover"
-        [src]="article().thumbnailUrl"
-        (error)="thumbnailFailed.set(true)"
-        alt="{{ article().title || 'Thumbnail image for the article' }}" />
+      <!-- Decorative: the thumbnail repeats the title, which the link right next to it already
+           carries. An `img` role here would also be a stray child of the grid row, outside any
+           cell. -->
+      <img class="ratio-video h-full w-full rounded-s-lg object-cover" [src]="article().thumbnailUrl" (error)="thumbnailFailed.set(true)" alt="" />
     } @else {
-      <div class="bg-muted text-primary flex size-full items-center justify-center rounded-s-lg">
+      <div class="flex size-full items-center justify-center rounded-s-lg bg-muted text-primary">
         <source [collection]="article().collection" [connector]="article().connector" />
       </div>
     }
 
-    <div
-      class="bg-muted group-hover/article:bg-muted/50 absolute top-1 left-4 z-10 flex size-10 min-w-10 items-center justify-center rounded-full"
-      (click)="onMultiSelectToggle($event)">
-      <input class="peer/checkbox hidden" title="{{ 'toggleDocumentSelection' | transloco }}" type="checkbox" [checked]="checked()" />
+    <!-- Covers the round slot rather than being `sr-only` — see record-card: a 1×1px target makes
+         scroll-into-view aim at a single pixel. -->
+    <label
+      class="absolute top-1 left-4 z-10 flex size-10 min-w-10 cursor-pointer items-center justify-center rounded-full bg-muted group-hover/article:bg-muted/50 has-[:focus-visible]:outline-2 has-[:focus-visible]:-outline-offset-2"
+      (click)="$event.stopPropagation()">
+      <input
+        class="peer/checkbox absolute inset-0 cursor-pointer opacity-0"
+        type="checkbox"
+        [checked]="checked()"
+        [attr.tabindex]="controlTabIndex()"
+        [attr.aria-label]="'toggleDocumentSelection' | transloco"
+        (change)="onMultiSelectToggle($event)" />
       @if (checked()) {
         <SquareCheckBig class="text-lg" />
       } @else {
-        <SquareIcon class="hidden text-lg group-hover/article:block peer-checked/checkbox:hidden" />
-        <source class="text-lg group-hover/article:hidden peer-checked/checkbox:hidden" [collection]="article().collection" [connector]="article().connector" />
+        <SquareIcon class="hidden text-lg group-hover/article:block peer-focus-visible/checkbox:block" />
+        <source
+          class="text-lg group-hover/article:hidden peer-focus-visible/checkbox:hidden"
+          [collection]="article().collection"
+          [connector]="article().connector" />
       }
-    </div>
+    </label>
   </div>
 
   <CardContent class="flex grow flex-col gap-2 overflow-x-auto p-3 pt-4">
@@ -36,9 +42,14 @@
     <header class="flex grow items-center gap-3 overflow-auto">
       <!-- the overflow-hidden here constraints the flex to be inside it's parent -->
       <div class="flex grow flex-col overflow-hidden">
+        <!-- Controls share the card's tab index, exactly as in record-card. -->
         <section class="flex items-baseline justify-between gap-2">
           <span class="inline-flex grow items-baseline gap-2 overflow-hidden text-ellipsis whitespace-nowrap">
+            <!-- See record-card: `aria-current` marks the previewed document, and belongs on the
+                   link rather than on the card. -->
             <a
+              [attr.tabindex]="controlTabIndex()"
+              [attr.aria-current]="selected() ? 'true' : null"
               [title]="plainTitle()"
               [attr.href]="documentUrl()"
               [attr.target]="documentUrl() ? '_blank' : null"
@@ -49,12 +60,25 @@
               [innerHTML]="title() || '...'"></a>
 
             @if (showBookmark()) {
-              <bookmark-button [article]="article()" />
+              <bookmark-button [tabIndex]="controlTabIndex()" [article]="article()" />
             }
           </span>
 
+          <!-- The card's own click opens the preview; this button is that same action made
+               reachable, since the card is no longer a focus stop of its own. -->
+          <button
+            variant="tertiary"
+            size="sm"
+            [iconOnly]="true"
+            [attr.tabindex]="controlTabIndex()"
+            class="invisible shrink-0 group-focus-within/article:visible group-hover/article:visible [@media(hover:none)]:visible"
+            [attr.aria-label]="'openPreview' | transloco"
+            (click)="openPreview($event)">
+            <eye-icon />
+          </button>
+
           <!-- card context-menu -->
-          <card-menu [(article)]="article" [allowAI]="allowAI()" />
+          <card-menu [tabIndex]="controlTabIndex()" [(article)]="article" [allowAI]="allowAI()" />
         </section>
 
         <section class="flex items-center gap-2 text-xs">

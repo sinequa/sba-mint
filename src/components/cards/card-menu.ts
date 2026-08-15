@@ -28,7 +28,14 @@ type Article = A & {
   ],
   template: `
     @let buttonLabel = "article.openMenu" | transloco;
-    <button [menuTrigger]="menu" variant="none" icon-button [title]="buttonLabel" [attr.aria-label]="buttonLabel" (click)="$event.stopPropagation()">
+    <button
+      [menuTrigger]="menu"
+      variant="none"
+      icon-button
+      [title]="buttonLabel"
+      [attr.aria-label]="buttonLabel"
+      [attr.tabindex]="tabIndex()"
+      (click)="$event.stopPropagation()">
       <span class="sr-only">{{ buttonLabel }}</span>
       <EllipsisVerticalIcon />
     </button>
@@ -65,6 +72,14 @@ export class CardMenuComponent {
 
   // by default add to assistant is disabled
   readonly allowAI = input(false);
+
+  /**
+   * Tab index applied to the trigger button.
+   *
+   * The host is a custom element, so a caller managing the focus itself — the result grid's roving
+   * tabindex — cannot otherwise reach the only focusable element inside. Unset means default.
+   */
+  readonly tabIndex = input<number | undefined>(undefined);
 
   handleClick(type: string) {
     switch (type) {

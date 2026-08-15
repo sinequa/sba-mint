@@ -1,3 +1,4 @@
+import { GridCell } from "@angular/aria/grid";
 import { Component, computed, DestroyRef, effect, inject, input, model, signal } from "@angular/core";
 import { DomSanitizer } from "@angular/platform-browser";
 import { TranslocoPipe } from "@jsverse/transloco";
@@ -11,11 +12,13 @@ import {
   PreviewService,
   QueryParamsStore,
   SelectArticleDirective,
+  SelectionService,
   SelectionStore,
   SelectionStrategy,
   SourceComponent,
   TranslocoDateImpurePipe
 } from "@sinequa/atomic-angular";
+import { ButtonComponent } from "@sinequa/galactik";
 import {
   BadgeComponent,
   CalendarDayIcon,
@@ -24,6 +27,7 @@ import {
   CardFooterComponent,
   CardHeaderComponent,
   cn,
+  EyeIcon,
   SquareCheckBigIcon,
   SquareIcon,
   UserIcon
@@ -59,6 +63,8 @@ const HIDDEN_METADATA = ["web", "htm", "html", "xhtm", "xhtml", "mht", "mhtml", 
     CardContentComponent,
     CardFooterComponent,
     CardMenuComponent,
+    ButtonComponent,
+    EyeIcon,
     SquareCheckBigIcon,
     SquareIcon,
     UserIcon,
@@ -89,6 +95,13 @@ export class RecordCard {
   selectionStore = inject(SelectionStore);
   queryParamStore = inject(QueryParamsStore);
   previewService = inject(PreviewService);
+  // The host directive that opens the preview on click, so the dedicated button can trigger the
+  // very same selection instead of duplicating it. Optional: host directives are not inherited,
+  // and SlideCard extends this component without redeclaring them.
+  private readonly selectArticle = inject(SelectArticleDirective, { self: true, optional: true });
+  private readonly selectionService = inject(SelectionService);
+  // The grid cell this card fills, when it is displayed inside the results grid.
+  private readonly gridCell = inject(GridCell, { optional: true });
 
   showBookmark = signal(false);
   isLineClamped = signal<boolean>(true);
@@ -166,6 +179,29 @@ export class RecordCard {
     if (this.article()) {
       this.previewService.openExternal(this.article());
     }
+  }
+
+  /**
+   * Tab index shared by every control of the card.
+   *
+   * The focus lands on the card itself — the grid cell wrapping it — and Tab then walks that card's
+   * controls. Controls of the other cards stay out of the tab order, otherwise reaching the second
+   * result would mean tabbing through the first one's four controls. `null` (no cell, e.g. the
+   * bookmarks widget on the home page) leaves the natural behaviour untouched — Angular drops an
+   * `attr.tabindex` bound to `undefined`.
+   */
+  protected readonly controlTabIndex = computed(() => (this.gridCell ? (this.gridCell.active() ? 0 : -1) : undefined));
+
+  /**
+   * Opens the preview from the card's own button.
+   *
+   * The click is stopped rather than left to bubble: the host directive would then run a second
+   * time on the very same article.
+   */
+  protected openPreview(event: Event): void {
+    event.stopPropagation();
+    if (this.selectArticle) this.selectArticle.onClick();
+    else this.selectionService.setCurrentArticle(this.article());
   }
 
   onMetadataClick({ filter, event }: { filter: LegacyFilter; event: Event }): void {
