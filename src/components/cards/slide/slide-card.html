@@ -1,10 +1,10 @@
+<!-- Same reasoning as record-card: no `option` role without a listbox, and no focusable card
+     wrapping other controls. See record-card.html for the full rationale. -->
 <Card
   class="group/article group text-card-foreground cursor-pointer flex-row gap-0 p-0"
   [class.selected]="selected()"
-  [attr.aria-selected]="selected()"
-  tabindex="0"
-  (keydown.control.enter)="onCtrlEnter()"
-  role="option">
+  [attr.aria-current]="selected() ? 'true' : null"
+  (keydown.control.enter)="onCtrlEnter()">
   <div class="relative max-w-40 min-w-32 shrink-0">
     @if (article().thumbnailUrl && !thumbnailFailed()) {
       <img
@@ -13,22 +13,30 @@
         (error)="thumbnailFailed.set(true)"
         alt="{{ article().title || 'Thumbnail image for the article' }}" />
     } @else {
-      <div class="bg-muted text-primary flex size-full items-center justify-center rounded-s-lg">
+      <div class="flex size-full items-center justify-center rounded-s-lg bg-muted text-primary">
         <source [collection]="article().collection" [connector]="article().connector" />
       </div>
     }
 
-    <div
-      class="bg-muted group-hover/article:bg-muted/50 absolute top-1 left-4 z-10 flex size-10 min-w-10 items-center justify-center rounded-full"
-      (click)="onMultiSelectToggle($event)">
-      <input class="peer/checkbox hidden" title="{{ 'toggleDocumentSelection' | transloco }}" type="checkbox" [checked]="checked()" />
+    <label
+      class="absolute top-1 left-4 z-10 flex size-10 min-w-10 cursor-pointer items-center justify-center rounded-full bg-muted group-hover/article:bg-muted/50 has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2"
+      (click)="$event.stopPropagation()">
+      <input
+        class="peer/checkbox sr-only"
+        type="checkbox"
+        [checked]="checked()"
+        [attr.aria-label]="'toggleDocumentSelection' | transloco"
+        (change)="onMultiSelectToggle($event)" />
       @if (checked()) {
         <SquareCheckBig class="text-lg" />
       } @else {
-        <SquareIcon class="hidden text-lg group-hover/article:block peer-checked/checkbox:hidden" />
-        <source class="text-lg group-hover/article:hidden peer-checked/checkbox:hidden" [collection]="article().collection" [connector]="article().connector" />
+        <SquareIcon class="hidden text-lg group-hover/article:block peer-focus-visible/checkbox:block" />
+        <source
+          class="text-lg group-hover/article:hidden peer-focus-visible/checkbox:hidden"
+          [collection]="article().collection"
+          [connector]="article().connector" />
       }
-    </div>
+    </label>
   </div>
 
   <CardContent class="flex grow flex-col gap-2 overflow-x-auto p-3 pt-4">
@@ -52,6 +60,18 @@
               <bookmark-button [article]="article()" />
             }
           </span>
+
+          <!-- The card's own click opens the preview; this button is that same action made
+               reachable, since the card is no longer a focus stop of its own. -->
+          <button
+            variant="tertiary"
+            size="sm"
+            [iconOnly]="true"
+            class="invisible shrink-0 group-focus-within/article:visible group-hover/article:visible [@media(hover:none)]:visible"
+            [attr.aria-label]="'openPreview' | transloco"
+            (click)="openPreview($event)">
+            <eye-icon />
+          </button>
 
           <!-- card context-menu -->
           <card-menu [(article)]="article" [allowAI]="allowAI()" />

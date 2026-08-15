@@ -247,3 +247,20 @@ sidebar [data-sidebar="trigger"] button:active,
 sheet-content [data-sidebar="trigger"] button:active {
   background-color: var(--sidebar-active);
 }
+
+/* Reduced motion, applied application-wide.
+ *
+ * The search page already neutralized its own preview animation, but the panels that actually
+ * move — the filters drawer, the multi-selection toolbar, the sidebar — kept sliding for 300 ms
+ * under `prefers-reduced-motion: reduce`. Durations are collapsed rather than removed so that
+ * anything waiting on `transitionend` or `animationend` still gets its event. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 1ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 1ms !important;
+    scroll-behavior: auto !important;
+  }
+}

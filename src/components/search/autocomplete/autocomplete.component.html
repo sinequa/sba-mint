@@ -52,8 +52,15 @@
               </li>
             }
           } @empty {
-            <!-- styled after galactik's `.select-empty` -->
-            <li role="presentation" class="px-(--spacing-md) py-(--spacing-md) text-(length:--size-base) text-(--font-primary-muted) italic">
+            <!-- styled after galactik's `.select-empty`.
+                 An `option`, not a `presentation`: a listbox whose only child is presentational has
+                 no required children at all, and was announced as an empty list. Disabled, since
+                 there is nothing to pick here. -->
+            <li
+              role="option"
+              aria-disabled="true"
+              aria-selected="false"
+              class="px-(--spacing-md) py-(--spacing-md) text-(length:--size-base) text-(--font-primary-muted) italic">
               {{ "searchInput.noSuggestions" | transloco }}
             </li>
           }

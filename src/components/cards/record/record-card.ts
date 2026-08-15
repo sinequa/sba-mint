@@ -11,11 +11,13 @@ import {
   PreviewService,
   QueryParamsStore,
   SelectArticleDirective,
+  SelectionService,
   SelectionStore,
   SelectionStrategy,
   SourceComponent,
   TranslocoDateImpurePipe
 } from "@sinequa/atomic-angular";
+import { ButtonComponent } from "@sinequa/galactik";
 import {
   BadgeComponent,
   CalendarDayIcon,
@@ -24,6 +26,7 @@ import {
   CardFooterComponent,
   CardHeaderComponent,
   cn,
+  EyeIcon,
   SquareCheckBigIcon,
   SquareIcon,
   UserIcon
@@ -59,6 +62,8 @@ const HIDDEN_METADATA = ["web", "htm", "html", "xhtm", "xhtml", "mht", "mhtml", 
     CardContentComponent,
     CardFooterComponent,
     CardMenuComponent,
+    ButtonComponent,
+    EyeIcon,
     SquareCheckBigIcon,
     SquareIcon,
     UserIcon,
@@ -89,6 +94,11 @@ export class RecordCard {
   selectionStore = inject(SelectionStore);
   queryParamStore = inject(QueryParamsStore);
   previewService = inject(PreviewService);
+  // The host directive that opens the preview on click, so the dedicated button can trigger the
+  // very same selection instead of duplicating it. Optional: host directives are not inherited,
+  // and SlideCard extends this component without redeclaring them.
+  private readonly selectArticle = inject(SelectArticleDirective, { self: true, optional: true });
+  private readonly selectionService = inject(SelectionService);
 
   showBookmark = signal(false);
   isLineClamped = signal<boolean>(true);
@@ -166,6 +176,18 @@ export class RecordCard {
     if (this.article()) {
       this.previewService.openExternal(this.article());
     }
+  }
+
+  /**
+   * Opens the preview from the card's own button.
+   *
+   * The click is stopped rather than left to bubble: the host directive would then run a second
+   * time on the very same article.
+   */
+  protected openPreview(event: Event): void {
+    event.stopPropagation();
+    if (this.selectArticle) this.selectArticle.onClick();
+    else this.selectionService.setCurrentArticle(this.article());
   }
 
   onMetadataClick({ filter, event }: { filter: LegacyFilter; event: Event }): void {

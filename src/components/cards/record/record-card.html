@@ -1,25 +1,38 @@
+<!-- No role and no tabindex on the card itself: `role="option"` demanded a listbox parent it never
+     had, and a focusable card holding a link, a menu and two buttons is exactly the nested
+     interactive control screen readers cannot announce. The card stays clickable for the mouse
+     (SelectArticleDirective on the host); the keyboard gets the explicit "open preview" button
+     below. `aria-current` carries what `aria-selected` used to, and is valid outside a listbox. -->
 <Card
   class="group/article group text-card-foreground cursor-pointer"
   [class.selected]="selected()"
-  [attr.aria-selected]="selected()"
-  tabindex="0"
-  (keydown.control.enter)="onCtrlEnter()"
-  role="option">
+  [attr.aria-current]="selected() ? 'true' : null"
+  (keydown.control.enter)="onCtrlEnter()">
   <CardHeader class="shrink-0 grow">
     <!-- Cascading overflow-auto to the title so it gets truncated -->
     <header class="flex grow items-center gap-3 overflow-auto">
-      <div class="bg-muted flex size-10 min-w-10 items-center justify-center rounded-full" (click)="onMultiSelectToggle($event)">
-        <input class="group/checkbox hidden" title="{{ 'toggleDocumentSelection' | transloco }}" type="checkbox" [checked]="checked()" />
+      <!-- A real checkbox, only visually hidden: `hidden` took it out of the accessibility tree
+           altogether, leaving multi-selection reachable with a mouse and nothing else. The click
+           stops here so selecting a document does not also open its preview. -->
+      <label
+        class="flex size-10 min-w-10 cursor-pointer items-center justify-center rounded-full bg-muted has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2"
+        (click)="$event.stopPropagation()">
+        <input
+          class="peer/checkbox sr-only"
+          type="checkbox"
+          [checked]="checked()"
+          [attr.aria-label]="'toggleDocumentSelection' | transloco"
+          (change)="onMultiSelectToggle($event)" />
         @if (checked()) {
           <SquareCheckBig class="text-lg" />
         } @else {
-          <SquareIcon class="hidden text-lg group-checked/checkbox:hidden group-hover/article:block" />
+          <SquareIcon class="hidden text-lg group-hover/article:block peer-focus-visible/checkbox:block" />
           <source
-            class="text-lg group-checked/checkbox:hidden group-hover/article:hidden"
+            class="text-lg group-hover/article:hidden peer-focus-visible/checkbox:hidden"
             [collection]="article().collection"
             [connector]="article().connector" />
         }
-      </div>
+      </label>
 
       <!-- the overflow-hidden here constraints the flex to be inside it's parent -->
       <div class="flex grow flex-col overflow-hidden">
@@ -35,8 +48,25 @@
               class="truncate text-base font-bold empty:hidden {{ !!article().url1 ? 'hover:underline' : '' }}"
               [innerHTML]="title() || '...'"></a>
 
-            <bookmark-button size="sm" class="invisible group-hover/article:visible [@media(hover:none)]:visible" [article]="article()" />
+            <!-- `group-focus-within` alongside `group-hover`: a control revealed by hover alone is
+                 invisible, and therefore unfocusable, for anyone navigating with a keyboard. -->
+            <bookmark-button
+              size="sm"
+              class="invisible group-focus-within/article:visible group-hover/article:visible [@media(hover:none)]:visible"
+              [article]="article()" />
           </span>
+
+          <!-- The card's own click opens the preview; this button is that same action made
+               reachable, since the card is no longer a focus stop of its own. -->
+          <button
+            variant="tertiary"
+            size="sm"
+            [iconOnly]="true"
+            class="invisible shrink-0 group-focus-within/article:visible group-hover/article:visible [@media(hover:none)]:visible"
+            [attr.aria-label]="'openPreview' | transloco"
+            (click)="openPreview($event)">
+            <eye-icon />
+          </button>
 
           <!-- card context-menu -->
           <card-menu [(article)]="article" [allowAI]="allowAI()" />
