@@ -11,96 +11,76 @@
       <!-- A real checkbox, only visually hidden: `hidden` took it out of the accessibility tree
            altogether, leaving multi-selection reachable with a mouse and nothing else. The click
            stops here so selecting a document does not also open its preview. -->
-      <span ngGridCell class="inline-flex shrink-0">
-        <label
-          class="flex size-10 min-w-10 cursor-pointer items-center justify-center rounded-full bg-muted has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2"
-          (click)="$event.stopPropagation()">
-          <input
-            ngGridCellWidget
-            class="peer/checkbox sr-only"
-            type="checkbox"
-            [checked]="checked()"
-            [attr.aria-label]="'toggleDocumentSelection' | transloco"
-            (change)="onMultiSelectToggle($event)" />
-          @if (checked()) {
-            <SquareCheckBig class="text-lg" />
-          } @else {
-            <SquareIcon class="hidden text-lg group-hover/article:block peer-focus-visible/checkbox:block" />
-            <source
-              class="text-lg group-hover/article:hidden peer-focus-visible/checkbox:hidden"
-              [collection]="article().collection"
-              [connector]="article().connector" />
-          }
-        </label>
-      </span>
+      <!-- The checkbox covers the whole round slot instead of being `sr-only`: at 1×1px, scrolling
+           to the focused element aimed at a single pixel and left the card wherever it landed,
+           while `opacity-0` keeps the real geometry and the browser scrolls to the slot itself. -->
+      <label
+        class="relative flex size-10 min-w-10 shrink-0 cursor-pointer items-center justify-center rounded-full bg-muted has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2"
+        (click)="$event.stopPropagation()">
+        <input
+          class="peer/checkbox absolute inset-0 cursor-pointer opacity-0"
+          type="checkbox"
+          [checked]="checked()"
+          [attr.tabindex]="controlTabIndex()"
+          [attr.aria-label]="'toggleDocumentSelection' | transloco"
+          (change)="onMultiSelectToggle($event)" />
+        @if (checked()) {
+          <SquareCheckBig class="text-lg" />
+        } @else {
+          <SquareIcon class="hidden text-lg group-hover/article:block peer-focus-visible/checkbox:block" />
+          <source
+            class="text-lg group-hover/article:hidden peer-focus-visible/checkbox:hidden"
+            [collection]="article().collection"
+            [connector]="article().connector" />
+        }
+      </label>
 
       <!-- the overflow-hidden here constraints the flex to be inside it's parent -->
       <div class="flex grow flex-col overflow-hidden">
-        <!-- One grid cell per control (see search-all.html for the grid itself): ↑↓ moves from one
-             result to the next, ←→ from one control to the next inside a result, and the whole list
-             is a single tab stop instead of four per card. -->
+        <!-- Controls carry the card's shared tab index (see `controlTabIndex`): the focus lands on
+             the card, and Tab then walks its own controls, those of the other cards staying out of
+             the way. ↑↓ move from one result to the next, handled by the grid. -->
         <section class="flex items-baseline justify-between gap-2">
           <span class="inline-flex grow items-baseline gap-2 overflow-hidden text-ellipsis whitespace-nowrap">
-            <span ngGridCell class="inline-flex min-w-0 grow">
-              <!-- `aria-current` on the link, not on the card: it marks the document currently
+            <!-- `aria-current` on the link, not on the card: it marks the document currently
                    shown in the preview, and on the card it made an exposed element out of a node
                    the grid row may not contain. -->
-              <a
-                ngGridCellWidget
-                [attr.aria-current]="selected() ? 'true' : null"
-                [title]="plainTitle()"
-                [attr.href]="documentUrl()"
-                [attr.target]="documentUrl() ? '_blank' : null"
-                [attr.rel]="documentUrl() ? 'noopener noreferrer' : null"
-                [attr.aria-label]="documentUrl() ? plainTitle() + ' ' + ('opensInNewWindow' | transloco) : null"
-                (click)="openExternal($event)"
-                class="truncate text-base font-bold empty:hidden {{ !!article().url1 ? 'hover:underline' : '' }}"
-                [innerHTML]="title() || '...'"></a>
-            </span>
+            <a
+              [attr.tabindex]="controlTabIndex()"
+              [attr.aria-current]="selected() ? 'true' : null"
+              [title]="plainTitle()"
+              [attr.href]="documentUrl()"
+              [attr.target]="documentUrl() ? '_blank' : null"
+              [attr.rel]="documentUrl() ? 'noopener noreferrer' : null"
+              [attr.aria-label]="documentUrl() ? plainTitle() + ' ' + ('opensInNewWindow' | transloco) : null"
+              (click)="openExternal($event)"
+              class="truncate text-base font-bold empty:hidden {{ !!article().url1 ? 'hover:underline' : '' }}"
+              [innerHTML]="title() || '...'"></a>
 
             <!-- `group-focus-within` alongside `group-hover`: a control revealed by hover alone is
                  invisible, and therefore unfocusable, for anyone navigating with a keyboard. -->
-            <!-- The grid drives the inner button's tab index: with `focusTarget`, it only moves the
-                 focus there — it cannot make it leave the tab order, so every card would otherwise
-                 add a tab stop of its own. Tabbable only while its cell is the active one. -->
-            <span ngGridCell class="inline-flex">
-              <bookmark-button
-                ngGridCellWidget
-                #bookmarkWidget="ngGridCellWidget"
-                [focusTarget]="innerControl"
-                [tabIndex]="bookmarkWidget.active() ? 0 : -1"
-                size="sm"
-                class="invisible group-focus-within/article:visible group-hover/article:visible [@media(hover:none)]:visible"
-                [article]="article()" />
-            </span>
+            <bookmark-button
+              size="sm"
+              [tabIndex]="controlTabIndex()"
+              class="invisible group-focus-within/article:visible group-hover/article:visible [@media(hover:none)]:visible"
+              [article]="article()" />
           </span>
 
           <!-- The card's own click opens the preview; this button is that same action made
                reachable, since the card is no longer a focus stop of its own. -->
-          <span ngGridCell class="inline-flex shrink-0">
-            <button
-              ngGridCellWidget
-              variant="tertiary"
-              size="sm"
-              [iconOnly]="true"
-              class="invisible group-focus-within/article:visible group-hover/article:visible [@media(hover:none)]:visible"
-              [attr.aria-label]="'openPreview' | transloco"
-              (click)="openPreview($event)">
-              <eye-icon />
-            </button>
-          </span>
+          <button
+            variant="tertiary"
+            size="sm"
+            [iconOnly]="true"
+            [attr.tabindex]="controlTabIndex()"
+            class="invisible shrink-0 group-focus-within/article:visible group-hover/article:visible [@media(hover:none)]:visible"
+            [attr.aria-label]="'openPreview' | transloco"
+            (click)="openPreview($event)">
+            <eye-icon />
+          </button>
 
           <!-- card context-menu -->
-          <span ngGridCell class="inline-flex shrink-0">
-            <card-menu
-              ngGridCellWidget
-              #menuWidget="ngGridCellWidget"
-              [focusTarget]="innerControl"
-              [tabIndex]="menuWidget.active() ? 0 : -1"
-              widgetType="complex"
-              [(article)]="article"
-              [allowAI]="allowAI()" />
-          </span>
+          <card-menu [tabIndex]="controlTabIndex()" [(article)]="article" [allowAI]="allowAI()" />
         </section>
 
         <section class="flex items-center gap-2 text-xs">

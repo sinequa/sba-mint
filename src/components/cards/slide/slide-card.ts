@@ -1,4 +1,3 @@
-import { GridCell, GridCellWidget } from "@angular/aria/grid";
 import { Component, computed, signal } from "@angular/core";
 import { TranslocoPipe } from "@jsverse/transloco";
 
@@ -23,8 +22,6 @@ import { RecordCard } from "../record/record-card";
     CardMenuComponent,
     SourceComponent,
     ButtonComponent,
-    GridCell,
-    GridCellWidget,
     EyeIcon,
     SquareCheckBigIcon,
     SquareIcon,

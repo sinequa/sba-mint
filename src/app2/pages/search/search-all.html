@@ -36,9 +36,16 @@
       (focusin)="loadMoreWhenFocusReachesTheEnd($event)">
       @for (row of allRows(); track row.id) {
         @let article = row;
+        <!-- One cell per row, holding the whole card: it is the card that takes the focus, so the
+             ring surrounds the result and scrolling lands on it. Its controls are then reached with
+             Tab (see the card templates, which drop them out of the tab order unless their card is
+             the focused one). Enter opens the preview, the card's own handler being out of reach
+             from a parent element. -->
         <div ngGridRow>
-          <ng-container
-            *ngComponentOutlet="getArticleType(article?.docformat); inputs: { article, strategy: 'replace', allowAI: allowAI() && enabledUserInput() }" />
+          <div ngGridCell class="rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2" (keydown.enter)="openArticle(article)">
+            <ng-container
+              *ngComponentOutlet="getArticleType(article?.docformat); inputs: { article, strategy: 'replace', allowAI: allowAI() && enabledUserInput() }" />
+          </div>
         </div>
       }
     </div>

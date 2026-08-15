@@ -1,4 +1,4 @@
-import { GridCell, GridCellWidget } from "@angular/aria/grid";
+import { GridCell } from "@angular/aria/grid";
 import { Component, computed, DestroyRef, effect, inject, input, model, signal } from "@angular/core";
 import { DomSanitizer } from "@angular/platform-browser";
 import { TranslocoPipe } from "@jsverse/transloco";
@@ -64,8 +64,6 @@ const HIDDEN_METADATA = ["web", "htm", "html", "xhtm", "xhtml", "mht", "mhtml", 
     CardFooterComponent,
     CardMenuComponent,
     ButtonComponent,
-    GridCell,
-    GridCellWidget,
     EyeIcon,
     SquareCheckBigIcon,
     SquareIcon,
@@ -102,6 +100,8 @@ export class RecordCard {
   // and SlideCard extends this component without redeclaring them.
   private readonly selectArticle = inject(SelectArticleDirective, { self: true, optional: true });
   private readonly selectionService = inject(SelectionService);
+  // The grid cell this card fills, when it is displayed inside the results grid.
+  private readonly gridCell = inject(GridCell, { optional: true });
 
   showBookmark = signal(false);
   isLineClamped = signal<boolean>(true);
@@ -182,10 +182,15 @@ export class RecordCard {
   }
 
   /**
-   * Where the grid should put the focus for controls whose host element is a component, not a
-   * focusable element: `<bookmark-button>` and `<card-menu>` both wrap a real `<button>`.
+   * Tab index shared by every control of the card.
+   *
+   * The focus lands on the card itself — the grid cell wrapping it — and Tab then walks that card's
+   * controls. Controls of the other cards stay out of the tab order, otherwise reaching the second
+   * result would mean tabbing through the first one's four controls. `null` (no cell, e.g. the
+   * bookmarks widget on the home page) leaves the natural behaviour untouched — Angular drops an
+   * `attr.tabindex` bound to `undefined`.
    */
-  protected readonly innerControl = (host: HTMLElement): HTMLElement | null => host.querySelector("button");
+  protected readonly controlTabIndex = computed(() => (this.gridCell ? (this.gridCell.active() ? 0 : -1) : undefined));
 
   /**
    * Opens the preview from the card's own button.
