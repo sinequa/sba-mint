@@ -83,9 +83,9 @@
 
 <!-- advanced filters: outside the deferred popup template so the sheet
      survives the popup collapsing -->
-<sheet
-  [class]="cn('max-w-full py-2 md:min-w-[75%] lg:min-w-[50%]', breakpointService.isMobile() && 'w-full')"
-  [open]="isAdvancedSearchOpen()"
-  (openChange)="isAdvancedSearchOpen.set($event)">
+<Sheet
+  #advancedFiltersPanel
+  [class]="cn('max-w-full py-2 md:w-[75%] lg:w-[50%]', breakpointService.isMobile() && 'w-full')"
+  [ariaLabel]="'filters' | transloco">
   <advanced-filters />
-</sheet>
+</Sheet>

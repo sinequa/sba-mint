@@ -4,8 +4,8 @@ import { provideTranslocoScope, TranslocoPipe, TranslocoService } from "@jsverse
 import { Article as A } from "@sinequa/atomic";
 import { AdvancedSearch, ApplicationService, CConverter, PreviewService, SelectionStore } from "@sinequa/atomic-angular";
 import { ButtonComponent } from "@sinequa/galactik";
-// icons and the sheet have no galactik equivalent yet — see GALACTIK_TOKENS_MIGRATION.md
-import { SheetService, XMarkIcon } from "@sinequa/ui";
+// icons have no galactik equivalent yet — see GALACTIK_TOKENS_MIGRATION.md
+import { XMarkIcon } from "@sinequa/ui";
 import { PreviewContentComponent } from "./preview-content/preview-content";
 import { PreviewHeaderComponent } from "./preview-header/preview-header";
 import { PreviewNavbarComponent } from "./preview-navbar/preview-navbar";
@@ -94,11 +94,22 @@ export class PreviewComponent {
   /** Names the panel's region — the open document, or the generic preview title when untitled. */
   protected readonly regionLabel = computed(() => this.selectionStore.article?.()?.title || this.transloco.translate("pageTitle.preview"));
 
+  /**
+   * Whether the panel is being shown inside a modal `<dialog>` — which is what the sheet previewer
+   * does. Both halves of the focus handover below are then the browser's job: `showModal()` moves
+   * the focus into the dialog, and closing it hands the focus back to whatever opened the document.
+   * Doing it ourselves as well is not merely redundant, it is harmful: the deferred `focus()` lands
+   * *after* the dialog has closed and pins the focus on a panel that is no longer displayed.
+   * Measured — the focus stayed on `<preview>` instead of returning to the result it came from.
+   */
+  private insideDialog(): boolean {
+    return !!this.host.nativeElement.closest("dialog");
+  }
+
   conversion = signal<CConverter | undefined>(undefined);
   eventManager = inject(EventManager);
   host = inject(ElementRef<HTMLElement>);
   document = inject(DOCUMENT);
-  sheetService = inject(SheetService);
   private readonly injector = inject(Injector);
 
   constructor(destroyRef: DestroyRef) {
@@ -106,6 +117,7 @@ export class PreviewComponent {
     // body. Null when the document was opened by mouse — nothing to restore in that case.
     const opener = this.document.activeElement as HTMLElement | null;
     destroyRef.onDestroy(() => {
+      if (this.insideDialog()) return;
       if (opener && opener !== this.document.body && opener.isConnected) opener.focus({ preventScroll: true });
     });
 
@@ -114,6 +126,7 @@ export class PreviewComponent {
     // scrolls, so no realistic number of Tab presses ever gets there.
     effect(() => {
       if (!this.selectionStore.article?.()) return;
+      if (this.insideDialog()) return;
       afterNextRender(() => this.host.nativeElement.focus({ preventScroll: true }), { injector: this.injector });
     });
 
@@ -123,15 +136,16 @@ export class PreviewComponent {
       const removeEscapeListener = this.eventManager.addEventListener(this.document.body, "keydown", (event: KeyboardEvent) => {
         if (event.key !== "Escape") return;
 
-        // the floating advanced-search panel takes precedence: Escape closes it and keeps the preview open
+        // Only the floating advanced-search panel is handled here. Closing the preview itself used
+        // to be this listener's job too, through the SheetService of @sinequa/ui; the panel is now
+        // a native <dialog>, which the browser closes on Escape from anywhere. On the search page,
+        // where the preview is an inline panel and not a sheet, that call did nothing anyway —
+        // measured before removing it.
+        // Escape inside the panel input[type=search] would otherwise clear the field: closing is all we want
         if (this.extended()) {
-          // Escape inside the panel input[type=search] would otherwise clear the field: closing is all we want
           event.preventDefault();
           this.extended.set(false);
-          return;
         }
-
-        this.sheetService.setOpen(false);
       });
 
       destroyRef.onDestroy(() => removeEscapeListener());

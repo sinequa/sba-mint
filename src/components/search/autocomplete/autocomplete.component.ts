@@ -43,11 +43,14 @@ import {
   MapPinIcon,
   SearchIcon,
   Separator,
-  SheetComponent,
   SlidersIcon,
   StarIcon,
   UserIcon
 } from "@sinequa/ui";
+// The sheet is the one component of this file already available in galactik. Its
+// ButtonComponent is not imported here: this template still uses the one from
+// @sinequa/ui, and both match the `button` selector.
+import { SheetComponent } from "@sinequa/galactik";
 
 import { SearchComponent } from "../search.component";
 
@@ -129,7 +132,8 @@ export class AutocompleteComponent {
 
   cn = cn;
   breakpointService = inject(BreakpointObserverService);
-  isAdvancedSearchOpen = signal(false);
+  /** The advanced-filters panel. Opening is imperative, as the galactik sheet expects. */
+  private readonly advancedFiltersPanel = viewChild<SheetComponent>("advancedFiltersPanel");
 
   autocomplete = computed(() => this.appStore.customizationJson()?.autocomplete);
   advancedSearch = computed(() => {
@@ -217,7 +221,7 @@ export class AutocompleteComponent {
   }
 
   openAdvancedSearch(): void {
-    this.isAdvancedSearchOpen.set(true);
+    this.advancedFiltersPanel()?.open();
   }
 
   getIconForCategory(category: string | undefined): Type<unknown> {
