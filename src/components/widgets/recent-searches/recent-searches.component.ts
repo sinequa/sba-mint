@@ -59,11 +59,15 @@ import { toast } from "ngx-sonner";
 
               <!-- group-focus-within alongside group-hover: a control revealed by hover alone is
                    invisible, hence unfocusable, for anyone on a keyboard. -->
+              <!-- The ring is drawn inside the button. It sits in the last grid column, flush against
+                   the right edge of a container that scrolls, so the outward ring galactik's cva
+                   gives it (outline-offset-2, hence 4px past the edge) was clipped by the overflow.
+                   Same reasoning as the link above, and as the result cards. -->
               <button
                 variant="tertiary"
                 size="sm"
                 [iconOnly]="true"
-                class="invisible text-(--font-error-base) group-focus-within:visible group-hover:visible [@media(hover:none)]:visible"
+                class="invisible text-(--font-error-base) group-focus-within:visible group-hover:visible focus-visible:-outline-offset-2 [@media(hover:none)]:visible"
                 [attr.aria-label]="'searches.recent.remove' | transloco"
                 (click)="remove($event, search)">
                 <TrashIcon />
