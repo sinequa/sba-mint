@@ -135,7 +135,9 @@
 
       <!-- `px-1`: `overflow-y-auto` also clips the horizontal axis, and the focused card's ring —
            2px wide, offset by 2px — was cut off on both sides. -->
-      <div class="min-h-0 flex-1 scrollbar-thin overflow-y-auto px-1">
+      <!-- `relative`: see the desktop branch below — without it the `sr-only` labels of the results
+           escape this scroller's clipping and give the whole page a second scrollbar. -->
+      <div class="relative min-h-0 flex-1 scrollbar-thin overflow-y-auto px-1">
         <!-- always instantiated: the component gates itself on `allowAI` and hides itself when the
              switch is off, so toggling never tears the chat session down. No `block` class here —
              its :host owns `display`, which the collapse transition animates as a discrete
@@ -191,8 +193,16 @@
         (selectAll)="selectAll()" />
 
       <!-- `px-1`: see the mobile branch — the vertical scroll clips the horizontal axis, and the
-           focused card's ring was cut off on both sides. -->
-      <div class="scrollbar-thin overflow-y-auto px-1">
+           focused card's ring was cut off on both sides.
+
+           `relative`, and it is load-bearing: a scroll container only clips the descendants it is a
+           containing block for. Every `sr-only` in the results list is `position: absolute`, and
+           with this div left `static` their containing block was `.main-column` — outside the
+           scroller — so they escaped the clip and sat at their flow position, up to 3300px down.
+           They painted nothing (1px, clipped), but they extended the column's scrollable overflow,
+           and the application scroller then offered a second scrollbar over ~2700px of emptiness.
+           Measured: 3452px of scroll height before, 711px (exactly the viewport) after. -->
+      <div class="relative scrollbar-thin overflow-y-auto px-1">
         <!-- always instantiated: the component gates itself on `allowAI` and hides itself when the
              switch is off, so toggling never tears the chat session down. No `block` class here —
              its :host owns `display`, which the collapse transition animates as a discrete

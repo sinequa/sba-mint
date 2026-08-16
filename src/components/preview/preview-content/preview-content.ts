@@ -98,9 +98,12 @@ const LOAD_SAFETY_NET_MS = 1500;
             )
           " />
         @if (previewData(); as pd) {
+          <!-- The summary that opens the panel is markup of atomic-angular, so its focus ring is
+               reached from here by a descendant variant: the panel scrolls and the summary fills it
+               edge to edge, which left the ring nothing to be drawn on. -->
           <article-highlights
             #highlights
-            class="absolute bottom-(--spacing-md) left-(--spacing-2xl) z-10 max-h-[60%] w-72 overflow-y-auto rounded-(--radius-md) bg-(--bg-neutral-white)/70 shadow-(--shadow-2) transition-colors hover:bg-(--bg-neutral-white)"
+            class="absolute bottom-(--spacing-md) left-(--spacing-2xl) z-10 max-h-[60%] w-72 overflow-y-auto rounded-(--radius-md) bg-(--bg-neutral-white)/70 shadow-(--shadow-2) transition-colors hover:bg-(--bg-neutral-white) [&_summary:focus-visible]:-outline-offset-2"
             [previewData]="pd"
             (mouseleave)="highlights.collapse()" />
         }
