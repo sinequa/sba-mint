@@ -6,7 +6,7 @@ import { ApplicationService, AppStore, Bookmark, QueryService, SelectionService,
 import { BookmarkIcon, TrashCanIcon } from "@sinequa/ui";
 import { toast } from "ngx-sonner";
 import { firstValueFrom } from "rxjs";
-import { ArticleGridComponent } from "@components/article-grid/article-grid";
+import { RowGridComponent } from "@components/row-grid/row-grid";
 import { getComponentsForDocumentType } from "../../../registry/document-type-registry";
 
 interface BookmarkArticle {
@@ -16,7 +16,7 @@ interface BookmarkArticle {
 
 @Component({
   selector: "Bookmarks",
-  imports: [TranslocoPipe, NgComponentOutlet, ArticleGridComponent, BookmarkIcon, TrashCanIcon],
+  imports: [TranslocoPipe, NgComponentOutlet, RowGridComponent, BookmarkIcon, TrashCanIcon],
   templateUrl: "./bookmarks.component.html"
 })
 export class BookmarksComponent {

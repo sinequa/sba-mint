@@ -1,5 +1,6 @@
 import { afterNextRender, ChangeDetectorRef, Component, effect, inject, signal } from "@angular/core";
-import { RouterModule } from "@angular/router";
+import { Router, RouterModule } from "@angular/router";
+import { RowGridComponent } from "@components/row-grid/row-grid";
 import { TranslocoPipe, TranslocoService } from "@jsverse/transloco";
 
 import { getQueryParamsFromUrl, notify } from "@sinequa/atomic";
@@ -9,13 +10,14 @@ import { StarIcon, TrashIcon } from "@sinequa/ui";
 
 @Component({
   selector: "SavedSearches",
-  imports: [RouterModule, TranslocoPipe, ButtonComponent, TrashIcon, StarIcon],
+  imports: [RouterModule, TranslocoPipe, ButtonComponent, RowGridComponent, TrashIcon, StarIcon],
   templateUrl: "./saved-searches.component.html"
 })
 export class SavedSearchesComponent {
   cdr = inject(ChangeDetectorRef);
   private readonly transloco = inject(TranslocoService);
 
+  private readonly router = inject(Router);
   private readonly savedSearchesService = inject(SavedSearchesService);
   readonly applicationService = inject(ApplicationService);
 
@@ -54,6 +56,13 @@ export class SavedSearchesComponent {
    * navigation is identical, but expressed as a `routerLink` the browser can give a real href to —
    * so the row is focusable, activates on Enter and opens in a new tab like any other link.
    */
+  protected readonly trackSavedSearch = (savedSearch: SearchItem, index: number) => (savedSearch.display || savedSearch.label || "") + index;
+
+  /** Enter on a row replays the saved search, as clicking its link does. */
+  protected openSavedSearch(savedSearch: SearchItem): void {
+    this.router.navigate([savedSearch.queryParams?.path], { queryParams: this.queryParamsOf(savedSearch) }).catch(() => undefined);
+  }
+
   protected queryParamsOf(savedSearch: SearchItem): { q: string; f?: string } {
     const queryParams = { q: savedSearch.queryParams?.text } as { q: string; f?: string };
 

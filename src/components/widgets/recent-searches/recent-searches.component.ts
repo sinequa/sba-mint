@@ -1,5 +1,6 @@
-import { afterNextRender, Component, effect, inject, signal, untracked } from "@angular/core";
+import { afterNextRender, Component, computed, effect, inject, signal, untracked } from "@angular/core";
 import { Router, RouterModule } from "@angular/router";
+import { RowGridComponent } from "@components/row-grid/row-grid";
 import { TranslocoPipe, TranslocoService } from "@jsverse/transloco";
 import { getRelativeDate } from "@sinequa/atomic";
 import { ApplicationService, SearchItem, TranslocoDateImpurePipe, UserSettingsStore } from "@sinequa/atomic-angular";
@@ -7,33 +8,45 @@ import { ButtonComponent } from "@sinequa/galactik";
 import { HistoryIcon, TrashIcon } from "@sinequa/ui";
 import { toast } from "ngx-sonner";
 
+/** A row of the history grid: either a day heading, or one of that day's searches. */
+type HistoryRow = { kind: "day"; date: string } | { kind: "search"; search: SearchItem };
+
 @Component({
   selector: "app-recent-searches",
-  imports: [RouterModule, TranslocoPipe, ButtonComponent, TrashIcon, HistoryIcon],
+  imports: [RouterModule, TranslocoPipe, ButtonComponent, RowGridComponent, TrashIcon, HistoryIcon],
   template: `
     <h1 class="mt-6 mb-4 flex items-center gap-2 text-2xl font-semibold">
       <HistoryIcon />
       {{ "history" | transloco }}
     </h1>
 
-    <!-- One list per day, each introduced by its own heading, rather than a single list holding day
-         separators: a li[role="presentation"] inside a ul is not a listitem any more, which is
-         exactly what axe reported here ("ul must only directly contain li"). Headings also give
-         screen-reader users a way to jump from day to day. -->
+    <!-- One grid for the whole history, day headings included as rows of their own, so ↑↓ walk the
+         entire list and cross from one day to the next. A rowgroup would have been the ARIA way to
+         express the grouping, but its only permitted child is a row — the headings could not have
+         lived inside one. They stay real h2, so jumping by heading still works.
+         This also settles what axe reported on the previous markup ("ul must only directly contain
+         li"): a li[role="presentation"] is not a listitem any more, and there is no ul left. -->
     <div class="flex h-[calc(100%-72px)] flex-col overflow-auto">
-      @for (scope of history(); track $index) {
-        <h2 class="sticky top-0 my-(--spacing-xs) bg-(--background) text-(length:--size-xl) font-semibold capitalize">
-          {{ getDate(scope.date) }}
-        </h2>
-
-        <ul class="flex flex-col">
-          @for (search of scope.searches; track $index) {
-            <!-- The row is a link, not a clickable li. It used to be the li itself, which RouterLink
-                 made focusable with a tabindex but which a screen reader still announced as a plain
-                 list item — and whose focus ring was removed by the dead ListItem cva of
-                 @sinequa/ui, pulled in silently by role="listitem". Measured: nine rows, all
-                 reachable by Tab, none showing any focus. -->
-            <li class="group grid grid-cols-[1fr_min-content] items-center rounded-(--radius-xs) hover:bg-(--bg-primary-lighter)">
+      @if (rows().length) {
+        <row-grid
+          [items]="rows()"
+          [ariaLabel]="'history' | transloco"
+          [trackBy]="trackRow"
+          gridClass="gap-0"
+          cellClass="rounded-(--radius-xs) focus-visible:-outline-offset-2"
+          (rowActivate)="openRow($event)">
+          <ng-template let-row>
+            @if (row.kind === "day") {
+              <h2 class="sticky top-0 my-(--spacing-xs) bg-(--background) text-(length:--size-xl) font-semibold capitalize">
+                {{ getDate(row.date) }}
+              </h2>
+            } @else {
+              @let search = row.search;
+              <!-- The row is a link, not a clickable container. It used to be the li itself, which
+                   RouterLink made focusable with a tabindex but which a screen reader still
+                   announced as a plain list item — and whose focus ring was removed by the dead
+                   ListItem cva of @sinequa/ui, pulled in silently by role="listitem". -->
+              <div class="group grid grid-cols-[1fr_min-content] items-center rounded-(--radius-xs) hover:bg-(--bg-primary-lighter)">
               <a
                 class="grid grid-cols-[auto_20%] items-center p-(--spacing-3xs) focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-(--stroke-focus)"
                 attr.data-href="{{ search.path || search.queryParams?.path }}"
@@ -69,13 +82,14 @@ import { toast } from "ngx-sonner";
                 [iconOnly]="true"
                 class="invisible text-(--font-error-base) group-focus-within:visible group-hover:visible focus-visible:-outline-offset-2 [@media(hover:none)]:visible"
                 [attr.aria-label]="'searches.recent.remove' | transloco"
-                (click)="remove($event, search)">
-                <TrashIcon />
-              </button>
-            </li>
-          }
-        </ul>
-      } @empty {
+                  (click)="remove($event, search)">
+                  <TrashIcon />
+                </button>
+              </div>
+            }
+          </ng-template>
+        </row-grid>
+      } @else {
         <p class="no-records">
           {{ "searches.recent.noRecentSearches" | transloco }}
         </p>
@@ -90,6 +104,20 @@ export class RecentSearchesComponent {
   readonly router = inject(Router);
   readonly userSettingsStore = inject(UserSettingsStore);
   readonly history = signal<{ date: string; searches: SearchItem[] }[]>([]);
+
+  /**
+   * The history flattened into grid rows, each day's heading followed by its searches.
+   *
+   * One grid for everything rather than one per day, so ↑↓ cross the day boundaries. A rowgroup
+   * would have been the ARIA way to express the grouping, but its only permitted child is a row —
+   * the headings could not have lived inside one.
+   */
+  protected readonly rows = computed<HistoryRow[]>(() =>
+    this.history().flatMap(scope => [{ kind: "day" as const, date: scope.date }, ...scope.searches.map(search => ({ kind: "search" as const, search }))])
+  );
+
+  protected readonly trackRow = (row: HistoryRow) => (row.kind === "day" ? "day:" + row.date : "search:" + (row.search.display || row.search.label));
+
   readonly transloco = inject(TranslocoService);
   readonly datePipe = inject(TranslocoDateImpurePipe);
   readonly applicationService = inject(ApplicationService);
@@ -130,6 +158,17 @@ export class RecentSearchesComponent {
     await this.userSettingsStore.deleteRecentSearch(index);
 
     toast.success("Recent search deleted");
+  }
+
+  /**
+   * Enter on a row replays the search. Nothing to replay on a day heading — it is a row of the grid
+   * so that the arrows can cross it, not an action.
+   */
+  protected openRow(row: HistoryRow): void {
+    if (row.kind !== "search") return;
+
+    const search = row.search;
+    this.router.navigate([search.path || search.queryParams?.path], { queryParams: this.getQueryParams(search) }).catch(() => undefined);
   }
 
   getQueryParams(search: SearchItem): Record<string, string> {

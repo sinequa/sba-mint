@@ -1,17 +1,30 @@
 import { CdkDragDrop, DragDropModule } from "@angular/cdk/drag-drop";
 import { afterNextRender, ChangeDetectorRef, Component, ElementRef, effect, inject, Injector, signal, viewChild } from "@angular/core";
 import { FormsModule } from "@angular/forms";
-import { RouterModule } from "@angular/router";
+import { Router, RouterModule } from "@angular/router";
 import { TranslocoPipe, TranslocoService } from "@jsverse/transloco";
 import { error } from "@sinequa/atomic";
 
 import { ApplicationService, Basket, DeleteCollection, TranslocoDateImpurePipe, UserSettingsStore } from "@sinequa/atomic-angular";
+import { RowGridComponent } from "@components/row-grid/row-grid";
 import { ButtonComponent, InputControlDirective } from "@sinequa/galactik";
 import { BarsIcon, InboxIcon, PenToSquareIcon, TrashIcon } from "@sinequa/ui";
 
 @Component({
   selector: "Collections",
-  imports: [RouterModule, FormsModule, TranslocoPipe, DragDropModule, ButtonComponent, InputControlDirective, InboxIcon, PenToSquareIcon, TrashIcon, BarsIcon],
+  imports: [
+    RouterModule,
+    FormsModule,
+    TranslocoPipe,
+    DragDropModule,
+    ButtonComponent,
+    InputControlDirective,
+    RowGridComponent,
+    InboxIcon,
+    PenToSquareIcon,
+    TrashIcon,
+    BarsIcon
+  ],
   template: `
     <h1 class="mt-6 mb-4 flex items-center gap-2 text-2xl font-semibold">
       <InboxIcon aria-hidden="true" />
@@ -53,14 +66,27 @@ import { BarsIcon, InboxIcon, PenToSquareIcon, TrashIcon } from "@sinequa/ui";
       </div>
     }
 
-    <ul class="mt-4 flex flex-col gap-2" cdkDropList [cdkDropListData]="tmpCollections" (cdkDropListDropped)="dropped($event)">
-      @for (collection of tmpCollections; track $index) {
-        @if (modifiedIndex() === undefined || modifiedIndex() !== $index) {
+    <!-- cdkDropList sits on the grid host and cdkDrag on each projected row: CdkDrag finds its
+         container by injection (inject(CDK_DROP_LIST, {skipSelf: true})), not by DOM parentage, so
+         the rows still register even though row-grid generates the elements between them. -->
+    <row-grid
+      class="mt-(--spacing-md) block"
+      cdkDropList
+      [items]="tmpCollections"
+      [ariaLabel]="'myCollections' | transloco"
+      [trackBy]="trackCollection"
+      gridClass="gap-0"
+      cellClass="rounded-(--radius-xs) focus-visible:-outline-offset-2"
+      [cdkDropListData]="tmpCollections"
+      (cdkDropListDropped)="dropped($event)"
+      (rowActivate)="openCollection($event)">
+      <ng-template let-collection let-index="index">
+        @if (modifiedIndex() === undefined || modifiedIndex() !== index) {
           <!-- The row opens the collection in search, so it is a link rather than a clickable li:
                onClick did nothing but router.navigate(["/search"], { queryParams: { b: name } }).
                The role="listitem" is gone too — redundant on a li, and it silently pulled in the
                ListItem directive of @sinequa/ui, whose entire colour layer is dead. -->
-          <li
+          <div
             class="group grid grid-cols-[auto_min-content_min-content_min-content] items-center rounded-(--radius-xs) hover:bg-(--bg-primary-lighter)"
             cdkDrag>
             <!-- No per-row icon: the page heading already carries the inbox. -->
@@ -77,7 +103,7 @@ import { BarsIcon, InboxIcon, PenToSquareIcon, TrashIcon } from "@sinequa/ui";
               [iconOnly]="true"
               class="invisible group-focus-within:visible group-hover:visible [@media(hover:none)]:visible"
               [attr.aria-label]="'renameCollection' | transloco"
-              (click)="$event.stopPropagation(); onEdit(collection, $index)">
+              (click)="$event.stopPropagation(); onEdit(collection, index)">
               <PenToSquareIcon />
             </button>
 
@@ -87,7 +113,7 @@ import { BarsIcon, InboxIcon, PenToSquareIcon, TrashIcon } from "@sinequa/ui";
               [iconOnly]="true"
               class="invisible text-(--font-error-base) group-focus-within:visible group-hover:visible [@media(hover:none)]:visible"
               [attr.aria-label]="'collections.deleteCollection' | transloco"
-              (click)="$event.stopPropagation(); deleteCollection(collection, $index)">
+              (click)="$event.stopPropagation(); deleteCollection(collection, index)">
               <TrashIcon />
             </button>
 
@@ -97,7 +123,7 @@ import { BarsIcon, InboxIcon, PenToSquareIcon, TrashIcon } from "@sinequa/ui";
             <button variant="tertiary" size="sm" [iconOnly]="true" aria-hidden="true" tabindex="-1">
               <BarsIcon />
             </button>
-          </li>
+          </div>
         } @else {
           <input
             class="grow"
@@ -114,12 +140,13 @@ import { BarsIcon, InboxIcon, PenToSquareIcon, TrashIcon } from "@sinequa/ui";
             (keydown.escape)="onBlur($event)"
             (blur)="onBlur($event)" />
         }
-      }
-    </ul>
+      </ng-template>
+    </row-grid>
   `,
   providers: [TranslocoDateImpurePipe]
 })
 export class CollectionsComponent {
+  private readonly router = inject(Router);
   readonly userSettingsStore = inject(UserSettingsStore);
   readonly transloco = inject(TranslocoService);
   readonly applicationService = inject(ApplicationService);
@@ -153,6 +180,13 @@ export class CollectionsComponent {
     }
     this.tmpCollections.splice(drop.currentIndex, 0, this.tmpCollections.splice(drop.previousIndex, 1)[0]);
     this.save().catch(err => error("update basket failed!", err));
+  }
+
+  protected readonly trackCollection = (collection: Basket, index: number) => collection.name + index;
+
+  /** Enter on a row opens the collection in search, as clicking its link does. */
+  protected openCollection(collection: Basket): void {
+    this.router.navigate(["/search"], { queryParams: { b: collection.name } }).catch(err => error("navigation to /search failed!", err));
   }
 
   onEdit(collection: Basket, index: number): void {

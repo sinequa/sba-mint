@@ -8,7 +8,7 @@
      cards need nothing here — they pick the cell up by injection. No aria-rowcount: unlike the
      search results, this list is entirely present. -->
 @if (bookmarksArticle().length) {
-  <article-grid
+  <row-grid
     class="mt-(--spacing-md) block"
     [items]="bookmarksArticle()"
     [ariaLabel]="'bookmarks.myBookmarks' | transloco"
@@ -32,7 +32,7 @@
         </div>
       }
     </ng-template>
-  </article-grid>
+  </row-grid>
 } @else {
   <p class="no-records mt-(--spacing-md)">
     {{ "bookmarks.noBookmarks" | transloco }}
