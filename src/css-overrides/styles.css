@@ -1,6 +1,9 @@
-@import './angular-cdk.css';
+@import "./angular-cdk.css";
+
+/* sheet surface — the theme classes @sinequa/ui paints it with no longer emit anything */
+@import "./sheet.css";
 
 /* chat v3 css overrides */
-@import './bootstrap-to-tailwind.css';
-@import './chat-v3.css';
-@import './saved-chat-v3.css';
+@import "./bootstrap-to-tailwind.css";
+@import "./chat-v3.css";
+@import "./saved-chat-v3.css";

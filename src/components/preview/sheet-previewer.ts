@@ -1,10 +1,11 @@
 import { Component, computed, inject, input, signal } from "@angular/core";
-import { TranslocoService } from "@jsverse/transloco";
+import { TranslocoPipe, TranslocoService } from "@jsverse/transloco";
 import { Article as A } from "@sinequa/atomic";
 import { ApplicationService, SelectionService, SelectionStore } from "@sinequa/atomic-angular";
-import { cn } from "@sinequa/galactik";
-// the sheet + the breakpoint service have no galactik equivalent yet (see GALACTIK_TOKENS_MIGRATION.md)
-import { BreakpointObserverService, SheetComponent, SheetHeaderComponent, SheetService, SheetTitleComponent } from "@sinequa/ui";
+import { ButtonComponent, cn } from "@sinequa/galactik";
+// the sheet, the breakpoint service and the icons have no galactik equivalent yet
+// (see GALACTIK_TOKENS_MIGRATION.md): only the way they are dressed is migrated here.
+import { BreakpointObserverService, SheetComponent, SheetService, XMarkIcon } from "@sinequa/ui";
 import { PreviewComponent } from "./preview";
 import { PreviewContentComponent } from "./preview-content/preview-content";
 
@@ -42,23 +43,33 @@ type Article = A & {
  */
 @Component({
   selector: "sheet-previewer",
-  imports: [SheetComponent, SheetHeaderComponent, SheetTitleComponent, PreviewContentComponent, PreviewComponent],
+  imports: [SheetComponent, PreviewContentComponent, PreviewComponent, ButtonComponent, XMarkIcon, TranslocoPipe],
   template: `
-    <sheet
-      [class]="cn('max-w-full min-w-[75%]', breakpointService.isMobile() ? 'w-full' : 'p-0')"
-      [open]="!!article()"
-      [showCloseButton]="breakpointService.isMobile()"
-      (openChange)="handleChange($event)"
-      [side]="position()">
+    <sheet [class]="sheetClass()" [open]="!!article()" (openChange)="handleChange($event)" [side]="position()">
       @if (article()) {
         @if (breakpointService.isMobile()) {
-          <sheet-header>
-            <sheet-title class="truncate overflow-hidden text-left">
-              <span class="font-bold text-(--font-primary-base)">{{ article().title }}</span>
-            </sheet-title>
-          </sheet-header>
+          <!-- A real heading rather than the <sheet-title> of @sinequa/ui, which is a bare custom
+               element carrying no semantics — and whose only colour, text-foreground, comes from
+               the removed theme.css. As a heading the document's name is announced as one, and it
+               shows up when navigating by headings. -->
+          <header class="flex items-center gap-(--spacing-2xs) border-b border-(--stroke-neutral-disabled) pb-(--spacing-2xs)">
+            <h2 class="min-w-0 flex-1 truncate text-(length:--size-xl) font-semibold text-(--font-primary-base)">
+              {{ article().title || ("pageTitle.preview" | transloco) }}
+            </h2>
 
-          <preview-content class="h-full" />
+            <!-- Our own close button rather than [showCloseButton]: the library's is dressed
+                 entirely in dead classes (bg-muted-foreground/30, text-muted, and a focus:ring-ring
+                 that draws nothing, so it had no visible focus ring), and its label is a hard-coded
+                 English "Close". -->
+            <button variant="tertiary" size="sm" [iconOnly]="true" [attr.aria-label]="'close' | transloco" (click)="handleChange(false)">
+              <xmark-icon />
+            </button>
+          </header>
+
+          <!-- min-h-0: a flex item refuses to shrink below its content, and the preview would push
+               past the bottom of the panel. The h-full it replaces did the same, ignoring the
+               header above it. -->
+          <preview-content class="min-h-0 flex-1" />
         } @else {
           <preview />
         }
@@ -67,7 +78,6 @@ type Article = A & {
   `
 })
 export class SheetPreviewerComponent {
-  cn = cn;
   applicationService = inject(ApplicationService);
   breakpointService = inject(BreakpointObserverService);
   selectionStore = inject(SelectionStore);
@@ -78,6 +88,21 @@ export class SheetPreviewerComponent {
   position = input<"left" | "right">("right");
 
   extended = signal(false);
+
+  /**
+   * Sizing and layout of the panel. Its *surface* — background, text colour, border, shadow and
+   * radius — lives in `css-overrides/sheet.css`: the classes `@sinequa/ui` paints `sheet-content`
+   * with no longer emit anything, and a template class cannot beat all of them (see that file).
+   */
+  protected readonly sheetClass = computed(() =>
+    cn(
+      "max-w-full min-w-[75%]",
+      // The mobile panel stacks a heading above the document, so it has to be a column; the desktop
+      // one holds a single `<preview>` that manages its own layout, and gets no padding at all.
+      // `--spacing-xl` is the 24px the library's own `p-6` applied, written as a token.
+      this.breakpointService.isMobile() ? "flex w-full flex-col gap-(--spacing-2xs) p-(--spacing-xl)" : "p-0"
+    )
+  );
 
   article = computed(() => {
     const article = this.selectionStore.article?.();
