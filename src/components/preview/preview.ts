@@ -47,7 +47,12 @@ type Article = A & {
     // The radius matches the surface the panel fills (`--radius-lg` on its container in
     // search-all.html): the host is what takes the focus, so without it the focus ring drew a
     // rectangle around a rounded panel. Same fix as the filter button's pill in atomic-angular.
-    class: "grid h-full w-full rounded-(--radius-lg)",
+    // The ring is drawn *inside* the panel. The host takes the focus as soon as a document opens
+    // (see the handover in the constructor), and in a sheet the panel is flush against three edges
+    // of the window — measured, its border box ends exactly on them — so an outward ring, the
+    // browser default included, is clipped by the window on those three sides with nothing left to
+    // scroll. A negative offset keeps it on the panel's own surface, where it is always whole.
+    class: "grid h-full w-full rounded-(--radius-lg) focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-(--stroke-focus)",
     // -1, not 1: a positive tabindex jumps the element ahead of the whole document and no one can
     // reason about the resulting order. What the panel needs is to be focusable by script, which
     // is exactly what -1 gives — see the focus handover in the constructor.
