@@ -2,10 +2,11 @@ import { NgComponentOutlet } from "@angular/common";
 import { afterNextRender, Component, computed, effect, inject, signal, Type } from "@angular/core";
 import { TranslocoPipe, TranslocoService } from "@jsverse/transloco";
 import { Article, error, LegacyFilter, Query } from "@sinequa/atomic";
-import { ApplicationService, AppStore, Bookmark, QueryService, UserSettingsStore } from "@sinequa/atomic-angular";
+import { ApplicationService, AppStore, Bookmark, QueryService, SelectionService, UserSettingsStore } from "@sinequa/atomic-angular";
 import { BookmarkIcon, TrashCanIcon } from "@sinequa/ui";
 import { toast } from "ngx-sonner";
 import { firstValueFrom } from "rxjs";
+import { RowGridComponent } from "@components/row-grid/row-grid";
 import { getComponentsForDocumentType } from "../../../registry/document-type-registry";
 
 interface BookmarkArticle {
@@ -15,7 +16,7 @@ interface BookmarkArticle {
 
 @Component({
   selector: "Bookmarks",
-  imports: [TranslocoPipe, NgComponentOutlet, BookmarkIcon, TrashCanIcon],
+  imports: [TranslocoPipe, NgComponentOutlet, RowGridComponent, BookmarkIcon, TrashCanIcon],
   templateUrl: "./bookmarks.component.html"
 })
 export class BookmarksComponent {
@@ -25,6 +26,7 @@ export class BookmarksComponent {
   private readonly appStore = inject(AppStore);
   private readonly applicationService = inject(ApplicationService);
   private readonly queryService = inject(QueryService);
+  private readonly selectionService = inject(SelectionService);
 
   protected bookmarks = computed<Bookmark[]>(() => this.userSettingsStore.bookmarks());
   defaultQueryName = computed(() => this.appStore.getDefaultQuery()?.name);
@@ -85,6 +87,22 @@ export class BookmarksComponent {
 
   getArticleType(docType: string): Type<unknown> {
     return getComponentsForDocumentType(docType).articleComponent;
+  }
+
+  /**
+   * Identity of a bookmark row for the shared grid.
+   *
+   * A field reference, not a method: it is passed as an input, so a bound method would be a new
+   * value on every change detection run.
+   */
+  protected readonly trackBookmark = (item: BookmarkArticle) => item.bookmark.id;
+
+  /**
+   * Enter on a row opens the document in the preview, as it does in the search results. Nothing to
+   * open when the document is gone from the index.
+   */
+  protected openBookmark(item: BookmarkArticle): void {
+    if (item.article) this.selectionService.setCurrentArticle(item.article);
   }
 
   public onDelete(bookmark: Bookmark) {

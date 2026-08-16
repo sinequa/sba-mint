@@ -6,7 +6,7 @@ import { PreviewComponent } from "@components/preview/preview";
 import { SheetPreviewerComponent } from "@components/preview/sheet-previewer";
 import { SearchWithAutocompleteComponent } from "@components/search/search-with-autocomplete";
 import { fetchServerPage } from "@config/fetch-server-page";
-import { Grid, GridCell, GridRow } from "@angular/aria/grid";
+import { RowGridComponent } from "@components/row-grid/row-grid";
 import { TranslocoPipe } from "@jsverse/transloco";
 import { getState } from "@ngrx/signals";
 import { getComponentsForDocumentType } from "@registry/document-type-registry";
@@ -56,9 +56,7 @@ type Result = R & { nextPage?: number; previousPage?: number };
     SearchActionsComponent,
     SearchWithAutocompleteComponent,
     ButtonComponent,
-    Grid,
-    GridRow,
-    GridCell,
+    RowGridComponent,
     FilterIcon,
     FrownIcon,
     XMarkIcon,
@@ -478,24 +476,13 @@ export class SearchAllComponent {
     this.selectionService.setCurrentArticle(article);
   }
 
-  /** How close to the end of the grid the focus must get before the next page is fetched. */
-  private static readonly ROWS_BEFORE_FETCHING_MORE = 2;
-
   /**
-   * Fetches the next page when the keyboard reaches the end of the results.
+   * Identity of a result row for the shared grid.
    *
-   * Infinite scrolling watches a sentinel placed after the list, and moving the focus scrolls by
-   * the strict minimum needed to reveal the focused cell — the sentinel therefore never enters the
-   * viewport, and arrow keys hit a wall on the last result where a mouse wheel would have loaded
-   * more. `nextPage()` is a no-op once there is nothing left to fetch.
+   * A field reference, not a method call: it is passed as an input, so a bound method would be a
+   * new value on every change detection run.
    */
-  protected loadMoreWhenFocusReachesTheEnd(event: FocusEvent): void {
-    const row = (event.target as HTMLElement | null)?.closest("[role='row']");
-    const rows = row?.parentElement?.children;
-    if (!row || !rows) return;
-
-    if ([...rows].indexOf(row) >= rows.length - SearchAllComponent.ROWS_BEFORE_FETCHING_MORE) this.nextPage();
-  }
+  protected readonly trackArticle = (article: Article) => article.id;
 
   handleKeydownEnter(e: Event) {
     if (isNotInputEvent(e as KeyboardEvent)) {

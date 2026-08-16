@@ -1,14 +1,16 @@
 import { afterNextRender, ChangeDetectorRef, Component, effect, inject, signal } from "@angular/core";
-import { Router } from "@angular/router";
+import { Router, RouterModule } from "@angular/router";
+import { RowGridComponent } from "@components/row-grid/row-grid";
 import { TranslocoPipe, TranslocoService } from "@jsverse/transloco";
 
 import { getQueryParamsFromUrl, notify } from "@sinequa/atomic";
 import { ApplicationService, SavedSearchesService, SearchItem } from "@sinequa/atomic-angular";
-import { ButtonComponent, StarIcon, TrashIcon } from "@sinequa/ui";
+import { ButtonComponent } from "@sinequa/galactik";
+import { StarIcon, TrashIcon } from "@sinequa/ui";
 
 @Component({
   selector: "SavedSearches",
-  imports: [TranslocoPipe, ButtonComponent, TrashIcon, StarIcon],
+  imports: [RouterModule, TranslocoPipe, ButtonComponent, RowGridComponent, TrashIcon, StarIcon],
   templateUrl: "./saved-searches.component.html"
 })
 export class SavedSearchesComponent {
@@ -47,14 +49,26 @@ export class SavedSearchesComponent {
     this.transloco.langChanges$.subscribe(this.setTitle.bind(this));
   }
 
-  public async onClick(savedSearch: SearchItem) {
-    const queryParams = {
-      q: savedSearch.queryParams?.text
-    } as { q: string; f?: string };
+  /**
+   * Query params the row's link points at.
+   *
+   * This used to be an `onClick` calling `router.navigate` from a non-focusable element. The
+   * navigation is identical, but expressed as a `routerLink` the browser can give a real href to —
+   * so the row is focusable, activates on Enter and opens in a new tab like any other link.
+   */
+  protected readonly trackSavedSearch = (savedSearch: SearchItem, index: number) => (savedSearch.display || savedSearch.label || "") + index;
+
+  /** Enter on a row replays the saved search, as clicking its link does. */
+  protected openSavedSearch(savedSearch: SearchItem): void {
+    this.router.navigate([savedSearch.queryParams?.path], { queryParams: this.queryParamsOf(savedSearch) }).catch(() => undefined);
+  }
+
+  protected queryParamsOf(savedSearch: SearchItem): { q: string; f?: string } {
+    const queryParams = { q: savedSearch.queryParams?.text } as { q: string; f?: string };
 
     if (savedSearch.queryParams?.filters && savedSearch.queryParams?.filters?.length > 0) queryParams.f = JSON.stringify(savedSearch.queryParams?.filters);
 
-    await this.router.navigate([savedSearch.queryParams?.path], { queryParams });
+    return queryParams;
   }
 
   public onDelete(event: Event, index: number) {

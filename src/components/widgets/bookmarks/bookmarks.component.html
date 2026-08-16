@@ -1,29 +1,40 @@
-<h1 class="mt-6 mb-4 flex items-center gap-2 text-2xl font-semibold">
+<h1 class="mt-(--spacing-xl) mb-(--spacing-md) flex items-center gap-(--spacing-2xs) text-(length:--size-3xl) font-semibold">
   <bookmark-icon />
   {{ "bookmarks.myBookmarks" | transloco }}
 </h1>
 
-<ul class="mt-4 flex flex-col gap-2">
-  @for (bookmark of bookmarksArticle(); track bookmark.bookmark.id + $index) {
-    <li>
-      @if (bookmark.article && bookmark.article.docformat) {
-        <ng-container *ngComponentOutlet="getArticleType(bookmark.article.docformat)!; inputs: { article: bookmark.article, strategy: 'replace' }" />
+<!-- The same grid as the search results, and for the same reason: a bookmark row is a card holding
+     several controls, so ↑↓ move from one bookmark to the next and Tab enters the focused one. The
+     cards need nothing here — they pick the cell up by injection. No aria-rowcount: unlike the
+     search results, this list is entirely present. -->
+@if (bookmarksArticle().length) {
+  <row-grid
+    class="mt-(--spacing-md) block"
+    [items]="bookmarksArticle()"
+    [ariaLabel]="'bookmarks.myBookmarks' | transloco"
+    [trackBy]="trackBookmark"
+    (rowActivate)="openBookmark($event)">
+    <ng-template let-item>
+      @if (item.article && item.article.docformat) {
+        <ng-container *ngComponentOutlet="getArticleType(item.article.docformat)!; inputs: { article: item.article, strategy: 'replace' }" />
       } @else {
-        <div class="flex">
-          <span class="line-clamp-1 grow text-neutral-500">{{ bookmark.bookmark.id }}</span>
+        <!-- The document behind this bookmark is gone from the index; all that is left to offer is
+             its id and a way to drop it. -->
+        <div class="flex items-center p-(--spacing-2xs)">
+          <span class="line-clamp-1 grow text-(--font-primary-muted)">{{ item.bookmark.id }}</span>
           <button
-            class="ms-1 text-(--font-error-base) hover:scale-125"
+            class="ms-(--spacing-3xs) flex min-h-6 min-w-6 items-center justify-center rounded-(--radius-xs) text-(--font-error-base) hover:scale-125 focus-visible:outline-2 focus-visible:outline-(--stroke-focus)"
             [attr.title]="'bookmarks.removeBookmark' | transloco"
             [attr.aria-label]="'bookmarks.removeBookmark' | transloco"
-            (click)="onDelete(bookmark.bookmark)">
+            (click)="onDelete(item.bookmark)">
             <trash-can-icon />
           </button>
         </div>
       }
-    </li>
-  } @empty {
-    <li class="no-records">
-      {{ "bookmarks.noBookmarks" | transloco }}
-    </li>
-  }
-</ul>
+    </ng-template>
+  </row-grid>
+} @else {
+  <p class="no-records mt-(--spacing-md)">
+    {{ "bookmarks.noBookmarks" | transloco }}
+  </p>
+}
