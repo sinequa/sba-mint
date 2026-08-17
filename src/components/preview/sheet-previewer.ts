@@ -1,11 +1,10 @@
-import { Component, computed, inject, input, signal } from "@angular/core";
+import { Component, computed, DOCUMENT, effect, inject, input, untracked, viewChild } from "@angular/core";
 import { TranslocoPipe, TranslocoService } from "@jsverse/transloco";
 import { Article as A } from "@sinequa/atomic";
 import { ApplicationService, SelectionService, SelectionStore } from "@sinequa/atomic-angular";
-import { ButtonComponent, cn } from "@sinequa/galactik";
-// the sheet, the breakpoint service and the icons have no galactik equivalent yet
-// (see GALACTIK_TOKENS_MIGRATION.md): only the way they are dressed is migrated here.
-import { BreakpointObserverService, SheetComponent, SheetService, XMarkIcon } from "@sinequa/ui";
+import { DialogTitleComponent, SheetBodyComponent, SheetComponent, SheetHeaderComponent } from "@sinequa/galactik";
+// the breakpoint service has no galactik equivalent yet (see GALACTIK_TOKENS_MIGRATION.md)
+import { BreakpointObserverService } from "@sinequa/ui";
 import { PreviewComponent } from "./preview";
 import { PreviewContentComponent } from "./preview-content/preview-content";
 
@@ -15,66 +14,62 @@ type Article = A & {
 
 /**
  * `Sheet Previewer` component to display article previews in a side sheet.
- * It adapts its layout based on the device type (mobile or desktop).
- * - On mobile devices, it shows a header with the article title and uses the PreviewContentComponent for content.
- * - On desktop devices, it uses the PreviewComponent for a more detailed view.
- * The sheet can be closed by the user, which clears the current article selection.
- * The component also updates the application title based on the article being previewed.
+ *
+ * It adapts its layout based on the device type:
+ * - on mobile, a header carrying the document's title and the preview content below it;
+ * - on desktop, the full `<preview>` panel.
  *
  * Usage:
  * ```html
  * <sheet-previewer [position]="'left' | 'right'"></sheet-previewer>
  * ```
- * @param position - The side from which the sheet should appear ('left' or 'right'). Default is 'right'.
  *
- * Dependencies:
- * - ApplicationService: To set the application title.
- * - BreakpointObserverService: To determine if the device is mobile.
- * - SelectionService: To manage article selection.
- * - SelectionStore: To access the current article state.
+ * The panel is the galactik `Sheet`, which is a native `<dialog>` opened with `showModal()`. That
+ * is where its keyboard and screen-reader behaviour comes from — focus trap, focus handed back to
+ * whatever opened the document, `Escape` from anywhere, the rest of the page made inert, and a
+ * `role="dialog"` / `aria-modal` pair the previous sheet did not have at all.
  *
- * Example:
- * ```html
- * <sheet-previewer position="left"></sheet-previewer>
- * ```
- * This will display the sheet previewer on the left side of the screen.
- *
- * Note: Ensure that the necessary modules and components are imported in the parent module to use this component effectively.
+ * Opening is imperative here, where it used to be an `[open]` input: `article()` is the source of
+ * truth, and an effect keeps the panel in step with it.
  */
 @Component({
   selector: "sheet-previewer",
-  imports: [SheetComponent, PreviewContentComponent, PreviewComponent, ButtonComponent, XMarkIcon, TranslocoPipe],
+  imports: [SheetComponent, SheetHeaderComponent, SheetBodyComponent, DialogTitleComponent, PreviewContentComponent, PreviewComponent, TranslocoPipe],
   template: `
-    <sheet [class]="sheetClass()" [open]="!!article()" (openChange)="handleChange($event)" [side]="position()">
+    <Sheet
+      #panel
+      [side]="position()"
+      [size]="size()"
+      [class]="panelClass()"
+      [ariaLabel]="breakpointService.isMobile() ? undefined : label()"
+      (closeEnd)="onClosed()">
+      <!-- No [closeButton] here. The sheet can float one, but this panel already carries its own
+           toolbar across the top, and the floating cross landed exactly on its rightmost control —
+           measured, the close button covered x 623-647 and "Search in document" x 619-655, with
+           elementFromPoint on the eye returning the cross. The toolbar's own back button closes the
+           panel instead. -->
       @if (article()) {
         @if (breakpointService.isMobile()) {
-          <!-- A real heading rather than the <sheet-title> of @sinequa/ui, which is a bare custom
-               element carrying no semantics — and whose only colour, text-foreground, comes from
-               the removed theme.css. As a heading the document's name is announced as one, and it
-               shows up when navigating by headings. -->
-          <header class="flex items-center gap-(--spacing-2xs) border-b border-(--stroke-neutral-disabled) pb-(--spacing-2xs)">
-            <h2 class="min-w-0 flex-1 truncate text-(length:--size-xl) font-semibold text-(--font-primary-base)">
-              {{ article().title || ("pageTitle.preview" | transloco) }}
-            </h2>
+          <!-- DialogTitle is what names the panel: it publishes its id and the sheet wires
+               aria-labelledby to it. On desktop there is no header, so the name is passed as
+               ariaLabel instead — a panel without either would have no accessible name. -->
+          <SheetHeader [closeLabel]="'close' | transloco">
+            <DialogTitle>{{ label() }}</DialogTitle>
+          </SheetHeader>
 
-            <!-- Our own close button rather than [showCloseButton]: the library's is dressed
-                 entirely in dead classes (bg-muted-foreground/30, text-muted, and a focus:ring-ring
-                 that draws nothing, so it had no visible focus ring), and its label is a hard-coded
-                 English "Close". -->
-            <button variant="tertiary" size="sm" [iconOnly]="true" [attr.aria-label]="'close' | transloco" (click)="handleChange(false)">
-              <xmark-icon />
-            </button>
-          </header>
-
-          <!-- min-h-0: a flex item refuses to shrink below its content, and the preview would push
-               past the bottom of the panel. The h-full it replaces did the same, ignoring the
-               header above it. -->
-          <preview-content class="min-h-0 flex-1" />
+          <SheetBody>
+            <preview-content class="min-h-0 flex-1" />
+          </SheetBody>
         } @else {
-          <preview />
+          <!-- Full bleed: no SheetBody, whose padding would inset a panel that is meant to be the
+               document itself, and no SheetHeader either -- the preview navbar is the panel's own
+               chrome and already sits at the top. min-h-0 lets it shrink inside the flex column.
+               The navbar's back button is wired to the panel, so it closes it rather than only
+               clearing the selection underneath. -->
+          <preview class="min-h-0 flex-1" (onClose)="panel.close()" />
         }
       }
-    </sheet>
+    </Sheet>
   `
 })
 export class SheetPreviewerComponent {
@@ -82,29 +77,28 @@ export class SheetPreviewerComponent {
   breakpointService = inject(BreakpointObserverService);
   selectionStore = inject(SelectionStore);
   selectionService = inject(SelectionService);
-  sheetService = inject(SheetService);
   private readonly transloco = inject(TranslocoService);
+  private readonly document = inject(DOCUMENT);
+
+  /**
+   * Whatever had the focus when the document was opened, so closing the panel gives it back.
+   *
+   * A native dialog does this on its own — but it records the focus at the instant `showModal()`
+   * runs, and that is one change-detection pass after the click that selected the document, by
+   * which time the focus has already left the result. Measured: the browser restored the focus to
+   * `<body>` while the result it came from was still in the page, perfectly focusable.
+   */
+  private opener: HTMLElement | null = null;
 
   position = input<"left" | "right">("right");
 
-  extended = signal(false);
+  private readonly panel = viewChild<SheetComponent>("panel");
 
-  /**
-   * Sizing and layout of the panel. Its *surface* — background, text colour, border, shadow and
-   * radius — lives in `css-overrides/sheet.css`: the classes `@sinequa/ui` paints `sheet-content`
-   * with no longer emit anything, and a template class cannot beat all of them (see that file).
-   */
-  protected readonly sheetClass = computed(() =>
-    cn(
-      "max-w-full min-w-[75%]",
-      // The mobile panel stacks a heading above the document, so it has to be a column; the desktop
-      // one holds a single `<preview>` that manages its own layout, and gets no padding at all.
-      // `--spacing-xl` is the 24px the library's own `p-6` applied, written as a token.
-      this.breakpointService.isMobile() ? "flex w-full flex-col gap-(--spacing-2xs) p-(--spacing-xl)" : "p-0"
-    )
-  );
+  /** Full width on a phone; three quarters of the viewport otherwise, as before the migration. */
+  protected readonly size = computed(() => (this.breakpointService.isMobile() ? ("full" as const) : undefined));
+  protected readonly panelClass = computed(() => (this.breakpointService.isMobile() ? "" : "w-[75%] max-w-dvw"));
 
-  article = computed(() => {
+  protected readonly article = computed(() => {
     const article = this.selectionStore.article?.();
     if (article) {
       // Fallback for untitled documents — translated so the tab title never stays English in a
@@ -114,14 +108,53 @@ export class SheetPreviewerComponent {
     return article as Article;
   });
 
-  handleChange(open: boolean) {
-    // trigger the animation of the sheet closing before clearing the article
-    this.sheetService.setOpen(open);
+  /** Names the panel — the open document, or the generic preview title when untitled. */
+  protected readonly label = computed(() => this.selectionStore.article?.()?.title || this.transloco.translate("pageTitle.preview"));
 
-    if (!open) {
-      setTimeout(() => {
-        this.selectionService.clearCurrentArticle();
-      }, 200);
-    }
+  constructor() {
+    // The selected article drives the panel, not the other way round.
+    //
+    // `untracked` is load-bearing. `open()` and `close()` both read the sheet's own `isOpen` signal
+    // to stay idempotent, and a read inside an effect is a subscription: without it, closing the
+    // panel flipped `isOpen`, the effect re-ran, saw the article still selected and reopened it on
+    // the spot. Measured — the dialog emitted `cancel`, then `close`, then went straight back to
+    // `open=true`, and Escape appeared to do nothing at all.
+    effect(() => {
+      const panel = this.panel();
+      const article = this.article();
+      if (!panel) return;
+
+      untracked(() => {
+        if (!article) {
+          panel.close();
+          return;
+        }
+
+        if (!panel.isOpen()) {
+          // Anything already inside the panel is not an opener — that would hand the focus back
+          // to an element the closed dialog has just hidden, and the focus would land nowhere.
+          const active = this.document.activeElement as HTMLElement | null;
+          this.opener = active && !active.closest("sheet-previewer") ? active : null;
+        }
+        panel.open();
+      });
+    });
+  }
+
+  /**
+   * The panel has finished sliding out — through its close button, `Escape`, or a click on the
+   * scrim. Dropping the selection is what closes the loop: the effect above sees it and leaves the
+   * panel closed.
+   *
+   * `closeEnd` and not `closed`: the latter fires when closing *starts*, and clearing the article
+   * then destroys the content of a panel that is still on screen. Measured — the panel slid out
+   * empty.
+   */
+  protected onClosed() {
+    this.selectionService.clearCurrentArticle();
+
+    const opener = this.opener;
+    this.opener = null;
+    if (opener && opener !== this.document.body && opener.isConnected) opener.focus({ preventScroll: true });
   }
 }

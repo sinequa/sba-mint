@@ -18,15 +18,17 @@
  * selector prefix, as the `.sheet-portal` rules of @sinequa/agent's utilities.css, which this file
  * is loaded after (see the import order in styles.css).
  *
- * Applies to every sheet: the document preview on /home, /widgets/* and /chat, the mobile preview
- * on /search, and the advanced-filters sheet of the autocomplete — all of which had the same
- * transparent panel.
+ * What still depends on it is the mobile drawer of the `@sinequa/ui` Sidebar, and nothing else:
+ * the document preview and the advanced-filters panel have both moved to the galactik `Sheet`,
+ * which is a native `<dialog>` and paints its own surface. Measured on a phone viewport — the
+ * sidebar drawer still renders a `.sheet-portal`, and takes its background and its shadow from
+ * here.
  *
- * Temporary, except for the scrim. The same fix has been made in the library itself
- * (atomic-angular, branch chore/sheet-galactik-tokens): the surface rules below can be dropped the
- * day Mint consumes a version of @sinequa/ui that carries it — verified by measurement, the library
- * alone then produces exactly the values below. The scrim rule stays whatever happens: the
- * utilities.css of @sinequa/agent, which styles.css imports, sets it from an unlayered rule that no
+ * This file therefore goes away with the Sidebar, whose migration is the next step. Two of its
+ * rules are already redundant with @sinequa/ui 2.0.0-next.9, which carries the same fix upstream;
+ * they are kept because an unlayered rule is the only thing that beats the library's own
+ * `shadow-lg`, and because the scrim has to be restated whatever happens: the utilities.css of
+ * @sinequa/agent, which styles.css imports, sets it from an unlayered rule of its own that no
  * utility class of the library can beat. */
 .sheet-portal sheet-content {
   background-color: var(--bg-neutral-white);
