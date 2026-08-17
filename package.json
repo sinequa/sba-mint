@@ -59,7 +59,7 @@
     "@sinequa/agent": "^4.0.4",
     "@sinequa/assistant": "^4.0.4",
     "@sinequa/atomic": "^2.3.2",
-    "@sinequa/atomic-angular": "^2.0.0-next.14",
+    "@sinequa/atomic-angular": "^2.0.0-next.16",
     "@sinequa/galactik": "^2.0.0-next.18",
     "@sinequa/ui": "^2.0.0-next.11",
     "@tailwindcss/postcss": "^4.1.3",
