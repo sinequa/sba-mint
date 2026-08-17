@@ -285,14 +285,18 @@
 
       <!-- This row already wrapped the drawer toggle and the filter bar, so it is the zone. It is now
            conditioned as well: an empty region announced as "Filters" is worse than none, and this
-           also drops the 32px of vertical padding the row used to keep when there was nothing to
-           filter. -->
+           also drops the vertical spacing the row used to keep when there was nothing to filter.
+
+           `my-4` and not `pt-4 pb-4`: the spacing must sit OUTSIDE the zone. Padding belongs to the
+           box, so the focus ring — offset 2px outwards — enclosed the 16px of empty space above the
+           filter bar and reached up under the search field. Same reasoning as the search wrapper: a
+           ring has to hug what it marks. Margins render identically in a flex column. -->
       @if (hasFiltersZone()) {
         <section
           id="search-zone-filters"
           data-search-zone="filters"
           tabindex="-1"
-          class="flex items-center gap-2 pt-4 pb-4"
+          class="my-4 flex items-center gap-2"
           [attr.aria-label]="'searchZones.filters' | transloco">
           @if (hasAsideFilters()) {
             <button variant="tertiary" [iconOnly]="true" (click)="toggleFilters()" [title]="'filters' | transloco" [attr.aria-label]="'filters' | transloco">
