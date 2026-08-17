@@ -286,12 +286,12 @@ slide-card :focus-visible {
  *
  * The results zone gets an inward offset: it sits inside a scroll container (px-1) that would clip an
  * outward ring, the same reason the cards above use a negative offset. */
-[data-search-zone]:focus-visible {
+[data-page-zone]:focus-visible {
   border-radius: var(--radius-sm);
   outline: 2px solid var(--stroke-focus);
   outline-offset: 2px;
 }
 
-[data-search-zone="results"]:focus-visible {
+[data-page-zone="results"]:focus-visible {
   outline-offset: -2px;
 }

@@ -26,15 +26,15 @@ import {
   QueryService,
   SearchFeedbackComponent,
   SelectionService,
-  KeyboardShortcutsService,
   SelectionStore,
-  ShortcutDirective,
   UserSettingsStore
 } from "@sinequa/atomic-angular";
 import { ButtonComponent, cn } from "@sinequa/galactik";
 import { BreakpointObserverService, FilterIcon, FrownIcon, XMarkIcon } from "@sinequa/ui";
 import { injectInfiniteQuery } from "@tanstack/angular-query-experimental";
+import { injectPageZones } from "../../../composables/page-zones";
 import { injectUrlQueryParamsSync } from "../../../composables/url-query-params-sync";
+import { PageZoneSkipLinksComponent } from "@components/page-zone-skip-links";
 import { SearchActionsComponent } from "./search-actions";
 
 const MOBILE_BREAKPOINT = 1024; // px
@@ -95,7 +95,7 @@ const RESULT_ROW_SELECTORS = ["[role='gridcell'][tabindex='0']", "[role='gridcel
     SearchWithAutocompleteComponent,
     ButtonComponent,
     RowGridComponent,
-    ShortcutDirective,
+    PageZoneSkipLinksComponent,
     FilterIcon,
     FrownIcon,
     XMarkIcon,
@@ -203,7 +203,6 @@ export class SearchAllComponent {
 
   // all injected services and stores
   protected readonly queryService = inject(QueryService);
-  private readonly shortcuts = inject(KeyboardShortcutsService);
   protected readonly selectionService = inject(SelectionService);
   protected readonly breakpointService = inject(BreakpointObserverService);
 
@@ -398,112 +397,30 @@ export class SearchAllComponent {
   protected readonly hasFiltersZone = computed(() => this.hasAsideFilters() || (!this.isMobile() && this.hasFilterBarContent()));
 
   /**
-   * The five zones of the page, in DOM order, each with the shortcut that jumps to it.
-   *
-   * The numbers are FIXED: an absent zone leaves a hole rather than renumbering. Renumbering would
-   * make Alt+5 mean "filters" on one query and "results" on the next, and muscle memory is the only
-   * thing a shortcut buys.
+   * The five zones of the page, in DOM order.
    *
    * `available` gates the skip link AND the zone itself, so a link can never point at a zone that is
-   * not there. A single source of truth per zone, not two conditions to keep in step.
+   * not there — a single source of truth per zone, not two conditions to keep in step.
    *
-   * Only the search field carries a combination of its own. The zones are cycled with F6 instead of
-   * each owning a digit: `Alt+<digit>` is reserved for the application's global navigation, where a
-   * shortcut means the same thing on every page. F6 is the convention for "next region" (Windows,
-   * the ARIA practices, Office on the web, VS Code), it is contextual by nature, and it needs no
-   * numbering to stay stable from one page to the next.
+   * `target` names what the focus should land on inside a zone, and the split is deliberate: where a
+   * zone has one obvious destination, stopping on the container would cost a Tab for nothing — the
+   * search field is there to be typed in, the results list to be walked. Where a zone is a group of
+   * equivalent controls (categories, filters, options), the container is the honest target.
    *
-   * `target` is a selector, relative to the container, for the element the focus should land on
-   * instead of the container itself. Two zones have one, and it is a deliberate split rather than an
-   * inconsistency: where a zone has one obvious destination, stopping on the container first would
-   * cost the user a Tab for nothing — the search field is there to be typed in, and the results list
-   * is there to be walked. Where a zone is a group of equivalent controls (categories, filters,
-   * options), the container is the honest target: it is announced with the zone's name, and Tab then
-   * picks a control.
+   * Only the search field carries combinations of its own; the zones are cycled with F6. See
+   * `injectPageZones`.
    */
-  protected readonly zones = [
-    { id: "search-zone-query", key: "query", combo: SEARCH_ZONE_COMBOS, labelKey: "searchZones.query", available: () => true, target: SEARCH_FIELD_SELECTORS },
-    { id: "search-zone-categories", key: "categories", combo: "", labelKey: "searchZones.categories", available: () => this.isTabSearchActive() },
-    { id: "search-zone-filters", key: "filters", combo: "", labelKey: "searchZones.filters", available: () => this.hasFiltersZone() },
-    { id: "search-zone-options", key: "options", combo: "", labelKey: "searchZones.options", available: () => this.hasRowCount() },
-    { id: "search-zone-results", key: "results", combo: "", labelKey: "searchZones.results", available: () => true, target: RESULT_ROW_SELECTORS }
-  ] as const;
-
-  /** Zones actually on the page, for the skip-link bar. */
-  protected readonly availableZones = computed(() => this.zones.filter(zone => zone.available()));
-
-  /**
-   * Moves the focus into a zone: onto its declared target when it has one, onto the container itself
-   * otherwise.
-   *
-   * The container is always the fallback, and that matters for the results zone: with no result there
-   * is no row to land on, and the region still wraps the "no results" message and the error — so the
-   * shortcut keeps working instead of doing nothing at all.
-   *
-   * `focusWhenReady` rather than a bare `focus()`: it retries every frame, which covers a target that
-   * change detection has not revealed yet. No `scrollIntoView` — the browser's own minimal scroll is
-   * enough, and a `scrollIntoView` walks up to the application inset, which is `overflow-clip`
-   * precisely to guard against that (ES-31592).
-   */
-  protected focusZone(id: string, event?: Event): void {
-    event?.preventDefault();
-
-    const zone = this.zones.find(candidate => candidate.id === id);
-    const targets: readonly string[] = zone && "target" in zone ? zone.target : [];
-
-    focusWhenReady(
-      () => {
-        const container = document.getElementById(id);
-        if (!container) return null;
-        // Ordered on purpose: a single querySelector with a comma takes the first match in DOCUMENT
-        // order, not in list order, which would defeat the point of listing a preference.
-        for (const selector of targets) {
-          const target = container.querySelector<HTMLElement>(selector);
-          if (target) return target;
-        }
-        return container;
-      },
-      `#${id}`,
-      { destroyRef: this.destroyRef }
-    );
-  }
-
-  /**
-   * Moves the focus to the next or previous zone of the page.
-   *
-   * F6 is the convention for "next region" — Windows, the ARIA authoring practices, Office on the web,
-   * VS Code — and it is contextual by nature: no digit to reserve, no meaning that drifts from one page
-   * to the next, nothing to learn. That is why the zones cycle instead of each owning an `Alt+<digit>`,
-   * a family that belongs to the application's global navigation.
-   *
-   * It wraps, as a cycle should. Coming from outside any zone, F6 enters by the first and Shift+F6 by
-   * the last.
-   */
-  protected cycleZone(direction: 1 | -1): void {
-    const zones = this.availableZones();
-    if (zones.length === 0) return;
-
-    const currentId = (document.activeElement as HTMLElement | null)?.closest<HTMLElement>("[data-search-zone]")?.id;
-    const current = zones.findIndex(zone => zone.id === currentId);
-
-    const next = current === -1 ? (direction === 1 ? 0 : zones.length - 1) : (current + direction + zones.length) % zones.length;
-    this.focusZone(zones[next].id);
-  }
+  protected readonly zones = injectPageZones([
+    { id: "search-zone-query", labelKey: "searchZones.query", available: () => true, target: SEARCH_FIELD_SELECTORS, combo: SEARCH_ZONE_COMBOS },
+    { id: "search-zone-categories", labelKey: "searchZones.categories", available: () => this.isTabSearchActive() },
+    { id: "search-zone-filters", labelKey: "searchZones.filters", available: () => this.hasFiltersZone() },
+    { id: "search-zone-options", labelKey: "searchZones.options", available: () => this.hasRowCount() },
+    { id: "search-zone-results", labelKey: "searchZones.results", available: () => true, target: RESULT_ROW_SELECTORS }
+  ]);
 
   conditionalMessageHandler: Map<string, MessageHandler<{ result: string }>> = new Map();
 
   constructor(destroyRef: DestroyRef) {
-    // F6 / Shift+F6 cycle the zones of this page. Registered rather than declared on an element:
-    // there is no control behind them, they act on whichever zone currently holds the focus.
-    //
-    // They unregister with the component, so they only exist while this page is displayed — which is
-    // the whole point of a contextual shortcut, as opposed to the global `Alt+<digit>` family.
-    this.shortcuts.register({ combo: "F6", labelKey: "searchZones.nextZone", categoryKey: "searchZones.title", run: () => this.cycleZone(1) }, { destroyRef });
-    this.shortcuts.register(
-      { combo: "Shift+F6", labelKey: "searchZones.previousZone", categoryKey: "searchZones.title", run: () => this.cycleZone(-1) },
-      { destroyRef }
-    );
-
     // Synchronize URL query params ↔ QueryParamsStore (bidirectional)
     injectUrlQueryParamsSync({
       q: this.q,

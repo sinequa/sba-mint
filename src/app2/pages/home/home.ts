@@ -1,15 +1,18 @@
-import { afterNextRender, Component, effect, Injector, inject, runInInjectionContext } from "@angular/core";
+import { afterNextRender, Component, computed, effect, Injector, inject, runInInjectionContext } from "@angular/core";
 import { toSignal } from "@angular/core/rxjs-interop";
 import { SheetPreviewerComponent } from "@components/preview/sheet-previewer";
 import { SearchWithAutocompleteComponent } from "@components/search/search-with-autocomplete";
+import { PageZoneSkipLinksComponent } from "@components/page-zone-skip-links";
 import { WidgetsTabsComponent } from "@components/widgets/widgets-tabs";
 import { provideTranslocoScope, TranslocoPipe, TranslocoService } from "@jsverse/transloco";
 import { error } from "@sinequa/atomic";
 import { injectAtomicClient, AggregationsStore, ApplicationService, AppStore, FiltersBarComponent, SelectionStore, signIn } from "@sinequa/atomic-angular";
+import { injectPageZones } from "../../../composables/page-zones";
 
 @Component({
   selector: "app-home",
   template: `
+    <page-zone-skip-links [zones]="zones.available()" (jump)="zones.focus($event.id, $event.event)" />
     <div>
       <header>
         <!-- Le <h1> est visuellement porté par le logo, mais la page n'exposait aucun titre : la
@@ -31,18 +34,32 @@ import { injectAtomicClient, AggregationsStore, ApplicationService, AppStore, Fi
                  instead of walking the page. Carried by the page rather than by
                  search-with-autocomplete, which the search page also uses and where the landmark
                  doubles as the target of a zone shortcut. -->
-            <search [attr.aria-label]="'searchZones.query' | transloco">
+            <search
+              id="home-zone-query"
+              data-page-zone="query"
+              tabindex="-1"
+              class="block"
+              [attr.aria-label]="'homeZones.query' | transloco">
               <search-with-autocomplete />
             </search>
-            <filters-bar class="gap-1" homepage />
+            <!-- Conditioned like its search-page counterpart: an empty region announced as "Filters"
+                 is worse than none, and the filter bar renders nothing without aggregations.
+                 (No backticks in this comment: the template is a template literal.) -->
+            @if (hasFilters()) {
+              <section id="home-zone-filters" data-page-zone="filters" tabindex="-1" class="block" [attr.aria-label]="'homeZones.filters' | transloco">
+                <filters-bar class="gap-1" homepage />
+              </section>
+            }
           </div>
-          <widgets-tabs />
+          <section id="home-zone-widgets" data-page-zone="widgets" tabindex="-1" class="block" [attr.aria-label]="'homeZones.widgets' | transloco">
+            <widgets-tabs />
+          </section>
         </div>
       </div>
     </div>
     <sheet-previewer />
   `,
-  imports: [SearchWithAutocompleteComponent, WidgetsTabsComponent, SheetPreviewerComponent, FiltersBarComponent, TranslocoPipe],
+  imports: [SearchWithAutocompleteComponent, WidgetsTabsComponent, SheetPreviewerComponent, FiltersBarComponent, PageZoneSkipLinksComponent, TranslocoPipe],
   providers: [provideTranslocoScope("bookmarks", "searches", "collections")],
   host: {
     class: "block mt-16"
@@ -61,6 +78,22 @@ export class HomeComponent {
   // selectTranslate waits for the async file (no raw-key flash) and re-emits on language change.
   // `protected` : sert aussi de <h1> visuellement masqué dans le template.
   protected readonly pageTitle = toSignal(this.transloco.selectTranslate("pageTitle.home"));
+
+  /**
+   * Whether the filter bar shows anything. Mirrors its own render condition, which the library does not
+   * expose — a skip link pointing at a bar that renders nothing would be a trap.
+   */
+  protected readonly hasFilters = computed(() => this.aggregationStore.aggregations().length > 0);
+
+  /**
+   * The zones of this page, in DOM order. F6 / Shift+F6 cycle them; only the search field carries
+   * combinations of its own, `Alt+<digit>` being reserved for the application's global navigation.
+   */
+  protected readonly zones = injectPageZones([
+    { id: "home-zone-query", labelKey: "homeZones.query", available: () => true, target: ["input[type='search']", "input"], combo: "/ Shift+/ Control+K" },
+    { id: "home-zone-filters", labelKey: "homeZones.filters", available: () => this.hasFilters() },
+    { id: "home-zone-widgets", labelKey: "homeZones.widgets", available: () => true, target: ["[role='tab']"] }
+  ]);
 
   defaultUserFeatures = {
     bookmarks: true,

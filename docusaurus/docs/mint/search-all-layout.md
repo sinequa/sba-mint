@@ -60,7 +60,7 @@ repères aux lecteurs d'écran.
 | 4 | `search-zone-options` | `<section role="group">` | *aucun* (volontaire) | le conteneur | `hasRowCount()` |
 | 5 | `search-zone-results` | `<section>` | `region` | **la ligne active de la grille** | toujours |
 
-Chaque conteneur porte `tabindex="-1"` et `data-search-zone`.
+Chaque conteneur porte `tabindex="-1"` et `data-page-zone`.
 
 **Deux zones visent un élément précis plutôt que leur conteneur**, et c'est un partage assumé : quand
 une zone n'a qu'une destination évidente, s'arrêter sur le conteneur coûterait une tabulation pour
@@ -73,7 +73,7 @@ tournant, donc l'active est là où l'utilisateur s'était arrêté. Au premier 
 de toute façon. Le conteneur reste le repli — sans résultat il n'y a pas de ligne, et la région
 englobe aussi le message « aucun résultat » et l'erreur, donc le raccourci continue de fonctionner.
 
-`data-search-zone` sert aussi de point d'accroche à la règle d'anneau de focus (`src/styles.css`) et à
+`data-page-zone` sert aussi de point d'accroche à la règle d'anneau de focus (`src/styles.css`) et à
 l'audit d'accessibilité. Cet anneau ne se voit donc que sur les zones visant leur conteneur, et sur les
 deux autres en repli : ailleurs, c'est l'anneau propre du champ ou de la cellule qui s'affiche.
 

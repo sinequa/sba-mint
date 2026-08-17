@@ -1,43 +1,8 @@
-<!-- Skip-link bar for the five zones of the page (WCAG 2.4.1), rendered once above both branches:
-     the zone ids live inside the branches, but only one branch is ever instantiated.
-
-     <button> and not <a href="#id">: the application uses hash routing (withHashLocation()), so a
-     fragment would trigger a navigation — and a ctrl+click on an anchor would navigate even with
-     preventDefault. The shell's own skip link has that latent flaw; it is not worth propagating.
-
-     These buttons ARE the direct keyboard access to a zone: reached by Tab, revealed on focus. The
-     zones are cycled with F6 / Shift+F6 rather than each owning an Alt+digit — that family belongs to
-     the application's global navigation, where a shortcut keeps one meaning on every page.
-
-     Only the search field carries combinations of its own (/, Ctrl+K), through [keyShortcut], so link
-     and shortcut share one handler: an absent zone has neither, and can never become a trap. The
-     others pass an empty combo and are `shortcutDisabled`, which keeps them out of the registry and
-     leaves them without an `aria-keyshortcuts` to announce.
-
-     Deliberately no <nav>: the page already holds two navigation landmarks and a third would drown
-     the list of regions.
-
-     The <ul>/<li> keep no class: Tailwind's preflight zeroes their margins and list-style, and the
-     buttons are `position: absolute` until focused, so the list collapses to nothing on its own.
-     `display: contents` is NOT an option here — Chrome then drops the list role, and with it the
-     aria-label. -->
+<!-- Skip-link bar, rendered once above both branches: the zone ids live inside the branches, but only
+     one branch is ever instantiated, so duplicating the bar would duplicate the ids. The bar and the
+     F6 cycle both come from the shared zone plumbing — see `page-zones.ts`. -->
 <ng-template #zoneSkipLinks>
-  <ul [attr.aria-label]="'searchZones.skipTo' | transloco">
-    @for (zone of availableZones(); track zone.id) {
-      <li>
-        <button
-          type="button"
-          class="sr-only focus:not-sr-only focus:absolute focus:start-2 focus:top-2 focus:z-50 focus:rounded-(--radius-sm) focus:bg-(--bg-neutral-white) focus:px-4 focus:py-2 focus:text-(--font-primary-base) focus:outline-2 focus:outline-(--stroke-focus) focus:outline-solid"
-          [keyShortcut]="zone.combo"
-          [shortcutDisabled]="!zone.combo"
-          [shortcutLabelKey]="zone.labelKey"
-          shortcutCategoryKey="searchZones.title"
-          (click)="focusZone(zone.id, $event)">
-          {{ zone.labelKey | transloco }}
-        </button>
-      </li>
-    }
-  </ul>
+  <page-zone-skip-links [zones]="zones.available()" (jump)="zones.focus($event.id, $event.event)" />
 </ng-template>
 
 <!-- Result categories, shared by both branches: same markup, and it is the target of Alt+2.
@@ -46,7 +11,7 @@
      children. -->
 <ng-template #categoriesZone>
   @if (isTabSearchActive()) {
-    <nav id="search-zone-categories" data-search-zone="categories" tabindex="-1" [attr.aria-label]="'searchZones.categories' | transloco">
+    <nav id="search-zone-categories" data-page-zone="categories" tabindex="-1" [attr.aria-label]="'searchZones.categories' | transloco">
       <!-- No `ariaLabel` passed on purpose: the <nav> above already carries "Result categories", and
            repeating it on the tablist has a screen reader announce the same words twice in a row.
            The library's own translated default names the tab list. Same reasoning as the results
@@ -64,7 +29,7 @@
        row-grid already owns a roving [tabindex], which a literal tabindex="-1" would collide with.
        Named "results" rather than reusing "searchResults": the grid inside already announces that,
        and two identical names in one announcement read as a bug. -->
-  <section id="search-zone-results" data-search-zone="results" tabindex="-1" class="block" [attr.aria-label]="'searchZones.results' | transloco">
+  <section id="search-zone-results" data-page-zone="results" tabindex="-1" class="block" [attr.aria-label]="'searchZones.results' | transloco">
     <!-- The skeleton is hidden from assistive technology, so loading and result count are announced
        here instead — without it, running a search, filtering or sorting replaces the list in
        complete silence (WCAG 4.1.3). -->
@@ -198,7 +163,7 @@
            width. -->
       <search
         id="search-zone-query"
-        data-search-zone="query"
+        data-page-zone="query"
         tabindex="-1"
         class="block w-full pt-11 pb-4 md:pt-0"
         [attr.aria-label]="'searchZones.query' | transloco">
@@ -214,7 +179,7 @@
       @if (hasFiltersZone()) {
         <section
           id="search-zone-filters"
-          data-search-zone="filters"
+          data-page-zone="filters"
           tabindex="-1"
           class="mt-2 block self-start"
           [attr.aria-label]="'searchZones.filters' | transloco">
@@ -277,7 +242,7 @@
       <h1 class="sr-only">{{ "searchResults" | transloco }}</h1>
 
       <!-- See the mobile branch for why <search> is carried by the page and holds the padding. -->
-      <search id="search-zone-query" data-search-zone="query" tabindex="-1" class="block w-full py-4" [attr.aria-label]="'searchZones.query' | transloco">
+      <search id="search-zone-query" data-page-zone="query" tabindex="-1" class="block w-full py-4" [attr.aria-label]="'searchZones.query' | transloco">
         <search-with-autocomplete class="w-full" />
       </search>
 
@@ -294,7 +259,7 @@
       @if (hasFiltersZone()) {
         <section
           id="search-zone-filters"
-          data-search-zone="filters"
+          data-page-zone="filters"
           tabindex="-1"
           class="my-4 flex items-center gap-2"
           [attr.aria-label]="'searchZones.filters' | transloco">

@@ -179,16 +179,12 @@
   "searchFailedSuggestion": "The server refused the query. Try again, and contact your administrator if the problem persists.",
   "retry": "Try again",
   "searchZones": {
-    "title": "Page zones",
-    "skipTo": "Skip to a zone",
     "query": "Search query",
     "categories": "Result categories",
     "filters": "Filters",
     "options": "Result options",
     "results": "Results",
-    "filtersPanel": "Filters panel",
-    "nextZone": "Next page zone",
-    "previousZone": "Previous page zone"
+    "filtersPanel": "Filters panel"
   },
   "shortcuts": {
     "title": "Keyboard shortcuts",
@@ -198,5 +194,16 @@
   },
   "autocomplete": {
     "suggestions": "Search suggestions"
+  },
+  "pageZones": {
+    "title": "Page zones",
+    "skipTo": "Skip to a zone",
+    "nextZone": "Next page zone",
+    "previousZone": "Previous page zone"
+  },
+  "homeZones": {
+    "query": "Search query",
+    "filters": "Filters",
+    "widgets": "Shortcuts and history"
   }
 }

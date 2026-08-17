@@ -51,7 +51,7 @@ import { SquareCheckBigIcon, SquareIcon, SquareMinusIcon } from "@sinequa/ui";
            (No backticks in this comment: the template is a template literal.) -->
       <section
         id="search-zone-options"
-        data-search-zone="options"
+        data-page-zone="options"
         role="group"
         tabindex="-1"
         [attr.aria-label]="'searchZones.options' | transloco"

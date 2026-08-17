@@ -49,7 +49,35 @@ export const STATES = {
     // Un popover de filtre ouvert doit se refermer dès que le focus le quitte : un `popover="auto"`
     // natif ne se ferme qu'au clic extérieur ou sur Échap, et restait donc ouvert en tabulant.
     "filters-tab-away": [click("filters-bar button, filters-bar [role='button']"), waitMs(500), key("Tab"), waitMs(400)],
-    "sidebar-collapsed": [click("sidebar-trigger, [data-sidebar='trigger']"), waitMs(500)]
+    "sidebar-collapsed": [click("sidebar-trigger, [data-sidebar='trigger']"), waitMs(500)],
+
+    // Zone navigation, same mechanism as /search: F6 cycles the page regions, and only the search
+    // field carries combinations of its own.
+    "zone-cycle-once": [
+      key("F6"),
+      evalJs(
+        "(a => a && ((a.getAttribute('role') ?? a.tagName) + ' in ' + (a.closest('[data-page-zone]')?.dataset.pageZone ?? 'nowhere')))(document.activeElement)",
+        "apres un F6 (attendu: query -> INPUT)"
+      )
+    ],
+    "zone-cycle-twice": [
+      key("F6"),
+      key("F6"),
+      evalJs("document.activeElement?.closest('[data-page-zone]')?.dataset.pageZone", "apres deux F6 (attendu: la 2e zone presente)")
+    ],
+    "zone-cycle-backwards": [
+      keyWith("F6", SHIFT),
+      evalJs("document.activeElement?.closest('[data-page-zone]')?.dataset.pageZone", "apres Shift+F6 (attendu: widgets)")
+    ],
+    "search-shortcut": [
+      keyWith("KeyK", CTRL),
+      evalJs(
+        "(a => a && (a.tagName + ' in ' + (a.closest('[data-page-zone]')?.dataset.pageZone ?? 'nowhere')))(document.activeElement)",
+        "apres Ctrl+K (attendu: INPUT in query)"
+      )
+    ],
+    // The global navigation family. Alt+2 leaves /home, so it is checked by the resulting URL.
+    "global-nav-shortcut": [keyWith("Digit2", ALT), waitMs(900), evalJs("location.hash", "apres Alt+2 (attendu: #/search)")]
   },
 
   // Angular renders a component with the exact tag written in the template, and the DOM lowercases
@@ -87,25 +115,25 @@ export const STATES = {
     "zone-cycle-once": [
       key("F6"),
       evalJs(
-        "(a => a && ((a.getAttribute('role') ?? a.tagName) + ' in ' + (a.closest('[data-search-zone]')?.dataset.searchZone ?? 'nowhere')))(document.activeElement)",
+        "(a => a && ((a.getAttribute('role') ?? a.tagName) + ' in ' + (a.closest('[data-page-zone]')?.dataset.pageZone ?? 'nowhere')))(document.activeElement)",
         "apres un F6 (attendu: la 1re zone, query -> INPUT)"
       )
     ],
     "zone-cycle-twice": [
       key("F6"),
       key("F6"),
-      evalJs("document.activeElement?.closest('[data-search-zone]')?.dataset.searchZone", "apres deux F6 (attendu: la 2e zone presente)")
+      evalJs("document.activeElement?.closest('[data-page-zone]')?.dataset.pageZone", "apres deux F6 (attendu: la 2e zone presente)")
     ],
     // Wraps, as a cycle should: Shift+F6 from outside any zone enters by the LAST one.
     "zone-cycle-backwards": [
       keyWith("F6", SHIFT),
-      evalJs("document.activeElement?.closest('[data-search-zone]')?.dataset.searchZone", "apres Shift+F6 (attendu: results)")
+      evalJs("document.activeElement?.closest('[data-page-zone]')?.dataset.pageZone", "apres Shift+F6 (attendu: results)")
     ],
     // The search field has its own combinations, and Ctrl+K is the one that holds on every layout.
     "search-shortcut": [
       keyWith("KeyK", CTRL),
       evalJs(
-        "(a => a && (a.tagName + ' in ' + (a.closest('[data-search-zone]')?.dataset.searchZone ?? 'nowhere')))(document.activeElement)",
+        "(a => a && (a.tagName + ' in ' + (a.closest('[data-page-zone]')?.dataset.pageZone ?? 'nowhere')))(document.activeElement)",
         "apres Ctrl+K (attendu: INPUT in query)"
       )
     ],
