@@ -1,5 +1,5 @@
 import { GridCell } from "@angular/aria/grid";
-import { Component, computed, DestroyRef, effect, inject, input, model, signal } from "@angular/core";
+import { computed, effect, inject, input, model, signal, Component, DestroyRef, ElementRef } from "@angular/core";
 import { DomSanitizer } from "@angular/platform-browser";
 import { TranslocoPipe } from "@jsverse/transloco";
 import { getState } from "@ngrx/signals";
@@ -57,13 +57,17 @@ const HIDDEN_METADATA = ["web", "htm", "html", "xhtm", "xhtml", "mht", "mhtml", 
   templateUrl: "./record-card.html",
   // Shift+T toggles the title's line clamp, on the focused card only.
   //
-  // It used to listen on `document`, which had three consequences: N listeners for N rendered cards,
-  // every card toggling at once, and — since there was no typing guard — a capital T typed in the
-  // search box toggling the whole list. Bound to the host, it is also WCAG 2.1.4 conformant: a
-  // single-character shortcut is allowed when it is only active while its component has focus. The
-  // focus does land on the card since the results became an ARIA grid.
+  // Listening on the host does not work: in the results grid the focus sits on the `gridcell`, which
+  // is the card's ANCESTOR, so a keydown there never reaches the host and the shortcut was simply
+  // unreachable by keyboard. Listening on `document` with a focus guard is what covers both: the
+  // grid, where the focus is on the cell, and a card focused directly.
+  //
+  // The guard is also what keeps this WCAG 2.1.4 conformant — a single-character shortcut is allowed
+  // when it is only active while its own component has focus — and what stops a capital T typed in
+  // the search box from toggling every card at once, which is what the previous unguarded
+  // `document:` listener did.
   host: {
-    "(keydown.shift.t)": "isLineClamped.set(!isLineClamped())"
+    "(document:keydown.shift.t)": "toggleLineClampIfFocused()"
   },
   hostDirectives: [
     {
@@ -93,9 +97,25 @@ export class RecordCard {
   private readonly selectionService = inject(SelectionService);
   // The grid cell this card fills, when it is displayed inside the results grid.
   private readonly gridCell = inject(GridCell, { optional: true });
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
 
   showBookmark = signal(false);
   isLineClamped = signal<boolean>(true);
+
+  /**
+   * Toggles the title's line clamp, but only for the card the focus is actually on.
+   *
+   * The scope is the grid cell when there is one — that is where the grid puts the focus, and the
+   * card is its child — and the card's own element otherwise, on a page that renders it outside a
+   * grid. Without this test every rendered card would toggle at once, and typing a capital T in the
+   * search box would toggle the whole list.
+   */
+  protected toggleLineClampIfFocused(): void {
+    const scope = this.gridCell?.element ?? this.host.nativeElement;
+    const active = document.activeElement;
+    if (!active || (active !== scope && !scope.contains(active))) return;
+    this.isLineClamped.set(!this.isLineClamped());
+  }
 
   selected = computed(() => this.article()?.id === getState(this.selectionStore).id);
   // state of checkbox for multi-select

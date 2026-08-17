@@ -38,7 +38,11 @@
 <ng-template #categoriesZone>
   @if (isTabSearchActive()) {
     <nav id="search-zone-categories" data-search-zone="categories" tabindex="-1" [attr.aria-label]="'searchZones.categories' | transloco">
-      <navbar-tabs noTruncate="true" [ariaLabel]="'searchZones.categories' | transloco" />
+      <!-- No `ariaLabel` passed on purpose: the <nav> above already carries "Result categories", and
+           repeating it on the tablist has a screen reader announce the same words twice in a row.
+           The library's own translated default names the tab list. Same reasoning as the results
+           zone, whose region is named "Results" while the grid inside says "Search results". -->
+      <navbar-tabs noTruncate="true" />
     </nav>
   }
 </ng-template>

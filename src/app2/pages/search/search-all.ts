@@ -350,8 +350,15 @@ export class SearchAllComponent {
     return !!basket || (Array.isArray(filters) && filters.length > 0) || this.aggregationsStore.aggregations().length > 0;
   });
 
-  /** Whether the filters zone renders anything at all — gates both the zone and its skip link. */
-  protected readonly hasFiltersZone = computed(() => this.hasAsideFilters() || this.hasFilterBarContent());
+  /**
+   * Whether the filters zone renders anything at all — gates both the zone and its skip link.
+   *
+   * `hasFilterBarContent()` only counts below 1024px if there is a filter bar to show it in, and the
+   * mobile branch renders none: its zone holds the drawer toggle alone. Without the `isMobile()`
+   * test, a query with aggregations announced a "Filters" region of zero width and height, with
+   * nothing to tab to and no focus ring to see — exactly the empty region this was meant to avoid.
+   */
+  protected readonly hasFiltersZone = computed(() => this.hasAsideFilters() || (!this.isMobile() && this.hasFilterBarContent()));
 
   /**
    * The five zones of the page, in DOM order, each with the shortcut that jumps to it.
