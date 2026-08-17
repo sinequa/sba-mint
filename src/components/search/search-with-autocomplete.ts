@@ -25,7 +25,15 @@ import { SearchComponent } from "./search.component";
     <app-search (debounced)="searchText.set($event)" (validated)="search($event)" (selected)="selected($event)">
       <app-autocomplete [text]="searchText()" />
     </app-search>
-  `
+  `,
+  // A custom element defaults to `display: inline`, where a width and a vertical padding do nothing.
+  // It happened to work because every call site made it a flex item, which blockifies it — so the
+  // component only laid out correctly by virtue of its parent. Wrapping it in the search landmark
+  // removed that accident and the field lost its width and its spacing. Owning the display here is
+  // what makes the component independent of where it is used.
+  host: {
+    class: "block"
+  }
 })
 export class SearchWithAutocompleteComponent {
   readonly queryParamsStore = inject(QueryParamsStore);
