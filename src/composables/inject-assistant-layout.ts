@@ -6,10 +6,18 @@ import { HubConnection } from "@microsoft/signalr";
 import { getState } from "@ngrx/signals";
 import { SavedChat } from "@sinequa/assistant/chat";
 import { CCApp, error, Query, warn } from "@sinequa/atomic";
-import { injectAtomicClient, AggregationsStore, ApplicationService, AppStore, PrincipalStore, QueryParamsStore, SelectionStore } from "@sinequa/atomic-angular";
+import {
+  injectAtomicClient,
+  focusWhenReady,
+  AggregationsStore,
+  ApplicationService,
+  AppStore,
+  PrincipalStore,
+  QueryParamsStore,
+  SelectionStore
+} from "@sinequa/atomic-angular";
 import { injectCurrentUrl } from "@utils/routing";
 import { filter, firstValueFrom, skip, take } from "rxjs";
-import { focusWhenReady } from "./focus-when-ready";
 import { injectUrlQueryParamsSync, UrlQueryParamInputs } from "./url-query-params-sync";
 
 // Minimal public API required from the assistant component

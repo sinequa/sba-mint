@@ -1,9 +1,9 @@
-import { Component, computed, effect, inject, signal, viewChild } from "@angular/core";
+import { Component, computed, DestroyRef, effect, inject, signal, viewChild } from "@angular/core";
 import { ConverterSelectComponent } from "@components/preview/converter-select/converter-select";
 import { TranslocoPipe } from "@jsverse/transloco";
 import { getState } from "@ngrx/signals";
 import { Article, CCApp, PreviewData, Query } from "@sinequa/atomic";
-import { AdvancedSearch, AppStore, CConverter, PreviewService, SelectionStore } from "@sinequa/atomic-angular";
+import { AdvancedSearch, AppStore, CConverter, focusWhenReady, PreviewService, SelectionStore } from "@sinequa/atomic-angular";
 import {
   ButtonComponent,
   DialogComponent,
@@ -64,6 +64,7 @@ export class PreviewDialogComponent {
   protected readonly appStore = inject(AppStore);
   protected readonly selectionStore = inject(SelectionStore);
   protected readonly previewService = inject(PreviewService);
+  private readonly destroyRef = inject(DestroyRef);
   protected readonly appFeatures = this.appStore.general()?.features;
 
   public readonly article = signal<Article | undefined>(undefined);
@@ -129,6 +130,29 @@ export class PreviewDialogComponent {
     if (value === "chat" || value === "summary" || value === "find") {
       this.activeTab.set(value);
     }
+  }
+
+  /**
+   * Toggles the side panel and, on expand, moves the focus into it.
+   *
+   * The focus move used to come from keyux's `jumpKeyUX`, which watched `aria-controls` and jumped on
+   * Enter. That is gone with keyux, and it is better handled here: `aria-controls` is a relationship
+   * pointer, not a promise to move the focus, and a generic engine doing it for every element
+   * carrying the attribute is a trap — most disclosure buttons want the focus to stay put.
+   *
+   * `focusWhenReady` rather than a bare `focus()`: the panel is revealed by change detection, so its
+   * first control is not focusable yet at this point.
+   */
+  protected toggleSidebar(): void {
+    const expanding = !this.sidebarExpanded();
+    this.sidebarExpanded.set(expanding);
+    if (!expanding) return;
+
+    focusWhenReady(
+      () => document.querySelector<HTMLElement>("#preview-dialog-sidebar button, #preview-dialog-sidebar [tabindex]:not([tabindex='-1'])"),
+      "#preview-dialog-sidebar",
+      { destroyRef: this.destroyRef }
+    );
   }
 
   /**

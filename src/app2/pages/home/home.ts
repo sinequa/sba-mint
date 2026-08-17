@@ -3,7 +3,7 @@ import { toSignal } from "@angular/core/rxjs-interop";
 import { SheetPreviewerComponent } from "@components/preview/sheet-previewer";
 import { SearchWithAutocompleteComponent } from "@components/search/search-with-autocomplete";
 import { WidgetsTabsComponent } from "@components/widgets/widgets-tabs";
-import { provideTranslocoScope, TranslocoService } from "@jsverse/transloco";
+import { provideTranslocoScope, TranslocoPipe, TranslocoService } from "@jsverse/transloco";
 import { error } from "@sinequa/atomic";
 import { injectAtomicClient, AggregationsStore, ApplicationService, AppStore, FiltersBarComponent, SelectionStore, signIn } from "@sinequa/atomic-angular";
 
@@ -27,7 +27,13 @@ import { injectAtomicClient, AggregationsStore, ApplicationService, AppStore, Fi
       <div class="md:m-auto md:w-[80%]">
         <div class="mx-2 flex flex-col gap-16">
           <div class="flex flex-col gap-4">
-            <search-with-autocomplete />
+            <!-- Native search landmark, so a screen reader can jump straight to the query field
+                 instead of walking the page. Carried by the page rather than by
+                 search-with-autocomplete, which the search page also uses and where the landmark
+                 doubles as the target of a zone shortcut. -->
+            <search [attr.aria-label]="'searchZones.query' | transloco">
+              <search-with-autocomplete />
+            </search>
             <filters-bar class="gap-1" homepage />
           </div>
           <widgets-tabs />
@@ -36,7 +42,7 @@ import { injectAtomicClient, AggregationsStore, ApplicationService, AppStore, Fi
     </div>
     <sheet-previewer />
   `,
-  imports: [SearchWithAutocompleteComponent, WidgetsTabsComponent, SheetPreviewerComponent, FiltersBarComponent],
+  imports: [SearchWithAutocompleteComponent, WidgetsTabsComponent, SheetPreviewerComponent, FiltersBarComponent, TranslocoPipe],
   providers: [provideTranslocoScope("bookmarks", "searches", "collections")],
   host: {
     class: "block mt-16"

@@ -55,8 +55,15 @@ const HIDDEN_METADATA = ["web", "htm", "html", "xhtm", "xhtml", "mht", "mhtml", 
     CalendarDayIcon
   ],
   templateUrl: "./record-card.html",
+  // Shift+T toggles the title's line clamp, on the focused card only.
+  //
+  // It used to listen on `document`, which had three consequences: N listeners for N rendered cards,
+  // every card toggling at once, and — since there was no typing guard — a capital T typed in the
+  // search box toggling the whole list. Bound to the host, it is also WCAG 2.1.4 conformant: a
+  // single-character shortcut is allowed when it is only active while its component has focus. The
+  // focus does land on the card since the results became an ARIA grid.
   host: {
-    "(document:keydown.shift.t)": "isLineClamped.set(!isLineClamped())"
+    "(keydown.shift.t)": "isLineClamped.set(!isLineClamped())"
   },
   hostDirectives: [
     {

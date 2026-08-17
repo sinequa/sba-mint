@@ -27,8 +27,9 @@ import { RecordCard } from "../record/record-card";
     CalendarDayIcon
   ],
   templateUrl: "./slide-card.html",
+  // Host-bound rather than on `document` — see RecordCard for why.
   host: {
-    "(document:keydown.shift.t)": "isLineClamped.set(!isLineClamped())"
+    "(keydown.shift.t)": "isLineClamped.set(!isLineClamped())"
   }
 })
 export class SlideCard extends RecordCard {

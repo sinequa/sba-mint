@@ -177,5 +177,23 @@
   "all": "all",
   "searchFailed": "The search could not be completed.",
   "searchFailedSuggestion": "The server refused the query. Try again, and contact your administrator if the problem persists.",
-  "retry": "Try again"
+  "retry": "Try again",
+  "searchZones": {
+    "title": "Page zones",
+    "skipTo": "Skip to a zone",
+    "query": "Search query",
+    "categories": "Result categories",
+    "filters": "Filters",
+    "options": "Result options",
+    "results": "Results",
+    "filtersPanel": "Filters panel"
+  },
+  "shortcuts": {
+    "title": "Keyboard shortcuts",
+    "help": "Show keyboard shortcuts",
+    "featureFlags": "Open feature flags"
+  },
+  "autocomplete": {
+    "suggestions": "Search suggestions"
+  }
 }

@@ -70,7 +70,6 @@
     "clsx": "^2.1.0",
     "date-fns": "^2.29.3",
     "highlight-words": "^1.2.2",
-    "keyux": "^0.8.2",
     "lodash": "^4.17.21",
     "markdown-it": "^14.1.0",
     "ngx-sonner": "^3.1.0",

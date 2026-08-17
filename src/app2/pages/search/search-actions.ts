@@ -37,23 +37,46 @@ import { SquareCheckBigIcon, SquareIcon, SquareMinusIcon } from "@sinequa/ui";
 
     <!-- sort selector and export button -->
     @if (hasRowCount()) {
-      <div class="flex items-center gap-1 has-[+ul>li.no-records]:hidden">
-        <button variant="tertiary" (click)="selectAll.emit()">
-          @switch (selectedAll()) {
-            @case ("all") {
-              <SquareCheckBig />
-              <span class="truncate">{{ "searches.selection.unselectAll" | transloco }}</span>
+      <!-- role="group" and NOT role="toolbar".
+           A toolbar would cut the zone from three tab stops to one, but it needs its roving focus to
+           reach the real focusable of each widget — and for both sort-selector and switch that
+           element lives inside the component, behind a host that is display:contents with no role.
+           Putting ngToolbarWidget on those hosts makes an inert element focusable while the inner
+           control keeps its own tab stop: two stops, one of them useless. Making it work needs focus
+           delegation in the library, which is its own piece of work (see the follow-up ticket).
+           A group role is honest in the meantime: neutral, announced on focus, and the swap to
+           toolbar later changes nothing about the id, the tabindex or the label. What must never
+           happen is role=toolbar without arrow-key navigation — announcing a toolbar that does not
+           behave like one is worse than saying nothing.
+           (No backticks in this comment: the template is a template literal.) -->
+      <section
+        id="search-zone-options"
+        data-search-zone="options"
+        role="group"
+        tabindex="-1"
+        [attr.aria-label]="'searchZones.options' | transloco"
+        class="flex items-center gap-1">
+          <!-- role="checkbox" with a tri-state aria-checked, and a STABLE name: the label used to be
+               the state ("Select all" / "Unselect all"), which would then say the same thing twice
+               once aria-checked carries it. The icon keeps showing the state on screen. -->
+          <button
+            role="checkbox"
+            [attr.aria-checked]="selectedAll() === 'all' ? 'true' : selectedAll() === 'some' ? 'mixed' : 'false'"
+            variant="tertiary"
+            (click)="selectAll.emit()">
+            @switch (selectedAll()) {
+              @case ("all") {
+                <SquareCheckBig />
+              }
+              @case ("some") {
+                <SquareMinusIcon />
+              }
+              @default {
+                <SquareIcon />
+              }
             }
-            @case ("some") {
-              <SquareMinusIcon />
-              <span class="truncate">{{ "searches.selection.selectAll" | transloco }}</span>
-            }
-            @default {
-              <SquareIcon />
-              <span class="truncate">{{ "searches.selection.selectAll" | transloco }}</span>
-            }
-          }
-        </button>
+            <span class="truncate">{{ "searches.selection.selectAll" | transloco }}</span>
+          </button>
         <sort-selector class="ms-auto" [result]="result()!" position="bottom-start" (onSort)="onSort($event)" />
 
         <!-- AI Overview visibility. One-way binding, not [(checked)]: the user settings store owns
@@ -66,7 +89,7 @@ import { SquareCheckBigIcon, SquareIcon, SquareMinusIcon } from "@sinequa/ui";
             {{ "aiOverview" | transloco }}
           </label>
         }
-      </div>
+      </section>
     }
   `
 })

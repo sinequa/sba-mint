@@ -4,7 +4,6 @@ import { getState } from "@ngrx/signals";
 import { error, info, setGlobalConfig, warn } from "@sinequa/atomic";
 import { initializeAadHttpClient } from "@sinequa/atomic/spfx";
 import { UserSettingsStore } from "@sinequa/atomic-angular";
-import { focusGroupKeyUX, hiddenKeyUX, hotkeyKeyUX, jumpKeyUX, pressKeyUX, startKeyUX } from "keyux";
 // datepicker i18n https://mymth.github.io/vanillajs-datepicker/#/i18n
 import Datepicker from "vanillajs-datepicker/Datepicker";
 // @ts-expect-error: missing types
@@ -28,11 +27,6 @@ Object.assign(Datepicker.locales, fr, de);
 // client backing it, and the agent/assistant libraries read it directly. Completed below with the
 // `backendUrl`/`app` the host web part supplies, and with `uiLanguage` by `bootstrapApp`.
 setGlobalConfig(environment);
-
-/**
- * keyux configuration
- */
-startKeyUX(window, [hotkeyKeyUX(), focusGroupKeyUX(), pressKeyUX("is-pressed"), jumpKeyUX(), hiddenKeyUX()]);
 
 // The SPFx host web part must set this context BEFORE loading the bundle (see spfx-context.ts).
 let spfxContext = (globalThis as unknown as { __MINT_SPFX_CONTEXT__?: MintSpfxContext }).__MINT_SPFX_CONTEXT__;

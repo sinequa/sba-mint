@@ -17,6 +17,7 @@ import {
   AppStore,
   AsideFiltersComponent,
   FiltersBarComponent,
+  focusWhenReady,
   InfinityScrollDirective,
   NavbarTabsComponent,
   NoResultComponent,
@@ -26,6 +27,7 @@ import {
   SearchFeedbackComponent,
   SelectionService,
   SelectionStore,
+  ShortcutDirective,
   UserSettingsStore
 } from "@sinequa/atomic-angular";
 import { ButtonComponent, cn } from "@sinequa/galactik";
@@ -57,6 +59,7 @@ type Result = R & { nextPage?: number; previousPage?: number };
     SearchWithAutocompleteComponent,
     ButtonComponent,
     RowGridComponent,
+    ShortcutDirective,
     FilterIcon,
     FrownIcon,
     XMarkIcon,
@@ -160,6 +163,7 @@ export class SearchAllComponent {
   cn = cn;
 
   private injector = inject(Injector);
+  private readonly destroyRef = inject(DestroyRef);
 
   // all injected services and stores
   protected readonly queryService = inject(QueryService);
@@ -334,6 +338,55 @@ export class SearchAllComponent {
     return this.appStore.getAuthorized(asideFilters).length > 0;
   });
 
+  /**
+   * Mirror of `filters-bar`'s own render condition (`hasFilters || basket || aggregations`).
+   *
+   * Duplicated and admittedly fragile, but a skip link pointing at a bar that renders nothing is a
+   * trap, and the library exposes no way to ask. TODO lib: expose a `hasContent` output on
+   * `filters-bar` and read that instead.
+   */
+  private readonly hasFilterBarContent = computed(() => {
+    const { filters, basket } = getState(this.queryParamsStore);
+    return !!basket || (Array.isArray(filters) && filters.length > 0) || this.aggregationsStore.aggregations().length > 0;
+  });
+
+  /** Whether the filters zone renders anything at all — gates both the zone and its skip link. */
+  protected readonly hasFiltersZone = computed(() => this.hasAsideFilters() || this.hasFilterBarContent());
+
+  /**
+   * The five zones of the page, in DOM order, each with the shortcut that jumps to it.
+   *
+   * The numbers are FIXED: an absent zone leaves a hole rather than renumbering. Renumbering would
+   * make Alt+5 mean "filters" on one query and "results" on the next, and muscle memory is the only
+   * thing a shortcut buys.
+   *
+   * `available` gates the skip link AND the zone itself, so a link can never point at a zone that is
+   * not there. A single source of truth per zone, not two conditions to keep in step.
+   */
+  protected readonly zones = [
+    { id: "search-zone-query", key: "query", combo: "Alt+1", labelKey: "searchZones.query", available: () => true },
+    { id: "search-zone-categories", key: "categories", combo: "Alt+2", labelKey: "searchZones.categories", available: () => this.isTabSearchActive() },
+    { id: "search-zone-filters", key: "filters", combo: "Alt+3", labelKey: "searchZones.filters", available: () => this.hasFiltersZone() },
+    { id: "search-zone-options", key: "options", combo: "Alt+4", labelKey: "searchZones.options", available: () => this.hasRowCount() },
+    { id: "search-zone-results", key: "results", combo: "Alt+5", labelKey: "searchZones.results", available: () => true }
+  ] as const;
+
+  /** Zones actually on the page, for the skip-link bar. */
+  protected readonly availableZones = computed(() => this.zones.filter(zone => zone.available()));
+
+  /**
+   * Moves the focus to a zone container.
+   *
+   * `focusWhenReady` rather than a bare `focus()`: it retries every frame, which covers a container
+   * that change detection has not revealed yet. No `scrollIntoView` — the browser's own minimal
+   * scroll is enough, and a `scrollIntoView` walks up to the application inset, which is
+   * `overflow-clip` precisely to guard against that (ES-31592).
+   */
+  protected focusZone(id: string, event?: Event): void {
+    event?.preventDefault();
+    focusWhenReady(() => document.getElementById(id), `#${id}`, { destroyRef: this.destroyRef });
+  }
+
   conditionalMessageHandler: Map<string, MessageHandler<{ result: string }>> = new Map();
 
   constructor(destroyRef: DestroyRef) {
@@ -496,12 +549,47 @@ export class SearchAllComponent {
   }
 
   toggleFilters(): void {
+    // Remember what opened the drawer, so closing it can hand the focus back instead of dropping it
+    // on the body. Only meaningful when opening, and only when the opener is a real control.
+    if (this.filtersCollapsed()) {
+      const active = document.activeElement as HTMLElement | null;
+      this.filtersOpener = active && active !== document.body ? active : null;
+    }
     this.filtersCollapsed.set(!this.filtersCollapsed());
   }
 
-  /** Auto-close the floating left filters drawer when the pointer leaves it (better desktop UX). */
-  protected closeFilters(): void {
+  /** What had the focus when the filters drawer was opened, to give it back on close. */
+  private filtersOpener: HTMLElement | null = null;
+
+  /**
+   * Closes the floating left filters drawer.
+   *
+   * `panel` is passed by the pointer path only: leaving the drawer with the mouse must NOT close it
+   * while the keyboard is inside it — otherwise a stray pointer movement makes the panel vanish from
+   * under someone who is tabbing through the facets, and takes their focus with it.
+   */
+  protected closeFilters(panel?: HTMLElement): void {
+    if (panel?.contains(document.activeElement)) return;
     this.filtersCollapsed.set(true);
+    this.restoreFiltersFocus();
+  }
+
+  /**
+   * Keyboard counterpart of `mouseleave`: the focus genuinely leaving the drawer closes it.
+   *
+   * `relatedTarget` is where the focus is going, and the containment test is what makes this work —
+   * a plain `focusout` fires on every move between two controls inside the panel.
+   */
+  protected onDrawerFocusOut(event: FocusEvent, panel: HTMLElement): void {
+    if (panel.contains(event.relatedTarget as Node | null)) return;
+    this.filtersCollapsed.set(true);
+  }
+
+  /** Hands the focus back to whatever opened the drawer, if it is still in the document. */
+  private restoreFiltersFocus(): void {
+    const opener = this.filtersOpener;
+    this.filtersOpener = null;
+    if (opener?.isConnected) opener.focus({ preventScroll: true });
   }
 
   getArticleType(docType?: string): Type<unknown> {

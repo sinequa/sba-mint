@@ -276,3 +276,22 @@ record-card :focus-visible,
 slide-card :focus-visible {
   outline-offset: -2px;
 }
+
+/* Targets of the Alt+1..5 zone shortcuts: containers made focusable by script.
+ *
+ * Unlike #main-content, which the shell leaves `outline-none`, the ring here MUST be visible — it is
+ * the only feedback a sighted keyboard user gets that the jump happened, and there are five zones to
+ * tell apart rather than one page to enter. The rule lives here rather than as a repeated utility
+ * class because the targets sit in two different files and would drift.
+ *
+ * The results zone gets an inward offset: it sits inside a scroll container (px-1) that would clip an
+ * outward ring, the same reason the cards above use a negative offset. */
+[data-search-zone]:focus-visible {
+  border-radius: var(--radius-sm);
+  outline: 2px solid var(--stroke-focus);
+  outline-offset: 2px;
+}
+
+[data-search-zone="results"]:focus-visible {
+  outline-offset: -2px;
+}

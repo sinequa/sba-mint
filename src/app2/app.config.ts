@@ -21,6 +21,7 @@ import {
   FILTERS_BREAKPOINT,
   HIGHLIGHTS,
   PREVIEW_CONFIG,
+  provideKeyboardShortcuts,
   RECENT_SEARCHES_CONFIG,
   RECENT_SEARCHES_OPTIONS,
   ROUTE_COMPONENTS,
@@ -69,6 +70,11 @@ export const appConfig: ApplicationConfig = {
     // Capture l'injector racine pour les dialogs `createCallable` : permet d'appeler
     // `X.call(props)` de n'importe où sans passer `{ injector }` à chaque fois.
     provideCallable(),
+
+    // Starts the keyboard shortcut engine, which replaces keyux. It has to be eager: the service
+    // installs its single keydown listener in its constructor, so without this the shortcuts of the
+    // first page would only start working once something else happened to inject it.
+    provideKeyboardShortcuts(),
 
     // Surfaces failed backend requests as toasts, for the requests going through the client. It
     // complements `toastInterceptorFn` rather than replacing it: that one covers the HttpClient

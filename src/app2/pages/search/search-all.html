@@ -1,85 +1,146 @@
+<!-- Skip-link bar for the five zones of the page (WCAG 2.4.1), rendered once above both branches:
+     the zone ids live inside the branches, but only one branch is ever instantiated.
+
+     <button> and not <a href="#id">: the application uses hash routing (withHashLocation()), so a
+     fragment would trigger a navigation — and a ctrl+click on an anchor would navigate even with
+     preventDefault. The shell's own skip link has that latent flaw; it is not worth propagating.
+
+     The buttons carry the shortcuts through [keyShortcut], so link and shortcut share one handler:
+     an absent zone has neither, and can never become a trap. Deliberately no <nav>: the page
+     already holds two navigation landmarks and a third would drown the list of regions.
+
+     The <ul>/<li> keep no class: Tailwind's preflight zeroes their margins and list-style, and the
+     buttons are `position: absolute` until focused, so the list collapses to nothing on its own.
+     `display: contents` is NOT an option here — Chrome then drops the list role, and with it the
+     aria-label. -->
+<ng-template #zoneSkipLinks>
+  <ul [attr.aria-label]="'searchZones.skipTo' | transloco">
+    @for (zone of availableZones(); track zone.id) {
+      <li>
+        <button
+          type="button"
+          class="sr-only focus:not-sr-only focus:absolute focus:start-2 focus:top-2 focus:z-50 focus:rounded-(--radius-sm) focus:bg-(--bg-neutral-white) focus:px-4 focus:py-2 focus:text-(--font-primary-base) focus:outline-2 focus:outline-(--stroke-focus) focus:outline-solid"
+          [keyShortcut]="zone.combo"
+          [shortcutLabelKey]="zone.labelKey"
+          shortcutCategoryKey="searchZones.title"
+          (click)="focusZone(zone.id, $event)">
+          {{ zone.labelKey | transloco }}
+        </button>
+      </li>
+    }
+  </ul>
+</ng-template>
+
+<!-- Result categories, shared by both branches: same markup, and it is the target of Alt+2.
+     <nav> is defensible rather than excessive — activating a tab is a real router.navigate, and the
+     overflow menu holds routerLink anchors. A tablist inside a nav is legal: nav constrains no
+     children. -->
+<ng-template #categoriesZone>
+  @if (isTabSearchActive()) {
+    <nav id="search-zone-categories" data-search-zone="categories" tabindex="-1" [attr.aria-label]="'searchZones.categories' | transloco">
+      <navbar-tabs noTruncate="true" [ariaLabel]="'searchZones.categories' | transloco" />
+    </nav>
+  }
+</ng-template>
+
 <!-- results list template — defined once, used in both mobile and desktop branches -->
 <ng-template #resultsList>
-  <!-- The skeleton is hidden from assistive technology, so loading and result count are announced
+  <!-- The region wraps the WHOLE template, not just row-grid, for three reasons: one edit covers
+       both branches; it takes in the status message, the skeleton, the error and NoResult, so the
+       target of Alt+5 exists even with zero results — otherwise the shortcut becomes a trap; and
+       row-grid already owns a roving [tabindex], which a literal tabindex="-1" would collide with.
+       Named "results" rather than reusing "searchResults": the grid inside already announces that,
+       and two identical names in one announcement read as a bug. -->
+  <section id="search-zone-results" data-search-zone="results" tabindex="-1" class="block" [attr.aria-label]="'searchZones.results' | transloco">
+    <!-- The skeleton is hidden from assistive technology, so loading and result count are announced
        here instead — without it, running a search, filtering or sorting replaces the list in
        complete silence (WCAG 4.1.3). -->
-  <p role="status" class="sr-only">
-    @if (query.isPending()) {
-      {{ "searchInProgress" | transloco }}
-    } @else if (hasRowCount()) {
-      {{ "resultCount" | transloco: { count: result()?.rowCount ?? 0 } }}
-    }
-  </p>
-
-  <!-- skeleton part -->
-  @if (query.isPending()) {
-    <ul class="mt-4 flex flex-col gap-2 overflow-auto" aria-hidden="true">
-      @for (n of [1, 2, 3]; track $index) {
-        <li><CardSkeleton /></li>
+    <p role="status" class="sr-only">
+      @if (query.isPending()) {
+        {{ "searchInProgress" | transloco }}
+      } @else if (hasRowCount()) {
+        {{ "resultCount" | transloco: { count: result()?.rowCount ?? 0 } }}
       }
-    </ul>
-  }
-  <!-- if results have been found -->
-  @else if (hasRowCount()) {
-    <!-- A grid, not a list: results hold several controls each (select, bookmark, preview, menu),
+    </p>
+
+    <!-- skeleton part -->
+    @if (query.isPending()) {
+      <ul class="mt-4 flex flex-col gap-2 overflow-auto" aria-hidden="true">
+        @for (n of [1, 2, 3]; track $index) {
+          <li><CardSkeleton /></li>
+        }
+      </ul>
+    }
+    <!-- if results have been found -->
+    @else if (hasRowCount()) {
+      <!-- A grid, not a list: results hold several controls each (select, bookmark, preview, menu),
          which a `listbox` forbids and a plain list leaves without arrow-key navigation. ↑↓ move
          from one card to the next, Tab enters the focused card's own controls, and the list takes
          a single tab stop instead of four per card. The grid itself lives in `row-grid`, shared with
          the bookmarks page and the widget lists; `aria-rowcount` is passed because this list is
          filled as the user scrolls, so what is rendered is not the total. -->
-    <row-grid
-      class="mt-4 block"
-      [items]="allRows()"
-      [ariaLabel]="'searchResults' | transloco"
-      [ariaRowCount]="result()?.rowCount ?? null"
-      [trackBy]="trackArticle"
-      (rowActivate)="openArticle($event)"
-      (endApproached)="nextPage()">
-      <ng-template let-article>
-        <ng-container
-          *ngComponentOutlet="getArticleType(article?.docformat); inputs: { article, strategy: 'replace', allowAI: allowAI() && enabledUserInput() }" />
-      </ng-template>
-    </row-grid>
+      <row-grid
+        class="mt-4 block"
+        [items]="allRows()"
+        [ariaLabel]="'searchResults' | transloco"
+        [ariaRowCount]="result()?.rowCount ?? null"
+        [trackBy]="trackArticle"
+        (rowActivate)="openArticle($event)"
+        (endApproached)="nextPage()">
+        <ng-template let-article>
+          <ng-container
+            *ngComponentOutlet="getArticleType(article?.docformat); inputs: { article, strategy: 'replace', allowAI: allowAI() && enabledUserInput() }" />
+        </ng-template>
+      </row-grid>
 
-    <!-- infinite scroll trigger -->
-    @if (query.hasNextPage()) {
-      <div class="h-3.75" infinity-scroll (onScroll)="nextPage()"></div>
+      <!-- infinite scroll trigger -->
+      @if (query.hasNextPage()) {
+        <div class="h-3.75" infinity-scroll (onScroll)="nextPage()"></div>
+      }
+
+      <feedback
+        variant="secondary"
+        [class]="cn('fixed right-8 bottom-3 z-9 hidden lg:block', hideFeedback() && '-bottom-12')"
+        [pages]="query.data()?.pages"
+        (onClose)="onFeedbackClose()" />
     }
-
-    <feedback
-      variant="secondary"
-      [class]="cn('fixed right-8 bottom-3 z-9 hidden lg:block', hideFeedback() && '-bottom-12')"
-      [pages]="query.data()?.pages"
-      (onClose)="onFeedbackClose()" />
-  }
-  <!-- if the search itself failed — checked before the "no results" fallback, which would otherwise
+    <!-- if the search itself failed — checked before the "no results" fallback, which would otherwise
        blame the query for a backend that refused it -->
-  @else if (query.isError()) {
-    <div
-      class="mt-4 flex flex-col items-start gap-2 rounded-md border border-(--stroke-error-muted) bg-(--bg-error-lightest) p-4 text-(--font-error-base)"
-      role="alert">
-      <header class="flex items-center gap-2 text-xl font-semibold">
-        <frown-icon class="text-3xl" />
-        <p>{{ "searchFailed" | transloco }}</p>
-      </header>
-      <p>{{ "searchFailedSuggestion" | transloco }}</p>
-      <button variant="secondary" size="sm" (click)="query.refetch()">{{ "retry" | transloco }}</button>
-    </div>
-  }
-  <!-- if no results have been found -->
-  @else {
-    <NoResult class="mt-4 bg-(--bg-warning-base-alt) text-(--font-warning-base)" />
-  }
+    @else if (query.isError()) {
+      <div
+        class="mt-4 flex flex-col items-start gap-2 rounded-md border border-(--stroke-error-muted) bg-(--bg-error-lightest) p-4 text-(--font-error-base)"
+        role="alert">
+        <header class="flex items-center gap-2 text-xl font-semibold">
+          <frown-icon class="text-3xl" />
+          <p>{{ "searchFailed" | transloco }}</p>
+        </header>
+        <p>{{ "searchFailedSuggestion" | transloco }}</p>
+        <button variant="secondary" size="sm" (click)="query.refetch()">{{ "retry" | transloco }}</button>
+      </div>
+    }
+    <!-- if no results have been found -->
+    @else {
+      <NoResult class="mt-4 bg-(--bg-warning-base-alt) text-(--font-warning-base)" />
+    }
+  </section>
 </ng-template>
 
 <!-- left filters drawer — floating slide-in panel (non-modal), reused from the agent page pattern.
      Hosts the `position: 'left' | 'both'` filters. Auto-closes when the pointer leaves it. -->
 <ng-template #filtersDrawer>
+  <!-- Keyboard equivalents of `mouseleave`, which used to be the only way out of this panel: Escape
+       closes it, and so does the focus genuinely leaving it. The panel stays non-modal on purpose —
+       turning it into a modal Sheet would change the pointer behaviour (it opens on hover) for
+       everyone, to fix a keyboard problem. -->
   <aside
+    #filtersDrawerPanel
     class="absolute top-0 left-0 z-30 h-full w-[20rem] p-3 transition-transform duration-300 ease-out max-md:w-full"
     [class.-translate-x-full]="filtersCollapsed()"
     [inert]="filtersCollapsed()"
-    (mouseleave)="closeFilters()">
+    [attr.aria-label]="'searchZones.filtersPanel' | transloco"
+    (keydown.escape)="closeFilters()"
+    (focusout)="onDrawerFocusOut($event, filtersDrawerPanel)"
+    (mouseleave)="closeFilters(filtersDrawerPanel)">
     <!-- --radius-lg, like the dialog surfaces and the preview box: rounded-3xl resolved to 28px,
          a different corner from every other panel of the page. -->
     <div class="flex h-full w-full flex-col gap-2 rounded-(--radius-lg) border border-(--popover-border) bg-(--popover) px-4 py-3 shadow-lg">
@@ -107,27 +168,50 @@
     <div class="relative z-5 flex w-full flex-col bg-background p-4">
       <!-- The page had no heading at any level, so navigating by headings — the first move with a
            screen reader — landed nowhere. Visually hidden: the search bar already says it on screen. -->
+      <ng-container *ngTemplateOutlet="zoneSkipLinks" />
       <h1 class="sr-only">{{ "searchResults" | transloco }}</h1>
-      <search-with-autocomplete class="w-full pt-11 md:pt-0" />
 
-      @if (isTabSearchActive()) {
-        <navbar-tabs noTruncate="true" />
+      <!-- <search> is the native landmark (role=search), carried by the page rather than by
+           search-with-autocomplete: that component also serves /home, and putting the landmark
+           inside it would leave two nested containers here — the landmark in the component, the jump
+           target in the page. One element owns the role, the id and the tabindex.
+           The padding moves onto the wrapper: a focus ring has to hug the search bar, not the bar
+           plus 32px of empty space. -->
+      <search
+        id="search-zone-query"
+        data-search-zone="query"
+        tabindex="-1"
+        class="block w-full pt-11 md:pt-0"
+        [attr.aria-label]="'searchZones.query' | transloco">
+        <search-with-autocomplete class="w-full" />
+      </search>
+
+      <ng-container *ngTemplateOutlet="categoriesZone" />
+
+      <!-- `!isMobile()` was here, inside the `@if (isMobile())` branch: the condition could never be
+           true, so the button did not exist and the filters drawer was simply unreachable on mobile.
+           The drawer is already built for it — see its `max-md:w-full`.
+           This branch shows no filters-bar, so the zone is the toggle button alone. -->
+      @if (hasFiltersZone()) {
+        <section
+          id="search-zone-filters"
+          data-search-zone="filters"
+          tabindex="-1"
+          class="mt-2 block self-start"
+          [attr.aria-label]="'searchZones.filters' | transloco">
+          @if (hasAsideFilters()) {
+            <button variant="tertiary" [iconOnly]="true" (click)="toggleFilters()" [title]="'filters' | transloco" [attr.aria-label]="'filters' | transloco">
+              <filter-icon />
+            </button>
+          }
+        </section>
       }
 
-      @if (hasAsideFilters() && !isMobile()) {
-        <button
-          variant="tertiary"
-          [iconOnly]="true"
-          class="mt-2 self-start"
-          (click)="toggleFilters()"
-          [title]="'filters' | transloco"
-          [attr.aria-label]="'filters' | transloco">
-          <filter-icon />
-        </button>
-      }
-
+      <!-- `has-[+ul>li.no-records]:hidden` was dropped from the class list: it hid the actions when
+           the next sibling was a list whose only item carried `no-records`. There is no sibling
+           `<ul>` any more since the results became a `row-grid`, so it could not match anything. -->
       <app-search-actions
-        [class]="cn('z-1 flex flex-col gap-1 bg-background has-[+ul>li.no-records]:hidden')"
+        [class]="cn('z-1 flex flex-col gap-1 bg-background')"
         [result]="result()"
         [selectedAll]="selectedAll()"
         [allowAI]="allowAI()"
@@ -170,23 +254,41 @@
     <div class="main-column relative mx-auto flex w-full flex-col px-2.5" [class.with-preview]="hasPreview()">
       <!-- See the mobile branch: the page needs one level-one heading, and the search bar already
            carries the same information on screen. -->
+      <ng-container *ngTemplateOutlet="zoneSkipLinks" />
       <h1 class="sr-only">{{ "searchResults" | transloco }}</h1>
-      <search-with-autocomplete class="w-full py-4" />
 
-      @if (isTabSearchActive()) {
-        <navbar-tabs noTruncate="true" />
+      <!-- See the mobile branch for why <search> is carried by the page and holds the padding. -->
+      <search id="search-zone-query" data-search-zone="query" tabindex="-1" class="block w-full py-4" [attr.aria-label]="'searchZones.query' | transloco">
+        <search-with-autocomplete class="w-full" />
+      </search>
+
+      <ng-container *ngTemplateOutlet="categoriesZone" />
+
+      <!-- This row already wrapped the drawer toggle and the filter bar, so it is the zone. It is now
+           conditioned as well: an empty region announced as "Filters" is worse than none, and this
+           also drops the 32px of vertical padding the row used to keep when there was nothing to
+           filter. -->
+      @if (hasFiltersZone()) {
+        <section
+          id="search-zone-filters"
+          data-search-zone="filters"
+          tabindex="-1"
+          class="flex items-center gap-2 pt-4 pb-4"
+          [attr.aria-label]="'searchZones.filters' | transloco">
+          @if (hasAsideFilters()) {
+            <button variant="tertiary" [iconOnly]="true" (click)="toggleFilters()" [title]="'filters' | transloco" [attr.aria-label]="'filters' | transloco">
+              <filter-icon />
+            </button>
+          }
+          <filters-bar class="min-w-0 flex-1" />
+        </section>
       }
-      <div class="flex items-center gap-2 pt-4 pb-4">
-        @if (hasAsideFilters()) {
-          <button variant="tertiary" [iconOnly]="true" (click)="toggleFilters()" [title]="'filters' | transloco" [attr.aria-label]="'filters' | transloco">
-            <filter-icon />
-          </button>
-        }
-        <filters-bar class="min-w-0 flex-1" />
-      </div>
 
+      <!-- `has-[+ul>li.no-records]:hidden` was dropped from the class list: it hid the actions when
+           the next sibling was a list whose only item carried `no-records`. There is no sibling
+           `<ul>` any more since the results became a `row-grid`, so it could not match anything. -->
       <app-search-actions
-        [class]="cn('z-1 flex flex-col gap-1 bg-background has-[+ul>li.no-records]:hidden')"
+        [class]="cn('z-1 flex flex-col gap-1 bg-background')"
         [result]="result()"
         [selectedAll]="selectedAll()"
         [allowAI]="allowAI()"
