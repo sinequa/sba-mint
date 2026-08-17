@@ -6,7 +6,16 @@ import { PageZoneSkipLinksComponent } from "@components/page-zone-skip-links";
 import { WidgetsTabsComponent } from "@components/widgets/widgets-tabs";
 import { provideTranslocoScope, TranslocoPipe, TranslocoService } from "@jsverse/transloco";
 import { error } from "@sinequa/atomic";
-import { injectAtomicClient, AggregationsStore, ApplicationService, AppStore, FiltersBarComponent, SelectionStore, signIn } from "@sinequa/atomic-angular";
+import {
+  injectAtomicClient,
+  AggregationsService,
+  AggregationsStore,
+  ApplicationService,
+  AppStore,
+  FiltersBarComponent,
+  SelectionStore,
+  signIn
+} from "@sinequa/atomic-angular";
 import { injectPageZones } from "../../../composables/page-zones";
 
 @Component({
@@ -71,6 +80,7 @@ export class HomeComponent {
   readonly appStore = inject(AppStore);
   readonly applicationService = inject(ApplicationService);
   readonly aggregationStore = inject(AggregationsStore);
+  private readonly aggregationsService = inject(AggregationsService);
   readonly selectionStore = inject(SelectionStore);
   private readonly transloco = inject(TranslocoService);
   // Translated tab title via the service's selectTranslate — NOT the translateSignal helper, which
@@ -80,10 +90,19 @@ export class HomeComponent {
   protected readonly pageTitle = toSignal(this.transloco.selectTranslate("pageTitle.home"));
 
   /**
-   * Whether the filter bar shows anything. Mirrors its own render condition, which the library does not
-   * expose — a skip link pointing at a bar that renders nothing would be a trap.
+   * Whether the filter bar will show anything.
+   *
+   * Asks the very service the bar itself asks, with the same arguments — `homepage` keeps only the
+   * filters flagged `homepage: true`, so a page full of aggregations can still have an empty bar. An
+   * approximation on the store's raw aggregation count declared the zone present and left a region with
+   * a full width and no height: a skip link and an F6 stop leading to nothing.
    */
-  protected readonly hasFilters = computed(() => this.aggregationStore.aggregations().length > 0);
+  protected readonly hasFilters = computed(() => {
+    // Reading the store keeps this reactive: the service method is not a signal, but the authorized
+    // list is derived from the aggregations, so the count changes whenever they do.
+    this.aggregationStore.aggregations();
+    return this.aggregationsService.getAuthorizedFilters(undefined, [], [], true).length > 0;
+  });
 
   /**
    * The zones of this page, in DOM order. F6 / Shift+F6 cycle them; only the search field carries

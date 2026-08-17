@@ -95,9 +95,28 @@ export function injectPageZones(zones: readonly PageZone[]): PageZones {
     );
   };
 
+  /**
+   * Whether a zone is worth landing on: rendered, and with something in it.
+   *
+   * `available` is a declaration, and it cannot always know — a library component decides its own
+   * emptiness. The filter bar is the case in point: it renders nothing of its own accord when there is
+   * nothing to filter, which leaves a container with a full width and NO height. Landing there means a
+   * focus ring on nothing and no control to Tab to, so the cycle skips it.
+   *
+   * Measured rather than declared, because by the time a jump happens the DOM is the only source that
+   * knows. The declared condition still matters: it keeps an empty region out of the accessibility
+   * tree in the first place. The two are complementary.
+   */
+  const isReachable = (zone: PageZone): boolean => {
+    const container = document.getElementById(zone.id);
+    if (!container) return false;
+    const box = container.getBoundingClientRect();
+    return box.width > 0 && box.height > 0;
+  };
+
   /** Wraps, as a cycle should. From outside any zone, F6 enters by the first and Shift+F6 by the last. */
   const cycle = (direction: 1 | -1): void => {
-    const list = available();
+    const list = available().filter(isReachable);
     if (list.length === 0) return;
 
     const currentId = (document.activeElement as HTMLElement | null)?.closest<HTMLElement>("[data-page-zone]")?.id;
