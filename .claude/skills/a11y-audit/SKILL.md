@@ -100,6 +100,12 @@ toujours le dernier passage.
   hybride (fond clair + tokens sombres) et de **fausses violations de contraste**. Chaque run
   enregistre `themeWitness` / `themeAtScan` / `themeConsistent` : une découverte de contraste sur
   un état où `themeConsistent` est faux doit être écartée, pas rapportée.
+- **La classe `dark` posée ne prouve pas que le thème a pris.** Deux passages sur un DOM identique,
+  tous deux « verified », ont rapporté 6 violations de contraste puis aucune : la différence était
+  une pilule de recherche encore à `rgb(255,255,255)` au-dessus d'un corps déjà à `rgb(26,31,35)`.
+  `applyTheme` échantillonne donc les **surfaces** et exige qu'elles cessent de changer entre deux
+  lectures *et* qu'aucune grande surface opaque ne contredise la clarté du thème. Devant un écart de
+  contraste en sombre, toujours regarder `themeWitness.surfaces` avant de conclure.
 - **Un parcours clavier court n'est pas une preuve** : la marche s'arrête au bout de 3 arrêts
   déjà vus, et deux cartes de résultat voisines ont le même chemin CSS. Tout état ouvert par un
   clic démarre en plein milieu de la liste et se termine donc en 6 arrêts. Pour conclure sur ce
@@ -109,6 +115,111 @@ toujours le dernier passage.
   est activé au démarrage. Un parcours qui ne rapporte que 3 arrêts est le symptôme.
 - **`focus-visible` non appliqué ≠ focus invisible** : un élément focalisé par script n'est pas
   `:focus-visible`. Ces cas sortent en `focus-visible-not-applied` (à confirmer), pas en défaut.
+- **Edge n'honore plus `--ignore-certificate-errors`** : l'interstitiel « Your connection isn't
+  private » s'affiche quand même, `app-root` n'existe jamais et le harnais attend une
+  authentification qui ne viendra pas. C'est `Security.setIgnoreCertificateErrors` via CDP qui tient
+  (`ignoreCertificateErrors()`), et il faut le rejouer à chaque attachement : le réglage vit sur la
+  session, pas sur le profil.
+- **Un port CDP et un `--user-data-dir` par script**. Deux audits qui partagent le port pilotent le
+  même onglet : les frappes tombent dans la mauvaise page. Et le port seul ne suffit pas — Edge
+  confie un second lancement sur le même profil à l'instance déjà ouverte, en abandonnant
+  silencieusement le port de débogage.
+- **`querySelectorAll` renvoie l'ordre du document, pas l'ordre des sélecteurs.**
+  `'sidebar-trigger button, sidebar-trigger'` rend d'abord le `<sidebar-trigger>`, dont le `click()`
+  ne fait rien. Viser le `<button>` interne dans une requête distincte.
+- **Deux frères ont le même chemin CSS** : comparer les chemins pour prouver qu'une flèche a déplacé
+  le focus dans une liste d'onglets conclut toujours « rien n'a bougé ». Comparer les noms
+  accessibles.
+- **`outline-style: auto` n'a pas de ratio.** C'est le halo du navigateur, bicolore et lisible sur
+  tout fond ; sa `outline-color` calculée ne décrit pas ce qui est peint (mesuré 1,58:1 sur un anneau
+  en fait quasi noir sur blanc). Le compter comme visible, et signaler à part qu'il remplace
+  `--stroke-focus`.
+- **Le sélecteur d'un composant n'est pas le nom de sa classe** : `SidebarUserMenuComponent` rend
+  `<sidebar-user-menu-content>`. Un état bâti sur le nom de classe ne s'ouvre jamais, en silence.
+
+### Un verdict qui alterne d'un passage à l'autre n'est pas un verdict
+
+Trois critères ont oscillé entre conforme et non conforme sur des DOM identiques. Les trois causes,
+et leur remède :
+
+- **Un fond incohérent avec le thème falsifie tout ratio.** La même icône verte donne 6:1 sur blanc et
+  2,8:1 sur un panneau sombre. `nonTextContrast` enregistre donc `backdropLuminance`, et 3.3 écarte
+  (en le disant) toute mesure dont le fond contredit le thème, au lieu de la rapporter.
+- **Une frappe que le harnais ne délivre pas n'est pas un défaut de la page.** Le déplacement aux
+  flèches dans une liste d'onglets, vérifié à la main sur les deux pages, échoue dans le harnais tantôt
+  sur l'une tantôt sur l'autre. 12.8 le sort donc en réserve « à confirmer », jamais en échec : le fond
+  du critère (ordre de tabulation cohérent, un seul arrêt par liste d'onglets) est tranché par le motif
+  `tabindex` tournant, qui est stable.
+- **Une couverture partielle rend conforme par ignorance.** La marche de focus s'arrêtait à 45 arrêts
+  et n'atteignait jamais les cellules de la grille de résultats — là précisément où vit l'anneau à
+  1,14:1. Elle va jusqu'à 70. Un critère « conforme » parce que la sonde n'est pas allée voir est le
+  pire des résultats : il est faux et il rassure.
+
+### Se tromper de critère est plus grave que se tromper de mesure
+
+- **`lang` décrit la langue du contenu servi, pas la préférence du visiteur.** WCAG 3.1.1 / RGAA 8.4
+  demandent que la langue déclarée soit pertinente pour le texte affiché — rien de plus. Une interface
+  en anglais qui déclare `lang="en"` est **conforme** : le lecteur d'écran prend une voix anglaise,
+  ce qui est le bon comportement. Ne pas dériver la langue d'`Accept-Language` est un choix
+  d'internationalisation, pas un défaut d'accessibilité. Le harnais a d'abord testé la préférence du
+  navigateur — parce que la bascule de langue n'était pas atteignable — et a rapporté deux NC qui
+  n'existaient pas. La sonde `CONTENT_LANGUAGE` confronte donc les intitulés rendus aux paquets
+  `assets/i18n/{en,fr,de}.json` et exige que le paquet gagnant soit celui déclaré.
+- **La bascule de langue est dans la modale « profil utilisateur »**, combobox `#user-profile-language`,
+  et elle s'applique **à la sélection** (`onLanguageChange` → `transloco.setActiveLang`, rien à
+  valider). Pas dans le sous-menu du menu utilisateur, qui n'apparaît que si `enabledUserProfile` est
+  faux. Une scène qui cherche la langue dans le menu conclut « option désactivée » à tort.
+- Leçon générale : quand un état n'est pas atteignable, **ne pas substituer un test voisin au
+  critère**. Sortir en `TOCHECK` avec le protocole, ou trouver le vrai chemin.
+
+### Trois faux positifs qui reviennent à chaque écriture de sonde
+
+- **Les entrées de composant ne sont pas des attributs de présentation.** `<list size="medium">`,
+  `<avatarimage width="44">` sont des entrées de composant sur des éléments qui ne sont pas du HTML
+  (`instanceof HTMLUnknownElement`). Et la géométrie SVG (`<rect width>`) est la grammaire de SVG.
+  Sans ces deux exclusions, RGAA 10.1 rapporte 40 échecs sur un jeu d'icônes.
+- **Un `role` explicite remplace la sémantique de l'élément.** `<ul role="listbox">` avec des
+  `li[role=presentation]` autour de `li[role=option]` est le motif correct d'un listbox, pas une
+  liste malformée : RGAA 9.3 ne s'y applique pas.
+- **`sr-only` est tronqué par construction** (10.12) et les listes de widgets sont des
+  `role="listbox"` **permanents** (10.13) : compter les listbox visibles ne redescend jamais à zéro,
+  et « Échap ne ferme pas la liste » devient faux sur une page où Échap la ferme parfaitement.
+  L'`aria-expanded` du combobox est le signal qui fait foi.
+
+## Rejouer la grille d'audit RGAA externe
+
+L'audit RGAA 4 commandé à l'extérieur (`sinequa-plateforme__rgaa4-grille-audit.xlsx`) a statué 52
+critères sur `/home` et 52 sur `/search`. Pour savoir ce que les correctifs ont changé, ne pas
+relire la grille à la main : `scripts/rgaa-verify.mjs` la rejoue.
+
+```bash
+node .claude/skills/a11y-audit/scripts/rgaa-verify.mjs                      # les deux pages, clair + sombre
+node .claude/skills/a11y-audit/scripts/rgaa-verify.mjs --routes /search --scenes default,zones
+node .claude/skills/a11y-audit/scripts/rgaa-verify.mjs --rejudge .claude/skills/a11y-audit/reports/rgaa/latest.json
+```
+
+Quatre modules, séparés exprès :
+
+| Module | Rôle |
+|---|---|
+| `rgaa-grid.mjs` | la grille en données (critère, niveau, statut d'origine, **correctif demandé**) et `OWNERS`, le dépôt où corriger quand la mesure sort de Mint |
+| `rgaa-probes.mjs` | les mesures faites dans la page — elles ne jugent rien |
+| `rgaa-scenes.mjs` | les états visités (liste de suggestions, menu utilisateur, filtres, zones, langue…) |
+| `rgaa-verdicts.mjs` | le jugement, fonctions pures sur les données collectées |
+
+Deux règles qui tiennent tout l'édifice :
+
+- **Le contrat, c'est le `ask` de la grille**, pas notre lecture du critère. RGAA 11.3 dans
+  l'abstrait demanderait une relecture humaine de toutes les étiquettes répétées ; ce que
+  l'auditeur a demandé, c'est une chose sur un switch — c'est cela qu'on vérifie, en énonçant la
+  portée résiduelle.
+- **Trois statuts seulement** : `C`, `NC`, et `TOCHECK` accompagné du protocole à jouer à la main.
+  Un critère sans preuve exploitable sort en `TOCHECK`, jamais en `C` — c'est ce qui distingue une
+  mesure d'une déclaration. Les critères hors de portée d'une mesure (expiration de session,
+  résumé IA, gestes complexes, appariement CSS fond/couleur) y sortent par construction.
+
+Mesure et jugement étant séparés, `--rejudge` réapplique les verdicts au JSON d'un passage
+antérieur : corriger une règle de jugement ne coûte pas un nouveau passage navigateur.
 
 ## Ce que le harnais ne couvre pas
 
