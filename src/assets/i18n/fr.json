@@ -186,12 +186,15 @@
     "filters": "Filtres",
     "options": "Options des résultats",
     "results": "Résultats",
-    "filtersPanel": "Panneau de filtres"
+    "filtersPanel": "Panneau de filtres",
+    "nextZone": "Zone suivante de la page",
+    "previousZone": "Zone précédente de la page"
   },
   "shortcuts": {
     "title": "Raccourcis clavier",
     "help": "Afficher les raccourcis clavier",
-    "featureFlags": "Ouvrir les indicateurs de fonctionnalités"
+    "featureFlags": "Ouvrir les indicateurs de fonctionnalités",
+    "navigation": "Navigation"
   },
   "autocomplete": {
     "suggestions": "Suggestions de recherche"

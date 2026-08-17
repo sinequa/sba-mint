@@ -26,6 +26,7 @@ import {
   QueryService,
   SearchFeedbackComponent,
   SelectionService,
+  KeyboardShortcutsService,
   SelectionStore,
   ShortcutDirective,
   UserSettingsStore
@@ -40,23 +41,23 @@ const MOBILE_BREAKPOINT = 1024; // px
 type Result = R & { nextPage?: number; previousPage?: number };
 
 /**
- * Every way to reach the search field. Several, because "Alt+1" is not the same gesture everywhere.
+ * Ways to reach the search field.
  *
- * `Alt+1` is compared on the PHYSICAL key, so on an AZERTY keyboard it is Alt + the `&` key — two
- * keys, no Shift. But `aria-keyshortcuts` can only advertise one spelling, and reading "Alt+1" makes
- * an AZERTY user press Shift to get the digit; the engine keeps a fallback for exactly that, which is
- * why Alt+Shift+1 works too.
+ * Deliberately NOT `Alt+<digit>`: that family belongs to the application's global navigation (the
+ * sidebar), where a shortcut keeps the same meaning on every page. A per-page zone cannot claim it —
+ * `Alt+3` would mean "filters" here and something else elsewhere, which is precisely the drift the
+ * fixed numbering inside this page was meant to avoid.
  *
- * `/` is the convention everyone knows (GitHub, GitLab, Slack). Both `/` and `Shift+/` are registered
- * on purpose: on QWERTY the character comes without Shift, on AZERTY it needs it, and registering one
- * form only would leave half the keyboards out. No collision with the help dialog's `Shift+?` — on
- * QWERTY that same gesture yields `?`, not `/`.
+ * The search field is the exception among the zones, because reaching it is not a page-specific act:
+ * `/` is the convention everyone knows (GitHub, GitLab, Slack) and `Ctrl+K` the modern one (Slack,
+ * Linear, VS Code) — the shortest comfortable one on a laptop, two keys in the same place on every
+ * layout.
  *
- * `Ctrl+K` is the modern convention (Slack, Linear, VS Code) and the shortest comfortable one on a
- * laptop: two keys, same place on every layout, and a modifier keeps it out of WCAG 2.1.4's scope.
- * The browsers use it to search from the address bar, which `preventDefault` takes back.
+ * Both `/` and `Shift+/` are registered on purpose: on QWERTY the character comes without Shift, on
+ * AZERTY it needs it, and one form alone would leave half the keyboards out. No collision with the
+ * help dialog's `Shift+?` — on QWERTY that same gesture yields `?`, not `/`.
  */
-const SEARCH_ZONE_COMBOS = "Alt+1 / Shift+/ Control+K";
+const SEARCH_ZONE_COMBOS = "/ Shift+/ Control+K";
 
 /**
  * Where the search shortcut puts the focus, in order of preference: the field itself, so the user can
@@ -65,7 +66,7 @@ const SEARCH_ZONE_COMBOS = "Alt+1 / Shift+/ Control+K";
 const SEARCH_FIELD_SELECTORS = ["input[type='search']", "input"] as const;
 
 /**
- * Where Alt+5 puts the focus, in order of preference.
+ * Where a jump into the results zone puts the focus, in order of preference.
  *
  * The ACTIVE cell first, not simply the first one: the results are an ARIA grid with a roving
  * tabindex, so the active cell is where the user last was. On the first jump that is the first row
@@ -202,6 +203,7 @@ export class SearchAllComponent {
 
   // all injected services and stores
   protected readonly queryService = inject(QueryService);
+  private readonly shortcuts = inject(KeyboardShortcutsService);
   protected readonly selectionService = inject(SelectionService);
   protected readonly breakpointService = inject(BreakpointObserverService);
 
@@ -405,6 +407,12 @@ export class SearchAllComponent {
    * `available` gates the skip link AND the zone itself, so a link can never point at a zone that is
    * not there. A single source of truth per zone, not two conditions to keep in step.
    *
+   * Only the search field carries a combination of its own. The zones are cycled with F6 instead of
+   * each owning a digit: `Alt+<digit>` is reserved for the application's global navigation, where a
+   * shortcut means the same thing on every page. F6 is the convention for "next region" (Windows,
+   * the ARIA practices, Office on the web, VS Code), it is contextual by nature, and it needs no
+   * numbering to stay stable from one page to the next.
+   *
    * `target` is a selector, relative to the container, for the element the focus should land on
    * instead of the container itself. Two zones have one, and it is a deliberate split rather than an
    * inconsistency: where a zone has one obvious destination, stopping on the container first would
@@ -415,10 +423,10 @@ export class SearchAllComponent {
    */
   protected readonly zones = [
     { id: "search-zone-query", key: "query", combo: SEARCH_ZONE_COMBOS, labelKey: "searchZones.query", available: () => true, target: SEARCH_FIELD_SELECTORS },
-    { id: "search-zone-categories", key: "categories", combo: "Alt+2", labelKey: "searchZones.categories", available: () => this.isTabSearchActive() },
-    { id: "search-zone-filters", key: "filters", combo: "Alt+3", labelKey: "searchZones.filters", available: () => this.hasFiltersZone() },
-    { id: "search-zone-options", key: "options", combo: "Alt+4", labelKey: "searchZones.options", available: () => this.hasRowCount() },
-    { id: "search-zone-results", key: "results", combo: "Alt+5", labelKey: "searchZones.results", available: () => true, target: RESULT_ROW_SELECTORS }
+    { id: "search-zone-categories", key: "categories", combo: "", labelKey: "searchZones.categories", available: () => this.isTabSearchActive() },
+    { id: "search-zone-filters", key: "filters", combo: "", labelKey: "searchZones.filters", available: () => this.hasFiltersZone() },
+    { id: "search-zone-options", key: "options", combo: "", labelKey: "searchZones.options", available: () => this.hasRowCount() },
+    { id: "search-zone-results", key: "results", combo: "", labelKey: "searchZones.results", available: () => true, target: RESULT_ROW_SELECTORS }
   ] as const;
 
   /** Zones actually on the page, for the skip-link bar. */
@@ -460,9 +468,42 @@ export class SearchAllComponent {
     );
   }
 
+  /**
+   * Moves the focus to the next or previous zone of the page.
+   *
+   * F6 is the convention for "next region" — Windows, the ARIA authoring practices, Office on the web,
+   * VS Code — and it is contextual by nature: no digit to reserve, no meaning that drifts from one page
+   * to the next, nothing to learn. That is why the zones cycle instead of each owning an `Alt+<digit>`,
+   * a family that belongs to the application's global navigation.
+   *
+   * It wraps, as a cycle should. Coming from outside any zone, F6 enters by the first and Shift+F6 by
+   * the last.
+   */
+  protected cycleZone(direction: 1 | -1): void {
+    const zones = this.availableZones();
+    if (zones.length === 0) return;
+
+    const currentId = (document.activeElement as HTMLElement | null)?.closest<HTMLElement>("[data-search-zone]")?.id;
+    const current = zones.findIndex(zone => zone.id === currentId);
+
+    const next = current === -1 ? (direction === 1 ? 0 : zones.length - 1) : (current + direction + zones.length) % zones.length;
+    this.focusZone(zones[next].id);
+  }
+
   conditionalMessageHandler: Map<string, MessageHandler<{ result: string }>> = new Map();
 
   constructor(destroyRef: DestroyRef) {
+    // F6 / Shift+F6 cycle the zones of this page. Registered rather than declared on an element:
+    // there is no control behind them, they act on whichever zone currently holds the focus.
+    //
+    // They unregister with the component, so they only exist while this page is displayed — which is
+    // the whole point of a contextual shortcut, as opposed to the global `Alt+<digit>` family.
+    this.shortcuts.register({ combo: "F6", labelKey: "searchZones.nextZone", categoryKey: "searchZones.title", run: () => this.cycleZone(1) }, { destroyRef });
+    this.shortcuts.register(
+      { combo: "Shift+F6", labelKey: "searchZones.previousZone", categoryKey: "searchZones.title", run: () => this.cycleZone(-1) },
+      { destroyRef }
+    );
+
     // Synchronize URL query params ↔ QueryParamsStore (bidirectional)
     injectUrlQueryParamsSync({
       q: this.q,

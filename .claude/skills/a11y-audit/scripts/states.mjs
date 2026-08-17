@@ -12,14 +12,16 @@ export const type = (selector, text) => ({ type: "type", selector, text });
 export const key = keyName => ({ type: "key", key: keyName });
 
 /**
- * A keystroke with modifiers, for the Alt+0..5 zone shortcuts.
+ * A keystroke with modifiers, for the application's shortcuts.
  *
- * `modifiers` is the CDP bitmask: Alt=1, Ctrl=2, Meta=4, Shift=8. The digit keys are named
- * `Digit0`..`Digit9` — the application matches shortcuts on `KeyboardEvent.code`, so that is what has
- * to be sent for the test to mean anything.
+ * `modifiers` is the CDP bitmask. Key names come from the runner's own table: digits are `Digit0`..
+ * `Digit9` and letters `KeyA`..`KeyZ` — the shortcut engine compares digits on `KeyboardEvent.code`
+ * (so a French keyboard reaches them) and letters on `key`, so both are sent.
  */
 export const keyWith = (keyName, modifiers) => ({ type: "key", key: keyName, modifiers });
 export const ALT = 1;
+export const CTRL = 2;
+export const SHIFT = 8;
 export const waitFor = (selector, timeout = 5000) => ({ type: "waitFor", selector, timeout });
 export const waitMs = ms => ({ type: "wait", ms });
 export const evalJs = (expression, label) => ({ type: "eval", expression, label });
@@ -79,34 +81,32 @@ export const STATES = {
     tabs: [clickEach("navbar-tabs [role='tab'], navbar-tabs tab", 700)],
     "overview-on": [click("app-search-actions switch button, app-search-actions switch"), waitMs(900)],
 
-    // Zone shortcuts (Alt+1..5). Each state reports where the focus landed, so a jump that silently
-    // does nothing shows up in the report rather than passing unnoticed.
-    // Alt+1 and Alt+5 aim at an element INSIDE their zone (the field, the active row) rather than at
-    // the container: reporting the closest zone is what tells us the jump landed in the right place.
-    // Alt+3 does target its container.
-    "zone-jump-query": [
-      keyWith("Digit1", ALT),
+    // Zone navigation. F6 cycles the page regions (the convention); only the search field has
+    // combinations of its own, `Alt+<digit>` being reserved for the global navigation. Each state
+    // reports where the focus landed, so a jump that silently does nothing shows up in the report.
+    "zone-cycle-once": [
+      key("F6"),
+      evalJs(
+        "(a => a && ((a.getAttribute('role') ?? a.tagName) + ' in ' + (a.closest('[data-search-zone]')?.dataset.searchZone ?? 'nowhere')))(document.activeElement)",
+        "apres un F6 (attendu: la 1re zone, query -> INPUT)"
+      )
+    ],
+    "zone-cycle-twice": [
+      key("F6"),
+      key("F6"),
+      evalJs("document.activeElement?.closest('[data-search-zone]')?.dataset.searchZone", "apres deux F6 (attendu: la 2e zone presente)")
+    ],
+    // Wraps, as a cycle should: Shift+F6 from outside any zone enters by the LAST one.
+    "zone-cycle-backwards": [
+      keyWith("F6", SHIFT),
+      evalJs("document.activeElement?.closest('[data-search-zone]')?.dataset.searchZone", "apres Shift+F6 (attendu: results)")
+    ],
+    // The search field has its own combinations, and Ctrl+K is the one that holds on every layout.
+    "search-shortcut": [
+      keyWith("KeyK", CTRL),
       evalJs(
         "(a => a && (a.tagName + ' in ' + (a.closest('[data-search-zone]')?.dataset.searchZone ?? 'nowhere')))(document.activeElement)",
-        "cible apres Alt+1 (attendu: INPUT in query)"
-      )
-    ],
-    "zone-jump-filters": [keyWith("Digit3", ALT), evalJs("document.activeElement?.dataset?.searchZone ?? document.activeElement?.tagName", "cible apres Alt+3 (attendu: filters)")],
-    "zone-jump-results": [
-      keyWith("Digit5", ALT),
-      evalJs(
-        "(a => a && ((a.getAttribute('role') ?? a.tagName) + ' in ' + (a.closest('[data-search-zone]')?.dataset.searchZone ?? 'nowhere')))(document.activeElement)",
-        "cible apres Alt+5 (attendu: gridcell in results)"
-      )
-    ],
-    // From the active row, Tab enters the card's own controls and stays inside the zone — the grid
-    // contract. Reports the focusable reached.
-    "zone-jump-then-tab": [
-      keyWith("Digit5", ALT),
-      key("Tab"),
-      evalJs(
-        "(a => a && ((a.getAttribute('role') ?? a.tagName) + ' in ' + (a.closest('[data-search-zone]')?.dataset.searchZone ?? 'nowhere')))(document.activeElement)",
-        "apres Alt+5 puis Tab (attendu: un controle de carte, toujours dans results)"
+        "apres Ctrl+K (attendu: INPUT in query)"
       )
     ],
     // The skip-link bar is the first thing Tab reaches, and its buttons are sr-only until focused.

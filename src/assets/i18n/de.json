@@ -167,12 +167,15 @@
     "filters": "Filter",
     "options": "Ergebnisoptionen",
     "results": "Ergebnisse",
-    "filtersPanel": "Filterbereich"
+    "filtersPanel": "Filterbereich",
+    "nextZone": "Nächster Seitenbereich",
+    "previousZone": "Vorheriger Seitenbereich"
   },
   "shortcuts": {
     "title": "Tastenkombinationen",
     "help": "Tastenkombinationen anzeigen",
-    "featureFlags": "Feature-Flags öffnen"
+    "featureFlags": "Feature-Flags öffnen",
+    "navigation": "Navigation"
   },
   "autocomplete": {
     "suggestions": "Suchvorschläge"

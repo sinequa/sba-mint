@@ -380,6 +380,11 @@ const KEYS = {
   ArrowRight: { windowsVirtualKeyCode: 39, code: "ArrowRight", key: "ArrowRight" },
   ArrowLeft: { windowsVirtualKeyCode: 37, code: "ArrowLeft", key: "ArrowLeft" },
   Space: { windowsVirtualKeyCode: 32, code: "Space", key: " " },
+  // F6 cycles the page regions — the convention the zone navigation uses.
+  F6: { windowsVirtualKeyCode: 117, code: "F6", key: "F6" },
+  // Letters, for combinations such as Ctrl+K. `code` is what the shortcut engine compares digits on,
+  // and `key` what it compares letters on, so both are sent.
+  KeyK: { windowsVirtualKeyCode: 75, code: "KeyK", key: "k" },
   // Digits, for the Alt+0..5 zone shortcuts. `code` is what the application matches on — that is the
   // whole point of the shortcut engine, so sending a plausible `code` is what makes the test real.
   ...Object.fromEntries(

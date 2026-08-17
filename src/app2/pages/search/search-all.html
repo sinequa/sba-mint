@@ -5,9 +5,17 @@
      fragment would trigger a navigation — and a ctrl+click on an anchor would navigate even with
      preventDefault. The shell's own skip link has that latent flaw; it is not worth propagating.
 
-     The buttons carry the shortcuts through [keyShortcut], so link and shortcut share one handler:
-     an absent zone has neither, and can never become a trap. Deliberately no <nav>: the page
-     already holds two navigation landmarks and a third would drown the list of regions.
+     These buttons ARE the direct keyboard access to a zone: reached by Tab, revealed on focus. The
+     zones are cycled with F6 / Shift+F6 rather than each owning an Alt+digit — that family belongs to
+     the application's global navigation, where a shortcut keeps one meaning on every page.
+
+     Only the search field carries combinations of its own (/, Ctrl+K), through [keyShortcut], so link
+     and shortcut share one handler: an absent zone has neither, and can never become a trap. The
+     others pass an empty combo and are `shortcutDisabled`, which keeps them out of the registry and
+     leaves them without an `aria-keyshortcuts` to announce.
+
+     Deliberately no <nav>: the page already holds two navigation landmarks and a third would drown
+     the list of regions.
 
      The <ul>/<li> keep no class: Tailwind's preflight zeroes their margins and list-style, and the
      buttons are `position: absolute` until focused, so the list collapses to nothing on its own.
@@ -21,6 +29,7 @@
           type="button"
           class="sr-only focus:not-sr-only focus:absolute focus:start-2 focus:top-2 focus:z-50 focus:rounded-(--radius-sm) focus:bg-(--bg-neutral-white) focus:px-4 focus:py-2 focus:text-(--font-primary-base) focus:outline-2 focus:outline-(--stroke-focus) focus:outline-solid"
           [keyShortcut]="zone.combo"
+          [shortcutDisabled]="!zone.combo"
           [shortcutLabelKey]="zone.labelKey"
           shortcutCategoryKey="searchZones.title"
           (click)="focusZone(zone.id, $event)">
