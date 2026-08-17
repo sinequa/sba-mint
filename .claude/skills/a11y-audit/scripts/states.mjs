@@ -10,6 +10,18 @@
 export const click = selector => ({ type: "click", selector });
 export const type = (selector, text) => ({ type: "type", selector, text });
 export const key = keyName => ({ type: "key", key: keyName });
+
+/**
+ * A keystroke with modifiers, for the application's shortcuts.
+ *
+ * `modifiers` is the CDP bitmask. Key names come from the runner's own table: digits are `Digit0`..
+ * `Digit9` and letters `KeyA`..`KeyZ` — the shortcut engine compares digits on `KeyboardEvent.code`
+ * (so a French keyboard reaches them) and letters on `key`, so both are sent.
+ */
+export const keyWith = (keyName, modifiers) => ({ type: "key", key: keyName, modifiers });
+export const ALT = 1;
+export const CTRL = 2;
+export const SHIFT = 8;
 export const waitFor = (selector, timeout = 5000) => ({ type: "waitFor", selector, timeout });
 export const waitMs = ms => ({ type: "wait", ms });
 export const evalJs = (expression, label) => ({ type: "eval", expression, label });
@@ -37,7 +49,35 @@ export const STATES = {
     // Un popover de filtre ouvert doit se refermer dès que le focus le quitte : un `popover="auto"`
     // natif ne se ferme qu'au clic extérieur ou sur Échap, et restait donc ouvert en tabulant.
     "filters-tab-away": [click("filters-bar button, filters-bar [role='button']"), waitMs(500), key("Tab"), waitMs(400)],
-    "sidebar-collapsed": [click("sidebar-trigger, [data-sidebar='trigger']"), waitMs(500)]
+    "sidebar-collapsed": [click("sidebar-trigger, [data-sidebar='trigger']"), waitMs(500)],
+
+    // Zone navigation, same mechanism as /search: F6 cycles the page regions, and only the search
+    // field carries combinations of its own.
+    "zone-cycle-once": [
+      key("F6"),
+      evalJs(
+        "(a => a && ((a.getAttribute('role') ?? a.tagName) + ' in ' + (a.closest('[data-page-zone]')?.dataset.pageZone ?? 'nowhere')))(document.activeElement)",
+        "apres un F6 (attendu: query -> INPUT)"
+      )
+    ],
+    "zone-cycle-twice": [
+      key("F6"),
+      key("F6"),
+      evalJs("document.activeElement?.closest('[data-page-zone]')?.dataset.pageZone", "apres deux F6 (attendu: la 2e zone presente)")
+    ],
+    "zone-cycle-backwards": [
+      keyWith("F6", SHIFT),
+      evalJs("document.activeElement?.closest('[data-page-zone]')?.dataset.pageZone", "apres Shift+F6 (attendu: widgets)")
+    ],
+    "search-shortcut": [
+      keyWith("KeyK", CTRL),
+      evalJs(
+        "(a => a && (a.tagName + ' in ' + (a.closest('[data-page-zone]')?.dataset.pageZone ?? 'nowhere')))(document.activeElement)",
+        "apres Ctrl+K (attendu: INPUT in query)"
+      )
+    ],
+    // The global navigation family. Alt+2 leaves /home, so it is checked by the resulting URL.
+    "global-nav-shortcut": [keyWith("Digit2", ALT), waitMs(900), evalJs("location.hash", "apres Alt+2 (attendu: #/search)")]
   },
 
   // Angular renders a component with the exact tag written in the template, and the DOM lowercases
@@ -67,7 +107,50 @@ export const STATES = {
     // Multi-selection is toggled by the card's checkbox, visually hidden but a real control.
     "result-multiselected": [click("record-card input[type='checkbox']"), waitMs(600)],
     tabs: [clickEach("navbar-tabs [role='tab'], navbar-tabs tab", 700)],
-    "overview-on": [click("app-search-actions switch button, app-search-actions switch"), waitMs(900)]
+    "overview-on": [click("app-search-actions switch button, app-search-actions switch"), waitMs(900)],
+
+    // Zone navigation. F6 cycles the page regions (the convention); only the search field has
+    // combinations of its own, `Alt+<digit>` being reserved for the global navigation. Each state
+    // reports where the focus landed, so a jump that silently does nothing shows up in the report.
+    "zone-cycle-once": [
+      key("F6"),
+      evalJs(
+        "(a => a && ((a.getAttribute('role') ?? a.tagName) + ' in ' + (a.closest('[data-page-zone]')?.dataset.pageZone ?? 'nowhere')))(document.activeElement)",
+        "apres un F6 (attendu: la 1re zone, query -> INPUT)"
+      )
+    ],
+    "zone-cycle-twice": [
+      key("F6"),
+      key("F6"),
+      evalJs("document.activeElement?.closest('[data-page-zone]')?.dataset.pageZone", "apres deux F6 (attendu: la 2e zone presente)")
+    ],
+    // Wraps, as a cycle should: Shift+F6 from outside any zone enters by the LAST one.
+    "zone-cycle-backwards": [
+      keyWith("F6", SHIFT),
+      evalJs("document.activeElement?.closest('[data-page-zone]')?.dataset.pageZone", "apres Shift+F6 (attendu: results)")
+    ],
+    // The search field has its own combinations, and Ctrl+K is the one that holds on every layout.
+    "search-shortcut": [
+      keyWith("KeyK", CTRL),
+      evalJs(
+        "(a => a && (a.tagName + ' in ' + (a.closest('[data-page-zone]')?.dataset.pageZone ?? 'nowhere')))(document.activeElement)",
+        "apres Ctrl+K (attendu: INPUT in query)"
+      )
+    ],
+    // The skip-link bar is the first thing Tab reaches, and its buttons are sr-only until focused.
+    "zone-skip-links": [
+      evalJs("document.querySelector('[aria-label] button[aria-keyshortcuts]')?.focus(), 1", "focus du 1er lien d'evitement")
+    ],
+    // The shortcut help dialog, opened by its own shortcut.
+    "shortcuts-help": [keyWith("Digit0", ALT), waitFor("dialog[open]", 4000), waitMs(400)],
+    // A query with no result: no link may point at a zone that is not rendered.
+    "no-results": [
+      click("#autocomplete-anchor input, searchbar input"),
+      type("#autocomplete-anchor input, searchbar input", "zzqxwvpl"),
+      key("Enter"),
+      waitFor("noresult, div[role='alert']", 9000),
+      evalJs("[...document.querySelectorAll('button[aria-keyshortcuts]')].length", "nombre de liens d'evitement a 0 resultat")
+    ]
   },
 
   "/chat/new": DEFAULT_STATE,

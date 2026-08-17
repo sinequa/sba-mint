@@ -177,5 +177,33 @@
   "all": "tous",
   "searchFailed": "La recherche n'a pas pu aboutir.",
   "searchFailedSuggestion": "Le serveur a refusé la requête. Réessayez, et contactez votre administrateur si le problème persiste.",
-  "retry": "Réessayer"
+  "retry": "Réessayer",
+  "searchZones": {
+    "query": "Requête de recherche",
+    "categories": "Catégories de résultats",
+    "filters": "Filtres",
+    "options": "Options des résultats",
+    "results": "Résultats",
+    "filtersPanel": "Panneau de filtres"
+  },
+  "shortcuts": {
+    "title": "Raccourcis clavier",
+    "help": "Afficher les raccourcis clavier",
+    "featureFlags": "Ouvrir les indicateurs de fonctionnalités",
+    "navigation": "Navigation"
+  },
+  "autocomplete": {
+    "suggestions": "Suggestions de recherche"
+  },
+  "pageZones": {
+    "title": "Zones de la page",
+    "skipTo": "Aller à une zone",
+    "nextZone": "Zone suivante de la page",
+    "previousZone": "Zone précédente de la page"
+  },
+  "homeZones": {
+    "query": "Requête de recherche",
+    "filters": "Filtres",
+    "widgets": "Raccourcis et historique"
+  }
 }

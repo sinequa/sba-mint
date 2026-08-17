@@ -3,7 +3,6 @@ import { bootstrapApplication } from "@angular/platform-browser";
 import { getState } from "@ngrx/signals";
 import { error, info, setGlobalConfig } from "@sinequa/atomic";
 import { UserSettingsStore } from "@sinequa/atomic-angular";
-import { focusGroupKeyUX, hiddenKeyUX, hotkeyKeyUX, jumpKeyUX, pressKeyUX, startKeyUX } from "keyux";
 // datepicker i18n https://mymth.github.io/vanillajs-datepicker/#/i18n
 import Datepicker from "vanillajs-datepicker/Datepicker";
 // @ts-expect-error: missing types
@@ -27,11 +26,6 @@ Object.assign(Datepicker.locales, fr, de);
 // `uiLanguage` is NOT set here: `bootstrapApp` keeps it on the interface language, so it follows the
 // language the user picked instead of the "fr" this line used to hard-code.
 setGlobalConfig(environment);
-
-/**
- * keyux configuration
- */
-startKeyUX(window, [hotkeyKeyUX(), focusGroupKeyUX(), pressKeyUX("is-pressed"), jumpKeyUX(), hiddenKeyUX()]);
 
 bootstrapApplication(AppComponent, appConfig)
   .then(appRef => {

@@ -1,5 +1,5 @@
-import { Component, computed } from "@angular/core";
-import { RouterLink, RouterLinkActive } from "@angular/router";
+import { Component, computed, DestroyRef, inject } from "@angular/core";
+import { Router, RouterLink, RouterLinkActive } from "@angular/router";
 import { TranslocoPipe } from "@jsverse/transloco";
 import {
   HomeIcon,
@@ -13,6 +13,7 @@ import {
   TooltipDirective,
   useSidebar
 } from "@sinequa/ui";
+import { KeyboardShortcutsService } from "@sinequa/atomic-angular";
 import { injectCurrentUrl } from "../../utils/routing";
 import { WidgetsSidebarGroupComponent } from "./sidebar-group-widgets";
 
@@ -41,6 +42,7 @@ import { WidgetsSidebarGroupComponent } from "./sidebar-group-widgets";
               routerLink="/home"
               routerLinkActive="active"
               #rlaHomeLink="routerLinkActive"
+              aria-keyshortcuts="Alt+1"
               [attr.data-active]="rlaHomeLink.isActive || null"
               [attr.aria-label]="'home' | transloco">
               {{ "home" | transloco }}
@@ -67,6 +69,7 @@ import { WidgetsSidebarGroupComponent } from "./sidebar-group-widgets";
                 routerLink="/search"
                 routerLinkActive="active"
                 #rlaSearchLink="routerLinkActive"
+                aria-keyshortcuts="Alt+2"
                 queryParamsHandling="preserve"
                 [attr.data-active]="rlaSearchLink.isActive || null"
                 [attr.aria-label]="'search' | transloco">
@@ -111,4 +114,27 @@ export class SidebarGroupNavigationComponent {
   protected readonly isCollapsed = computed(() => this.sidebar.state() === "collapsed");
 
   readonly isSearchRoute = computed(() => this.currentUrl()?.startsWith("/search") ?? false);
+
+  private readonly router = inject(Router);
+  private readonly shortcuts = inject(KeyboardShortcutsService);
+
+  constructor() {
+    // `Alt+<digit>` is the application's GLOBAL navigation family: the same combination means the same
+    // destination on every page, which is what makes a shortcut worth memorising. Page zones cycle
+    // with F6 instead, precisely so they do not claim it.
+    //
+    // Bound to the DESTINATIONS rather than to the rendered links: the search entry is hidden while
+    // you are on the search page, so binding to the element would make Alt+2 exist on some pages only.
+    // Navigating to the route you are already on is a harmless no-op.
+    //
+    // Deliberately minimal — only the two fixed destinations. The assistant and agent entries are
+    // configuration-dependent and will be handled when the sidebar is reworked.
+    const destroyRef = inject(DestroyRef);
+    for (const [combo, route, labelKey] of [
+      ["Alt+1", "/home", "home"],
+      ["Alt+2", "/search", "search"]
+    ] as const) {
+      this.shortcuts.register({ combo, labelKey, categoryKey: "shortcuts.navigation", run: () => void this.router.navigate([route]) }, { destroyRef });
+    }
+  }
 }

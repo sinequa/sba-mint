@@ -27,8 +27,10 @@ import { RecordCard } from "../record/record-card";
     CalendarDayIcon
   ],
   templateUrl: "./slide-card.html",
+  // Guarded document listener rather than a host binding — see RecordCard for why: in the results
+  // grid the focus is on the cell, which is this card's ancestor.
   host: {
-    "(document:keydown.shift.t)": "isLineClamped.set(!isLineClamped())"
+    "(document:keydown.shift.t)": "toggleLineClampIfFocused()"
   }
 })
 export class SlideCard extends RecordCard {

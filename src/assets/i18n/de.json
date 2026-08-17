@@ -158,5 +158,33 @@
   "all": "alles",
   "searchFailed": "Die Suche konnte nicht abgeschlossen werden.",
   "searchFailedSuggestion": "Der Server hat die Anfrage abgelehnt. Versuchen Sie es erneut und wenden Sie sich an Ihren Administrator, wenn das Problem bestehen bleibt.",
-  "retry": "Erneut versuchen"
+  "retry": "Erneut versuchen",
+  "searchZones": {
+    "query": "Suchanfrage",
+    "categories": "Ergebniskategorien",
+    "filters": "Filter",
+    "options": "Ergebnisoptionen",
+    "results": "Ergebnisse",
+    "filtersPanel": "Filterbereich"
+  },
+  "shortcuts": {
+    "title": "Tastenkombinationen",
+    "help": "Tastenkombinationen anzeigen",
+    "featureFlags": "Feature-Flags öffnen",
+    "navigation": "Navigation"
+  },
+  "autocomplete": {
+    "suggestions": "Suchvorschläge"
+  },
+  "pageZones": {
+    "title": "Seitenbereiche",
+    "skipTo": "Zu einem Bereich springen",
+    "nextZone": "Nächster Seitenbereich",
+    "previousZone": "Vorheriger Seitenbereich"
+  },
+  "homeZones": {
+    "query": "Suchanfrage",
+    "filters": "Filter",
+    "widgets": "Verknüpfungen und Verlauf"
+  }
 }

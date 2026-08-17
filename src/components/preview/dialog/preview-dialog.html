@@ -23,7 +23,7 @@
         [attr.aria-label]="(sidebarExpanded() ? 'previewDialog.collapseSidebar' : 'previewDialog.expandSidebar') | transloco"
         [attr.aria-expanded]="sidebarExpanded()"
         aria-controls="preview-dialog-sidebar"
-        (click)="sidebarExpanded.set(!sidebarExpanded())">
+        (click)="toggleSidebar()">
         <!-- double chevrons: this collapses a panel towards the right, it does not navigate -->
         @if (sidebarExpanded()) {
           <ChevronsRight />

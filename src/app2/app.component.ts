@@ -3,7 +3,14 @@ import { toSignal } from "@angular/core/rxjs-interop";
 import { RouterOutlet } from "@angular/router";
 import { TranslocoPipe, TranslocoService } from "@jsverse/transloco";
 import { LoggerService } from "@sinequa/agent";
-import { ApplicationStore, FeatureFlags, MultiSelectionToolbarComponent, UserSettingsStore } from "@sinequa/atomic-angular";
+import {
+  ApplicationStore,
+  FeatureFlags,
+  KeyboardShortcutsDialog,
+  KeyboardShortcutsService,
+  MultiSelectionToolbarComponent,
+  UserSettingsStore
+} from "@sinequa/atomic-angular";
 import { SidebarInsetComponent, SidebarProviderComponent, SidebarTriggerComponent } from "@sinequa/ui";
 import { QueryClient } from "@tanstack/angular-query-experimental";
 import { ExternalToast, NgxSonnerToaster, toast } from "ngx-sonner";
@@ -32,6 +39,7 @@ export class AppComponent {
   private readonly applicationStore = inject(ApplicationStore);
   private readonly destroyRef = inject(DestroyRef);
   private readonly queryClient = inject(QueryClient);
+  private readonly shortcuts = inject(KeyboardShortcutsService);
 
   private readonly currentUrl = injectCurrentUrl();
   // Active interface language. Every entry point that changes it (the two user menus and the
@@ -123,15 +131,38 @@ export class AppComponent {
     // Chrome/Firefox/Edge (unlike Ctrl+Shift+K = Firefox console), no AltGr (Ctrl+Alt) clash on AZERTY,
     // and not Alt+Shift (Windows keyboard-layout switch). The dialog gates its own content to admins,
     // so the shortcut stays unconditional here — non-admins just see the "admin only" notice.
-    addEventListener(
-      "keydown",
-      (event: KeyboardEvent) => {
-        if (event.ctrlKey && event.shiftKey && !event.altKey && event.key.toLowerCase() === "f") {
-          event.preventDefault();
-          void FeatureFlags.call();
-        }
+    //
+    // Registered rather than hand-rolled: it inherits the IME and AltGr guards, and shows up in the
+    // shortcut help dialog on its own. `global` keeps it alive above a modal — it is a diagnostic
+    // tool, and being unable to reach it because something is open would defeat the purpose.
+    this.shortcuts.register(
+      {
+        combo: "Control+Shift+F",
+        labelKey: "shortcuts.featureFlags",
+        categoryKey: "shortcuts.title",
+        global: true,
+        run: () => void FeatureFlags.call()
       },
-      { signal: controller.signal }
+      { destroyRef: this.destroyRef }
+    );
+
+    // Alt+0 lists the shortcuts available here. Same family as the zone shortcuts (Alt+digit),
+    // compared by physical key so it holds on every layout, and free in every browser — Firefox's
+    // own Alt+digit tab switching stops at 9.
+    //
+    // Shift+? is the second binding, for the convention. It costs nothing: with no modifier beyond
+    // Shift it inherits the typing guard, so typing a "?" in the search box does not open it. It no
+    // longer collides with the search field either — the libraries stopped advertising `shift+/`,
+    // which was in any case a different key (`/` vs `?`) and never fired on a US layout.
+    this.shortcuts.register(
+      {
+        combo: ["Alt+0", "Shift+?"],
+        labelKey: "shortcuts.help",
+        categoryKey: "shortcuts.title",
+        global: true,
+        run: () => void KeyboardShortcutsDialog.call()
+      },
+      { destroyRef: this.destroyRef }
     );
 
     this.destroyRef.onDestroy(() => controller.abort());

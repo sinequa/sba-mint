@@ -17,6 +17,7 @@ import {
   AppStore,
   AsideFiltersComponent,
   FiltersBarComponent,
+  focusWhenReady,
   InfinityScrollDirective,
   NavbarTabsComponent,
   NoResultComponent,
@@ -31,11 +32,48 @@ import {
 import { ButtonComponent, cn } from "@sinequa/galactik";
 import { BreakpointObserverService, FilterIcon, FrownIcon, XMarkIcon } from "@sinequa/ui";
 import { injectInfiniteQuery } from "@tanstack/angular-query-experimental";
+import { injectPageZones } from "../../../composables/page-zones";
 import { injectUrlQueryParamsSync } from "../../../composables/url-query-params-sync";
+import { PageZoneSkipLinksComponent } from "@components/page-zone-skip-links";
 import { SearchActionsComponent } from "./search-actions";
 
 const MOBILE_BREAKPOINT = 1024; // px
 type Result = R & { nextPage?: number; previousPage?: number };
+
+/**
+ * Ways to reach the search field.
+ *
+ * Deliberately NOT `Alt+<digit>`: that family belongs to the application's global navigation (the
+ * sidebar), where a shortcut keeps the same meaning on every page. A per-page zone cannot claim it —
+ * `Alt+3` would mean "filters" here and something else elsewhere, which is precisely the drift the
+ * fixed numbering inside this page was meant to avoid.
+ *
+ * The search field is the exception among the zones, because reaching it is not a page-specific act:
+ * `/` is the convention everyone knows (GitHub, GitLab, Slack) and `Ctrl+K` the modern one (Slack,
+ * Linear, VS Code) — the shortest comfortable one on a laptop, two keys in the same place on every
+ * layout.
+ *
+ * Both `/` and `Shift+/` are registered on purpose: on QWERTY the character comes without Shift, on
+ * AZERTY it needs it, and one form alone would leave half the keyboards out. No collision with the
+ * help dialog's `Shift+?` — on QWERTY that same gesture yields `?`, not `/`.
+ */
+const SEARCH_ZONE_COMBOS = "/ Shift+/ Control+K";
+
+/**
+ * Where the search shortcut puts the focus, in order of preference: the field itself, so the user can
+ * type straight away rather than spend a Tab getting there.
+ */
+const SEARCH_FIELD_SELECTORS = ["input[type='search']", "input"] as const;
+
+/**
+ * Where a jump into the results zone puts the focus, in order of preference.
+ *
+ * The ACTIVE cell first, not simply the first one: the results are an ARIA grid with a roving
+ * tabindex, so the active cell is where the user last was. On the first jump that is the first row
+ * anyway — but sending someone back to row 1 after they had walked down to row 20 would lose their
+ * place for no reason.
+ */
+const RESULT_ROW_SELECTORS = ["[role='gridcell'][tabindex='0']", "[role='gridcell']"] as const;
 
 @Component({
   selector: "app-search-all",
@@ -57,6 +95,7 @@ type Result = R & { nextPage?: number; previousPage?: number };
     SearchWithAutocompleteComponent,
     ButtonComponent,
     RowGridComponent,
+    PageZoneSkipLinksComponent,
     FilterIcon,
     FrownIcon,
     XMarkIcon,
@@ -160,6 +199,7 @@ export class SearchAllComponent {
   cn = cn;
 
   private injector = inject(Injector);
+  private readonly destroyRef = inject(DestroyRef);
 
   // all injected services and stores
   protected readonly queryService = inject(QueryService);
@@ -334,6 +374,50 @@ export class SearchAllComponent {
     return this.appStore.getAuthorized(asideFilters).length > 0;
   });
 
+  /**
+   * Mirror of `filters-bar`'s own render condition (`hasFilters || basket || aggregations`).
+   *
+   * Duplicated and admittedly fragile, but a skip link pointing at a bar that renders nothing is a
+   * trap, and the library exposes no way to ask. TODO lib: expose a `hasContent` output on
+   * `filters-bar` and read that instead.
+   */
+  private readonly hasFilterBarContent = computed(() => {
+    const { filters, basket } = getState(this.queryParamsStore);
+    return !!basket || (Array.isArray(filters) && filters.length > 0) || this.aggregationsStore.aggregations().length > 0;
+  });
+
+  /**
+   * Whether the filters zone renders anything at all — gates both the zone and its skip link.
+   *
+   * `hasFilterBarContent()` only counts below 1024px if there is a filter bar to show it in, and the
+   * mobile branch renders none: its zone holds the drawer toggle alone. Without the `isMobile()`
+   * test, a query with aggregations announced a "Filters" region of zero width and height, with
+   * nothing to tab to and no focus ring to see — exactly the empty region this was meant to avoid.
+   */
+  protected readonly hasFiltersZone = computed(() => this.hasAsideFilters() || (!this.isMobile() && this.hasFilterBarContent()));
+
+  /**
+   * The five zones of the page, in DOM order.
+   *
+   * `available` gates the skip link AND the zone itself, so a link can never point at a zone that is
+   * not there — a single source of truth per zone, not two conditions to keep in step.
+   *
+   * `target` names what the focus should land on inside a zone, and the split is deliberate: where a
+   * zone has one obvious destination, stopping on the container would cost a Tab for nothing — the
+   * search field is there to be typed in, the results list to be walked. Where a zone is a group of
+   * equivalent controls (categories, filters, options), the container is the honest target.
+   *
+   * Only the search field carries combinations of its own; the zones are cycled with F6. See
+   * `injectPageZones`.
+   */
+  protected readonly zones = injectPageZones([
+    { id: "search-zone-query", labelKey: "searchZones.query", available: () => true, target: SEARCH_FIELD_SELECTORS, combo: SEARCH_ZONE_COMBOS },
+    { id: "search-zone-categories", labelKey: "searchZones.categories", available: () => this.isTabSearchActive() },
+    { id: "search-zone-filters", labelKey: "searchZones.filters", available: () => this.hasFiltersZone() },
+    { id: "search-zone-options", labelKey: "searchZones.options", available: () => this.hasRowCount() },
+    { id: "search-zone-results", labelKey: "searchZones.results", available: () => true, target: RESULT_ROW_SELECTORS }
+  ]);
+
   conditionalMessageHandler: Map<string, MessageHandler<{ result: string }>> = new Map();
 
   constructor(destroyRef: DestroyRef) {
@@ -496,12 +580,47 @@ export class SearchAllComponent {
   }
 
   toggleFilters(): void {
+    // Remember what opened the drawer, so closing it can hand the focus back instead of dropping it
+    // on the body. Only meaningful when opening, and only when the opener is a real control.
+    if (this.filtersCollapsed()) {
+      const active = document.activeElement as HTMLElement | null;
+      this.filtersOpener = active && active !== document.body ? active : null;
+    }
     this.filtersCollapsed.set(!this.filtersCollapsed());
   }
 
-  /** Auto-close the floating left filters drawer when the pointer leaves it (better desktop UX). */
-  protected closeFilters(): void {
+  /** What had the focus when the filters drawer was opened, to give it back on close. */
+  private filtersOpener: HTMLElement | null = null;
+
+  /**
+   * Closes the floating left filters drawer.
+   *
+   * `panel` is passed by the pointer path only: leaving the drawer with the mouse must NOT close it
+   * while the keyboard is inside it — otherwise a stray pointer movement makes the panel vanish from
+   * under someone who is tabbing through the facets, and takes their focus with it.
+   */
+  protected closeFilters(panel?: HTMLElement): void {
+    if (panel?.contains(document.activeElement)) return;
     this.filtersCollapsed.set(true);
+    this.restoreFiltersFocus();
+  }
+
+  /**
+   * Keyboard counterpart of `mouseleave`: the focus genuinely leaving the drawer closes it.
+   *
+   * `relatedTarget` is where the focus is going, and the containment test is what makes this work —
+   * a plain `focusout` fires on every move between two controls inside the panel.
+   */
+  protected onDrawerFocusOut(event: FocusEvent, panel: HTMLElement): void {
+    if (panel.contains(event.relatedTarget as Node | null)) return;
+    this.filtersCollapsed.set(true);
+  }
+
+  /** Hands the focus back to whatever opened the drawer, if it is still in the document. */
+  private restoreFiltersFocus(): void {
+    const opener = this.filtersOpener;
+    this.filtersOpener = null;
+    if (opener?.isConnected) opener.focus({ preventScroll: true });
   }
 
   getArticleType(docType?: string): Type<unknown> {

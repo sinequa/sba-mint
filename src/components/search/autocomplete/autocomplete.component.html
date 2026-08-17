@@ -14,7 +14,7 @@
           focusMode="activedescendant"
           id="search-suggestions"
           class="max-h-80 scroll-pt-8 overflow-auto overscroll-contain bg-(--bg-neutral-white) py-(--spacing-3xs) text-(--font-primary-base)"
-          aria-label="suggestions list"
+          [attr.aria-label]="'autocomplete.suggestions' | transloco"
           [activeDescendant]="lb.activeDescendant()"
           (valueChange)="onListboxValueChange($event)">
           @for (suggest of suggestions(); track $index) {
