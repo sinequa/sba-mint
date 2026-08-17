@@ -69,7 +69,12 @@ export class RowGridComponent<T> {
   readonly cellClass = input("rounded-(--radius-lg)");
 
   protected readonly gridClasses = () => cn("flex flex-col", this.gridClass());
-  protected readonly cellClasses = () => cn("scroll-my-3 focus-visible:outline-2 focus-visible:outline-offset-2", this.cellClass());
+  // La couleur de l'anneau est explicite : `outline-2` ne pose que la largeur et le style, et l'anneau
+  // retombait sur le noir par défaut du navigateur — 1,14:1 sur le fond sombre, contre les 3:1 exigés
+  // (RGAA 10.7). En thème clair le même noir passait à ~18:1, d'où un défaut invisible la moitié du
+  // temps. `--stroke-focus` est le token maison, déjà employé par `[data-page-zone]:focus-visible`.
+  protected readonly cellClasses = () =>
+    cn("scroll-my-3 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--stroke-focus)", this.cellClass());
 
   protected readonly rowTemplate = contentChild.required(TemplateRef);
 

@@ -49,13 +49,14 @@
 
   <!-- was CardContent, a directive that posed no class at all -->
   <div class="flex grow flex-col gap-(--spacing-2xs) overflow-x-auto p-(--spacing-xs) pt-(--spacing-md)">
-    <!-- Cascading overflow-auto to the title so it gets truncated -->
+    <!-- `overflow-auto` borne l'en-tête à la largeur de la carte ; le titre s'enveloppe. -->
     <header class="flex grow items-center gap-(--spacing-xs) overflow-auto">
       <!-- the overflow-hidden here constraints the flex to be inside it's parent -->
       <div class="flex grow flex-col overflow-hidden">
         <!-- Controls share the card's tab index, exactly as in record-card. -->
         <section class="flex items-baseline justify-between gap-(--spacing-2xs)">
-          <span class="inline-flex grow items-baseline gap-(--spacing-2xs) overflow-hidden text-ellipsis whitespace-nowrap">
+          <!-- Comme dans record-card : le titre s'enveloppe au lieu d'être coupé (RGAA 10.12). -->
+          <span class="inline-flex min-w-0 grow items-baseline gap-(--spacing-2xs)">
             <!-- See record-card: `aria-current` marks the previewed document, and belongs on the
                    link rather than on the card. -->
             <a
@@ -67,7 +68,7 @@
               [attr.rel]="documentUrl() ? 'noopener noreferrer' : null"
               [attr.aria-label]="documentUrl() ? plainTitle() + ' ' + ('opensInNewWindow' | transloco) : null"
               (click)="openExternal($event)"
-              class="truncate text-(length:--size-lg) font-bold empty:hidden {{ !!article().url1 ? 'hover:underline' : '' }}"
+              class="text-(length:--size-lg) font-bold break-words empty:hidden {{ !!article().url1 ? 'hover:underline' : '' }}"
               [innerHTML]="title() || '...'"></a>
 
             @if (showBookmark()) {
