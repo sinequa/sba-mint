@@ -349,7 +349,9 @@ async function runAction(cdp, action) {
       await sleep(600);
       break;
     case "key":
-      await pressKey(cdp, action.key);
+      // `pressKey` already took a modifier bitmask; the action just never passed one, so a state
+      // could not exercise a shortcut.
+      await pressKey(cdp, action.key, action.modifiers ?? 0);
       break;
     case "waitFor": {
       const deadline = Date.now() + (action.timeout ?? 5000);
@@ -373,11 +375,23 @@ const KEYS = {
   Tab: { windowsVirtualKeyCode: 9, code: "Tab", key: "Tab" },
   Escape: { windowsVirtualKeyCode: 27, code: "Escape", key: "Escape" },
   Enter: { windowsVirtualKeyCode: 13, code: "Enter", key: "Enter" },
+  ArrowUp: { windowsVirtualKeyCode: 38, code: "ArrowUp", key: "ArrowUp" },
   ArrowDown: { windowsVirtualKeyCode: 40, code: "ArrowDown", key: "ArrowDown" },
   ArrowRight: { windowsVirtualKeyCode: 39, code: "ArrowRight", key: "ArrowRight" },
   ArrowLeft: { windowsVirtualKeyCode: 37, code: "ArrowLeft", key: "ArrowLeft" },
-  Space: { windowsVirtualKeyCode: 32, code: "Space", key: " " }
+  Space: { windowsVirtualKeyCode: 32, code: "Space", key: " " },
+  // Digits, for the Alt+0..5 zone shortcuts. `code` is what the application matches on — that is the
+  // whole point of the shortcut engine, so sending a plausible `code` is what makes the test real.
+  ...Object.fromEntries(
+    Array.from({ length: 10 }, (_, digit) => [
+      `Digit${digit}`,
+      { windowsVirtualKeyCode: 48 + digit, code: `Digit${digit}`, key: String(digit) }
+    ])
+  )
 };
+
+/** CDP modifier bitmask. */
+export const MOD = { alt: 1, ctrl: 2, meta: 4, shift: 8 };
 
 async function pressKey(cdp, keyName, modifiers = 0) {
   const descriptor = KEYS[keyName];

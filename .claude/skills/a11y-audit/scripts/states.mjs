@@ -10,6 +10,16 @@
 export const click = selector => ({ type: "click", selector });
 export const type = (selector, text) => ({ type: "type", selector, text });
 export const key = keyName => ({ type: "key", key: keyName });
+
+/**
+ * A keystroke with modifiers, for the Alt+0..5 zone shortcuts.
+ *
+ * `modifiers` is the CDP bitmask: Alt=1, Ctrl=2, Meta=4, Shift=8. The digit keys are named
+ * `Digit0`..`Digit9` — the application matches shortcuts on `KeyboardEvent.code`, so that is what has
+ * to be sent for the test to mean anything.
+ */
+export const keyWith = (keyName, modifiers) => ({ type: "key", key: keyName, modifiers });
+export const ALT = 1;
 export const waitFor = (selector, timeout = 5000) => ({ type: "waitFor", selector, timeout });
 export const waitMs = ms => ({ type: "wait", ms });
 export const evalJs = (expression, label) => ({ type: "eval", expression, label });
@@ -67,7 +77,34 @@ export const STATES = {
     // Multi-selection is toggled by the card's checkbox, visually hidden but a real control.
     "result-multiselected": [click("record-card input[type='checkbox']"), waitMs(600)],
     tabs: [clickEach("navbar-tabs [role='tab'], navbar-tabs tab", 700)],
-    "overview-on": [click("app-search-actions switch button, app-search-actions switch"), waitMs(900)]
+    "overview-on": [click("app-search-actions switch button, app-search-actions switch"), waitMs(900)],
+
+    // Zone shortcuts (Alt+1..5). Each state reports where the focus landed, so a jump that silently
+    // does nothing shows up in the report rather than passing unnoticed.
+    "zone-jump-query": [keyWith("Digit1", ALT), evalJs("document.activeElement?.dataset?.searchZone ?? document.activeElement?.tagName", "cible apres Alt+1")],
+    "zone-jump-filters": [keyWith("Digit3", ALT), evalJs("document.activeElement?.dataset?.searchZone ?? document.activeElement?.tagName", "cible apres Alt+3")],
+    "zone-jump-results": [keyWith("Digit5", ALT), evalJs("document.activeElement?.dataset?.searchZone ?? document.activeElement?.tagName", "cible apres Alt+5")],
+    // Tab from a zone container must land INSIDE it — that is the whole "focus the zone, then Tab in"
+    // contract. Reports the first focusable reached.
+    "zone-jump-then-tab": [
+      keyWith("Digit5", ALT),
+      key("Tab"),
+      evalJs("document.activeElement?.getAttribute('role') ?? document.activeElement?.tagName", "premier focalisable de la zone 5")
+    ],
+    // The skip-link bar is the first thing Tab reaches, and its buttons are sr-only until focused.
+    "zone-skip-links": [
+      evalJs("document.querySelector('[aria-label] button[aria-keyshortcuts]')?.focus(), 1", "focus du 1er lien d'evitement")
+    ],
+    // The shortcut help dialog, opened by its own shortcut.
+    "shortcuts-help": [keyWith("Digit0", ALT), waitFor("dialog[open]", 4000), waitMs(400)],
+    // A query with no result: no link may point at a zone that is not rendered.
+    "no-results": [
+      click("#autocomplete-anchor input, searchbar input"),
+      type("#autocomplete-anchor input, searchbar input", "zzqxwvpl"),
+      key("Enter"),
+      waitFor("noresult, div[role='alert']", 9000),
+      evalJs("[...document.querySelectorAll('button[aria-keyshortcuts]')].length", "nombre de liens d'evitement a 0 resultat")
+    ]
   },
 
   "/chat/new": DEFAULT_STATE,
