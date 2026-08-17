@@ -52,17 +52,30 @@ et exposée comme repère aux lecteurs d'écran.
 
 ## Les cinq zones
 
-| Raccourci | `id` | Élément | Repère exposé | Présente si |
-| --- | --- | --- | --- | --- |
-| `Alt+1` | `search-zone-query` | `<search>` | `search` (natif) | toujours |
-| `Alt+2` | `search-zone-categories` | `<nav>` | `navigation` | `isTabSearchActive()` |
-| `Alt+3` | `search-zone-filters` | `<section>` | `region` | `hasFiltersZone()` |
-| `Alt+4` | `search-zone-options` | `<section role="group">` | *aucun* (volontaire) | `hasRowCount()` |
-| `Alt+5` | `search-zone-results` | `<section>` | `region` | toujours |
+| Raccourci | `id` | Élément | Repère exposé | Le focus atterrit sur | Présente si |
+| --- | --- | --- | --- | --- | --- |
+| `Alt+1` | `search-zone-query` | `<search>` | `search` (natif) | **le champ de saisie** | toujours |
+| `Alt+2` | `search-zone-categories` | `<nav>` | `navigation` | le conteneur | `isTabSearchActive()` |
+| `Alt+3` | `search-zone-filters` | `<section>` | `region` | le conteneur | `hasFiltersZone()` |
+| `Alt+4` | `search-zone-options` | `<section role="group">` | *aucun* (volontaire) | le conteneur | `hasRowCount()` |
+| `Alt+5` | `search-zone-results` | `<section>` | `region` | **la ligne active de la grille** | toujours |
 
-Chaque conteneur porte `tabindex="-1"` et `data-search-zone` — le focus se pose sur la **zone**, puis
-`Tab` entre dedans. L'attribut sert aussi de point d'accroche à la règle d'anneau de focus
-(`src/styles.css`) et à l'audit d'accessibilité.
+Chaque conteneur porte `tabindex="-1"` et `data-search-zone`.
+
+**Deux zones visent un élément précis plutôt que leur conteneur**, et c'est un partage assumé : quand
+une zone n'a qu'une destination évidente, s'arrêter sur le conteneur coûterait une tabulation pour
+rien — le champ de recherche est là pour qu'on y écrive, la liste pour qu'on la parcoure. Quand la zone
+est un groupe de contrôles équivalents (catégories, filtres, options), le conteneur est la cible
+honnête : il est annoncé avec le nom de la zone, et `Tab` choisit ensuite un contrôle.
+
+Pour la zone 5, c'est la cellule **active** qui est visée, pas la première : la grille a un tabindex
+tournant, donc l'active est là où l'utilisateur s'était arrêté. Au premier saut c'est la première ligne
+de toute façon. Le conteneur reste le repli — sans résultat il n'y a pas de ligne, et la région
+englobe aussi le message « aucun résultat » et l'erreur, donc le raccourci continue de fonctionner.
+
+`data-search-zone` sert aussi de point d'accroche à la règle d'anneau de focus (`src/styles.css`) et à
+l'audit d'accessibilité. Cet anneau ne se voit donc que sur les zones visant leur conteneur, et sur les
+deux autres en repli : ailleurs, c'est l'anneau propre du champ ou de la cellule qui s'affiche.
 
 `Alt+4` n'est délibérément **pas** un repère : la page en compte déjà six (deux `navigation`, `search`,
 deux `region`, `main`, plus `complementary` quand le tiroir est ouvert), et au-delà la navigation par

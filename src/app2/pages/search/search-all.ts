@@ -39,6 +39,41 @@ import { SearchActionsComponent } from "./search-actions";
 const MOBILE_BREAKPOINT = 1024; // px
 type Result = R & { nextPage?: number; previousPage?: number };
 
+/**
+ * Every way to reach the search field. Several, because "Alt+1" is not the same gesture everywhere.
+ *
+ * `Alt+1` is compared on the PHYSICAL key, so on an AZERTY keyboard it is Alt + the `&` key — two
+ * keys, no Shift. But `aria-keyshortcuts` can only advertise one spelling, and reading "Alt+1" makes
+ * an AZERTY user press Shift to get the digit; the engine keeps a fallback for exactly that, which is
+ * why Alt+Shift+1 works too.
+ *
+ * `/` is the convention everyone knows (GitHub, GitLab, Slack). Both `/` and `Shift+/` are registered
+ * on purpose: on QWERTY the character comes without Shift, on AZERTY it needs it, and registering one
+ * form only would leave half the keyboards out. No collision with the help dialog's `Shift+?` — on
+ * QWERTY that same gesture yields `?`, not `/`.
+ *
+ * `Ctrl+K` is the modern convention (Slack, Linear, VS Code) and the shortest comfortable one on a
+ * laptop: two keys, same place on every layout, and a modifier keeps it out of WCAG 2.1.4's scope.
+ * The browsers use it to search from the address bar, which `preventDefault` takes back.
+ */
+const SEARCH_ZONE_COMBOS = "Alt+1 / Shift+/ Control+K";
+
+/**
+ * Where the search shortcut puts the focus, in order of preference: the field itself, so the user can
+ * type straight away rather than spend a Tab getting there.
+ */
+const SEARCH_FIELD_SELECTORS = ["input[type='search']", "input"] as const;
+
+/**
+ * Where Alt+5 puts the focus, in order of preference.
+ *
+ * The ACTIVE cell first, not simply the first one: the results are an ARIA grid with a roving
+ * tabindex, so the active cell is where the user last was. On the first jump that is the first row
+ * anyway — but sending someone back to row 1 after they had walked down to row 20 would lose their
+ * place for no reason.
+ */
+const RESULT_ROW_SELECTORS = ["[role='gridcell'][tabindex='0']", "[role='gridcell']"] as const;
+
 @Component({
   selector: "app-search-all",
   imports: [
@@ -369,29 +404,60 @@ export class SearchAllComponent {
    *
    * `available` gates the skip link AND the zone itself, so a link can never point at a zone that is
    * not there. A single source of truth per zone, not two conditions to keep in step.
+   *
+   * `target` is a selector, relative to the container, for the element the focus should land on
+   * instead of the container itself. Two zones have one, and it is a deliberate split rather than an
+   * inconsistency: where a zone has one obvious destination, stopping on the container first would
+   * cost the user a Tab for nothing — the search field is there to be typed in, and the results list
+   * is there to be walked. Where a zone is a group of equivalent controls (categories, filters,
+   * options), the container is the honest target: it is announced with the zone's name, and Tab then
+   * picks a control.
    */
   protected readonly zones = [
-    { id: "search-zone-query", key: "query", combo: "Alt+1", labelKey: "searchZones.query", available: () => true },
+    { id: "search-zone-query", key: "query", combo: SEARCH_ZONE_COMBOS, labelKey: "searchZones.query", available: () => true, target: SEARCH_FIELD_SELECTORS },
     { id: "search-zone-categories", key: "categories", combo: "Alt+2", labelKey: "searchZones.categories", available: () => this.isTabSearchActive() },
     { id: "search-zone-filters", key: "filters", combo: "Alt+3", labelKey: "searchZones.filters", available: () => this.hasFiltersZone() },
     { id: "search-zone-options", key: "options", combo: "Alt+4", labelKey: "searchZones.options", available: () => this.hasRowCount() },
-    { id: "search-zone-results", key: "results", combo: "Alt+5", labelKey: "searchZones.results", available: () => true }
+    { id: "search-zone-results", key: "results", combo: "Alt+5", labelKey: "searchZones.results", available: () => true, target: RESULT_ROW_SELECTORS }
   ] as const;
 
   /** Zones actually on the page, for the skip-link bar. */
   protected readonly availableZones = computed(() => this.zones.filter(zone => zone.available()));
 
   /**
-   * Moves the focus to a zone container.
+   * Moves the focus into a zone: onto its declared target when it has one, onto the container itself
+   * otherwise.
    *
-   * `focusWhenReady` rather than a bare `focus()`: it retries every frame, which covers a container
-   * that change detection has not revealed yet. No `scrollIntoView` — the browser's own minimal
-   * scroll is enough, and a `scrollIntoView` walks up to the application inset, which is
-   * `overflow-clip` precisely to guard against that (ES-31592).
+   * The container is always the fallback, and that matters for the results zone: with no result there
+   * is no row to land on, and the region still wraps the "no results" message and the error — so the
+   * shortcut keeps working instead of doing nothing at all.
+   *
+   * `focusWhenReady` rather than a bare `focus()`: it retries every frame, which covers a target that
+   * change detection has not revealed yet. No `scrollIntoView` — the browser's own minimal scroll is
+   * enough, and a `scrollIntoView` walks up to the application inset, which is `overflow-clip`
+   * precisely to guard against that (ES-31592).
    */
   protected focusZone(id: string, event?: Event): void {
     event?.preventDefault();
-    focusWhenReady(() => document.getElementById(id), `#${id}`, { destroyRef: this.destroyRef });
+
+    const zone = this.zones.find(candidate => candidate.id === id);
+    const targets: readonly string[] = zone && "target" in zone ? zone.target : [];
+
+    focusWhenReady(
+      () => {
+        const container = document.getElementById(id);
+        if (!container) return null;
+        // Ordered on purpose: a single querySelector with a comma takes the first match in DOCUMENT
+        // order, not in list order, which would defeat the point of listing a preference.
+        for (const selector of targets) {
+          const target = container.querySelector<HTMLElement>(selector);
+          if (target) return target;
+        }
+        return container;
+      },
+      `#${id}`,
+      { destroyRef: this.destroyRef }
+    );
   }
 
   conditionalMessageHandler: Map<string, MessageHandler<{ result: string }>> = new Map();

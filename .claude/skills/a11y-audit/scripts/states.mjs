@@ -81,15 +81,33 @@ export const STATES = {
 
     // Zone shortcuts (Alt+1..5). Each state reports where the focus landed, so a jump that silently
     // does nothing shows up in the report rather than passing unnoticed.
-    "zone-jump-query": [keyWith("Digit1", ALT), evalJs("document.activeElement?.dataset?.searchZone ?? document.activeElement?.tagName", "cible apres Alt+1")],
-    "zone-jump-filters": [keyWith("Digit3", ALT), evalJs("document.activeElement?.dataset?.searchZone ?? document.activeElement?.tagName", "cible apres Alt+3")],
-    "zone-jump-results": [keyWith("Digit5", ALT), evalJs("document.activeElement?.dataset?.searchZone ?? document.activeElement?.tagName", "cible apres Alt+5")],
-    // Tab from a zone container must land INSIDE it — that is the whole "focus the zone, then Tab in"
-    // contract. Reports the first focusable reached.
+    // Alt+1 and Alt+5 aim at an element INSIDE their zone (the field, the active row) rather than at
+    // the container: reporting the closest zone is what tells us the jump landed in the right place.
+    // Alt+3 does target its container.
+    "zone-jump-query": [
+      keyWith("Digit1", ALT),
+      evalJs(
+        "(a => a && (a.tagName + ' in ' + (a.closest('[data-search-zone]')?.dataset.searchZone ?? 'nowhere')))(document.activeElement)",
+        "cible apres Alt+1 (attendu: INPUT in query)"
+      )
+    ],
+    "zone-jump-filters": [keyWith("Digit3", ALT), evalJs("document.activeElement?.dataset?.searchZone ?? document.activeElement?.tagName", "cible apres Alt+3 (attendu: filters)")],
+    "zone-jump-results": [
+      keyWith("Digit5", ALT),
+      evalJs(
+        "(a => a && ((a.getAttribute('role') ?? a.tagName) + ' in ' + (a.closest('[data-search-zone]')?.dataset.searchZone ?? 'nowhere')))(document.activeElement)",
+        "cible apres Alt+5 (attendu: gridcell in results)"
+      )
+    ],
+    // From the active row, Tab enters the card's own controls and stays inside the zone — the grid
+    // contract. Reports the focusable reached.
     "zone-jump-then-tab": [
       keyWith("Digit5", ALT),
       key("Tab"),
-      evalJs("document.activeElement?.getAttribute('role') ?? document.activeElement?.tagName", "premier focalisable de la zone 5")
+      evalJs(
+        "(a => a && ((a.getAttribute('role') ?? a.tagName) + ' in ' + (a.closest('[data-search-zone]')?.dataset.searchZone ?? 'nowhere')))(document.activeElement)",
+        "apres Alt+5 puis Tab (attendu: un controle de carte, toujours dans results)"
+      )
     ],
     // The skip-link bar is the first thing Tab reaches, and its buttons are sr-only until focused.
     "zone-skip-links": [

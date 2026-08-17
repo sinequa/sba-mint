@@ -180,12 +180,18 @@
            inside it would leave two nested containers here — the landmark in the component, the jump
            target in the page. One element owns the role, the id and the tabindex.
            The padding moves onto the wrapper: a focus ring has to hug the search bar, not the bar
-           plus 32px of empty space. -->
+           plus 32px of empty space.
+
+           `pb-4` matches the desktop branch's `py-4`. Without it this branch had NO bottom padding at
+           all: `pt-11 md:pt-0` only ever set the top, so between 768px and 1024px — still the mobile
+           branch, since the threshold is 1024 — the field sat flush against the tabs. `pt-11` clears
+           the fixed mobile header and is dropped from `md` up; the bottom gap is wanted at every
+           width. -->
       <search
         id="search-zone-query"
         data-search-zone="query"
         tabindex="-1"
-        class="block w-full pt-11 md:pt-0"
+        class="block w-full pt-11 pb-4 md:pt-0"
         [attr.aria-label]="'searchZones.query' | transloco">
         <search-with-autocomplete class="w-full" />
       </search>
