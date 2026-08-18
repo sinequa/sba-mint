@@ -57,14 +57,22 @@ required versions. Here they would become **active** and force a `vite` that
 `@angular/build@22.0.4` was never validated against. None of the three is reported by `npm audit`
 on this tree.
 
-## `docusaurus/`
+## `docs-site/`
 
-`docusaurus/` has its own lockfile and audits at **0 vulnerabilities**. Its `package.json` is
-identical to `release/11.14.0`'s, so the two lockfiles are kept byte-identical rather than
-regenerated independently.
+The documentation site runs on Fumadocs and React Router. It has its own lockfile and reports
+`found 0 vulnerabilities` for both its production and its development dependency trees.
 
-Re-run `npm audit` in `docusaurus/` after any `@docusaurus/*` major upgrade. The historical
-`brace-expansion` chain there (`@docusaurus/core → serve-handler → minimatch@3`) could not be
-overridden — `minimatch@3` calls `brace-expansion` as a default function export, which the patched
-5.x releases no longer provide — so if it resurfaces, the fix has to come from upstream dropping
-`serve-handler`.
+`docusaurus/` and its separate lockfile are gone, which resolves
+[GHSA-mh99-v99m-4gvg](https://github.com/advisories/GHSA-mh99-v99m-4gvg) (CVE-2026-14257),
+high severity, 20 alerts — all one root cause reaching us through the `@docusaurus/*`
+dependency graph. **Resolved by removal, not by an upgrade.** No upstream fix existed and none
+was coming: `serve-handler@6.1.7` was the latest published version and hard-pinned
+`minimatch: 3.1.5`, an exact version rather than a range, and `@docusaurus/core` still depended
+on it up to 3.10.2. `minimatch@3` calls `brace-expansion` as a default function export, which
+the patched 5.x releases no longer provide, so an override could not reach it either. The risk
+was accepted on the grounds that it was unreachable — a build-time-only dependency, on trusted
+local input. Those alerts now have no chain left to travel and can be closed as fixed rather
+than dismissed.
+
+Keeping the note rather than deleting it: an alert closed without an explanation invites the
+same analysis a second time.

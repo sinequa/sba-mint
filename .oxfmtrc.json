@@ -2,8 +2,14 @@
   "$schema": "./node_modules/oxfmt/configuration_schema.json",
   "embeddedLanguageFormatting": "off",
   "experimentalTailwindcss": {
-    "attributes": ["class"],
-    "functions": ["tv", "cva", "cn"],
+    "attributes": [
+      "class"
+    ],
+    "functions": [
+      "tv",
+      "cva",
+      "cn"
+    ],
     "preserveWhitespace": true
   },
   "tabWidth": 2,
@@ -17,5 +23,12 @@
   "printWidth": 160,
   "endOfLine": "lf",
   "experimentalSortPackageJson": false,
-  "ignorePatterns": ["src/assets/vendors/**/*", "*.html"]
+  "ignorePatterns": [
+    "src/assets/vendors/**/*",
+    "*.html",
+    "**/package-lock.json",
+    "docs/**/*",
+    "docs-site/content/**/*",
+    "docs-site/build/**/*"
+  ]
 }

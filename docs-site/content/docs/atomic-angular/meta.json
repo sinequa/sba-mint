@@ -1,0 +1,20 @@
+{
+  "title": "Atomic for Angular",
+  "description": "The Angular components",
+  "icon": "Component",
+  "root": true,
+  "pages": [
+    "intro",
+    "components",
+    "composables",
+    "directives",
+    "guards",
+    "interceptors",
+    "resolvers",
+    "services",
+    "stores",
+    "tokens",
+    "utils",
+    "theme"
+  ]
+}

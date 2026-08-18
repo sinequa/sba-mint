@@ -1,0 +1,7 @@
+{
+  "title": "Mint",
+  "description": "The application boilerplate",
+  "icon": "LayoutDashboard",
+  "root": true,
+  "pages": ["index", "...mint"]
+}

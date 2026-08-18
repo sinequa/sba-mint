@@ -1,0 +1,144 @@
+---
+title: Alerts
+sidebar_class_name: new
+---
+
+The `Alerts` feature has two parts: `AlertsComponent`, which lists, reorders and deletes the user's search alerts, and `AlertDialog` — reached through the `AlertForm` callable — which creates or edits one.
+
+An alert is a saved query the server re-runs on a schedule: a frequency, the weekdays it repeats on, and a time of day.
+
+## Features
+
+- Standard HTML `<form>` built on [Signal Forms](https://angular.dev/guide/forms/signals): the whole dialog is one field tree, and the Confirm button is the form's `submit`
+- Validation in a schema: a non-blank name, a frequency, a time, and at least one weekday — except for the `Immediate` frequency, which does not repeat
+- The `Alert.Days` bitfield is exposed as seven boolean fields, one per checkbox, and folded back on submission
+- Edit mode can replay the alert's query in the current search, or refresh the stored query from it
+- Drag-and-drop reordering of the list, persisted through `UserSettingsStore`
+- Accessible: a `<label for>` per control, the weekday checkboxes in a `<fieldset>` named by its `<legend>`, and each error in a `role="alert"` linked to its control by `aria-describedby`
+
+## Usage
+
+### Basic Example
+
+```ts title="sample.component.ts"
+import { Component } from "@angular/core";
+import { AlertsComponent } from "@sinequa/atomic-angular";
+
+@Component({
+  selector: "sample-component",
+  imports: [AlertsComponent],
+  template: `<Alerts />`
+})
+export class SampleComponent {}
+```
+
+### Opening the dialog
+
+`AlertForm` is a callable — there is no component to place in a template and no `opened` flag to drive. Omit the index to create an alert, pass one to edit the alert at that position in `UserSettingsStore.alerts()`.
+
+```ts title="sample.component.ts"
+import { Component, inject, Injector } from "@angular/core";
+import { AlertForm } from "@sinequa/atomic-angular";
+
+@Component({
+  selector: "sample-component",
+  template: `<button type="button" (click)="createAlert()">New alert</button>`
+})
+export class SampleComponent {
+  private readonly injector = inject(Injector);
+
+  async createAlert(): Promise<void> {
+    await AlertForm.call(undefined, { injector: this.injector });
+  }
+
+  async editAlert(index: number): Promise<void> {
+    await AlertForm.call(index, { injector: this.injector });
+  }
+}
+```
+
+The promise resolves with the `DialogEvent` that closed the dialog — `"dialog-confirm"` when the alert was saved, `"dialog-cancel"` otherwise.
+
+<Callout type="warn">
+
+`AlertDialog` renders its own `<form>`. Never wrap it in a `<form>` of your own — nested forms are invalid HTML.
+
+</Callout>
+
+## API Reference
+
+### Inputs
+
+Neither component takes an input. `AlertsComponent` reads the list from `UserSettingsStore`, and `AlertDialog` receives its index through the callable's props.
+
+### Outputs
+
+None. `AlertDialog` reports through the promise returned by `AlertForm.call()`.
+
+### Public members
+
+`AlertDialog`:
+
+| Member | Type | Description |
+|---|---|---|
+| `alertModel` | `signal<AlertFormModel>` | The form model. Seeded from the stored alert in edit mode, from the defaults in create mode. |
+| `alert` | `signal<Alert \| undefined>` | The alert being edited — `undefined` in create mode. |
+| `index` | `signal<number \| undefined>` | Its position in `UserSettingsStore.alerts()`. |
+| `canUpdateQuery` | `signal<boolean>` | Whether the current search returned records, which is what enables the "update query" action. |
+| `updateStatus` | `signal<"idle" \| "updating" \| "updated">` | Drives the label of that action. |
+| `dialog` | `viewChild<DialogComponent>` | The underlying dialog. |
+| `execute()` | `(): void` | Replays the alert's query in the current search and closes the dialog. |
+| `updateQuery()` | `(): void` | Stores the current query on the alert. |
+
+The field tree, the schema and the persistence handlers are `protected` or private: they are the component's own wiring, not an extension point.
+
+### Exported types and helpers
+
+| Symbol | Description |
+|---|---|
+| `AlertFormModel` | `{ name: string; frequency: Alert.Frequency \| null; days: Record<WeekdayKey, boolean>; time: string; active: boolean }` — the form model. `frequency` includes `null` because that is the `Select`'s empty state. |
+| `WeekdayKey` | `"monday" \| … \| "sunday"`. |
+| `weekdaysFromFlags(mask)` | Splits an `Alert.Days` bitfield into the seven booleans. |
+| `flagsFromWeekdays(days)` | Folds them back into an `Alert.Days` bitfield. |
+
+## Schemas
+
+### Component Interaction
+
+```mermaid
+flowchart TD
+    List[AlertsComponent] -->|click a row| Call["AlertForm.call(index)"]
+    List -->|create| CallNew["AlertForm.call(undefined)"]
+    Call --> Dialog[AlertDialog]
+    CallNew --> Dialog
+    Dialog --> FormEl["&lt;form [formRoot]=alertForm&gt;"]
+    FormEl --> Name["input[formField]=name"]
+    FormEl --> Freq["SelectMenu[formField]=frequency"]
+    FormEl --> Days["fieldset<br/>7 × checkbox[formField]=days.key"]
+    FormEl --> Time["input[type=time][formField]=time"]
+    FormEl --> Active["checkbox[formField]=active"]
+    FormEl -->|submit| Action["submission.action<br/>create or update"]
+    Dialog -->|execute| Replay[replay the stored query]
+```
+
+### Store Interaction
+
+```mermaid
+flowchart TD
+    USS[UserSettingsStore] -->|alerts| List[AlertsComponent]
+    USS -->|"alerts()[index]"| Model["alertModel() seeded"]
+    Model --> Tree["form() field tree"]
+    Tree -->|submit, create mode| Create["UserSettingsStore.createAlert"]
+    Tree -->|submit, edit mode| Update["UserSettingsStore.updateAlert"]
+    QPS[QueryParamsStore] -->|getQuery| Tree
+    QS[QueryService] -->|"search() in edit mode"| CUQ["canUpdateQuery()"]
+    List -->|drag and drop| UpdateAll["UserSettingsStore.updateAlerts"]
+```
+
+## Notes
+
+- The checkboxes bind to booleans, never to the bitfield: Signal Forms binds a checkbox through the `FormCheckboxControl` contract, which is a `boolean` field. `Alert.Days` stays the persistence format alone.
+- `frequency` is `Alert.Frequency | null`. `null` is the galactik `Select`'s empty state — re-clicking the selected option clears it — and `undefined` would orphan the control bound to that field (`NG01902`). `required()` catches the `null`, and handles `Alert.Frequency.Daily` correctly even though it is `0`.
+- The Confirm button is deliberately not disabled on an invalid form. A disabled `submit` never fires `submit()`, which is what marks the fields as touched and reveals the messages — and the weekday group has no other way to become touched, since the galactik `Checkbox` emits no `touch` output.
+- Every other button of the dialog carries `type="button"`. `ButtonComponent` is a directive on the bare `button` selector and does not write one, so a button left untyped inside the form would submit it.
+- Editing an alert mutates the object held by `UserSettingsStore` before handing it back to `updateAlert()` — the store owns the persistence.
