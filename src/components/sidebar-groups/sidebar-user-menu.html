@@ -23,11 +23,20 @@
 
       <SubMenu #themeSubMenu="ngMenu" [placement]="menuPosition()" class="max-w-fit min-w-40 border border-(--stroke-primary-light)">
         @for (theme of AllThemes; track theme.name) {
-          <MenuItem [value]="theme.name">
+          <!-- Un choix mutuellement exclusif, donc `menuitemradio` et non `menuitem` : trois `menuitem`
+             s'annoncent comme trois actions indépendantes, et l'état actif n'était porté que par la
+             coche — visible à l'œil, muette au lecteur d'écran.
+
+             L'état passe par l'entrée `checked` du MenuItem galactik, jamais par un
+             `[attr.aria-checked]` : la directive porte `"[attr.aria-checked]": "checked()"` en host
+             binding, qui gagne sur le gabarit et *retire* l'attribut tant que l'entrée vaut
+             `undefined`. Écrire l'attribut à la main donne donc un item sans état, silencieusement.
+             `agent-debug` plus bas suit déjà cette forme. -->
+          <MenuItem [value]="theme.name" role="menuitemradio" [checked]="currentTheme() === theme.name">
             <span class="label">{{ `userMenu.${theme.name}Mode` | transloco }}</span>
             <div class="flex items-center gap-(--spacing-2xs)">
               @if (currentTheme() === theme.name) {
-                <check-icon class="size-(--icon-sm)" />
+                <check-icon aria-hidden="true" class="size-(--icon-sm)" />
               }
               <ng-container *ngComponentOutlet="theme.icon" />
             </div>
@@ -48,11 +57,20 @@
 
       <SubMenu #languageSubMenu="ngMenu" [placement]="menuPosition()" class="max-w-fit min-w-40 border border-(--stroke-primary-light)">
         @for (lang of AllLanguages; track lang.code) {
-          <MenuItem [value]="lang.code">
+          <!-- Un choix mutuellement exclusif, donc `menuitemradio` et non `menuitem` : trois `menuitem`
+             s'annoncent comme trois actions indépendantes, et l'état actif n'était porté que par la
+             coche — visible à l'œil, muette au lecteur d'écran.
+
+             L'état passe par l'entrée `checked` du MenuItem galactik, jamais par un
+             `[attr.aria-checked]` : la directive porte `"[attr.aria-checked]": "checked()"` en host
+             binding, qui gagne sur le gabarit et *retire* l'attribut tant que l'entrée vaut
+             `undefined`. Écrire l'attribut à la main donne donc un item sans état, silencieusement.
+             `agent-debug` plus bas suit déjà cette forme. -->
+          <MenuItem [value]="lang.code" role="menuitemradio" [checked]="currentActiveLang() === lang.code">
             <span class="label">{{ lang.label }}</span>
             <div class="flex items-center gap-(--spacing-2xs)">
               @if (currentActiveLang() === lang.code) {
-                <check-icon class="size-(--icon-sm)" />
+                <check-icon aria-hidden="true" class="size-(--icon-sm)" />
               }
               <ng-container *ngComponentOutlet="lang.icon"></ng-container>
             </div>
@@ -62,11 +80,20 @@
 
       <SubMenu #themeSubMenu="ngMenu" [placement]="menuPosition()" class="max-w-fit min-w-40 border border-(--stroke-primary-light)">
         @for (theme of AllThemes; track theme.name) {
-          <MenuItem [value]="theme.name">
+          <!-- Un choix mutuellement exclusif, donc `menuitemradio` et non `menuitem` : trois `menuitem`
+             s'annoncent comme trois actions indépendantes, et l'état actif n'était porté que par la
+             coche — visible à l'œil, muette au lecteur d'écran.
+
+             L'état passe par l'entrée `checked` du MenuItem galactik, jamais par un
+             `[attr.aria-checked]` : la directive porte `"[attr.aria-checked]": "checked()"` en host
+             binding, qui gagne sur le gabarit et *retire* l'attribut tant que l'entrée vaut
+             `undefined`. Écrire l'attribut à la main donne donc un item sans état, silencieusement.
+             `agent-debug` plus bas suit déjà cette forme. -->
+          <MenuItem [value]="theme.name" role="menuitemradio" [checked]="currentTheme() === theme.name">
             <span class="label">{{ `userMenu.${theme.name}Mode` | transloco }}</span>
             <div class="flex items-center gap-(--spacing-2xs)">
               @if (currentTheme() === theme.name) {
-                <check-icon class="size-(--icon-sm)" />
+                <check-icon aria-hidden="true" class="size-(--icon-sm)" />
               }
               <ng-container *ngComponentOutlet="theme.icon" />
             </div>
