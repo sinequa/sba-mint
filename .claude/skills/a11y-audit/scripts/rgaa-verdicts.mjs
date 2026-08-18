@@ -161,12 +161,23 @@ export const VERDICTS = {
     const runs = themeRuns(data);
     // Fields from the filter panels too — that is where the audit found the low-contrast checkboxes.
     const perTheme = runs.map(run => {
-      const pool = [run.snapshot, data.scenes.filters?.snapshot].filter(Boolean).flatMap(s => s.nonTextContrast ?? []);
-      const deduped = [...new Map(pool.map(f => [f.path + f.type, f])).values()];
+      const wantDark = run.theme === "dark";
+      // The filters scene is folded in for the controls it alone reaches -- but only if it was
+      // measured in this run's theme. A scene whose snapshot says dark cannot corroborate a light
+      // reading: its colours belong to the other theme even when its backdrops look right.
+      const settled = s => s?.meta?.theme?.darkClass === undefined || s.meta.theme.darkClass === wantDark;
+      const candidates = [run.snapshot, data.scenes.filters?.snapshot].filter(Boolean);
+      const pool = candidates.filter(settled).flatMap(s => s.nonTextContrast ?? []);
+      const unsettled = candidates.length - candidates.filter(settled).length;
+      // First wins. The run's own snapshot comes first, and a scene folded in for extra coverage must
+      // never overwrite it: a Map built from the whole list keeps the *last* entry, which is how a
+      // stale reading replaced the good one measured on the very same control.
+      const byKey = new Map();
+      for (const f of pool) if (!byKey.has(f.path + f.type)) byKey.set(f.path + f.type, f);
+      const deduped = [...byKey.values()];
       // A ratio computed against a backdrop that contradicts the theme is not a measurement: the same
       // green icon reads 6:1 over white and 2.8:1 over a dark panel, and this criterion alternated
       // between conformant and not for exactly that reason.
-      const wantDark = run.theme === "dark";
       const backdropFits = f =>
         f.backdropLuminance === undefined || (wantDark ? f.backdropLuminance < 0.5 : f.backdropLuminance > 0.15);
       const mismatched = deduped.filter(f => !backdropFits(f));
@@ -174,7 +185,7 @@ export const VERDICTS = {
         .filter(backdropFits)
         .filter(f => !f.indicatorUnknown && (f.borderRatio !== null || f.fillRatio !== null || f.iconRatio !== null));
       const best = f => Math.max(f.borderRatio ?? 0, f.fillRatio ?? 0, f.iconRatio ?? 0);
-      return { theme: run.theme, measured, mismatched, unknown: deduped.filter(f => f.indicatorUnknown), failing: measured.filter(f => best(f) < 3), best };
+      return { theme: run.theme, measured, mismatched, unsettled, unknown: deduped.filter(f => f.indicatorUnknown), failing: measured.filter(f => best(f) < 3), best };
     });
     const totalMeasured = perTheme.reduce((n, t) => n + t.measured.length, 0);
     const unknown = perTheme[0]?.unknown ?? [];
@@ -202,12 +213,14 @@ export const VERDICTS = {
     }
     const mins = perTheme.filter(t => t.measured.length).map(t => `${t.theme} min ${Math.min(...t.measured.map(t.best))}:1`);
     const mismatched = perTheme.flatMap(t => t.mismatched.map(f => `${f.type} sur ${f.backdrop} en thème ${t.theme}`));
+    const unsettledCount = perTheme.reduce((n, t) => n + (t.unsettled ?? 0), 0);
     return ok(`les ${totalMeasured} composants mesurés atteignent 3:1 (${mins.join(", ")})`, {
       residual: [
         unknown.length
           ? `${unknown.length} composant(s) écarté(s) faute de bordure ou de fond propre (limite portée par une icône interne) : ${list(unknown.map(f => `${f.type} ${f.path}`), 3)}`
           : null,
-        mismatched.length ? `${mismatched.length} mesure(s) écartée(s), fond incohérent avec le thème : ${list(mismatched, 3)}` : null
+        mismatched.length ? `${mismatched.length} mesure(s) écartée(s), fond incohérent avec le thème : ${list(mismatched, 3)}` : null,
+        unsettledCount ? `${unsettledCount} état(s) écarté(s), mesuré(s) dans l'autre thème que celui du passage` : null
       ]
         .filter(Boolean)
         .join(" | ") || undefined
@@ -318,26 +331,52 @@ export const VERDICTS = {
     );
   },
 
+  /*
+   * The ask is that the active menu item and the active tab be restituted. That is what gets judged.
+   *
+   * The absence of a live region used to fail this criterion outright, and that was wrong: WCAG 4.1.3
+   * explicitly does not require status messages to exist — a page with none passes trivially. Absence
+   * can only be a failure where a status message demonstrably exists and is not announced, which is
+   * 7.4's territory and measured there by the `context-change` and `search-submit` scenes. So it is
+   * reported as a reserve, not as a defect.
+   */
   "7.5": data => {
     const s = snapshot(data);
     const navItems = visibleOnly(s.navItems);
     const tabs = visibleOnly(s.tabs);
-    const currentNav = navItems.filter(item => item.ariaCurrent);
+    // Only a link that points AT the current page can be marked current. Failing "no item carries
+    // aria-current" without that check condemned /search, where the entry for the current section is
+    // simply hidden and the one remaining link correctly is not current — there was nothing to mark.
+    const routeOfHref = href => (href ?? "").replace(/^#/, "").split("?")[0].replace(/(.)\/$/, "$1");
+    const pointingHere = navItems.filter(item => routeOfHref(item.href) === data.route);
+    const markedHere = pointingHere.filter(item => item.ariaCurrent);
     // A `data-active` attribute or an `active` class styles the item; no assistive technology reads
     // either. Naming the mechanism actually in place is what makes the finding actionable.
-    const styledOnly = navItems.filter(item => !item.ariaCurrent && (item.dataActive || item.activeClass));
+    const styledOnly = pointingHere.filter(item => !item.ariaCurrent && (item.dataActive || item.activeClass));
     const selectedTabs = tabs.filter(t => t.selected === "true");
     const issues = [
-      navItems.length && !currentNav.length
-        ? `aucun des ${navItems.length} items de navigation ne porte aria-current` +
-          (styledOnly.length ? ` — l'item actif n'est signalé que par ${styledOnly[0].dataActive ? "data-active" : "une classe CSS"} (${list(styledOnly.map(i => `« ${i.name} »`), 3)})` : "")
+      pointingHere.length && !markedHere.length
+        ? `le lien de navigation vers la page courante (${list(pointingHere.map(i => `« ${i.name} » → ${i.href}`), 2)}) ne porte pas aria-current` +
+          (styledOnly.length ? ` — il n'est signalé que par ${styledOnly[0].dataActive ? "data-active" : "une classe CSS"}` : "")
         : null,
-      tabs.length && !selectedTabs.length ? `aucun des ${tabs.length} onglets ne porte aria-selected="true"` : null,
-      !s.liveRegions?.length ? "aucune région live dans la page pour porter un message de statut" : null
+      tabs.length && !selectedTabs.length ? `aucun des ${tabs.length} onglets ne porte aria-selected="true"` : null
     ].filter(Boolean);
     if (issues.length) return ko(issues.join(" | "));
+    if (!navItems.length && !tabs.length) {
+      return manual("ni item de navigation ni onglet sur cet état", "vérifier à la main que tout état actif est restitué (aria-current, aria-selected)");
+    }
+    const navEvidence = pointingHere.length
+      ? `${markedHere.length} lien(s) vers la page courante marqués aria-current (${list(markedHere.map(i => `« ${i.name} » → ${i.ariaCurrent}`), 3)})`
+      : `aucun des ${navItems.length} lien(s) de navigation visibles ne pointe vers la page courante — rien à marquer ici`;
     return ok(
-      `état actif restitué : ${currentNav.length} item(s) avec aria-current (${list(currentNav.map(i => `« ${i.name} »`), 3)}), ${selectedTabs.length} onglet(s) aria-selected="true" (${list(selectedTabs.map(t => `« ${t.name} »`), 3)}), ${s.liveRegions.length} région(s) live`
+      `état actif restitué : ${navEvidence}, ${selectedTabs.length} onglet(s) aria-selected="true" (${list(selectedTabs.map(t => `« ${t.name} »`), 3)})`,
+      {
+        residual: !pointingHere.length && navItems.length
+          ? `l'entrée de la section courante est retirée du menu sur cette page, si bien que personne — voyant ou non — n'y lit où il se trouve : c'est un arbitrage produit, hors de portée d'un attribut ARIA`
+          : s.liveRegions?.length
+          ? `${s.liveRegions.length} région(s) live disponibles pour les messages de statut ; leur annonce effective reste à confirmer au lecteur d'écran`
+          : "aucune région live sur cet état — sans objet tant qu'aucun message de statut n'y est émis (WCAG 4.1.3 n'en exige pas), et c'est 7.4 qui mesure les changements de contexte"
+      }
     );
   },
 
@@ -842,8 +881,17 @@ export const VERDICTS = {
     const s = snapshot(data);
     const navs = s.landmarks.filter(l => (l.tag === "nav" || l.role === "navigation") && l.visible);
     const searchField = (s.fields ?? []).find(f => f.visible && (f.type === "search" || f.type === "searchbox" || f.type === "combobox"));
-    const sitemap = visibleOnly(s.links).find(l => /plan du site|sitemap|plan de site/i.test(l.name));
-    if (sitemap) return ok(`plan de site présent : « ${sitemap.name} » → ${sitemap.href}`);
+    // Matched on the destination as well as on the wording: the label is translated ("Site map",
+    // "Plan du site", "Sitemap"), and a regex over words alone missed the English one for want of a
+    // space. The href is the stable half.
+    const sitemap = visibleOnly(s.links).find(
+      l => /\/sitemap/.test(l.href ?? "") || /plan du site|plan de site|site ?map/i.test(l.name)
+    );
+    if (sitemap) {
+      return ok(`plan de site présent, au même endroit sur chaque page : « ${sitemap.name} » → ${sitemap.href}`, {
+        residual: "le plan est engendré depuis la configuration du routeur : une route nouvelle y figure dès qu'elle porte un libellé, sans édition d'une liste"
+      });
+    }
     return ko(
       `toujours aucun plan de site. Systèmes présents : ${navs.length} menu(s) de navigation${searchField ? ` + un moteur de recherche (${searchField.path})` : ""}. Le correctif demandé (ajouter un plan de site) n'est pas implémenté.`,
       { residual: "RGAA 12.1 admet « menu + moteur de recherche » comme deux systèmes : l'auditeur a néanmoins exigé un plan de site, c'est son exigence qui est reportée ici" }

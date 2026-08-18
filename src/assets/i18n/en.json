@@ -87,6 +87,7 @@
   "searchResults": "Search results",
   "save": "Save",
   "search": "Search",
+  "sitemap": "Site map",
   "home": "Home",
   "chats": "Chats",
   "agent": "Agent",
@@ -116,6 +117,7 @@
   "askAI": "Ask AI",
   "aiOverview": "AI Overview",
   "pageTitle": {
+    "sitemap": "Site map",
     "home": "Home",
     "search": "Search",
     "assistant": "Assistant",
@@ -205,5 +207,6 @@
     "query": "Search query",
     "filters": "Filters",
     "widgets": "Shortcuts and history"
-  }
+  },
+  "widgets": "Widgets"
 }

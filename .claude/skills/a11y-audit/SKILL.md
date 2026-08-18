@@ -172,7 +172,7 @@ et leur remède :
 - Leçon générale : quand un état n'est pas atteignable, **ne pas substituer un test voisin au
   critère**. Sortir en `TOCHECK` avec le protocole, ou trouver le vrai chemin.
 
-### Trois faux positifs qui reviennent à chaque écriture de sonde
+### Quatre faux positifs qui reviennent à chaque écriture de sonde
 
 - **Les entrées de composant ne sont pas des attributs de présentation.** `<list size="medium">`,
   `<avatarimage width="44">` sont des entrées de composant sur des éléments qui ne sont pas du HTML
@@ -185,6 +185,15 @@ et leur remède :
   `role="listbox"` **permanents** (10.13) : compter les listbox visibles ne redescend jamais à zéro,
   et « Échap ne ferme pas la liste » devient faux sur une page où Échap la ferme parfaitement.
   L'`aria-expanded` du combobox est le signal qui fait foi.
+- **Une couleur mesurée doit appartenir au thème du passage.** Le thème est appliqué *après* le
+  chargement de la page : la racine et le `body` peuvent déjà lire clair pendant qu'un contrôle
+  peint encore sa couleur sombre. Un ratio calculé de part et d'autre de cette frontière est une
+  fiction — c'est ainsi qu'une icône à 6:1 est revenue à 1.45:1, avec un fond blanc et le vert du
+  thème sombre. Chaque snapshot porte donc `meta.theme` (classe `dark`, fond et luminance du
+  `body`) et une règle de couleur écarte un état mesuré dans l'autre thème. Corollaire : quand on
+  replie plusieurs états dans une même mesure, **la première lecture gagne** — un `Map` construit
+  sur toute la liste garde la *dernière*, et c'est comme cela qu'une lecture périmée a remplacé la
+  bonne, prise sur le même contrôle.
 
 ## Rejouer la grille d'audit RGAA externe
 

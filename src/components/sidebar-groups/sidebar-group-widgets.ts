@@ -83,6 +83,7 @@ let widgetsSidebarGroupUid = 0;
                       [routerLink]="menu.routerLink"
                       routerLinkActive="active"
                       #rlaLink="routerLinkActive"
+                      ariaCurrentWhenActive="page"
                       [attr.data-active]="rlaLink.isActive || null"
                       [attr.aria-label]="menu.display | transloco">
                       {{ menu.display | transloco }}
