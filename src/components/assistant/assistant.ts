@@ -55,7 +55,7 @@ import { catchError, of } from "rxjs";
         [chat]="initChat"
         [userMessageIcon]="profilePhoto() ? 'user-avatar' : ''"
         [instanceId]="instanceId()"
-        [focusAfterResponse]="true"
+        [focusAfterResponse]="focusAfterResponse()"
         (openPreview)="handlePreview($event)"
         (openDocument)="handleRedirect($event)"
         (config)="getChatConfig($event)"
@@ -99,6 +99,20 @@ export class AssistantComponent {
 
   showProgress = input<boolean>(false);
   messageHandlers = input<Map<string, MessageHandler<any>>>(new Map());
+
+  /**
+   * Whether the chat takes the focus back to its own input once a response is complete.
+   *
+   * `true` here, and NOT the library's own default of `false`: on a page whose whole purpose is the
+   * conversation, landing in the field ready to type is the right behaviour, and every caller relied
+   * on this wrapper hardcoding it.
+   *
+   * A caller passes `false` where the chat is one block among others — the AI overview of the search
+   * results, which the user reads before going on to the result list. Taking the focus there moves it
+   * out of whatever they were doing, several seconds after they stopped interacting, which is exactly
+   * the kind of unexpected focus change WCAG 3.2.1 is about.
+   */
+  focusAfterResponse = input<boolean>(true);
 
   isStreaming = output<boolean>();
   configOutput = output<ChatConfig | undefined>();

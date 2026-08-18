@@ -143,7 +143,11 @@ export class HomeComponent {
       const query = this.appStore.getDefaultQuery();
       if (!query) return;
       const response = await this.client.api.query.search({ isFirstPage: true, name: query.name });
-      this.aggregationStore.update(response.aggregations);
+      // `?? []`: the store is root-scoped and its state is typed `Aggregation[]`, but the server omits
+      // the key entirely when the query declares no aggregation — and one `undefined` written here
+      // breaks every page that reads `aggregations().length` afterwards, /search included (the filters
+      // bar of the library reads it too). Same reasoning as in search-all.ts.
+      this.aggregationStore.update(response.aggregations ?? []);
     } catch (err: any) {
       if (err.status === 401) {
         error("Unauthorized access - please check your credentials:", err);

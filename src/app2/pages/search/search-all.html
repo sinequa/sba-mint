@@ -10,7 +10,7 @@
      overflow menu holds routerLink anchors. A tablist inside a nav is legal: nav constrains no
      children. -->
 <ng-template #categoriesZone>
-  @if (isTabSearchActive()) {
+  @if (hasCategoriesZone()) {
     <nav id="search-zone-categories" data-page-zone="categories" tabindex="-1" [attr.aria-label]="'searchZones.categories' | transloco">
       <!-- No `ariaLabel` passed on purpose: the <nav> above already carries "Result categories", and
            repeating it on the tablist has a screen reader announce the same words twice in a row.
@@ -29,78 +29,83 @@
        row-grid already owns a roving [tabindex], which a literal tabindex="-1" would collide with.
        Named "results" rather than reusing "searchResults": the grid inside already announces that,
        and two identical names in one announcement read as a bug. -->
-  <section id="search-zone-results" data-page-zone="results" tabindex="-1" class="block" [attr.aria-label]="'searchZones.results' | transloco">
-    <!-- The skeleton is hidden from assistive technology, so loading and result count are announced
-       here instead — without it, running a search, filtering or sorting replaces the list in
-       complete silence (WCAG 4.1.3). -->
-    <p role="status" class="sr-only">
-      @if (query.isPending()) {
-        {{ "searchInProgress" | transloco }}
-      } @else if (hasRowCount()) {
-        {{ "resultCount" | transloco: { count: result()?.rowCount ?? 0 } }}
-      }
-    </p>
-
-    <!-- skeleton part -->
-    @if (query.isPending()) {
-      <ul class="mt-4 flex flex-col gap-2 overflow-auto" aria-hidden="true">
-        @for (n of [1, 2, 3]; track $index) {
-          <li><CardSkeleton /></li>
+  <!-- Nothing to render for a search that never ran: the skeleton, the status message, the
+       error box and "no results" all describe a search, and the last of them would blame the
+       user's query for a request the server was never sent (see `canSearch`). -->
+  @if (canSearch()) {
+    <section id="search-zone-results" data-page-zone="results" tabindex="-1" class="block" [attr.aria-label]="'searchZones.results' | transloco">
+      <!-- The skeleton is hidden from assistive technology, so loading and result count are announced
+         here instead — without it, running a search, filtering or sorting replaces the list in
+         complete silence (WCAG 4.1.3). -->
+      <p role="status" class="sr-only">
+        @if (query.isPending()) {
+          {{ "searchInProgress" | transloco }}
+        } @else if (hasRowCount()) {
+          {{ "resultCount" | transloco: { count: result()?.rowCount ?? 0 } }}
         }
-      </ul>
-    }
-    <!-- if results have been found -->
-    @else if (hasRowCount()) {
-      <!-- A grid, not a list: results hold several controls each (select, bookmark, preview, menu),
-         which a `listbox` forbids and a plain list leaves without arrow-key navigation. ↑↓ move
-         from one card to the next, Tab enters the focused card's own controls, and the list takes
-         a single tab stop instead of four per card. The grid itself lives in `row-grid`, shared with
-         the bookmarks page and the widget lists; `aria-rowcount` is passed because this list is
-         filled as the user scrolls, so what is rendered is not the total. -->
-      <row-grid
-        class="mt-4 block"
-        [items]="allRows()"
-        [ariaLabel]="'searchResults' | transloco"
-        [ariaRowCount]="result()?.rowCount ?? null"
-        [trackBy]="trackArticle"
-        (rowActivate)="openArticle($event)"
-        (endApproached)="nextPage()">
-        <ng-template let-article>
-          <ng-container
-            *ngComponentOutlet="getArticleType(article?.docformat); inputs: { article, strategy: 'replace', allowAI: allowAI() && enabledUserInput() }" />
-        </ng-template>
-      </row-grid>
+      </p>
 
-      <!-- infinite scroll trigger -->
-      @if (query.hasNextPage()) {
-        <div class="h-3.75" infinity-scroll (onScroll)="nextPage()"></div>
+      <!-- skeleton part -->
+      @if (query.isPending()) {
+        <ul class="mt-4 flex flex-col gap-2 overflow-auto" aria-hidden="true">
+          @for (n of [1, 2, 3]; track $index) {
+            <li><CardSkeleton /></li>
+          }
+        </ul>
       }
+      <!-- if results have been found -->
+      @else if (hasRowCount()) {
+        <!-- A grid, not a list: results hold several controls each (select, bookmark, preview, menu),
+           which a `listbox` forbids and a plain list leaves without arrow-key navigation. ↑↓ move
+           from one card to the next, Tab enters the focused card's own controls, and the list takes
+           a single tab stop instead of four per card. The grid itself lives in `row-grid`, shared with
+           the bookmarks page and the widget lists; `aria-rowcount` is passed because this list is
+           filled as the user scrolls, so what is rendered is not the total. -->
+        <row-grid
+          class="mt-4 block"
+          [items]="allRows()"
+          [ariaLabel]="'searchResults' | transloco"
+          [ariaRowCount]="result()?.rowCount ?? null"
+          [trackBy]="trackArticle"
+          (rowActivate)="openArticle($event)"
+          (endApproached)="nextPage()">
+          <ng-template let-article>
+            <ng-container
+              *ngComponentOutlet="getArticleType(article?.docformat); inputs: { article, strategy: 'replace', allowAI: allowAI() && enabledUserInput() }" />
+          </ng-template>
+        </row-grid>
 
-      <feedback
-        variant="secondary"
-        [class]="cn('fixed right-8 bottom-3 z-9 hidden lg:block', hideFeedback() && '-bottom-12')"
-        [pages]="query.data()?.pages"
-        (onClose)="onFeedbackClose()" />
-    }
-    <!-- if the search itself failed — checked before the "no results" fallback, which would otherwise
-       blame the query for a backend that refused it -->
-    @else if (query.isError()) {
-      <div
-        class="mt-4 flex flex-col items-start gap-2 rounded-md border border-(--stroke-error-muted) bg-(--bg-error-lightest) p-4 text-(--font-error-base)"
-        role="alert">
-        <header class="flex items-center gap-2 text-xl font-semibold">
-          <frown-icon class="text-3xl" />
-          <p>{{ "searchFailed" | transloco }}</p>
-        </header>
-        <p>{{ "searchFailedSuggestion" | transloco }}</p>
-        <button variant="secondary" size="sm" (click)="query.refetch()">{{ "retry" | transloco }}</button>
-      </div>
-    }
-    <!-- if no results have been found -->
-    @else {
-      <NoResult class="mt-4 bg-(--bg-warning-base-alt) text-(--font-warning-base)" />
-    }
-  </section>
+        <!-- infinite scroll trigger -->
+        @if (query.hasNextPage()) {
+          <div class="h-3.75" infinity-scroll (onScroll)="nextPage()"></div>
+        }
+
+        <feedback
+          variant="secondary"
+          [class]="cn('fixed right-8 bottom-3 z-9 hidden lg:block', hideFeedback() && '-bottom-12')"
+          [pages]="query.data()?.pages"
+          (onClose)="onFeedbackClose()" />
+      }
+      <!-- if the search itself failed — checked before the "no results" fallback, which would otherwise
+         blame the query for a backend that refused it -->
+      @else if (query.isError()) {
+        <div
+          class="mt-4 flex flex-col items-start gap-2 rounded-md border border-(--stroke-error-muted) bg-(--bg-error-lightest) p-4 text-(--font-error-base)"
+          role="alert">
+          <header class="flex items-center gap-2 text-xl font-semibold">
+            <frown-icon class="text-3xl" />
+            <p>{{ "searchFailed" | transloco }}</p>
+          </header>
+          <p>{{ "searchFailedSuggestion" | transloco }}</p>
+          <button variant="secondary" size="sm" (click)="query.refetch()">{{ "retry" | transloco }}</button>
+        </div>
+      }
+      <!-- if no results have been found -->
+      @else {
+        <NoResult class="mt-4 bg-(--bg-warning-base-alt) text-(--font-warning-base)" />
+      }
+    </section>
+  }
 </ng-template>
 
 <!-- left filters drawer — floating slide-in panel (non-modal), reused from the agent page pattern.
@@ -194,12 +199,14 @@
       <!-- `has-[+ul>li.no-records]:hidden` was dropped from the class list: it hid the actions when
            the next sibling was a list whose only item carried `no-records`. There is no sibling
            `<ul>` any more since the results became a `row-grid`, so it could not match anything. -->
-      <app-search-actions
-        [class]="cn('z-1 flex flex-col gap-1 bg-background')"
-        [result]="result()"
-        [selectedAll]="selectedAll()"
-        [allowAI]="allowAI()"
-        (selectAll)="selectAll()" />
+      @if (canSearch()) {
+        <app-search-actions
+          [class]="cn('z-1 flex flex-col gap-1 bg-background')"
+          [result]="result()"
+          [selectedAll]="selectedAll()"
+          [allowAI]="allowAI()"
+          (selectAll)="selectAll()" />
+      }
 
       <!-- `px-1`: `overflow-y-auto` also clips the horizontal axis, and the focused card's ring —
            2px wide, offset by 2px — was cut off on both sides. -->
@@ -275,12 +282,14 @@
       <!-- `has-[+ul>li.no-records]:hidden` was dropped from the class list: it hid the actions when
            the next sibling was a list whose only item carried `no-records`. There is no sibling
            `<ul>` any more since the results became a `row-grid`, so it could not match anything. -->
-      <app-search-actions
-        [class]="cn('z-1 flex flex-col gap-1 bg-background')"
-        [result]="result()"
-        [selectedAll]="selectedAll()"
-        [allowAI]="allowAI()"
-        (selectAll)="selectAll()" />
+      @if (canSearch()) {
+        <app-search-actions
+          [class]="cn('z-1 flex flex-col gap-1 bg-background')"
+          [result]="result()"
+          [selectedAll]="selectedAll()"
+          [allowAI]="allowAI()"
+          (selectAll)="selectAll()" />
+      }
 
       <!-- `px-1`: see the mobile branch — the vertical scroll clips the horizontal axis, and the
            focused card's ring was cut off on both sides.

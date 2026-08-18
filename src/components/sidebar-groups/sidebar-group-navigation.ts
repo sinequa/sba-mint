@@ -15,6 +15,7 @@ import {
 } from "@sinequa/ui";
 import { KeyboardShortcutsService } from "@sinequa/atomic-angular";
 import { injectCurrentUrl } from "../../utils/routing";
+import { NAV_SHORTCUTS } from "./navigation-shortcuts";
 import { WidgetsSidebarGroupComponent } from "./sidebar-group-widgets";
 
 @Component({
@@ -43,7 +44,7 @@ import { WidgetsSidebarGroupComponent } from "./sidebar-group-widgets";
               routerLinkActive="active"
               #rlaHomeLink="routerLinkActive"
               ariaCurrentWhenActive="page"
-              aria-keyshortcuts="Alt+1"
+              [attr.aria-keyshortcuts]="combos.home"
               [attr.data-active]="rlaHomeLink.isActive || null"
               [attr.aria-label]="'home' | transloco">
               {{ "home" | transloco }}
@@ -70,7 +71,7 @@ import { WidgetsSidebarGroupComponent } from "./sidebar-group-widgets";
               routerLinkActive="active"
               #rlaSearchLink="routerLinkActive"
               ariaCurrentWhenActive="page"
-              aria-keyshortcuts="Alt+2"
+              [attr.aria-keyshortcuts]="combos.search"
               queryParamsHandling="preserve"
               [attr.data-active]="rlaSearchLink.isActive || null"
               [attr.aria-label]="'search' | transloco">
@@ -118,6 +119,9 @@ export class SidebarGroupNavigationComponent {
   private readonly router = inject(Router);
   private readonly shortcuts = inject(KeyboardShortcutsService);
 
+  /** The navigation family, for the `aria-keyshortcuts` of the two links below. */
+  protected readonly combos = NAV_SHORTCUTS;
+
   constructor() {
     // `Alt+<digit>` is the application's GLOBAL navigation family: the same combination means the same
     // destination on every page, which is what makes a shortcut worth memorising. Page zones cycle
@@ -127,12 +131,15 @@ export class SidebarGroupNavigationComponent {
     // you are on the search page, so binding to the element would make Alt+2 exist on some pages only.
     // Navigating to the route you are already on is a harmless no-op.
     //
-    // Deliberately minimal — only the two fixed destinations. The assistant and agent entries are
-    // configuration-dependent and will be handled when the sidebar is reworked.
+    // Only the two unconditional destinations are registered here. Alt+3 (the assistant) and Alt+4
+    // (the agent) depend on the application's configuration, so each is registered by the group that
+    // owns that configuration — `sidebar-group-assistant` and `sidebar-group-agent` — which keeps the
+    // availability test in one place instead of copying it here. The digits themselves all come from
+    // `navigation-shortcuts.ts`, so the whole family is still allocated in a single file.
     const destroyRef = inject(DestroyRef);
     for (const [combo, route, labelKey] of [
-      ["Alt+1", "/home", "home"],
-      ["Alt+2", "/search", "search"]
+      [NAV_SHORTCUTS.home, "/home", "home"],
+      [NAV_SHORTCUTS.search, "/search", "search"]
     ] as const) {
       this.shortcuts.register({ combo, labelKey, categoryKey: "shortcuts.navigation", run: () => void this.router.navigate([route]) }, { destroyRef });
     }

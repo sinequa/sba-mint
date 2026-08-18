@@ -220,7 +220,15 @@ export class AutocompleteComponent {
     this.search.commitSuggestion(suggestion.display, event.currentTarget as HTMLElement);
   }
 
+  /**
+   * First-open latch for the advanced-filters panel — see the template for what it keeps from running
+   * on page load. Set before opening: the panel's content renders on the change detection that
+   * follows, which the sheet's own slide-in transition covers.
+   */
+  protected readonly advancedFiltersRequested = signal(false);
+
   openAdvancedSearch(): void {
+    this.advancedFiltersRequested.set(true);
     this.advancedFiltersPanel()?.open();
   }
 

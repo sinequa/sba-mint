@@ -103,6 +103,7 @@ function rowHtml(row) {
           <span class="movement">${esc(row.movement)}</span>
         </p>
         ${row.ask ? `<p class="note note-ask"><span class="note-label">Correctif demandé</span>${esc(row.ask)}</p>` : ""}
+        ${row.askSince ? `<p class="note note-since"><span class="note-label">Depuis l'audit</span>${esc(row.askSince)}</p>` : ""}
         <p class="note note-evidence"><span class="note-label">Mesure</span>${esc(row.evidence)}</p>
         ${row.protocol ? `<p class="note note-protocol"><span class="note-label">À jouer à la main</span>${esc(row.protocol)}</p>` : ""}
         ${row.residual ? `<p class="note note-residual"><span class="note-label">Réserve</span>${esc(row.residual)}</p>` : ""}
@@ -164,7 +165,17 @@ const todoSection = (() => {
   return `
     <section class="todo">
       <h2>Ce qui reste à corriger</h2>
-      <p class="todo-lede">${rows.length} correctif(s) distinct(s), niveau A d'abord. Un critère qui échoue sur les deux pages est un seul chantier.</p>
+      <p class="todo-lede">${rows.length} correctif(s) distinct(s), niveau A d'abord. Un critère qui échoue sur les deux pages est un seul chantier.${(() => {
+        // Says up front where the remaining work actually lives. Without it a reader counts the
+        // non-conformities and assumes they are all Mint's to fix, when the markup at fault belongs to
+        // a published package — which changes both who fixes it and how long it takes.
+        const owned = rows.filter(row => row.owner);
+        if (!owned.length) return "";
+        // `repo` may name several packages for one criterion ("assistant + ngx-sonner"), so it is split
+        // before deduplication — otherwise the summary lists "assistant, assistant + ngx-sonner".
+        const repos = [...new Set(owned.flatMap(row => row.owner.repo.split("+").map(name => name.trim())))].sort();
+        return ` <strong>${owned.length} sur ${rows.length} ne sont pas corrigeables dans Mint</strong> : le balisage en cause appartient à ${repos.join(", ")}. Chaque ligne nomme le dépôt et le fichier à reprendre.`;
+      })()}</p>
       <ol class="todo-list">
         ${rows
           .map(
@@ -178,6 +189,7 @@ const todoSection = (() => {
             </div>
             ${row.owner ? `<p class="note note-owner"><span class="note-label">Dépôt</span><code>${esc(row.owner.file)}</code> — ${esc(row.owner.note)}</p>` : ""}
             <p class="note note-ask"><span class="note-label">Demandé par l'audit</span>${esc(row.ask ?? "—")}</p>
+            ${row.askSince ? `<p class="note note-since"><span class="note-label">Depuis l'audit</span>${esc(row.askSince)}</p>` : ""}
             <p class="note note-evidence"><span class="note-label">Constaté</span>${esc(row.evidence)}</p>
           </li>`
           )
@@ -551,6 +563,8 @@ const html = `<title>Grille RGAA de Mint</title>
   .note-evidence { font-family: var(--data); font-size: 0.8rem; line-height: 1.5; }
   .note-ask { border-left: 2px solid var(--rule-strong); padding-left: 0.7rem; }
   .note-protocol { border-left: 2px solid var(--warn); padding-left: 0.7rem; }
+  /* Sits right under the auditor's ask, and reads as a continuation of it: same rule, dimmer ink. */
+  .note-since { border-left: 2px solid var(--rule-strong); padding-left: 0.7rem; color: var(--ink-soft); }
   .note-residual { color: var(--ink-faint); font-size: 0.8rem; }
 
   /* ── liste d'actions ──────────────────────────────────────────────────── */

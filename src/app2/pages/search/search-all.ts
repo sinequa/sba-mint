@@ -1,13 +1,13 @@
 import { NgComponentOutlet, NgTemplateOutlet } from "@angular/common";
-import { Component, computed, DestroyRef, effect, Injector, inject, input, signal, Type, untracked } from "@angular/core";
+import { Component, computed, DestroyRef, effect, Injector, inject, input, signal, Type, untracked, viewChild } from "@angular/core";
 import { SearchOverviewComponent } from "@components/assistant-overview";
 import { CardSkeleton } from "@components/cards/record/skeleton";
 import { PreviewComponent } from "@components/preview/preview";
 import { SheetPreviewerComponent } from "@components/preview/sheet-previewer";
 import { SearchWithAutocompleteComponent } from "@components/search/search-with-autocomplete";
-import { fetchServerPage } from "@config/fetch-server-page";
+import { canRunQuery, fetchServerPage, notifyEmptySearchNotAllowed } from "@config/fetch-server-page";
 import { RowGridComponent } from "@components/row-grid/row-grid";
-import { TranslocoPipe } from "@jsverse/transloco";
+import { TranslocoPipe, TranslocoService } from "@jsverse/transloco";
 import { getState } from "@ngrx/signals";
 import { getComponentsForDocumentType } from "@registry/document-type-registry";
 import { MessageHandler } from "@sinequa/assistant/chat";
@@ -213,6 +213,7 @@ export class SearchAllComponent {
   protected readonly principalStore = inject(PrincipalStore);
   protected readonly userSettingsStore = inject(UserSettingsStore);
   protected readonly selectionStore = inject(SelectionStore);
+  private readonly transloco = inject(TranslocoService);
 
   // input url bindings
   protected readonly q = input<string>(); // text
@@ -248,6 +249,10 @@ export class SearchAllComponent {
     return state.userOverrideActive;
   });
 
+  // Whether the "empty searches are not allowed" message has already been shown for the search
+  // currently blocked, so the same arrival on the page cannot stack a dozen identical toasts.
+  private emptySearchNotified = false;
+
   // Keys of the last search recorded as a recent search, so we only record on a
   // genuine new search — not when the query re-fires (e.g. user override toggle). ES-32053.
   private lastRecordedKeys: string | undefined;
@@ -258,9 +263,38 @@ export class SearchAllComponent {
   // all rows from all pages to display in the UI, computed from the query result
   allRows = computed(() => this.query.data()?.pages?.flatMap(page => page.records) ?? []);
 
+  /**
+   * Whether the current parameters describe a search the server will actually run.
+   *
+   * The single gate of the whole page: when it is false NOTHING below the search field is rendered —
+   * no categories, no filters, no options, no AI overview, no result list — because there is no
+   * search. Landing on `/search` with no query text on an app whose query web service has "Allow
+   * empty search" off used to render the entire page around a result that never existed, down to a
+   * "no results found" message blaming a search nobody had run.
+   *
+   * Undefined keys are NOT "an empty search": they mean the URL parameters have not been read yet
+   * (see the effect that fills `currentKeys`), and querying then would send a query with no text at
+   * all — the very request this guards against.
+   *
+   * The rule itself lives with `fetchServerPage`, which enforces the same one on the request: two
+   * answers that must never drift, one function.
+   */
+  protected readonly canSearch = computed(() => {
+    const keys = this.currentKeys();
+    if (!keys) return false;
+
+    const allowEmptySearch = this.appStore.allowEmptySearch(this.queryParamsStore.getQuery()?.name ?? "");
+    // `||` and not `??`: the store defaults `basket` to the empty string, never to undefined, so a
+    // nullish fallback would always keep it and ignore the `b` URL parameter.
+    return canRunQuery({ allowEmptySearch, text: keys.text, basket: keys.basket || this.b(), filters: keys.filters });
+  });
+
   // tanstack query (infinite) to fetch the search results
   query = injectInfiniteQuery<Result>(() => ({
     queryKey: [`search-${this.t()}`, this.currentKeys(), this.userOverrideActive()],
+    // Never ask for a search the server would refuse: the request is not sent, so no 500 is logged,
+    // no phantom result reaches the stores, and the page has nothing to render (see `canSearch`).
+    enabled: this.canSearch(),
     queryFn: ({ pageParam }) =>
       fetchServerPage(this.injector, pageParam, {
         currentKeys: this.currentKeys(),
@@ -393,11 +427,32 @@ export class SearchAllComponent {
    * mobile branch renders none: its zone holds the drawer toggle alone. Without the `isMobile()`
    * test, a query with aggregations announced a "Filters" region of zero width and height, with
    * nothing to tab to and no focus ring to see — exactly the empty region this was meant to avoid.
+   *
+   * `canSearch()` comes first because the other two are configuration-driven: `hasAsideFilters()` is
+   * true as soon as one filter is declared `position: left`, whether or not a search ever ran, and it
+   * would leave the drawer toggle alone on an otherwise empty page.
    */
-  protected readonly hasFiltersZone = computed(() => this.hasAsideFilters() || (!this.isMobile() && this.hasFilterBarContent()));
+  protected readonly hasFiltersZone = computed(() => this.canSearch() && (this.hasAsideFilters() || (!this.isMobile() && this.hasFilterBarContent())));
 
   /**
-   * The five zones of the page, in DOM order.
+   * Whether the result-categories zone renders anything — gates the zone, its skip link and the tab
+   * list itself, so the three can never disagree. Same shape as `hasFiltersZone` above: the tab
+   * search is a property of the app configuration, not of the search that just ran.
+   */
+  protected readonly hasCategoriesZone = computed(() => this.canSearch() && this.isTabSearchActive());
+
+  /**
+   * The AI overview block, asked for its own visibility.
+   *
+   * Deliberately the opposite of `hasFilterBarContent` above, which mirrors a library component's
+   * render condition and says so ("admittedly fragile", with a TODO to have the library expose it):
+   * this component is ours, so the condition exists once, where it belongs. Only one of the two
+   * responsive branches is ever instantiated, so the query resolves to a single instance.
+   */
+  private readonly overview = viewChild(SearchOverviewComponent);
+
+  /**
+   * The six zones of the page, in DOM order.
    *
    * `available` gates the skip link AND the zone itself, so a link can never point at a zone that is
    * not there — a single source of truth per zone, not two conditions to keep in step.
@@ -412,10 +467,16 @@ export class SearchAllComponent {
    */
   protected readonly zones = injectPageZones([
     { id: "search-zone-query", labelKey: "searchZones.query", available: () => true, target: SEARCH_FIELD_SELECTORS, combo: SEARCH_ZONE_COMBOS },
-    { id: "search-zone-categories", labelKey: "searchZones.categories", available: () => this.isTabSearchActive() },
+    { id: "search-zone-categories", labelKey: "searchZones.categories", available: () => this.hasCategoriesZone() },
     { id: "search-zone-filters", labelKey: "searchZones.filters", available: () => this.hasFiltersZone() },
     { id: "search-zone-options", labelKey: "searchZones.options", available: () => this.hasRowCount() },
-    { id: "search-zone-results", labelKey: "searchZones.results", available: () => true, target: RESULT_ROW_SELECTORS }
+    // No `target`: the overview is there to be READ, so the container — named by its own heading — is
+    // the honest destination. Its container lives in the component, like the options zone's.
+    { id: "search-zone-overview", labelKey: "searchZones.overview", available: () => this.overview()?.visible() ?? false },
+    // `canSearch()`, not `true`: the zone takes in the skeleton, the error and the "no results"
+    // message, so it exists for any search that ran — but a search that never ran renders none of
+    // them, and a skip link to an absent region is a dead end.
+    { id: "search-zone-results", labelKey: "searchZones.results", available: () => this.canSearch(), target: RESULT_ROW_SELECTORS }
   ]);
 
   conditionalMessageHandler: Map<string, MessageHandler<{ result: string }>> = new Map();
@@ -465,6 +526,29 @@ export class SearchAllComponent {
       });
     });
 
+    // Tell the user why the page shows nothing when the search cannot run.
+    //
+    // The message used to come from the query function, which is not called at all any more in that
+    // case — and it is the only feedback there is, so it has to be issued from here. Latched instead
+    // of derived: the condition is re-evaluated on every parameter change (a tab switch, a sort, the
+    // user-override toggle), and one toast per evaluation would stack identical messages over a single
+    // arrival on the page. Undefined keys are skipped on purpose — the parameters are not read yet, so
+    // nothing has been refused.
+    effect(() => {
+      const blocked = this.currentKeys() !== undefined && !this.canSearch();
+
+      untracked(() => {
+        if (!blocked) {
+          this.emptySearchNotified = false;
+          return;
+        }
+        if (this.emptySearchNotified) return;
+
+        this.emptySearchNotified = true;
+        notifyEmptySearchNotAllowed(this.transloco);
+      });
+    });
+
     // Make Result object available to children and update aggregations store
     effect(() => {
       debug("effect - 4. make Result object available to children and update aggregations store");
@@ -475,8 +559,16 @@ export class SearchAllComponent {
 
       this.result.set(result);
 
-      // Update the aggregations store with the new aggregations
-      this.aggregationsStore.update(result.aggregations);
+      // Update the aggregations store with the new aggregations.
+      //
+      // `?? []` because `Result.aggregations` is typed non-optional but the server simply omits the
+      // key when the query web service declares no aggregation, and the store is `providedIn: "root"`
+      // with a state typed `Aggregation[]`: one `update(undefined)` poisons it for every page and
+      // every consumer that reads `aggregations().length` — the filters bar of the library included —
+      // until the next successful search. Clearing the facets is the honest reading of a result that
+      // carries none. (What used to hand it `undefined` was a refused search resolving as an empty
+      // `{} as Result`; that no longer resolves at all, see `fetchServerPage`.)
+      this.aggregationsStore.update(result.aggregations ?? []);
     });
 
     // Update selectedAll signal based on the selection store and current pages

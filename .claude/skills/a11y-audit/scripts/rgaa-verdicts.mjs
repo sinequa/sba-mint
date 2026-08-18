@@ -15,6 +15,8 @@
  *   TOCHECK — no automated evidence; the protocol to run by hand is returned with it
  */
 
+import { EXPECTED_WITNESSES } from "./rgaa-grid.mjs";
+
 export const C = "C";
 export const NC = "NC";
 export const TOCHECK = "TOCHECK";
@@ -44,6 +46,62 @@ const themeRuns = data =>
     { theme: data.scenes.default?.theme ?? "light", ...data.scenes.default },
     ...Object.values(data.themes ?? {})
   ].filter(run => run.snapshot && run.themeConsistent !== false);
+
+/**
+ * Angular stamps its own state classes onto every form control, and they change under the user's
+ * hands: the same textarea reads `.ng-untouched` in one scene and `.ng-pristine` in the next. A CSS
+ * path is our identity key across scenes, so those classes have to come off it — otherwise one
+ * element is counted as several and the report announces two defects where there is one.
+ *
+ * `ng-star-inserted` is included: it is stamped by structural directives, not by form state, but it
+ * is just as volatile between two renders of the same node.
+ */
+const NG_STATE_CLASSES = /\.ng-(?:untouched|touched|pristine|dirty|valid|invalid|pending|star-inserted|pristine-untouched)\b/g;
+const stableKey = path => (path ?? "").replace(NG_STATE_CLASSES, "");
+
+/**
+ * Which package a rendered element belongs to, so a verdict names the repository to fix in.
+ *
+ * Read from the CSS path, which carries the custom element names of whatever rendered it — the only
+ * signal available at judgement time, since the snapshot holds no module information. A path that
+ * matches nothing is Mint's own markup, and saying so matters: it is the difference between "we
+ * cannot fix this here" and "nobody has looked at it yet".
+ */
+const PACKAGE_SIGNATURES = [
+  [/\bsq-chat|\bast-|\bassistant\b/, "@sinequa/assistant"],
+  [/\bngx-sonner/, "ngx-sonner"],
+  [/\bsq-agent|\bagt-/, "@sinequa/agent"]
+];
+const packageOf = path => PACKAGE_SIGNATURES.find(([pattern]) => pattern.test(path ?? ""))?.[1] ?? null;
+/** `path (package)` where a third party owns the element, the bare path where Mint does. */
+const withPackage = path => {
+  const owner = packageOf(path);
+  return owner ? `${path} [${owner}]` : path;
+};
+
+/**
+ * The subject of a criterion, when it lives in a panel that may not have rendered.
+ *
+ * Returns a TOCHECK verdict when the route is declared to render that panel (see
+ * `EXPECTED_WITNESSES`) and the snapshot says it did not — so a criterion whose only offenders live
+ * there can no longer be declared conformant by absence of evidence. Returns null otherwise, which
+ * includes an older report with no `witnesses` at all: re-judging a past run must not invent a
+ * downgrade out of a field that did not exist when it was measured.
+ */
+const WITNESS_LABELS = {
+  assistantChat: "le panneau de chat de @sinequa/assistant",
+  agentChat: "le chat de l'agent",
+  toaster: "le conteneur de toasts (ngx-sonner)",
+  toastOnScreen: "un toast affiché"
+};
+const noWitness = (data, name, protocol) => {
+  if (!(EXPECTED_WITNESSES[data.route] ?? []).includes(name)) return null;
+  if (snapshot(data)?.witnesses?.[name] !== false) return null;
+  return manual(
+    `${WITNESS_LABELS[name] ?? name} n'était pas rendu : le critère n'a pas été mesuré là où ses défauts connus se trouvent, ce n'est donc pas une conformité`,
+    protocol
+  );
+};
 
 /** A scene that never opened cannot produce a verdict — it produces a protocol. */
 const sceneOrManual = (data, id, protocol) => {
@@ -105,15 +163,30 @@ export const VERDICTS = {
     const s = snapshot(data);
     // RGAA 1.2.4: a decorative <svg> must carry aria-hidden="true" or role="presentation".
     const exposed = (s.exposedSvgs ?? []).filter(svg => svg.role !== "presentation" && svg.role !== "none" && !svg.hasTitle && !svg.ariaLabel);
-    const inControls = exposed.filter(svg => svg.inLabelledControl);
     const emptyAlt = visibleOnly(s.images).filter(img => img.tag === "img" && img.alt === "");
     if (exposed.length) {
+      // EVERY offender is named, and the ones sitting in an already-named control are annotated
+      // rather than listed instead. The previous form printed one list or the other, so as soon as a
+      // single svg landed inside a labelled control — the toast close button — the other offenders
+      // were counted in the total and identified nowhere. A count without a path cannot be fixed.
+      const owners = [...new Set(exposed.map(v => packageOf(v.path)).filter(Boolean))];
       return ko(
-        `${exposed.length} <svg> décoratif(s) sur ${s.svgTotal} exposé(s) aux technologies d'assistance (ni aria-hidden ni role="presentation")` +
-          (inControls.length ? `, dont ${inControls.length} dans un contrôle déjà nommé : ${list(inControls.map(v => `${v.path} ← « ${v.ownerName} »`))}` : `: ${list(exposed.map(v => v.path))}`)
+        `${exposed.length} <svg> décoratif(s) sur ${s.svgTotal} exposé(s) aux technologies d'assistance (ni aria-hidden ni role="presentation") : ` +
+          list(exposed.map(v => `${withPackage(v.path)}${v.inLabelledControl ? ` ← dans un contrôle déjà nommé « ${v.ownerName} »` : ""}`)) +
+          (owners.length ? ` — gabarit(s) de ${owners.join(" et ")}, hors de portée d'une feuille de style` : "")
       );
     }
-    return ok(`les ${s.svgTotal} <svg> de la page sont ignorés (aria-hidden ou role="presentation")${emptyAlt.length ? `, ${emptyAlt.length} <img alt=""> décoratives` : ""}`);
+    // Nothing exposed can mean nothing to expose. A page with no svg at all is not a page that
+    // handles its decorative svg well, and the difference matters here: the chat panel only renders
+    // against the audit's own backend, so a local run has no witness for this criterion.
+    const protocol = "rejouer sur un backend qui sert l'assistant, puis vérifier aria-hidden sur chaque svg décoratif du panneau de chat et des toasts";
+    if (!s.svgTotal) {
+      return manual("aucun <svg> rendu sur les états atteints — le critère n'a pas de témoin, il n'est pas conforme pour autant", protocol);
+    }
+    return (
+      noWitness(data, "assistantChat", protocol) ??
+      ok(`les ${s.svgTotal} <svg> de la page sont ignorés (aria-hidden ou role="presentation")${emptyAlt.length ? `, ${emptyAlt.length} <img alt=""> décoratives` : ""}`)
+    );
   },
 
   "1.3": data => {
@@ -422,9 +495,31 @@ export const VERDICTS = {
   "8.2": data => {
     const validity = ["duplicate-id", "duplicate-id-active", "duplicate-id-aria", "aria-allowed-attr", "aria-valid-attr", "aria-valid-attr-value", "aria-required-parent", "aria-required-children", "nested-interactive", "list", "definition-list", "dlitem", "listitem"];
     const fired = validity.map(id => axeRule(data, id)).filter(Boolean);
-    if (fired.length) return ko(`${fired.length} règle(s) de validité en échec : ${list(fired.map(r => `${r.id} (${r.total})`))}`);
+    if (fired.length) {
+      // Each failing rule names the nodes it fired on, annotated with the package that rendered them:
+      // the known offender here is ngx-sonner's <ol> holding <ngx-sonner-toast> children instead of
+      // <li>, and a rule id alone does not say whose markup to go and fix.
+      // The selector axe reports is often useless on its own — the toaster's is a bare `ol`. Its `html`
+      // and its `summary` carry the identifying names (`data-sonner-toaster`, and the disallowed child
+      // `ngx-sonner-toast`), so the package is resolved from all three, and the summary's own wording is
+      // what tells a developer what to change.
+      const describe = rule =>
+        `${rule.id} (${rule.total}) → ` +
+        list(
+          (rule.nodes ?? []).map(node => {
+            const owner = packageOf(`${node.target} ${node.html ?? ""} ${node.summary ?? ""}`);
+            const forbidden = /not allowed:\s*(.+)$/m.exec(node.summary ?? "")?.[1]?.trim();
+            return `${node.target}${forbidden ? ` (enfants interdits : ${forbidden})` : ""}${owner ? ` [${owner}]` : ""}`;
+          }),
+          3
+        );
+      return ko(`${fired.length} règle(s) de validité en échec : ${list(fired.map(describe), 4)}`);
+    }
     return ok("aucune règle de validité structurelle en échec (ids dupliqués, ARIA invalide, imbrications interdites)", {
-      residual: "une validation W3C complète du DOM généré n'a pas été rejouée"
+      residual:
+        snapshot(data)?.witnesses?.toastOnScreen === false
+          ? "aucun toast affiché pendant le passage : le balisage du toaster (ngx-sonner, <ol> contenant des <ngx-sonner-toast> et non des <li>) n'a pas été mesuré — c'est là que vit le défaut connu de ce critère. Une validation W3C complète du DOM généré n'a pas été rejouée non plus"
+          : "une validation W3C complète du DOM généré n'a pas été rejouée"
     });
   },
 
@@ -867,20 +962,37 @@ export const VERDICTS = {
       .filter(Boolean)
       .flatMap(s => s.fields ?? [])
       .filter(f => f.visible && !f.hiddenFromAt);
-    const deduped = [...new Map(fields.map(f => [f.path + f.type, f])).values()];
-    const unnamed = deduped.filter(f => !f.name);
-    const placeholderOnly = deduped.filter(f => f.name && f.nameFrom === "placeholder-only");
+    // Keyed on a path stripped of Angular's state classes: the same textarea reads `.ng-untouched` in
+    // the default scene and `.ng-pristine` in the user-menu one, which used to make one field count as
+    // two. See `stableKey`.
+    const deduped = [...new Map(fields.map(f => [stableKey(f.path) + f.type, f])).values()];
+    // A placeholder-only field is tested FIRST, and on `nameFrom` alone. The probe reports
+    // `nameFrom: "placeholder-only"` with an empty computed name — a placeholder is not an accessible
+    // name, which is the whole point — so the `!f.name` branch used to catch it and the report said
+    // "no label" about a field whose defect is precisely that it has nothing but a placeholder. Same
+    // verdict, wrong reason, and the reason is what a developer acts on.
+    const placeholderOnly = deduped.filter(f => f.nameFrom === "placeholder-only");
+    const unnamed = deduped.filter(f => !f.name && f.nameFrom !== "placeholder-only");
     if (unnamed.length || placeholderOnly.length) {
+      const owners = [...new Set([...unnamed, ...placeholderOnly].map(f => packageOf(f.path)).filter(Boolean))];
       return ko(
         [
-          unnamed.length ? `${unnamed.length} champ(s) sans étiquette : ${list(unnamed.map(f => `${f.tag}[${f.type}] ${f.path}`))}` : null,
-          placeholderOnly.length ? `${placeholderOnly.length} champ(s) nommé(s) par le seul placeholder : ${list(placeholderOnly.map(f => `${f.path} « ${f.placeholder} »`))}` : null
+          unnamed.length ? `${unnamed.length} champ(s) sans étiquette : ${list(unnamed.map(f => `${f.tag}[${f.type}] ${withPackage(f.path)}`))}` : null,
+          placeholderOnly.length
+            ? `${placeholderOnly.length} champ(s) nommé(s) par le seul placeholder : ${list(placeholderOnly.map(f => `${withPackage(f.path)} « ${f.placeholder} »`))}`
+            : null,
+          owners.length ? `gabarit(s) de ${owners.join(" et ")} : ni étiquette, ni aria-label, ni entrée pour en fournir un` : null
         ]
           .filter(Boolean)
           .join(" | ")
       );
     }
     if (!deduped.length) return manual("aucun champ de formulaire visible sur les états atteints", "ouvrir la modale de profil et le panneau de recherche avancée, puis vérifier chaque étiquette");
+    // The 23 fields of the page all being labelled says nothing about the one field that is not
+    // labelled, when that one was not rendered. This is exactly how the criterion read C for
+    // twenty-two runs.
+    const hollow = noWitness(data, "assistantChat", "rejouer sur un backend qui sert l'assistant, puis vérifier l'étiquette du champ de saisie du chat");
+    if (hollow) return hollow;
     const sources = deduped.reduce((acc, f) => ({ ...acc, [f.nameFrom]: (acc[f.nameFrom] ?? 0) + 1 }), {});
     return ok(
       `les ${deduped.length} champs visibles ont une étiquette (origine : ${Object.entries(sources).map(([k, v]) => `${k}×${v}`).join(", ")})`,

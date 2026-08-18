@@ -1,9 +1,9 @@
-import { ChangeDetectionStrategy, Component, computed, inject } from "@angular/core";
+import { ChangeDetectionStrategy, Component, computed, effect, inject } from "@angular/core";
 import { Router, RouterLink, RouterLinkActive } from "@angular/router";
 import { TranslocoPipe } from "@jsverse/transloco";
 import { AGENT_INSTANCE_ID, AgentsStore, createAgentNewChatEvent, type SavedChat, SavedChatsDialogComponent } from "@sinequa/agent";
 import { error } from "@sinequa/atomic";
-import { AppStore } from "@sinequa/atomic-angular";
+import { AppStore, KeyboardShortcutsService } from "@sinequa/atomic-angular";
 import {
   MagnifyingGlassIcon,
   NewChatIcon,
@@ -15,6 +15,7 @@ import {
   useSidebar
 } from "@sinequa/ui";
 import { injectCurrentUrl } from "../../utils/routing";
+import { NAV_SHORTCUTS } from "./navigation-shortcuts";
 
 @Component({
   selector: "app-sidebar-group-agent",
@@ -29,7 +30,7 @@ import { injectCurrentUrl } from "../../utils/routing";
           <robot-icon />
           <span class="text-sm">{{ agent }}</span>
         </sidebar-menu-button>
-        <a class="sr-only" [attr.aria-label]="agent" routerLink="/chat/new" routerLinkActive="active" #rlaAgentLink="routerLinkActive" [attr.data-active]="rlaAgentLink.isActive || null">{{ agent }}</a>
+        <a class="sr-only" [attr.aria-label]="agent" [attr.aria-keyshortcuts]="combo" routerLink="/chat/new" routerLinkActive="active" #rlaAgentLink="routerLinkActive" [attr.data-active]="rlaAgentLink.isActive || null">{{ agent }}</a>
       </sidebar-menu-item>
 
       <!-- Sub-entries, only while on the agent route (mirrors the Search widgets pattern).
@@ -88,6 +89,7 @@ export class SidebarGroupAgentComponent {
   private readonly appStore = inject(AppStore);
   private readonly agentsStore = inject(AgentsStore);
   private readonly router = inject(Router);
+  private readonly shortcuts = inject(KeyboardShortcutsService);
   protected readonly instanceId = inject(AGENT_INSTANCE_ID);
 
   private readonly currentUrl = injectCurrentUrl();
@@ -96,12 +98,33 @@ export class SidebarGroupAgentComponent {
 
   protected readonly allowAgent = computed(() => !!this.appStore.isAgentAllowed(this.instanceId));
 
+  /** Its place in the application's global navigation family — see `navigation-shortcuts.ts`. */
+  protected readonly combo = NAV_SHORTCUTS.agent;
+
   /** True while on the agent feature (route prefix `/chat`) — gates the sub-entries. */
   readonly isAgentRoute = computed(() => this.currentUrl()?.startsWith("/chat") ?? false);
 
   /** True when loading/starting another chat is safe — `AgentsStore.canLoadChat` is the library's
    * single source of truth (allows Idle/WaitingForApproval/Editing…, blocks while busy), as in the demo. */
   protected readonly canNavigate = computed(() => this.agentsStore.canLoadChat(this.instanceId));
+
+  constructor() {
+    // Alt+4 goes to `/chat/new`, the destination of the entry above — not to `/chat`, which only
+    // redirects. Registered from an effect because `ShortcutDefinition` carries no "disabled" flag and
+    // the help dialog lists what is registered: where no agent is configured, the shortcut must not
+    // exist rather than exist and do nothing. `allowAgent` is route-independent, so unlike the
+    // assistant entry it can be used as-is.
+    effect(onCleanup => {
+      if (!this.allowAgent()) return;
+      const handle = this.shortcuts.register({
+        combo: this.combo,
+        labelKey: "agent",
+        categoryKey: "shortcuts.navigation",
+        run: () => void this.router.navigate(["/chat/new"])
+      });
+      onCleanup(() => handle.unregister());
+    });
+  }
 
   /**
    * Starts a new chat. Single-trigger strategy depending on the current route:
