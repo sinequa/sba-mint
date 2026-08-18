@@ -87,6 +87,7 @@
   "searchResults": "Suchergebnisse",
   "save": "Speichern",
   "search": "Suche",
+  "sitemap": "Sitemap",
   "home": "Startseite",
   "chats": "Chats",
   "agent": "Agent",
@@ -116,6 +117,7 @@
   "askAI": "KI fragen",
   "aiOverview": "KI-Übersicht",
   "pageTitle": {
+    "sitemap": "Sitemap",
     "home": "Startseite",
     "search": "Suche",
     "assistant": "Assistent",
@@ -186,5 +188,6 @@
     "query": "Suchanfrage",
     "filters": "Filter",
     "widgets": "Verknüpfungen und Verlauf"
-  }
+  },
+  "widgets": "Widgets"
 }

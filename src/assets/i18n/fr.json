@@ -87,6 +87,7 @@
   "searchResults": "Résultats de recherche",
   "save": "Sauvegarder",
   "search": "Rechercher",
+  "sitemap": "Plan du site",
   "home": "Accueil",
   "chats": "Discussions",
   "agent": "Agent",
@@ -116,6 +117,7 @@
   "askAI": "Demander à l'IA",
   "aiOverview": "Synthèse IA",
   "pageTitle": {
+    "sitemap": "Plan du site",
     "home": "Accueil",
     "search": "Recherche",
     "assistant": "Assistant",
@@ -205,5 +207,6 @@
     "query": "Requête de recherche",
     "filters": "Filtres",
     "widgets": "Raccourcis et historique"
-  }
+  },
+  "widgets": "Widgets"
 }

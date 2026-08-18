@@ -1,6 +1,6 @@
 import { Component, computed, effect, inject, linkedSignal, signal } from "@angular/core";
 import { toSignal } from "@angular/core/rxjs-interop";
-import { NavigationEnd, Router } from "@angular/router";
+import { NavigationEnd, Router, RouterLink, RouterLinkActive } from "@angular/router";
 import { SidebarGroupAgentComponent } from "@components/sidebar-groups/sidebar-group-agent";
 import { SidebarGroupAgentHistoryComponent } from "@components/sidebar-groups/sidebar-group-agent-history";
 import { SidebarGroupAssistantComponent } from "@components/sidebar-groups/sidebar-group-assistant";
@@ -14,6 +14,7 @@ import {
   AvatarFallbackComponent,
   AvatarImageComponent,
   GearIcon,
+  ListIcon,
   QuestionCircleIcon,
   Sidebar,
   SidebarContentComponent,
@@ -50,7 +51,10 @@ import { filter } from "rxjs";
     AvatarImageComponent,
     UserIcon,
     GearIcon,
+    ListIcon,
     QuestionCircleIcon,
+    RouterLink,
+    RouterLinkActive,
     TranslocoPipe,
     SidebarUserMenuComponent
   ],
@@ -99,6 +103,31 @@ import { filter } from "rxjs";
               <question-circle-icon />
               <span class="text-sm">{{ help }}</span>
             </sidebar-menu-button>
+          </sidebar-menu-item>
+
+          <!-- The site map, RGAA 12.1's second navigation system. Same shape as the entries of
+               sidebar-group-navigation: sidebar-menu-button is a directive with an element selector, so
+               it cannot be put on an anchor, and the visible row is therefore an aria-hidden button
+               beside the real link. Placed here, in the footer, it sits at the same spot on every page,
+               which is what 12.2 asks of a navigation system. -->
+          @let sitemap = "sitemap" | transloco;
+          <sidebar-menu-item class="group-data-[collapsible=icon]:items-center">
+            <sidebar-menu-button
+              aria-hidden="true"
+              tabindex="-1"
+              class="text-lg rounded-(--radius-sm)"
+              routerLink="/sitemap"
+              routerLinkActive="active"
+              #rlaSitemap="routerLinkActive"
+              [tooltip]="isCollapsed() ? sitemap : ''"
+              tooltip-position="right"
+              [attr.data-active]="rlaSitemap.isActive || null">
+              <list-icon aria-hidden="true" />
+              <span class="text-sm">{{ sitemap }}</span>
+            </sidebar-menu-button>
+            <a class="sr-only" routerLink="/sitemap" routerLinkActive="active" ariaCurrentWhenActive="page" [attr.aria-label]="sitemap">
+              {{ sitemap }}
+            </a>
           </sidebar-menu-item>
 
           @if (isAdminOrDelegatedAdmin()) {
