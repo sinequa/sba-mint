@@ -331,15 +331,20 @@ export const VERDICTS = {
     const s = snapshot(data);
     const navItems = visibleOnly(s.navItems);
     const tabs = visibleOnly(s.tabs);
-    const currentNav = navItems.filter(item => item.ariaCurrent);
+    // Only a link that points AT the current page can be marked current. Failing "no item carries
+    // aria-current" without that check condemned /search, where the entry for the current section is
+    // simply hidden and the one remaining link correctly is not current — there was nothing to mark.
+    const routeOfHref = href => (href ?? "").replace(/^#/, "").split("?")[0].replace(/(.)\/$/, "$1");
+    const pointingHere = navItems.filter(item => routeOfHref(item.href) === data.route);
+    const markedHere = pointingHere.filter(item => item.ariaCurrent);
     // A `data-active` attribute or an `active` class styles the item; no assistive technology reads
     // either. Naming the mechanism actually in place is what makes the finding actionable.
-    const styledOnly = navItems.filter(item => !item.ariaCurrent && (item.dataActive || item.activeClass));
+    const styledOnly = pointingHere.filter(item => !item.ariaCurrent && (item.dataActive || item.activeClass));
     const selectedTabs = tabs.filter(t => t.selected === "true");
     const issues = [
-      navItems.length && !currentNav.length
-        ? `aucun des ${navItems.length} items de navigation ne porte aria-current` +
-          (styledOnly.length ? ` — l'item actif n'est signalé que par ${styledOnly[0].dataActive ? "data-active" : "une classe CSS"} (${list(styledOnly.map(i => `« ${i.name} »`), 3)})` : "")
+      pointingHere.length && !markedHere.length
+        ? `le lien de navigation vers la page courante (${list(pointingHere.map(i => `« ${i.name} » → ${i.href}`), 2)}) ne porte pas aria-current` +
+          (styledOnly.length ? ` — il n'est signalé que par ${styledOnly[0].dataActive ? "data-active" : "une classe CSS"}` : "")
         : null,
       tabs.length && !selectedTabs.length ? `aucun des ${tabs.length} onglets ne porte aria-selected="true"` : null
     ].filter(Boolean);
@@ -347,10 +352,15 @@ export const VERDICTS = {
     if (!navItems.length && !tabs.length) {
       return manual("ni item de navigation ni onglet sur cet état", "vérifier à la main que tout état actif est restitué (aria-current, aria-selected)");
     }
+    const navEvidence = pointingHere.length
+      ? `${markedHere.length} lien(s) vers la page courante marqués aria-current (${list(markedHere.map(i => `« ${i.name} » → ${i.ariaCurrent}`), 3)})`
+      : `aucun des ${navItems.length} lien(s) de navigation visibles ne pointe vers la page courante — rien à marquer ici`;
     return ok(
-      `état actif restitué : ${currentNav.length} item(s) de navigation avec aria-current (${list(currentNav.map(i => `« ${i.name} » → ${i.ariaCurrent}`), 3)}), ${selectedTabs.length} onglet(s) aria-selected="true" (${list(selectedTabs.map(t => `« ${t.name} »`), 3)})`,
+      `état actif restitué : ${navEvidence}, ${selectedTabs.length} onglet(s) aria-selected="true" (${list(selectedTabs.map(t => `« ${t.name} »`), 3)})`,
       {
-        residual: s.liveRegions?.length
+        residual: !pointingHere.length && navItems.length
+          ? `l'entrée de la section courante est retirée du menu sur cette page, si bien que personne — voyant ou non — n'y lit où il se trouve : c'est un arbitrage produit, hors de portée d'un attribut ARIA`
+          : s.liveRegions?.length
           ? `${s.liveRegions.length} région(s) live disponibles pour les messages de statut ; leur annonce effective reste à confirmer au lecteur d'écran`
           : "aucune région live sur cet état — sans objet tant qu'aucun message de statut n'y est émis (WCAG 4.1.3 n'en exige pas), et c'est 7.4 qui mesure les changements de contexte"
       }
