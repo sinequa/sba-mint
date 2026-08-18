@@ -1,0 +1,662 @@
+/**
+ * The scenes a re-verification visits, and the measurements each one takes.
+ *
+ * A scene is a freshly loaded page plus a short sequence of actions, so the criteria that only
+ * exist in an interactive state (an open suggestion list, an open filter list, the user menu) get
+ * measured where they live. Every scene reports whether it was actually reached — a criterion
+ * judged on a scene that never opened would be a fabricated verdict.
+ */
+
+import { ACTIVE_ELEMENT, CONTENT_LANGUAGE, OVERLAY_COUNT, RING_AT_FOCUS, SNAPSHOT, TABLIST_PATTERN, TEXT_SPACING } from "./rgaa-probes.mjs";
+import { gotoState, keyboardWalk, pressKey, runAxe, sleep, waitForSelector } from "./cdp-a11y.mjs";
+
+const MOD_SHIFT = 8;
+const MOD_CTRL = 2;
+
+/**
+ * The sidebar's collapsed/expanded state comes from persisted user settings, so a throwaway Edge
+ * profile can land on either one. Collapsed, the branding is a CSS background and the navigation
+ * labels are `sr-only` — a different page from the one the auditor judged. Every scene therefore
+ * starts from the expanded sidebar, and says so in the report.
+ */
+const sidebarState = cdp =>
+  cdp.evaluate("document.querySelector('sidebar')?.getAttribute('data-state') ?? document.querySelector('[data-state][data-collapsible]')?.getAttribute('data-state') ?? null");
+
+/**
+ * Clicks the sidebar's toggle — its inner `<button>`, explicitly.
+ *
+ * `querySelectorAll` returns document order, not selector order, so a list starting with
+ * `sidebar-trigger button` still hands back the `<sidebar-trigger>` custom element first, and
+ * clicking that wrapper does nothing at all.
+ */
+const clickSidebarToggle = cdp =>
+  cdp.evaluate(`(() => {
+    const seen = el => el.getBoundingClientRect().width > 0;
+    const trigger =
+      [...document.querySelectorAll('sidebar-trigger button')].find(seen) ??
+      [...document.querySelectorAll('[data-sidebar=trigger] button')].find(seen) ??
+      [...document.querySelectorAll('[data-sidebar=trigger]')].find(seen);
+    trigger?.click();
+    return !!trigger;
+  })()`);
+
+async function expandSidebar(cdp) {
+  const before = await sidebarState(cdp);
+  if (before !== "collapsed") return { was: before, expanded: before === "expanded", clicked: false };
+  await clickSidebarToggle(cdp);
+  await sleep(800);
+  const after = await sidebarState(cdp);
+  return { was: before, expanded: after === "expanded", clicked: true };
+}
+
+/**
+ * Walks the page with real Tab presses, reading the focus ring after each one.
+ *
+ * The Tab has to be a real keystroke: `:focus-visible` is what carries the ring, and it does not
+ * apply to a scripted `focus()`.
+ */
+// 70 stops, not 45: on /search the result grid's cells sit late in the order, and a walk that stopped
+// short simply never measured them — which made RGAA 10.7 conformant by lack of coverage rather than
+// by merit. The cells are exactly where the low-contrast ring lives.
+async function focusRingWalk(cdp, maxStops = 70) {
+  await cdp.evaluate("document.activeElement?.blur?.(), 1");
+  const stops = [];
+  const seen = new Set();
+  for (let i = 0; i < maxStops; i++) {
+    await pressKey(cdp, "Tab");
+    const stop = await cdp.evaluate(RING_AT_FOCUS);
+    if (stop.body) {
+      if (stops.length) break; // cycled back out through the browser chrome
+      continue;
+    }
+    if (seen.has(stop.path)) {
+      stops.push({ ...stop, repeat: true });
+      if (stops.filter(s => s.repeat).length > 3) break;
+      continue;
+    }
+    seen.add(stop.path);
+    stops.push(stop);
+  }
+  return stops;
+}
+
+/**
+ * Proves the arrows move between the tabs of a tablist — the other half of the roving-tabindex
+ * pattern. Without it, "one tab in the tab order" could not be told from "the other tabs are
+ * unreachable", which is exactly the failure the audit reported.
+ */
+async function arrowsMoveWithinTablist(cdp) {
+  const orientation = await cdp.evaluate("document.querySelector('[role=tablist]')?.getAttribute('aria-orientation') ?? null");
+  if (orientation === null) return { reached: false, why: "aucune liste d'onglets sur cet état" };
+  const forward = orientation === "vertical" ? "ArrowDown" : "ArrowRight";
+  const backward = orientation === "vertical" ? "ArrowUp" : "ArrowLeft";
+
+  /** Focuses the active tab and confirms the focus really landed on it before any key is sent. */
+  const focusActiveTab = async () => {
+    const landed = await cdp.evaluate(`(() => {
+      const tabs = [...document.querySelectorAll('[role=tablist] [role=tab]')];
+      const tab = tabs.find(t => t.getAttribute('aria-selected') === 'true') ?? tabs[0];
+      if (!tab) return null;
+      tab.focus();
+      return document.activeElement === tab ? (tab.textContent || '').replace(/\\s+/g, ' ').trim().slice(0, 40) : null;
+    })()`);
+    await sleep(400); // Angular can re-render the row between the focus and the keystroke
+    return landed;
+  };
+
+  // A single lost keystroke must never become an RGAA verdict: the sequence is replayed before
+  // concluding that the arrows do nothing. Two sibling tabs share the same CSS path, so the
+  // accessible name is what tells them apart.
+  const attempts = [];
+  for (let attempt = 0; attempt < 2; attempt++) {
+    const from = await focusActiveTab();
+    if (!from) {
+      attempts.push({ failedToFocus: true });
+      continue;
+    }
+    const before = await cdp.evaluate(ACTIVE_ELEMENT);
+    for (const key of [forward, orientation === "vertical" ? "ArrowRight" : "ArrowDown"]) {
+      await pressKey(cdp, key);
+      await sleep(400);
+      const after = await cdp.evaluate(ACTIVE_ELEMENT);
+      if (after.name !== before.name && after.role === "tab") {
+        await pressKey(cdp, key === forward ? backward : key === "ArrowDown" ? "ArrowUp" : "ArrowLeft");
+        await sleep(400);
+        const back = await cdp.evaluate(ACTIVE_ELEMENT);
+        return {
+          reached: true,
+          from,
+          orientation,
+          key,
+          attempt: attempt + 1,
+          before: before.name,
+          afterRight: after.name,
+          afterLeft: back.name,
+          moves: true,
+          returns: back.name === before.name
+        };
+      }
+      attempts.push({ key, from, stayedOn: after.name, role: after.role });
+    }
+  }
+  return { reached: true, orientation, moves: false, attempts, before: attempts[0]?.from ?? null, afterRight: attempts[0]?.stayedOn ?? null };
+}
+
+const click = async (cdp, selector) =>
+  cdp.evaluate(`(() => {
+    const el = document.querySelector(${JSON.stringify(selector)});
+    if (!el) return false;
+    el.scrollIntoView({ block: 'center' });
+    el.click();
+    return true;
+  })()`);
+
+const typeInto = async (cdp, selector, value) => {
+  const focused = await cdp.evaluate(`(() => {
+    const el = document.querySelector(${JSON.stringify(selector)});
+    if (!el) return false;
+    el.focus();
+    return true;
+  })()`);
+  if (!focused) return false;
+  for (const char of value) {
+    await cdp.send("Input.dispatchKeyEvent", { type: "keyDown", text: char, key: char });
+    await cdp.send("Input.dispatchKeyEvent", { type: "keyUp", key: char });
+    await sleep(70);
+  }
+  await sleep(700);
+  return true;
+};
+
+const SEARCH_INPUT = "#autocomplete-anchor input, searchbar input, search-with-autocomplete input";
+// The component's selector is `sidebar-user-menu-content`, not `sidebar-user-menu`: the class is
+// `SidebarUserMenuComponent` but Angular renders the tag the selector declares, and a scene keyed on
+// the class name silently never opens.
+const USER_MENU_TRIGGER = "sidebar-user-menu-content button, sidebar-user-menu button";
+
+/**
+ * Reloads the page as a French browser would see it, and reads back the language code and title.
+ *
+ * This is RGAA 8.4's second half, and the one the audit actually wrote down: « le code langue doit
+ * être le même que celui du navigateur par défaut ». `setLocaleOverride` moves `navigator.language`
+ * and `Intl`, `setUserAgentOverride` moves the `Accept-Language` header — an app can read either, so
+ * both are set, and both are always undone.
+ */
+async function measureWithFrenchBrowser(cdp, url, readySelector, authTimeout = 60_000) {
+  const userAgent = await cdp.evaluate("navigator.userAgent");
+  try {
+    await cdp.send("Emulation.setLocaleOverride", { locale: "fr-FR" }).catch(() => {});
+    await cdp.send("Emulation.setUserAgentOverride", { userAgent, acceptLanguage: "fr-FR,fr;q=0.9" });
+    await gotoState(cdp, url, readySelector, authTimeout);
+    return {
+      navigatorLanguage: await cdp.evaluate("navigator.language"),
+      lang: await cdp.evaluate("document.documentElement.lang"),
+      title: await cdp.evaluate("document.title"),
+      sampleLabels: await cdp.evaluate(
+        "[...document.querySelectorAll('nav a, [role=tab], h1')].slice(0, 6).map(el => (el.textContent||'').replace(/\\s+/g,' ').trim().slice(0,40)).filter(Boolean)"
+      )
+    };
+  } catch (error) {
+    return { failed: error.message };
+  } finally {
+    await cdp.send("Emulation.setLocaleOverride", {}).catch(() => {});
+    await cdp.send("Emulation.setUserAgentOverride", { userAgent, acceptLanguage: "en-US,en;q=0.9" }).catch(() => {});
+  }
+}
+
+/** Emulates a viewport, runs `probe`, then always restores the real one. */
+async function underViewport(cdp, { width, height }, probe) {
+  await cdp.send("Emulation.setDeviceMetricsOverride", { width, height, deviceScaleFactor: 1, mobile: false });
+  await sleep(900);
+  try {
+    return await probe();
+  } finally {
+    await cdp.send("Emulation.clearDeviceMetricsOverride");
+    await sleep(400);
+  }
+}
+
+const overflowProbe = `({
+  scrollWidth: document.documentElement.scrollWidth,
+  clientWidth: document.documentElement.clientWidth,
+  scrollHeight: document.documentElement.scrollHeight,
+  clientHeight: document.documentElement.clientHeight,
+  visibleText: document.body.innerText.replace(/\\s+/g, ' ').trim().length,
+  offenders: [...document.querySelectorAll('body *')]
+    .filter(el => el.getBoundingClientRect().right > document.documentElement.clientWidth + 16)
+    .slice(0, 8)
+    .map(el => el.tagName.toLowerCase() + (typeof el.className === 'string' && el.className.trim() ? '.' + el.className.trim().split(/\\s+/).slice(0, 2).join('.') : ''))
+})`;
+
+export const SCENES = [
+  {
+    id: "default",
+    routes: ["/home", "/search"],
+    actions: [],
+    async measure(cdp, { axeSource, keyboardStops }) {
+      const sidebar = await expandSidebar(cdp);
+      const snapshot = await cdp.evaluate(SNAPSHOT);
+      const axe = await runAxe(cdp, axeSource);
+      const keyboard = await keyboardWalk(cdp, keyboardStops);
+      const focusRing = await focusRingWalk(cdp);
+      return { sidebar, snapshot, axe, keyboard, focusRing };
+    }
+  },
+
+  {
+    id: "tablist-keyboard",
+    routes: ["/home", "/search"],
+    /*
+     * 12.8, la moitié clavier de la liste d'onglets — dans sa propre scène, sur une page qui vient de
+     * charger.
+     *
+     * Mesurée à la fin de l'état `default`, après le dépliage du panneau, le relevé complet et le scan
+     * axe, elle rapportait « les flèches ne font rien » sur quatre tentatives, là où la même séquence
+     * sur une page fraîche réussit trois fois sur trois. Une interaction clavier se mesure donc avant
+     * que quoi que ce soit d'autre n'ait touché la page : c'est le seul contexte où le résultat veut
+     * dire quelque chose.
+     */
+    async measure(cdp) {
+      const tablists = await cdp.evaluate(TABLIST_PATTERN);
+      if (!tablists.length) return { reached: false, why: "aucune liste d'onglets sur cet état" };
+      return { reached: true, tablists, tabArrows: await arrowsMoveWithinTablist(cdp) };
+    }
+  },
+
+  {
+    id: "sidebar-collapsed",
+    routes: ["/home", "/search"],
+    // The audit's images and contrast findings were about the sidebar; its collapsed form is a
+    // different rendering (CSS-background branding, sr-only labels) and deserves its own reading.
+    async measure(cdp) {
+      if ((await sidebarState(cdp)) !== "collapsed") {
+        if (!(await clickSidebarToggle(cdp))) return { reached: false, why: "déclencheur du panneau latéral introuvable" };
+        await sleep(800);
+      }
+      const now = await sidebarState(cdp);
+      if (now !== "collapsed") return { reached: false, why: `le panneau latéral est resté « ${now} »` };
+      return { reached: true, snapshot: await cdp.evaluate(SNAPSHOT) };
+    }
+  },
+
+  {
+    id: "layout-stress",
+    routes: ["/home", "/search"],
+    actions: [],
+    // Every probe here mutates the page or the viewport, so the scene is visited on its own and
+    // each measurement restores what it changed before the next one runs.
+    async measure(cdp) {
+      const textSpacing = await cdp.evaluate(TEXT_SPACING);
+
+      const zoom200 = await cdp.evaluate(`(() => {
+        const previous = document.documentElement.style.fontSize;
+        document.documentElement.style.fontSize = '200%';
+        return new Promise(done => setTimeout(() => {
+          const result = ${overflowProbe};
+          document.documentElement.style.fontSize = previous;
+          done(result);
+        }, 700));
+      })()`);
+
+      // 10.2 / 10.3: with the stylesheets off, the informative content must still be there and
+      // still make sense in source order.
+      const noCss = await cdp.evaluate(`(() => {
+        const sheets = [...document.styleSheets];
+        const previous = sheets.map(s => s.disabled);
+        sheets.forEach(s => { try { s.disabled = true; } catch {} });
+        return new Promise(done => setTimeout(() => {
+          const body = document.body;
+          const result = {
+            visibleTextLength: body.innerText.replace(/\\s+/g, ' ').trim().length,
+            firstWords: body.innerText.replace(/\\s+/g, ' ').trim().slice(0, 200),
+            headings: [...document.querySelectorAll('h1,h2,h3')].map(h => (h.textContent || '').trim().slice(0, 50)).filter(Boolean),
+            images: document.querySelectorAll('img').length,
+            // Content that only exists as a CSS background or a CSS \`content\` disappears here.
+            imagesWithoutSrc: [...document.querySelectorAll('img')].filter(i => !i.getAttribute('src')).length
+          };
+          sheets.forEach((s, i) => { try { s.disabled = previous[i]; } catch {} });
+          done(result);
+        }, 700));
+      })()`);
+
+      const reflow320 = await underViewport(cdp, { width: 320, height: 800 }, () => cdp.evaluate(overflowProbe));
+      const height256 = await underViewport(cdp, { width: 1280, height: 256 }, () => cdp.evaluate(overflowProbe));
+      const landscape = await underViewport(cdp, { width: 800, height: 360 }, () => cdp.evaluate(overflowProbe));
+      const portrait = await underViewport(cdp, { width: 360, height: 800 }, () => cdp.evaluate(overflowProbe));
+
+      // 13.9: an orientation lock is a media query that hides content in one orientation.
+      const orientationLocks = await cdp.evaluate(`(() => {
+        const locks = [];
+        for (const sheet of document.styleSheets) {
+          let rules;
+          try { rules = sheet.cssRules; } catch { continue; }
+          for (const rule of rules ?? []) {
+            if (rule.media && /orientation/.test(rule.conditionText ?? rule.media.mediaText ?? '')) {
+              locks.push((rule.conditionText ?? rule.media.mediaText).slice(0, 120));
+            }
+          }
+        }
+        return locks.slice(0, 10);
+      })()`);
+
+      return { textSpacing, zoom200, noCss, reflow320, height256, landscape, portrait, orientationLocks };
+    }
+  },
+
+  {
+    id: "autocomplete",
+    routes: ["/home", "/search"],
+    // 10.13: additional content shown on focus must be dismissable without moving focus or pointer,
+    // and must not linger once the focus leaves it.
+    async measure(cdp) {
+      const typed = await typeInto(cdp, SEARCH_INPUT, "sin");
+      if (!typed) return { reached: false, why: "champ de recherche introuvable" };
+      await sleep(900);
+      const opened = await cdp.evaluate(OVERLAY_COUNT);
+      const snapshot = await cdp.evaluate(SNAPSHOT);
+
+      await pressKey(cdp, "Escape");
+      await sleep(600);
+      const afterEscape = await cdp.evaluate(OVERLAY_COUNT);
+      const focusAfterEscape = await cdp.evaluate(ACTIVE_ELEMENT);
+
+      // Re-open, then tab away: a native `popover="auto"` only closes on outside click or Escape,
+      // so it used to stay open behind the focus.
+      await typeInto(cdp, SEARCH_INPUT, "eq");
+      await sleep(800);
+      const reopened = await cdp.evaluate(OVERLAY_COUNT);
+      await pressKey(cdp, "Tab");
+      await sleep(600);
+      const afterTab = await cdp.evaluate(OVERLAY_COUNT);
+
+      return { reached: true, opened, snapshot, afterEscape, focusAfterEscape, reopened, afterTab };
+    }
+  },
+
+  {
+    id: "user-menu",
+    routes: ["/home", "/search"],
+    // 7.3 (theme and reset reachable by keyboard), 11.1/11.3/11.4 (the "debug" switch), 11.9.
+    async measure(cdp) {
+      const opened = await click(cdp, USER_MENU_TRIGGER);
+      if (!opened) return { reached: false, why: `déclencheur « ${USER_MENU_TRIGGER} » introuvable` };
+      await sleep(800);
+      const menuPresent = await cdp.evaluate("!!document.querySelector('[role=menu],[role=menubar]')");
+      if (!menuPresent) return { reached: false, why: "aucun [role=menu] après activation du déclencheur" };
+
+      const snapshot = await cdp.evaluate(SNAPSHOT);
+      const items = await cdp.evaluate(`[...document.querySelectorAll('[role=menu] [role^=menuitem]')].map(el => ({
+        role: el.getAttribute('role'),
+        name: (el.textContent || '').replace(/\\s+/g, ' ').trim().slice(0, 60),
+        checked: el.getAttribute('aria-checked'),
+        expanded: el.getAttribute('aria-expanded'),
+        hasPopup: el.getAttribute('aria-haspopup'),
+        tabindex: el.getAttribute('tabindex'),
+        value: el.getAttribute('value') ?? null
+      }))`);
+
+      // Walk the menu with the arrow keys: reaching an item is the proof it is operable, and the
+      // theme and reset entries are exactly the two the audit found unreachable.
+      const walk = [];
+      for (let i = 0; i < 14; i++) {
+        await pressKey(cdp, "ArrowDown");
+        await sleep(140);
+        const active = await cdp.evaluate(ACTIVE_ELEMENT);
+        walk.push(active);
+        if (active.body) break;
+      }
+
+      return { reached: true, snapshot, items, walk };
+    }
+  },
+
+  {
+    id: "filters",
+    routes: ["/home", "/search"],
+    // 11.1 / 11.5 / 3.3: the checkbox lists of the filters, where the audit found no labels and
+    // no grouping.
+    async measure(cdp) {
+      const candidates = [
+        "filters-bar filterbutton button",
+        "filters-bar button[popovertarget]",
+        "filters-bar button",
+        ".main-column button:has(filter-icon)"
+      ];
+      let used = null;
+      for (const selector of candidates) {
+        if (await click(cdp, selector)) {
+          used = selector;
+          break;
+        }
+      }
+      if (!used) {
+        // On /home the bar is rendered with `homepage` and no query, so it holds no facet at all.
+        // Saying which is the difference between an informative gap and a broken scene.
+        const bar = await cdp.evaluate("document.querySelectorAll('filters-bar').length");
+        return {
+          reached: false,
+          why: bar
+            ? "la barre de filtres est présente mais ne rend aucune facette sur cet état (pas de requête en cours) — les listes de cases à cocher se mesurent sur /search"
+            : "aucune barre de filtres sur cet état"
+        };
+      }
+      await sleep(1200);
+      const hasControls = await cdp.evaluate(
+        "document.querySelectorAll('[role=listbox],[popover],aside-filters,[role=checkbox],input[type=checkbox]').length"
+      );
+      if (!hasControls) return { reached: false, why: `« ${used} » cliqué mais aucun panneau de filtre rendu` };
+      return { reached: true, trigger: used, snapshot: await cdp.evaluate(SNAPSHOT) };
+    }
+  },
+
+  {
+    id: "zones",
+    routes: ["/home", "/search"],
+    // 12.6 / 12.7 / 12.8: the zone navigation and the skip links.
+    async measure(cdp) {
+      const cycle = [];
+      for (let i = 0; i < 7; i++) {
+        await pressKey(cdp, "F6");
+        await sleep(320);
+        cycle.push(await cdp.evaluate(ACTIVE_ELEMENT));
+      }
+      // Backwards from a clean slate: a cycle must wrap, entering by the last zone.
+      await cdp.evaluate("document.activeElement?.blur?.(), 1");
+      await pressKey(cdp, "F6", MOD_SHIFT);
+      await sleep(400);
+      const backwards = await cdp.evaluate(ACTIVE_ELEMENT);
+
+      // The skip-link bar is what the very first Tab of the document must reach.
+      await cdp.send("Page.reload", {});
+      await sleep(2500);
+      await cdp.evaluate("document.activeElement?.blur?.(), 1");
+      const firstStops = [];
+      for (let i = 0; i < 4; i++) {
+        await pressKey(cdp, "Tab");
+        await sleep(250);
+        firstStops.push(await cdp.evaluate(ACTIVE_ELEMENT));
+      }
+      // Activating a real skip link must land the focus in the main content. Not just any
+      // `[aria-keyshortcuts]`: the sidebar's navigation anchors carry Alt+<digit> too, and the first
+      // one in the document is the "Home" link — activating it navigates instead of skipping.
+      const activated = await cdp.evaluate(`(() => {
+        const link =
+          document.querySelector('a[href="#main-content"]') ??
+          document.querySelector('page-zone-skip-links button, page-zone-skip-links a');
+        if (!link) return null;
+        link.focus();
+        link.click();
+        return (link.textContent || '').replace(/\\s+/g, ' ').trim().slice(0, 40);
+      })()`);
+      await sleep(600);
+      const afterSkip = activated ? await cdp.evaluate(ACTIVE_ELEMENT) : null;
+
+      const ctrlK = await (async () => {
+        await cdp.evaluate("document.activeElement?.blur?.(), 1");
+        await pressKey(cdp, "KeyK", MOD_CTRL);
+        await sleep(500);
+        return cdp.evaluate(ACTIVE_ELEMENT);
+      })();
+
+      return { cycle, backwards, firstStops, activated, afterSkip, ctrlK };
+    }
+  },
+
+  {
+    id: "context-change",
+    routes: ["/search"],
+    // 7.4 / 7.5: activating a category tab replaces the whole result list. The user must be told.
+    async measure(cdp) {
+      const before = await cdp.evaluate(
+        "[...document.querySelectorAll('[aria-live],[role=status],[role=alert]')].map(el => (el.textContent||'').trim().slice(0,120))"
+      );
+      const tabs = await cdp.evaluate(
+        "[...document.querySelectorAll('[role=tab]')].map(el => ({ name: (el.textContent||'').replace(/\\s+/g,' ').trim().slice(0,50), selected: el.getAttribute('aria-selected') }))"
+      );
+      const clicked = await cdp.evaluate(`(() => {
+        const tab = [...document.querySelectorAll('[role=tab]')].find(t => t.getAttribute('aria-selected') !== 'true');
+        if (!tab) return null;
+        const name = (tab.textContent || '').replace(/\\s+/g, ' ').trim().slice(0, 50);
+        tab.click();
+        return name;
+      })()`);
+      if (!clicked) return { reached: false, why: "aucun onglet non sélectionné à activer" };
+      await sleep(2500);
+      const after = await cdp.evaluate(
+        "[...document.querySelectorAll('[aria-live],[role=status],[role=alert]')].map(el => ({ text: (el.textContent||'').trim().slice(0,140), live: el.getAttribute('aria-live'), role: el.getAttribute('role') }))"
+      );
+      const tabsAfter = await cdp.evaluate(
+        "[...document.querySelectorAll('[role=tab]')].map(el => ({ name: (el.textContent||'').replace(/\\s+/g,' ').trim().slice(0,50), selected: el.getAttribute('aria-selected') }))"
+      );
+      return { reached: true, clicked, before, after, tabs, tabsAfter, focus: await cdp.evaluate(ACTIVE_ELEMENT) };
+    }
+  },
+
+  {
+    id: "search-submit",
+    routes: ["/home"],
+    // 7.4 on /home: validating a search is a page change the audit found unannounced.
+    async measure(cdp) {
+      const typed = await typeInto(cdp, SEARCH_INPUT, "sinequa");
+      if (!typed) return { reached: false, why: "champ de recherche introuvable" };
+      await pressKey(cdp, "Enter");
+      await sleep(3500);
+      return {
+        reached: true,
+        hash: await cdp.evaluate("location.hash"),
+        title: await cdp.evaluate("document.title"),
+        focus: await cdp.evaluate(ACTIVE_ELEMENT),
+        liveRegions: await cdp.evaluate(
+          "[...document.querySelectorAll('[aria-live],[role=status],[role=alert]')].map(el => ({ text: (el.textContent||'').trim().slice(0,140), live: el.getAttribute('aria-live'), role: el.getAttribute('role') }))"
+        ),
+        headings: await cdp.evaluate("[...document.querySelectorAll('h1')].map(h => (h.textContent||'').trim().slice(0,60))")
+      };
+    }
+  },
+
+  {
+    id: "language",
+    routes: ["/home", "/search"],
+    /*
+     * 8.4 / 8.6.
+     *
+     * What the criterion asks is that the declared language describe the text actually served — not
+     * that it follow the visitor's `Accept-Language`. So `contentLanguage` settles it on the page as
+     * it stands, and the language switch adds the second half: does the code follow a change?
+     *
+     * The switch lives in the "user profile" dialog, in a combobox (`#user-profile-language`), and it
+     * applies on selection — the library calls `transloco.setActiveLang` straight from the select's
+     * change, with nothing to submit.
+     */
+    async measure(cdp, { url, readySelector, authTimeout }) {
+      const before = await cdp.evaluate("({ lang: document.documentElement.lang, title: document.title })");
+      const contentLanguage = await cdp.evaluate(CONTENT_LANGUAGE);
+      const fallback = async why => ({ reached: false, why, before, contentLanguage, browserLocale: await measureWithFrenchBrowser(cdp, url, readySelector, authTimeout) });
+
+      if (!(await click(cdp, USER_MENU_TRIGGER))) return fallback("menu utilisateur introuvable");
+      await sleep(700);
+
+      const profileItem = await cdp.evaluate(`(() => {
+        const item = [...document.querySelectorAll('[role=menu] [role^=menuitem]')]
+          .find(el => el.getAttribute('value') === 'profile' || /profil|profile/i.test(el.textContent || ''));
+        if (!item) return null;
+        item.click();
+        return (item.textContent || '').replace(/\\s+/g, ' ').trim().slice(0, 40);
+      })()`);
+      if (!profileItem) return fallback("pas d'entrée « profil » dans le menu utilisateur");
+
+      const dialogOpened = await waitForSelector(cdp, "#user-profile-language", 6000);
+      if (!dialogOpened) return fallback("la modale de profil ne rend pas de sélecteur de langue (#user-profile-language)");
+      await sleep(500);
+
+      // The combobox and its label, checked here because this dialog is one of the two screens the
+      // audit's 11.1 complaint was about and it is finally reachable.
+      const combobox = await cdp.evaluate(`(() => {
+        const trigger = document.querySelector('#user-profile-language');
+        const label = document.querySelector('label[for="user-profile-language"]');
+        return {
+          tag: trigger.tagName.toLowerCase(),
+          role: trigger.getAttribute('role'),
+          expanded: trigger.getAttribute('aria-expanded'),
+          labelTag: label ? label.tagName.toLowerCase() : null,
+          labelText: label ? (label.textContent || '').replace(/\\s+/g, ' ').trim() : null,
+          current: (trigger.textContent || '').replace(/\\s+/g, ' ').trim().slice(0, 30)
+        };
+      })()`);
+
+      await click(cdp, "#user-profile-language");
+      await sleep(700);
+      const options = await cdp.evaluate(
+        "[...document.querySelectorAll('[role=option],[role=listbox] li,[popover]:popover-open button')].map(el => (el.textContent||'').replace(/\\s+/g,' ').trim()).filter(Boolean).slice(0,10)"
+      );
+      const picked = await cdp.evaluate(`(() => {
+        const target = [...document.querySelectorAll('[role=option],[role=listbox] li,[popover]:popover-open button,[role=menuitem]')]
+          .find(el => /fran[cç]ais|^fr$/i.test((el.textContent || '').trim()));
+        if (!target) return null;
+        target.click();
+        return (target.textContent || '').replace(/\\s+/g, ' ').trim().slice(0, 30);
+      })()`);
+      if (!picked) return { reached: false, why: `pas d'option « Français » dans la combobox (options vues : ${options.join(", ") || "aucune"})`, before, contentLanguage, combobox, options };
+
+      // The change is immediate; the wait is for transloco to re-render, not for a submission.
+      await sleep(2500);
+      const after = await cdp.evaluate("({ lang: document.documentElement.lang, title: document.title })");
+      const contentLanguageAfter = await cdp.evaluate(CONTENT_LANGUAGE);
+
+      // Put the interface back to the language it was in — whatever that was. The setting is stored
+      // on the user's account, so leaving it on French would follow them out of this audit; and a
+      // hardcoded "back to English" once left the application in German for a whole later run.
+      const LABELS = { en: "English", fr: "Français", de: "Deutsch" };
+      const originalLabel = LABELS[(before.lang ?? "").toLowerCase().split("-")[0]] ?? null;
+      if (originalLabel && originalLabel !== picked) {
+        await click(cdp, "#user-profile-language");
+        await sleep(700);
+        await cdp.evaluate(`(() => {
+          const target = [...document.querySelectorAll('[role=option],[role=listbox] li,[popover]:popover-open button,[role=menuitem]')]
+            .find(el => (el.textContent || '').trim() === ${JSON.stringify(originalLabel)});
+          target?.click();
+          return !!target;
+        })()`);
+        await sleep(1800);
+      }
+
+      return {
+        reached: true,
+        before,
+        picked,
+        combobox,
+        options,
+        after,
+        contentLanguage,
+        contentLanguageAfter,
+        restoredTo: await cdp.evaluate("document.documentElement.lang"),
+        originalLanguage: before.lang,
+        langElements: await cdp.evaluate(
+          "[...document.querySelectorAll('[lang]')].filter(el => el !== document.documentElement).slice(0,10).map(el => ({ lang: el.getAttribute('lang'), text: (el.textContent||'').trim().slice(0,60) }))"
+        )
+      };
+    }
+  }
+];
+
+export const scenesForRoute = route => SCENES.filter(scene => !scene.routes || scene.routes.includes(route));

@@ -28,7 +28,7 @@ import { fileURLToPath } from "node:url";
 import { readySelectorForRoute, statesForRoute } from "./states.mjs";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
-const SKILL_DIR = resolve(HERE, "..");
+export const SKILL_DIR = resolve(HERE, "..");
 const VENDOR_DIR = join(SKILL_DIR, "vendor");
 const AXE_PATH = join(VENDOR_DIR, "node_modules", "axe-core", "axe.min.js");
 
@@ -56,16 +56,16 @@ function parseArgs(argv) {
   return args;
 }
 
-const log = (...parts) => console.log(...parts);
-const fail = message => {
+export const log = (...parts) => console.log(...parts);
+export const fail = message => {
   console.error(`\n✖ ${message}\n`);
   process.exit(1);
 };
-const sleep = ms => new Promise(done => setTimeout(done, ms));
+export const sleep = ms => new Promise(done => setTimeout(done, ms));
 
 // ---------------------------------------------------------------------------- CDP client
 
-class CDP {
+export class CDP {
   #socket;
   #nextId = 1;
   #pending = new Map();
@@ -130,7 +130,7 @@ class CDP {
 
 // ---------------------------------------------------------------------------- bootstrap
 
-async function ensureAxe() {
+export async function ensureAxe() {
   if (existsSync(AXE_PATH)) return readFileSync(AXE_PATH, "utf8");
   log("· axe-core absent — installation dans vendor/ (hors dépôt)…");
   mkdirSync(VENDOR_DIR, { recursive: true });
@@ -147,7 +147,16 @@ async function ensureAxe() {
   return readFileSync(AXE_PATH, "utf8");
 }
 
-async function ensureBrowser(port, url, allowLaunch) {
+/**
+ * `profileName` gives a caller its **own** browser instance.
+ *
+ * Two audits sharing a port would drive each other's tab: keystrokes land in the wrong page, the
+ * theme is toggled under the other one's scan, and both reports are fiction. A distinct port plus a
+ * distinct `--user-data-dir` is what makes a session actually isolated — the port alone is not
+ * enough, since Edge hands a second launch on the same profile over to the running instance and
+ * silently drops the debugging port.
+ */
+export async function ensureBrowser(port, url, allowLaunch, profileName = ".edge-profile") {
   const reachable = await fetch(`http://127.0.0.1:${port}/json/version`)
     .then(() => true)
     .catch(() => false);
@@ -159,7 +168,7 @@ async function ensureBrowser(port, url, allowLaunch) {
 
   const edge = EDGE_CANDIDATES.find(existsSync);
   if (!edge) fail("msedge.exe introuvable — lancez Edge manuellement avec --remote-debugging-port");
-  const profile = join(SKILL_DIR, ".edge-profile");
+  const profile = join(SKILL_DIR, profileName);
   log(`· démarrage d'Edge (profil jetable ${profile})…`);
   spawn(
     edge,
@@ -185,6 +194,26 @@ async function ensureBrowser(port, url, allowLaunch) {
   fail("Edge n'a pas ouvert le port CDP dans les 30 s");
 }
 
+/**
+ * Makes the session accept the dev server's self-signed certificate.
+ *
+ * `--ignore-certificate-errors` alone is no longer honoured by current Edge: the interstitial
+ * appears anyway, `app-root` never exists, and the harness waits for an authentication that will
+ * never come while the page reads "Your connection isn't private". The CDP override is the one that
+ * holds, and it has to be re-applied on every attach because it lives on the session, not the
+ * profile.
+ */
+export async function ignoreCertificateErrors(cdp) {
+  try {
+    await cdp.send("Security.enable");
+    await cdp.send("Security.setIgnoreCertificateErrors", { ignore: true });
+    return true;
+  } catch (error) {
+    log(`· impossible d'ignorer les erreurs de certificat via CDP (${error.message}) — acceptez l'exception à la main dans Edge`);
+    return false;
+  }
+}
+
 // ---------------------------------------------------------------------------- page helpers
 
 const PAGE_READY = `(() => {
@@ -193,7 +222,7 @@ const PAGE_READY = `(() => {
 })()`;
 
 /** Waits for the app to be rendered on the audited route, letting the user sign in meanwhile. */
-async function waitForApp(cdp, url, timeoutMs) {
+export async function waitForApp(cdp, url, timeoutMs) {
   const target = new URL(url);
   const targetRoute = routeOf(url);
   const startedAt = Date.now();
@@ -208,9 +237,13 @@ async function waitForApp(cdp, url, timeoutMs) {
       if (onRoute && state.ready) return;
       // The sign-in page is not necessarily on another origin: with credentials authentication it
       // is a route of the app itself, and only the route tells the two apart.
-      // …but a route change between two states also goes through here, so only speak up once the
-      // wait is clearly not a navigation.
-      if (!announced && state.href && Date.now() - startedAt > 8000) {
+      //
+      // And the message has to be earned: announcing on "8 s without being ready" cried wolf on
+      // every slow reload, which is worse than silence — a real expiry then reads as noise. Only an
+      // authentication route, or another origin entirely, is evidence that a human is needed.
+      const onAuthRoute = /\/(login|signin|sign-in|auth|sso)\b/i.test(routeOf(state.href));
+      const offOrigin = !state.href.startsWith(target.origin);
+      if (!announced && (onAuthRoute || offOrigin) && Date.now() - startedAt > 3000) {
         log(`\n  ⏳ Authentification requise — connectez-vous dans la fenêtre Edge.\n     (page courante : ${state.href})\n`);
         announced = true;
       }
@@ -220,7 +253,14 @@ async function waitForApp(cdp, url, timeoutMs) {
   fail("délai d'authentification dépassé — la page auditée n'a jamais été atteinte");
 }
 
-async function gotoState(cdp, url, readySelector) {
+/**
+ * `authTimeout` is what makes a mid-run session expiry survivable.
+ *
+ * The wait used to be a hard 60 s: a session that lapsed at the eighth minute of a nine-minute run
+ * killed the whole run before anyone could type a password. It is the same wait as the initial one, so
+ * it takes the same budget.
+ */
+export async function gotoState(cdp, url, readySelector, authTimeout = 60_000) {
   await cdp.send("Page.navigate", { url });
   await sleep(300);
   // With hash routing, navigating to a URL that differs only by its fragment is a same-document
@@ -228,7 +268,7 @@ async function gotoState(cdp, url, readySelector) {
   // would survive into the next state. Reload for real so every state starts from a fresh page.
   if (new URL(url).hash) await cdp.send("Page.reload", {});
   await sleep(500);
-  await waitForApp(cdp, url, 60_000);
+  await waitForApp(cdp, url, authTimeout);
   // `app-root` exists long before the route is painted: without waiting for a selector that only
   // the rendered route produces, every state after the first one is audited on an empty shell —
   // axe then reports a spotlessly clean page.
@@ -237,7 +277,7 @@ async function gotoState(cdp, url, readySelector) {
   await waitForStableDom(cdp);
 }
 
-async function waitForSelector(cdp, selector, timeoutMs) {
+export async function waitForSelector(cdp, selector, timeoutMs) {
   const deadline = Date.now() + timeoutMs;
   while (Date.now() < deadline) {
     const found = await cdp.evaluate(`!!document.querySelector(${JSON.stringify(selector)})`).catch(() => false);
@@ -248,7 +288,7 @@ async function waitForSelector(cdp, selector, timeoutMs) {
 }
 
 /** Waits until the DOM stops growing — the aggregations and widgets land asynchronously. */
-async function waitForStableDom(cdp, tries = 12) {
+export async function waitForStableDom(cdp, tries = 12) {
   let previous = -1;
   for (let i = 0; i < tries; i++) {
     const count = await cdp.evaluate("document.getElementsByTagName('*').length").catch(() => -1);
@@ -266,12 +306,38 @@ async function waitForStableDom(cdp, tries = 12) {
  * page then paints a light background with dark-theme token values, and every contrast reading is
  * an artefact. The returned witness is stored in the report so a contrast finding can be trusted.
  */
-async function applyTheme(cdp, theme) {
+export async function applyTheme(cdp, theme) {
   const wantDark = theme === "dark";
   await cdp.send("Emulation.setEmulatedMedia", { features: [{ name: "prefers-color-scheme", value: theme }] });
 
+  // The class sticking is NOT proof the theme took: a page can carry `dark` on <html> while large
+  // surfaces are still painted with light values. Two runs on an identical DOM, both "verified",
+  // once reported 6 contrast violations and once none — the difference being a search pill still at
+  // rgb(255,255,255) over a body already at rgb(26,31,35). So the witness samples the *surfaces* and
+  // requires them to (a) stop changing between two reads and (b) agree with the theme's lightness.
+  const SURFACES = `(() => {
+    const luminance = value => {
+      const parts = String(value).match(/-?[\\d.]+/g);
+      if (!parts) return null;
+      const [r, g, b, a = 1] = parts.map(Number);
+      if (a < 0.9) return null; // translucent: it shows whatever is behind, not its own lightness
+      const channel = v => { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); };
+      return 0.2126 * channel(r) + 0.7152 * channel(g) + 0.0722 * channel(b);
+    };
+    const sampled = [];
+    for (const el of document.querySelectorAll('body, main, searchbar, sidebar, [data-sidebar=sidebar], record-card, [role=tabpanel]')) {
+      const bg = getComputedStyle(el).backgroundColor;
+      const l = luminance(bg);
+      if (l === null) continue;
+      const box = el.getBoundingClientRect();
+      if (box.width * box.height < 2000) continue; // a sliver tells nothing about the page's ground
+      sampled.push({ on: el.tagName.toLowerCase(), background: bg, luminance: Math.round(l * 1000) / 1000 });
+    }
+    return sampled;
+  })()`;
+
   let witness = null;
-  for (let attempt = 0; attempt < 6; attempt++) {
+  for (let attempt = 0; attempt < 8; attempt++) {
     await cdp.evaluate(`document.documentElement.classList.toggle('dark', ${wantDark}), true`);
     await sleep(500); // CSS transitions on colour are 150 ms; leave room for the app's own effects
     witness = await cdp.evaluate(`(() => {
@@ -282,18 +348,44 @@ async function applyTheme(cdp, theme) {
         bodyBackground: getComputedStyle(document.body).backgroundColor
       };
     })()`);
-    if (witness.darkClass === wantDark) {
-      // Second reading: the app may re-toggle a tick later, which is exactly the hybrid state.
-      await sleep(400);
-      const again = await cdp.evaluate("document.documentElement.classList.contains('dark')");
-      if (again === wantDark) return { ...witness, verified: true };
+    if (witness.darkClass !== wantDark) continue;
+
+    const first = await cdp.evaluate(SURFACES);
+    await sleep(600);
+    const second = await cdp.evaluate(SURFACES);
+    const stable = JSON.stringify(first) === JSON.stringify(second);
+    const stillDark = await cdp.evaluate("document.documentElement.classList.contains('dark')");
+
+    // The page ground has to follow the theme — that is the one surface with no licence to differ.
+    const body = second.find(s => s.on === "body");
+    const groundMatches = !body || (wantDark ? body.luminance < 0.35 : body.luminance > 0.35);
+
+    // Other panels may legitimately contradict the theme: Mint's sidebar is dark in BOTH themes, and
+    // disqualifying the run over it silently downgraded every contrast verdict to "à vérifier". They
+    // are recorded, not used as a veto — stability across two reads is what catches a page caught
+    // mid-repaint, which was the actual failure mode.
+    const strays = second.filter(s => s.on !== "body" && (wantDark ? s.luminance > 0.5 : s.luminance < 0.15));
+
+    if (stable && stillDark === wantDark && groundMatches) {
+      return { ...witness, surfaces: second, straySurfaces: strays, verified: true };
+    }
+    if (attempt === 7) {
+      return {
+        ...witness,
+        surfaces: second,
+        straySurfaces: strays,
+        verified: false,
+        why: !groundMatches
+          ? `le fond de page ne suit pas le thème (body ${body.background})`
+          : "les surfaces changeaient encore entre deux lectures"
+      };
     }
   }
   log(`    ⚠ thème « ${theme} » non stabilisé — les mesures de contraste de cet état sont à écarter`);
   return { ...witness, verified: false };
 }
 
-const CSS_PATH_FN = `
+export const CSS_PATH_FN = `
   function cssPath(el) {
     const parts = [];
     while (el && el.nodeType === 1 && parts.length < 6) {
@@ -309,7 +401,7 @@ const CSS_PATH_FN = `
 
 // ---------------------------------------------------------------------------- actions
 
-async function runAction(cdp, action) {
+export async function runAction(cdp, action) {
   switch (action.type) {
     case "click":
       await cdp.evaluate(`(() => {
@@ -371,7 +463,7 @@ async function runAction(cdp, action) {
   }
 }
 
-const KEYS = {
+export const KEYS = {
   Tab: { windowsVirtualKeyCode: 9, code: "Tab", key: "Tab" },
   Escape: { windowsVirtualKeyCode: 27, code: "Escape", key: "Escape" },
   Enter: { windowsVirtualKeyCode: 13, code: "Enter", key: "Enter" },
@@ -398,7 +490,7 @@ const KEYS = {
 /** CDP modifier bitmask. */
 export const MOD = { alt: 1, ctrl: 2, meta: 4, shift: 8 };
 
-async function pressKey(cdp, keyName, modifiers = 0) {
+export async function pressKey(cdp, keyName, modifiers = 0) {
   const descriptor = KEYS[keyName];
   if (!descriptor) throw new Error(`touche non gérée : ${keyName}`);
   const base = { ...descriptor, nativeVirtualKeyCode: descriptor.windowsVirtualKeyCode, modifiers };
@@ -409,7 +501,7 @@ async function pressKey(cdp, keyName, modifiers = 0) {
 
 // ---------------------------------------------------------------------------- checks
 
-async function runAxe(cdp, axeSource) {
+export async function runAxe(cdp, axeSource) {
   // Inject the library as its own script (never inlined in a template literal: 600 KB of source
   // re-serialized per call would be pointless) — CDP evaluation bypasses the page CSP.
   const alreadyThere = await cdp.evaluate("typeof window.axe !== 'undefined'");
@@ -479,7 +571,7 @@ async function analyzeAxTree(cdp) {
 }
 
 /** Walks the page with Tab and records what receives focus, in order. */
-async function keyboardWalk(cdp, maxStops) {
+export async function keyboardWalk(cdp, maxStops) {
   await cdp.evaluate("document.activeElement && document.activeElement.blur(), true");
   const stops = [];
   const seen = new Map();
@@ -597,13 +689,13 @@ async function reflowCheck(cdp) {
  * rendered page as "on route", so a post-login redirect to `#/home` was audited as if it were the
  * requested page.
  */
-function routeOf(rawUrl) {
+export function routeOf(rawUrl) {
   const url = new URL(rawUrl);
   if (url.hash.startsWith("#/")) return url.hash.slice(1).split("?")[0].replace(/\/$/, "") || "/";
   return url.pathname.replace(/(.)\/$/, "$1");
 }
 
-function withoutDevNotice(rawUrl) {
+export function withoutDevNotice(rawUrl) {
   if (/[?&]noDevNotice\b/.test(rawUrl)) return rawUrl;
   const [beforeHash, hash] = rawUrl.split("#");
   const joined = beforeHash + (beforeHash.includes("?") ? "&" : "?") + "noDevNotice=1";
@@ -622,6 +714,7 @@ async function main() {
 
   const cdp = await CDP.attach(args.port, args.url);
   for (const domain of ["Page", "DOM", "Runtime", "Accessibility"]) await cdp.send(`${domain}.enable`);
+  await ignoreCertificateErrors(cdp);
   // Without focus emulation, a Tab dispatched while the Edge window sits in the background moves
   // nothing: `activeElement` stays on <body> and the keyboard walk reports a 3-stop page.
   await cdp.send("Emulation.setFocusEmulationEnabled", { enabled: true }).catch(() => log("· focus emulation indisponible — gardez la fenêtre Edge au premier plan"));
@@ -714,4 +807,7 @@ function summarize(report) {
   }
 }
 
-main().catch(error => fail(error.stack ?? error.message));
+// Exécuté seulement en ligne de commande : ce module est aussi le socle CDP de `rgaa-verify.mjs`,
+// qui l'importe pour réutiliser la connexion, l'attente d'authentification et la bascule de thème.
+const isEntryPoint = process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url);
+if (isEntryPoint) main().catch(error => fail(error.stack ?? error.message));
