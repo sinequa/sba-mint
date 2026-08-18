@@ -3,7 +3,8 @@
     @let placeholder = "searchInput.placeholder" | transloco;
     <!-- galactik SearchBar: the pill, the leading magnifier, the clear button and
          the send button all come from the component (`searchBarVariants`). Only
-         the app-specific actions below are projected.
+         the app-specific actions below are projected: unmarked content lands
+         between the clear and the send button, `slot="trailing"` content after it.
 
          ⚠️ NEVER put `disabled` on anything projected in here (nor on any of its
          descendants). `searchBarVariants` styles the disabled state with
@@ -37,25 +38,31 @@
         <SavedSearchPopover [queryText]="searchInputText()" (onSavedSearch)="saved.emit($event)" />
       }
 
-      @if (allowAI()) {
-        @let askAI = "askAI" | transloco;
-        @let askAIDisabled = searchInputText() === "";
-        <!-- `aria-disabled`, never `disabled` — see the warning on SearchBar above -->
-        <!-- galactik has no `ai` variant (the @sinequa/ui one relied on the removed
-             --ai-from/--ai-via/--ai-to tokens): `accent` is its highlight variant -->
-        <button
-          variant="accent"
-          size="sm"
-          [class]="cn('hidden transition-opacity sm:inline-flex', askAIDisabled && 'pointer-events-none opacity-50')"
-          [attr.title]="askAI"
-          [attr.aria-label]="askAI"
-          [attr.aria-disabled]="askAIDisabled"
-          [tabindex]="askAIDisabled ? -1 : 0"
-          (click)="handleRouting($event)">
-          <sparkles-icon class="me-1" aria-hidden="true" />
-          {{ askAI }}
-        </button>
-      }
+      <!-- slot="trailing" keeps the CTA after the send button, while the saved-search star above
+           stays unmarked and therefore sits before it. The marker is on the <ng-container> and not
+           on the <button>: Angular only hoists a block's marker when the block has a single root
+           node, and the two @let below already break that (NG8011). -->
+      <ng-container slot="trailing">
+        @if (allowAI()) {
+          @let askAI = "askAI" | transloco;
+          @let askAIDisabled = searchInputText() === "";
+          <!-- `aria-disabled`, never `disabled` — see the warning on SearchBar above -->
+          <!-- galactik has no `ai` variant (the @sinequa/ui one relied on the removed
+               --ai-from/--ai-via/--ai-to tokens): `accent` is its highlight variant -->
+          <button
+            variant="accent"
+            size="sm"
+            [class]="cn('hidden transition-opacity sm:inline-flex', askAIDisabled && 'pointer-events-none opacity-50')"
+            [attr.title]="askAI"
+            [attr.aria-label]="askAI"
+            [attr.aria-disabled]="askAIDisabled"
+            [tabindex]="askAIDisabled ? -1 : 0"
+            (click)="handleRouting($event)">
+            <sparkles-icon class="me-1" aria-hidden="true" />
+            {{ askAI }}
+          </button>
+        }
+      </ng-container>
     </SearchBar>
   </form>
   <!-- autocomplete: declares the ngComboboxPopup template attached to the SearchBar combobox -->
