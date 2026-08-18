@@ -318,6 +318,15 @@ export const VERDICTS = {
     );
   },
 
+  /*
+   * The ask is that the active menu item and the active tab be restituted. That is what gets judged.
+   *
+   * The absence of a live region used to fail this criterion outright, and that was wrong: WCAG 4.1.3
+   * explicitly does not require status messages to exist — a page with none passes trivially. Absence
+   * can only be a failure where a status message demonstrably exists and is not announced, which is
+   * 7.4's territory and measured there by the `context-change` and `search-submit` scenes. So it is
+   * reported as a reserve, not as a defect.
+   */
   "7.5": data => {
     const s = snapshot(data);
     const navItems = visibleOnly(s.navItems);
@@ -332,12 +341,19 @@ export const VERDICTS = {
         ? `aucun des ${navItems.length} items de navigation ne porte aria-current` +
           (styledOnly.length ? ` — l'item actif n'est signalé que par ${styledOnly[0].dataActive ? "data-active" : "une classe CSS"} (${list(styledOnly.map(i => `« ${i.name} »`), 3)})` : "")
         : null,
-      tabs.length && !selectedTabs.length ? `aucun des ${tabs.length} onglets ne porte aria-selected="true"` : null,
-      !s.liveRegions?.length ? "aucune région live dans la page pour porter un message de statut" : null
+      tabs.length && !selectedTabs.length ? `aucun des ${tabs.length} onglets ne porte aria-selected="true"` : null
     ].filter(Boolean);
     if (issues.length) return ko(issues.join(" | "));
+    if (!navItems.length && !tabs.length) {
+      return manual("ni item de navigation ni onglet sur cet état", "vérifier à la main que tout état actif est restitué (aria-current, aria-selected)");
+    }
     return ok(
-      `état actif restitué : ${currentNav.length} item(s) avec aria-current (${list(currentNav.map(i => `« ${i.name} »`), 3)}), ${selectedTabs.length} onglet(s) aria-selected="true" (${list(selectedTabs.map(t => `« ${t.name} »`), 3)}), ${s.liveRegions.length} région(s) live`
+      `état actif restitué : ${currentNav.length} item(s) de navigation avec aria-current (${list(currentNav.map(i => `« ${i.name} » → ${i.ariaCurrent}`), 3)}), ${selectedTabs.length} onglet(s) aria-selected="true" (${list(selectedTabs.map(t => `« ${t.name} »`), 3)})`,
+      {
+        residual: s.liveRegions?.length
+          ? `${s.liveRegions.length} région(s) live disponibles pour les messages de statut ; leur annonce effective reste à confirmer au lecteur d'écran`
+          : "aucune région live sur cet état — sans objet tant qu'aucun message de statut n'y est émis (WCAG 4.1.3 n'en exige pas), et c'est 7.4 qui mesure les changements de contexte"
+      }
     );
   },
 
