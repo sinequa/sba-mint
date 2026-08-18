@@ -42,6 +42,7 @@ import { WidgetsSidebarGroupComponent } from "./sidebar-group-widgets";
               routerLink="/home"
               routerLinkActive="active"
               #rlaHomeLink="routerLinkActive"
+              ariaCurrentWhenActive="page"
               aria-keyshortcuts="Alt+1"
               [attr.data-active]="rlaHomeLink.isActive || null"
               [attr.aria-label]="'home' | transloco">
@@ -69,6 +70,7 @@ import { WidgetsSidebarGroupComponent } from "./sidebar-group-widgets";
                 routerLink="/search"
                 routerLinkActive="active"
                 #rlaSearchLink="routerLinkActive"
+                ariaCurrentWhenActive="page"
                 aria-keyshortcuts="Alt+2"
                 queryParamsHandling="preserve"
                 [attr.data-active]="rlaSearchLink.isActive || null"
