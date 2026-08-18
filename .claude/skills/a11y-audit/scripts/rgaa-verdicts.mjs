@@ -161,12 +161,23 @@ export const VERDICTS = {
     const runs = themeRuns(data);
     // Fields from the filter panels too — that is where the audit found the low-contrast checkboxes.
     const perTheme = runs.map(run => {
-      const pool = [run.snapshot, data.scenes.filters?.snapshot].filter(Boolean).flatMap(s => s.nonTextContrast ?? []);
-      const deduped = [...new Map(pool.map(f => [f.path + f.type, f])).values()];
+      const wantDark = run.theme === "dark";
+      // The filters scene is folded in for the controls it alone reaches -- but only if it was
+      // measured in this run's theme. A scene whose snapshot says dark cannot corroborate a light
+      // reading: its colours belong to the other theme even when its backdrops look right.
+      const settled = s => s?.meta?.theme?.darkClass === undefined || s.meta.theme.darkClass === wantDark;
+      const candidates = [run.snapshot, data.scenes.filters?.snapshot].filter(Boolean);
+      const pool = candidates.filter(settled).flatMap(s => s.nonTextContrast ?? []);
+      const unsettled = candidates.length - candidates.filter(settled).length;
+      // First wins. The run's own snapshot comes first, and a scene folded in for extra coverage must
+      // never overwrite it: a Map built from the whole list keeps the *last* entry, which is how a
+      // stale reading replaced the good one measured on the very same control.
+      const byKey = new Map();
+      for (const f of pool) if (!byKey.has(f.path + f.type)) byKey.set(f.path + f.type, f);
+      const deduped = [...byKey.values()];
       // A ratio computed against a backdrop that contradicts the theme is not a measurement: the same
       // green icon reads 6:1 over white and 2.8:1 over a dark panel, and this criterion alternated
       // between conformant and not for exactly that reason.
-      const wantDark = run.theme === "dark";
       const backdropFits = f =>
         f.backdropLuminance === undefined || (wantDark ? f.backdropLuminance < 0.5 : f.backdropLuminance > 0.15);
       const mismatched = deduped.filter(f => !backdropFits(f));
@@ -174,7 +185,7 @@ export const VERDICTS = {
         .filter(backdropFits)
         .filter(f => !f.indicatorUnknown && (f.borderRatio !== null || f.fillRatio !== null || f.iconRatio !== null));
       const best = f => Math.max(f.borderRatio ?? 0, f.fillRatio ?? 0, f.iconRatio ?? 0);
-      return { theme: run.theme, measured, mismatched, unknown: deduped.filter(f => f.indicatorUnknown), failing: measured.filter(f => best(f) < 3), best };
+      return { theme: run.theme, measured, mismatched, unsettled, unknown: deduped.filter(f => f.indicatorUnknown), failing: measured.filter(f => best(f) < 3), best };
     });
     const totalMeasured = perTheme.reduce((n, t) => n + t.measured.length, 0);
     const unknown = perTheme[0]?.unknown ?? [];
@@ -202,12 +213,14 @@ export const VERDICTS = {
     }
     const mins = perTheme.filter(t => t.measured.length).map(t => `${t.theme} min ${Math.min(...t.measured.map(t.best))}:1`);
     const mismatched = perTheme.flatMap(t => t.mismatched.map(f => `${f.type} sur ${f.backdrop} en thème ${t.theme}`));
+    const unsettledCount = perTheme.reduce((n, t) => n + (t.unsettled ?? 0), 0);
     return ok(`les ${totalMeasured} composants mesurés atteignent 3:1 (${mins.join(", ")})`, {
       residual: [
         unknown.length
           ? `${unknown.length} composant(s) écarté(s) faute de bordure ou de fond propre (limite portée par une icône interne) : ${list(unknown.map(f => `${f.type} ${f.path}`), 3)}`
           : null,
-        mismatched.length ? `${mismatched.length} mesure(s) écartée(s), fond incohérent avec le thème : ${list(mismatched, 3)}` : null
+        mismatched.length ? `${mismatched.length} mesure(s) écartée(s), fond incohérent avec le thème : ${list(mismatched, 3)}` : null,
+        unsettledCount ? `${unsettledCount} état(s) écarté(s), mesuré(s) dans l'autre thème que celui du passage` : null
       ]
         .filter(Boolean)
         .join(" | ") || undefined

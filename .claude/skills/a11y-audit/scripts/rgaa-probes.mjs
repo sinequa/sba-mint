@@ -115,6 +115,18 @@ export const SNAPSHOT = `(() => {
     xmlLang: document.documentElement.getAttribute('xml:lang'),
     title: document.title,
     dir: document.documentElement.getAttribute('dir'),
+    // Recorded so a colour verdict can throw out a snapshot taken before the theme settled on the
+    // elements. The root and the body can already read light while a control still paints its dark
+    // colour, and a ratio computed across that boundary is a fiction — it is how a 6:1 icon came
+    // back at 1.45:1 with a white backdrop and the dark theme's green.
+    theme: (() => {
+      const bodyBg = parseColor(getComputedStyle(document.body).backgroundColor) || { r: 255, g: 255, b: 255, a: 1 };
+      return {
+        darkClass: document.documentElement.classList.contains('dark'),
+        bodyBackground: getComputedStyle(document.body).backgroundColor,
+        bodyLuminance: Math.round(luminance(bodyBg) * 1000) / 1000
+      };
+    })(),
     langElements: [...document.querySelectorAll('[lang]')].filter(el => el !== document.documentElement)
       .slice(0, 20).map(el => ({ path: path(el), lang: el.getAttribute('lang'), text: text(el).slice(0, 80) }))
   };
