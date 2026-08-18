@@ -285,11 +285,42 @@ export const VERDICTS = {
     if (s.namelessButtons?.length) issues.push(`${s.namelessButtons.length} bouton(s) sans nom accessible : ${list(s.namelessButtons.map(b => b.path))}`);
     const untranslated = data.scenes.language?.reached ? (data.scenes.language.sampleLabels ?? []).filter(label => /more tabs|settings|search$/i.test(label)) : [];
     if (untranslated.length) issues.push(`intitulé(s) non traduit(s) en français : ${list(untranslated.map(l => `« ${l} »`))}`);
+    // The theme submenu is the second component this criterion has to hold: choosing one theme
+    // unchooses the others, so the active one has to be exposed. Three plain `menuitem` announce
+    // three independent actions and leave the state to a check mark, which no screen reader reads.
+    // Judged only when the submenu was actually reached — an unopened submenu is not a defect.
+    // The theme submenu has its own scene: measured inside the user-menu scene, the arrow walk left
+    // the menu in a state where clicking "Select theme" selected the entry and closed everything.
+    const themeScene = data.scenes["theme-choice"];
+    const themeChoice = themeScene?.reached ? themeScene.items : null;
+    const themeChoiceWhy = themeScene && !themeScene.reached ? themeScene.why : null;
+    if (Array.isArray(themeChoice) && themeChoice.length) {
+      const exclusive = themeChoice.filter(item => item.role === "menuitemradio");
+      const active = themeChoice.filter(item => item.checked === "true");
+      if (!exclusive.length) {
+        issues.push(
+          `le choix du thème est exposé comme ${themeChoice.length} action(s) indépendante(s) (${list(themeChoice.map(i => `${i.role} « ${i.name} »`), 3)}) : un choix exclusif demande menuitemradio`
+        );
+      } else if (!active.length) {
+        issues.push(`aucun des ${exclusive.length} choix de thème ne porte aria-checked="true" : le thème actif n'est pas restitué`);
+      }
+    }
 
     if (issues.length) return ko(issues.join(" | "));
     return ok(
-      `bouton du panneau latéral « ${toggle.name} » avec aria-expanded="${toggle.expanded}"${toggle.controls ? ` → #${toggle.controls}` : ""} ; ${s.tabs.length} onglet(s) nommés lisiblement ; aucun bouton anonyme`,
-      { residual: "l'annonce vocale des patterns composites (onglets, combobox) reste à confirmer au lecteur d'écran" }
+      `bouton du panneau latéral « ${toggle.name} » avec aria-expanded="${toggle.expanded}"${toggle.controls ? ` → #${toggle.controls}` : ""} ; ${s.tabs.length} onglet(s) nommés lisiblement ; aucun bouton anonyme${
+        Array.isArray(themeChoice) && themeChoice.length
+          ? ` ; le choix du thème est un groupe de ${themeChoice.length} menuitemradio dont « ${(themeChoice.find(i => i.checked === "true") ?? {}).name ?? "?"} » porte aria-checked="true"`
+          : ""
+      }`,
+      {
+        residual: [
+          "l'annonce vocale des patterns composites (onglets, combobox) reste à confirmer au lecteur d'écran",
+          themeChoiceWhy ? `le choix du thème n'a pas pu être mesuré : ${themeChoiceWhy}` : null
+        ]
+          .filter(Boolean)
+          .join(" | ")
+      }
     );
   },
 
@@ -578,7 +609,25 @@ export const VERDICTS = {
       return ko(`${broken.length} liste(s) contenant des enfants qui ne sont pas des <li> : ${list(broken.map(l => `${l.path} → ${l.childTags.join(",")} (${l.nonListItems}/${l.childCount})`))}`);
     }
     // Nothing measured is not a pass: a criterion conformant by vacuity says nothing about the page.
-    if (!deduped.length) return manual("aucune liste rendue sur les états atteints", "ouvrir la page et vérifier que chaque liste visible (résultats, filtres, suggestions) est un <ul>/<ol> ne contenant que des <li>");
+    // But "nothing measured" has two very different causes, and the reader deserves to know which:
+    // a scene that never reached a list, or a page that renders none. Naming what stands in for one
+    // -- Mint's widget panels are permanent role="listbox" -- turns a shrug into a finding.
+    if (!deduped.length) {
+      const standIns = [...new Map(
+        [snapshot(data), data.scenes.filters?.snapshot, data.scenes.autocomplete?.snapshot]
+          .filter(Boolean)
+          .flatMap(s => s.listLike ?? [])
+          .filter(l => l.visible)
+          .map(l => [l.path, l])
+      ).values()];
+      const hidden = (snapshot(data).lists ?? []).filter(l => !l.visible);
+      return manual(
+        standIns.length
+          ? `la page ne rend aucune liste visible : ce qui en tient lieu est ${standIns.length} conteneur(s) à rôle explicite — ${list(standIns.map(l => `<${l.tag} role="${l.role}">${l.label ? ` « ${l.label} »` : ""}`), 4)}${hidden.length ? ` ; ${hidden.length} liste(s) présente(s) mais masquée(s) par construction` : ""}`
+          : "aucune liste rendue sur les états atteints",
+        "ouvrir la page et vérifier que chaque liste visible (résultats, filtres, suggestions) est un <ul>/<ol> ne contenant que des <li>"
+      );
+    }
     return ok(`les ${deduped.length} liste(s) visibles ne contiennent que des <li>/[role=listitem] : ${list(deduped.map(l => `${l.tag}${l.label ? ` « ${l.label} »` : ""} (${l.childCount})`), 4)}`);
   },
 
@@ -622,11 +671,56 @@ export const VERDICTS = {
     return ok(`à 200 %, aucun défilement horizontal (${zoom.scrollWidth}/${zoom.clientWidth} px) et ${zoom.visibleText} caractères toujours affichés`);
   },
 
-  "10.5": () =>
-    manual(
-      "l'appariement systématique fond/couleur dans les déclarations CSS n'est pas mesurable depuis la page rendue (les tokens sont résolus)",
-      "relire les feuilles de thème : toute déclaration de `color` doit être accompagnée d'un `background-color` sur le même élément ou un ancêtre opaque, dans les deux thèmes"
-    ),
+  // The criterion protects a reader who forces their own colours: a text whose colour is set, with no
+  // opaque background anywhere above it, vanishes the moment the background is replaced. My first
+  // reading of it was too defeatist -- "not measurable from the rendered page, the tokens are
+  // resolved". The tokens being resolved is exactly what makes it measurable: getComputedStyle gives
+  // the alpha, so "does this text stand on an opaque background, and who provides it" is arithmetic.
+  //
+  // Two failures are looked for. A text with no opaque background in its whole chain, which is the
+  // literal defect. And a text standing on a background *image* whose only colour fallback is the
+  // body's -- the image survives a colour override, the font colour survives it too, and the contrast
+  // between them becomes a coincidence.
+  "10.5": data => {
+    const runs = themeRuns(data).filter(run => run.snapshot?.colourPairing);
+    if (!runs.length) {
+      return manual(
+        "l'appariement fond/couleur n'a pas été mesuré sur ce passage",
+        "relire les feuilles de thème : toute déclaration de `color` doit être accompagnée d'un `background-color` sur le même élément ou un ancêtre opaque, dans les deux thèmes"
+      );
+    }
+    const perTheme = runs.map(run => ({ theme: run.theme, ...run.snapshot.colourPairing }));
+    const noTexts = perTheme.every(t => !t.total);
+    if (noTexts) return manual("aucun texte mesurable sur les états atteints", "relire les feuilles de thème dans les deux thèmes");
+
+    const failing = perTheme.filter(t => t.unpaired.length || t.imageWithoutColour.length);
+    if (failing.length) {
+      return ko(
+        failing
+          .map(t => {
+            const parts = [];
+            if (t.unpaired.length) parts.push(`${t.unpaired.length}/${t.total} texte(s) sans fond opaque au-dessus d'eux : ${list(t.unpaired.map(m => `${m.path} (${m.colour})`), 3)}`);
+            if (t.imageWithoutColour.length) {
+              const offscreen = t.imageWithoutColour.filter(m => m.inViewport === false).length;
+              parts.push(
+                `${t.imageWithoutColour.length} texte(s) sur une image de fond sans couleur de repli${offscreen ? ` (dont ${offscreen} hors de la fenêtre à la mesure)` : ""} : ${list(t.imageWithoutColour.map(m => `${m.path} → ${m.imageBefore.tag} ${m.imageBefore.image}`), 3)}`
+              );
+            }
+            return `thème ${t.theme} : ${parts.join(" ; ")}`;
+          })
+          .join(" | ")
+      );
+    }
+    return ok(
+      perTheme
+        .map(t => `thème ${t.theme} : les ${t.total} textes mesurés ont un fond opaque (${t.providedBySelf} sur l'élément même, ${t.providedByAncestor} sur un ancêtre, ${t.providedByBody} sur le body)`)
+        .join(" | "),
+      {
+        residual:
+          "la mesure porte sur le rendu, pas sur les feuilles de style : un `color` et un `background-color` posés dans deux règles distinctes satisfont le rendu sans être « définis conjointement » au sens strict du critère. Les cas où le fond ne vient que du body sont les plus exposés à une surcharge utilisateur."
+      }
+    );
+  },
 
   "10.7": data => {
     const runs = themeRuns(data).filter(run => run.focusRing?.length);
@@ -827,7 +921,12 @@ export const VERDICTS = {
   },
 
   "11.4": data => {
-    const fields = [snapshot(data), data.scenes.filters?.snapshot]
+    // The profile dialog is folded in because it is the only state of the application that renders
+    // real <label>/field couples: everywhere else the fields are named by aria-label, and an
+    // aria-label has no position, so 11.4's question -- is the label next to the field? -- has no
+    // object. Judging the page alone reported "nothing measurable" on /home while eight labelled
+    // fields sat one click away.
+    const fields = [snapshot(data), data.scenes.filters?.snapshot, data.scenes.language?.profileSnapshot]
       .filter(Boolean)
       .flatMap(s => s.fields ?? [])
       .filter(f => f.visible && !f.hiddenFromAt && f.adjacency);
@@ -848,13 +947,23 @@ export const VERDICTS = {
   },
 
   "11.5": data => {
-    const sets = [snapshot(data), data.scenes.filters?.snapshot]
-      .filter(Boolean)
-      .flatMap(s => s.controlSets ?? [])
-      .filter(set => set.visible);
+    // The profile dialog is folded in with the filter panels: between them they cover every form the
+    // application opens, so an empty result means the page really has no set to group -- not that a
+    // scene came up short.
+    const searched = [
+      ["la page", snapshot(data)],
+      ["le panneau de filtres", data.scenes.filters?.snapshot],
+      ["la modale de profil", data.scenes.language?.profileSnapshot]
+    ].filter(([, snap]) => snap);
+    const sets = searched.flatMap(([, snap]) => snap.controlSets ?? []).filter(set => set.visible);
     const deduped = [...new Map(sets.map(set => [set.kind + set.anchor, set])).values()];
     const ungrouped = deduped.filter(set => !set.grouped);
-    if (!deduped.length) return manual("aucun ensemble de cases à cocher ou de boutons radio atteint", "ouvrir un panneau de filtres et vérifier que chaque liste porte un role=group ou un fieldset");
+    if (!deduped.length) {
+      return manual(
+        `aucun ensemble de cases à cocher ou de boutons radio dans ${searched.map(([name]) => name).join(", ")} : le critère n'a pas d'objet ici`,
+        "ouvrir un panneau de filtres et vérifier que chaque liste porte un role=group ou un fieldset"
+      );
+    }
     if (ungrouped.length) {
       return ko(`${ungrouped.length}/${deduped.length} ensemble(s) non regroupé(s) : ${list(ungrouped.map(set => `${set.count} ${set.kind} dans ${set.anchor}`))}`);
     }
@@ -933,6 +1042,18 @@ export const VERDICTS = {
       return manual(
         `${skipLinks.length} lien(s) d'évitement présents (${list(skipLinks.map(l => `« ${l.name} »`), 4)}) mais non activés`,
         "tabuler une fois depuis le haut du document, vérifier que le premier arrêt est un lien d'évitement, puis l'activer et regarder où atterrit le focus"
+      );
+    }
+    // A measurement that did not happen is not a defect. When the activation found no link to click,
+    // the criterion goes out as "to check" carrying the reason -- reading `afterSkip: null` as "the
+    // focus stayed out of the main content" turned a missed click into a non-conformity.
+    if (!scene.activated) {
+      const seen = scene.activationSeen;
+      return manual(
+        `${skipLinks.length} lien(s) d'évitement relevés dans la page, mais l'activation n'a pas eu lieu : ${scene.activationWhy ?? "cause non renseignée"}${
+          seen ? ` (a[href="#main-content"] : ${seen.anchorToMain}, page-zone-skip-links : ${seen.skipLinksHost}, #main-content : ${seen.mainContent})` : ""
+        }`,
+        "tabuler une fois depuis le haut du document, activer le premier lien d'évitement et vérifier que le focus atterrit dans <main>"
       );
     }
     // The proof is where the focus lands, not that a link exists: an href="#main" that never moves
@@ -1057,11 +1178,56 @@ export const VERDICTS = {
     return ok(`consultable dans les deux orientations (paysage ${stress.landscape.visibleText} car., portrait ${stress.portrait.visibleText} car.) et aucun verrou d'orientation en CSS`);
   },
 
-  "13.11": () =>
-    manual(
-      "aucun geste complexe n'est détectable depuis la page rendue (les écouteurs ne sont pas énumérables hors DevTools)",
-      "parcourir l'application au pointeur simple : toute action obtenue par glisser, pincer ou tracé doit avoir un équivalent en un seul clic"
-    )
+  // My first reading of this criterion was simply wrong: "les écouteurs ne sont pas énumérables hors
+  // DevTools". They are — `DOMDebugger.getEventListeners` is what the Listeners panel itself calls. The
+  // `gestures` scene enumerates them on the document, the window and every element that *announces* a
+  // gesture (draggable, a diverted touch-action, a grab or resize cursor).
+  //
+  // What stays out of reach is whether the simple alternative does the same thing as the gesture, so a
+  // page with candidates goes out as "to check" — but with a named shortlist instead of a shrug. No
+  // candidate at all is a conclusion, and it is stated with its blind spots.
+  "13.11": data => {
+    const scene = data.scenes.gestures;
+    if (!scene?.reached) {
+      return manual(
+        "les écouteurs de gestes n'ont pas été relevés sur ce passage",
+        "parcourir l'application au pointeur simple : toute action obtenue par glisser, pincer ou tracé doit avoir un équivalent en un seul clic"
+      );
+    }
+    const complex = scene.complex ?? [];
+    const globalComplex = scene.globalComplex ?? [];
+    const orphans = complex.filter(c => !c.simpleAlternative);
+    if (orphans.length) {
+      return ko(
+        `${orphans.length} élément(s) pilotés au geste complexe sans équivalent au clic ni au clavier : ${list(
+          orphans.map(c => `${c.path}${c.name ? ` « ${c.name} »` : ""} (${c.why}, écouteurs : ${c.listeners.join("/") || "aucun"})`),
+          3
+        )}`
+      );
+    }
+    if (complex.length || globalComplex.length) {
+      return manual(
+        [
+          complex.length
+            ? `${complex.length} élément(s) pilotés au geste complexe, chacun avec une alternative simple à confirmer : ${list(complex.map(c => `${c.path} (${c.why} → alternative ${c.simpleAlternative})`), 3)}`
+            : null,
+          globalComplex.length
+            ? `geste(s) global(aux) sur ${list(globalComplex.map(g => `${g.name} (${g.types.join("/")})`), 3)}`
+            : null
+        ]
+          .filter(Boolean)
+          .join(" | "),
+        "rejouer chaque action listée au clic simple et au clavier, et vérifier qu'elle produit le même résultat que le geste"
+      );
+    }
+    const suspects = (scene.candidates ?? []).length;
+    return ok(
+      suspects
+        ? `aucune action au geste complexe : sur les ${suspects} élément(s) qui en annonçaient un (draggable, touch-action détourné, curseur de préhension), aucun ne porte d'écouteur de glisser, de pincement ni d'appui+déplacement — ni document, ni window, ni body`
+        : "aucune action au geste complexe : aucun élément n'annonce de geste (pas de draggable explicite, pas de touch-action détourné, pas de curseur de préhension), et ni document, ni window, ni body ne combinent appui et déplacement",
+      { residual: (scene.blindSpots ?? []).join(" ; ") }
+    );
+  }
 };
 
 /** Applies the grid to a collected run and returns one row per criterion the audit judged. */

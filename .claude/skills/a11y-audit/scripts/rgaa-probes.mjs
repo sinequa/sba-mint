@@ -303,6 +303,14 @@ export const SNAPSHOT = `(() => {
     };
   });
 
+  // What the page uses *instead* of a list, so a 9.3 with nothing to judge can say what it saw
+  // rather than "aucune liste rendue". Mint's widget panels are permanent role="listbox" custom
+  // elements, invisible to a ul/ol query: the criterion has no object on /home, which is a very
+  // different statement from "the scene never reached one".
+  const listLike = [...document.querySelectorAll('[role=listbox],[role=grid],[role=tree],[role=table]')]
+    .slice(0, 20)
+    .map(el => ({ tag: el.tagName.toLowerCase(), role: el.getAttribute('role'), label: el.getAttribute('aria-label'), visible: visible(el), path: path(el) }));
+
   // ---- 10.1 : presentation attributes
   const allowed = ${PRESENTATION_ATTRS};
   const presentationAttrs = [];
@@ -463,6 +471,63 @@ export const SNAPSHOT = `(() => {
     .slice(0, 10)
     .map(el => ({ path: path(el), focusableInside: el.querySelectorAll('a[href],button,input,select,textarea,[tabindex]:not([tabindex="-1"])').length }));
 
+  // ---- 10.5 : la couleur de police et la couleur de fond définies conjointement
+  //
+  // Le critère protège un lecteur qui impose ses propres couleurs : un texte dont la couleur est
+  // posée sans fond opaque quelque part au-dessus de lui disparaît dès qu'il remplace le fond. La
+  // mesure part donc du texte rendu et remonte jusqu'au premier fond opaque, en notant *qui* le
+  // fournit — l'élément lui-même, un ancêtre proche, ou le body. Le piège que l'on cherche n'est pas
+  // « aucun fond » (rare) mais « un fond en image sans couleur de repli » : l'image survit à la
+  // surcharge, la couleur de police aussi, et le contraste devient un hasard.
+  const colourPairing = (() => {
+    const owners = [];
+    for (const el of document.querySelectorAll('body *')) {
+      if (owners.length >= 200) break;
+      if (!visible(el)) continue;
+      let ownText = false;
+      for (const node of el.childNodes) {
+        if (node.nodeType === 3 && node.textContent.trim().length > 1) { ownText = true; break; }
+      }
+      if (ownText) owners.push(el);
+    }
+    const measured = owners.map(el => {
+      let provider = null;
+      let depth = 0;
+      let imageBefore = null;
+      for (let node = el; node && node !== document.documentElement; node = node.parentElement) {
+        const cs = getComputedStyle(node);
+        if (!imageBefore && cs.backgroundImage && cs.backgroundImage !== 'none') {
+          imageBefore = { tag: node.tagName.toLowerCase(), image: cs.backgroundImage.slice(0, 60) };
+        }
+        const bg = parseColor(cs.backgroundColor);
+        if (bg && bg.a > 0.95) { provider = { tag: node.tagName.toLowerCase(), self: node === el, colour: cs.backgroundColor }; break; }
+        depth++;
+      }
+      const box = el.getBoundingClientRect();
+      return {
+        path: path(el),
+        colour: getComputedStyle(el).color,
+        provider,
+        depth,
+        // Recorded, not filtered on. A text below the fold is still text -- the reader scrolls to it --
+        // but a control parked off-screen until it is needed (the multi-selection toolbar) deserves to
+        // be named as such in the evidence rather than passed off as something on screen.
+        inViewport: box.bottom > 0 && box.right > 0 && box.top < innerHeight && box.left < innerWidth,
+        // Une image posée *avant* le premier fond opaque : c'est elle que le texte surplombe.
+        imageBefore: provider && imageBefore ? imageBefore : imageBefore
+      };
+    });
+    return {
+      total: measured.length,
+      skippedForCap: Math.max(0, document.querySelectorAll('body *').length > 200 ? owners.length - measured.length : 0),
+      unpaired: measured.filter(m => !m.provider).slice(0, 12),
+      imageWithoutColour: measured.filter(m => m.imageBefore && (!m.provider || m.provider.tag === 'body')).slice(0, 12),
+      providedBySelf: measured.filter(m => m.provider && m.provider.self).length,
+      providedByAncestor: measured.filter(m => m.provider && !m.provider.self && m.provider.tag !== 'body').length,
+      providedByBody: measured.filter(m => m.provider && m.provider.tag === 'body').length
+    };
+  })();
+
   // ---- 3.3 : non-text contrast of the controls the audit named
   const nonTextContrast = [...document.querySelectorAll('input:not([type=hidden]),select,textarea,searchbar input,[role=checkbox],input[type=checkbox]')]
     .filter(visible)
@@ -502,9 +567,9 @@ export const SNAPSHOT = `(() => {
 
   return {
     meta, headings, landmarks, images, cssBackgroundImages, exposedSvgs, svgTotal: svgs.length,
-    links, fakeInteractive, sidebarToggle, tabs, navItems, lists, presentationAttrs, inlineStyleCount,
+    links, fakeInteractive, sidebarToggle, tabs, navItems, lists, listLike, presentationAttrs, inlineStyleCount,
     fields, controlSets, buttons: buttons.slice(0, 60), namelessButtons, suspiciousP, emptyStructural,
-    skipLinks, zones, mainContent, liveRegions, hiddenButExposed, nonTextContrast,
+    skipLinks, zones, mainContent, liveRegions, hiddenButExposed, nonTextContrast, colourPairing,
     counts: { elements: document.getElementsByTagName('*').length }
   };
 })()`;
