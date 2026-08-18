@@ -161,15 +161,34 @@
   }
 
   /* forms */
+  /* Ce bloc habille le champ de saisie du chat de l'assistant, dont le gabarit appartient à
+     @sinequa/assistant : son apparence est donc entièrement la nôtre, et deux critères RGAA en
+     dépendaient.
+
+     10.7 — l'anneau de focus était supprimé (focus:outline-none) et remplacé par le seul changement
+     de couleur d'une bordure de 1px, ce qu'aucune mesure ne détecte comme indicateur de focus. Il est
+     rétabli sur :focus-visible, écrit en CSS explicite et non en variante @apply : deux pseudo-classes
+     de même spécificité se départagent à l'ordre de source, et l'ordre des variantes Tailwind ne se
+     décide pas ici.
+
+     3.3 — la bordure de repos utilisait --stroke-neutral-disabled, un token d'état désactivé, sur un
+     champ actif : 2.21:1 en clair et 1.5:1 en sombre, là où le critère demande 3:1.
+     --stroke-primary-muted mesure 6.52:1 et 3.71:1, et garde la teinte de l'application. */
   .form-control {
-    @apply m-0 block w-full rounded-(--radius-sm) border border-solid bg-clip-padding px-3 py-1.5 text-base font-normal transition ease-in-out focus:outline-none;
+    @apply m-0 block w-full rounded-(--radius-sm) border border-solid bg-clip-padding px-3 py-1.5 text-base font-normal transition ease-in-out;
 
     background-color: var(--background);
-    border-color: var(--stroke-neutral-disabled);
+    border-color: var(--stroke-primary-muted);
     color: var(--font-primary-base);
 
     &:focus {
       border-color: var(--stroke-focus);
+      outline: none;
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--stroke-focus);
+      outline-offset: 2px;
     }
   }
 }

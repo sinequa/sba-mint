@@ -653,11 +653,18 @@ export const SCENES = [
         candidate.listeners = await listenersOf(`document.querySelector('[data-rgaa-gesture="${candidate.index}"]')`);
         // Un ancêtre qui écoute le clic est une alternative plausible : c'est l'affaire d'une
         // vérification humaine, pas d'une conclusion automatique.
-        candidate.ancestorSimple = await cdp.evaluate(`(() => {
+        // Un équivalent simple peut être *dedans* autant qu'au-dessus : le bouton de fermeture d'un
+        // toast est un descendant de l'élément qu'on balaye, et ne le chercher que chez les ancêtres
+        // faisait échouer le critère alors que le correctif venait d'être posé.
+        candidate.simpleNearby = await cdp.evaluate(`(() => {
           const el = document.querySelector('[data-rgaa-gesture="${candidate.index}"]');
           if (!el) return null;
+          const label = node => (node.getAttribute('aria-label') || (node.textContent || '').trim()).slice(0, 30);
+          for (const node of el.querySelectorAll('button, a[href], [role=button]')) {
+            if (!node.disabled) return 'dedans, <' + node.tagName.toLowerCase() + '> « ' + label(node) + ' »';
+          }
           for (let node = el.parentElement; node && node.tagName !== 'BODY'; node = node.parentElement) {
-            if (node.tagName === 'BUTTON' || node.tagName === 'A' || node.tabIndex >= 0) return node.tagName.toLowerCase();
+            if (node.tagName === 'BUTTON' || node.tagName === 'A' || node.tabIndex >= 0) return 'sur un ancêtre <' + node.tagName.toLowerCase() + '>';
           }
           return null;
         })()`);
@@ -684,7 +691,7 @@ export const SCENES = [
           name: c.name,
           why: hasAny(c.listeners, DRAG) ? "draggable=true avec écouteur de glisser" : hasAny(c.listeners, PINCH) ? "événements de pincement" : "appui + déplacement",
           listeners: (c.listeners ?? []).filter(t => [...PRESS, ...MOVE, ...PINCH, ...DRAG, ...SIMPLE].includes(t)),
-          simpleAlternative: hasAny(c.listeners, SIMPLE) ? "sur l'élément" : c.ancestorSimple ? `sur un ancêtre <${c.ancestorSimple}>` : null
+          simpleAlternative: hasAny(c.listeners, SIMPLE) ? "sur l'élément" : c.simpleNearby
         })),
         globalComplex,
         // Ce que la mesure ne voit pas, dit ici plutôt que passé sous silence.

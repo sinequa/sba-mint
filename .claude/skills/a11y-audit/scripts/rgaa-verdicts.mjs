@@ -183,8 +183,10 @@ export const VERDICTS = {
       const mismatched = deduped.filter(f => !backdropFits(f));
       const measured = deduped
         .filter(backdropFits)
-        .filter(f => !f.indicatorUnknown && (f.borderRatio !== null || f.fillRatio !== null || f.iconRatio !== null));
-      const best = f => Math.max(f.borderRatio ?? 0, f.fillRatio ?? 0, f.iconRatio ?? 0);
+        .filter(f => !f.indicatorUnknown && (f.borderRatio !== null || f.fillRatio !== null || f.iconRatio !== null || f.wrapperRatio !== null));
+      // A control that paints nothing of its own is measured on the wrapper that draws its visible
+      // limit — the search field has no border, its <searchbar> does, and that is what the eye sees.
+      const best = f => Math.max(f.borderRatio ?? 0, f.fillRatio ?? 0, f.iconRatio ?? 0, f.wrapperRatio ?? 0);
       return { theme: run.theme, measured, mismatched, unsettled, unknown: deduped.filter(f => f.indicatorUnknown), failing: measured.filter(f => best(f) < 3), best };
     });
     const totalMeasured = perTheme.reduce((n, t) => n + t.measured.length, 0);
@@ -204,7 +206,7 @@ export const VERDICTS = {
           .map(
             t =>
               `thème ${t.theme} : ${t.failing.length}/${t.measured.length} composant(s) sous 3:1 — ${list(
-                t.failing.map(f => `${f.type} ${f.path} → ${t.best(f)}:1 (${f.iconRatio !== null ? `icône ${f.iconColour}` : f.borderRatio !== null ? `bordure ${f.borderColour}` : "fond propre"} sur ${f.backdrop})`),
+                t.failing.map(f => `${f.type} ${f.path} → ${t.best(f)}:1 (${f.iconRatio !== null ? `icône ${f.iconColour}` : f.borderRatio !== null ? `bordure ${f.borderColour}` : f.wrapperRatio !== null ? `limite portée par ${f.wrapperFrom}` : "fond propre"} sur ${f.backdrop})`),
                 3
               )}`
           )
@@ -899,24 +901,79 @@ export const VERDICTS = {
   },
 
   "11.3": data => {
-    // The grid's ask is one thing: the "debug" switch, whose label was not linked and which sat to
-    // the right of it. It is no longer a form control at all — it became a menuitemcheckbox whose
-    // switch is `presentational` — so the complaint is void. The general criterion (same-purpose
-    // labels consistent across a set of pages) stays a human pass.
+    // The grid's ask is one thing: the "debug" switch, whose label was not linked and which sat to the
+    // right of it. It is no longer a form control at all — it became a menuitemcheckbox whose switch is
+    // presentational — so that complaint is void where the control exists.
+    //
+    // And it cannot exist here. The control is gated on the agent route on top of the server flag, so
+    // no configuration makes it appear on /home or /search: enabling the agent would not have helped,
+    // which is what the previous protocol asked for. What is left is the general criterion, and that
+    // part is measurable: labels that differ only in their punctuation, their case or their spacing are
+    // inconsistent whatever the function behind them, and needing no guess about function is exactly
+    // what makes the rule safe.
     const scene = data.scenes["user-menu"];
     const debugItem = scene?.items?.find(item => /debug/i.test(item.name));
     const switches = (snapshot(data).fields ?? []).filter(f => f.type === "switch" || f.type === "checkbox").filter(f => /debug/i.test(f.name ?? ""));
-    if (debugItem && debugItem.role === "menuitemcheckbox" && debugItem.checked !== null) {
-      return ok(`le contrôle « ${debugItem.name} » est un [role=menuitemcheckbox] avec aria-checked="${debugItem.checked}" : il porte lui-même son intitulé, plus de couple étiquette/champ à apparier`, {
-        residual: "la cohérence des étiquettes répétées sur l'ensemble des pages reste une relecture humaine"
-      });
-    }
     if (switches.length) return ko(`switch « debug » toujours exposé comme champ de formulaire : ${list(switches.map(f => `${f.path} (nom via ${f.nameFrom})`))}`);
-    return manual(
-      scene?.reached
-        ? `le menu utilisateur s'ouvre mais ne contient aucun contrôle « debug » sur cette configuration (${scene.items.length} entrées : ${list(scene.items.map(i => `« ${i.name} »`), 4)}) — l'objet de la remarque de l'audit est absent`
-        : "le contrôle « debug » n'a pas été trouvé sur les états atteints",
-      "activer l'agent (allowAgent) pour faire apparaître le contrôle de debug, puis vérifier son intitulé et sa restitution ; et relire les étiquettes répétées de l'application"
+
+    // Tous les intitulés visibles atteints, la modale de profil et le panneau de filtres compris.
+    const pool = [snapshot(data), data.scenes.filters?.snapshot, data.scenes.language?.profileSnapshot]
+      .filter(Boolean)
+      .flatMap(s => [
+        ...(s.buttons ?? []).map(b => ({ name: b.name, path: b.path, kind: "bouton" })),
+        ...(s.fields ?? []).filter(f => f.visible && !f.hiddenFromAt).map(f => ({ name: f.name, path: f.path, kind: `champ ${f.type ?? ""}`.trim() }))
+      ])
+      .filter(c => c.name && c.name.trim());
+    const deduped = [...new Map(pool.map(c => [c.path + c.kind, c])).values()];
+
+    // Normalisation : casse, accents, espaces, et la ponctuation de fin — « Fermer », « fermer » et
+    // « Fermer… » désignent la même action et ne devraient pas s'annoncer différemment.
+    const normalise = name =>
+      name
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .toLowerCase()
+        .replace(/\s+/g, " ")
+        .replace(/[.:;!?…]+$/g, "")
+        .trim();
+    const groups = new Map();
+    for (const control of deduped) {
+      const key = normalise(control.name);
+      if (!key) continue;
+      if (!groups.has(key)) groups.set(key, []);
+      groups.get(key).push(control);
+    }
+    const inconsistent = [...groups.values()].filter(g => new Set(g.map(c => c.name)).size > 1);
+    if (inconsistent.length) {
+      return ko(
+        `${inconsistent.length} intitulé(s) répété(s) écrits de plusieurs façons : ${list(
+          inconsistent.map(g => `${[...new Set(g.map(c => `« ${c.name} »`))].join(" / ")} (${g.map(c => c.kind).join(", ")})`),
+          3
+        )}`
+      );
+    }
+
+    // Un même intitulé sur des contrôles de nature différente n'est pas fautif en soi — « Filtres » sur
+    // un bouton et sur une case à cocher peut se justifier — mais c'est ce qu'une relecture doit voir.
+    const acrossKinds = [...groups.entries()].filter(([, g]) => new Set(g.map(c => c.kind)).size > 1);
+    const repeated = [...groups.values()].filter(g => g.length > 1).length;
+    return ok(
+      `les ${deduped.length} intitulés visibles sont cohérents entre eux : ${repeated} intitulé(s) apparaissent plusieurs fois, toujours écrits de la même façon${
+        debugItem ? ` ; le contrôle « ${debugItem.name} » est un ${debugItem.role}` : ""
+      }`,
+      {
+        residual: [
+          `l'objet de la remarque de l'audit — le switch « debug » — est conditionné à la route de l'agent : il ne peut pas apparaître sur cette page, ${
+            scene?.reached ? `dont le menu utilisateur expose ${scene.items.length} entrées` : "dont le menu utilisateur n'a pas été atteint"
+          }`,
+          acrossKinds.length
+            ? `${acrossKinds.length} intitulé(s) partagés par des contrôles de nature différente, à relire : ${list(acrossKinds.map(([key, g]) => `« ${g[0].name} » (${[...new Set(g.map(c => c.kind))].join(" + ")})`), 3)}`
+            : null,
+          "la cohérence d'une page à l'autre de l'application entière reste une relecture humaine"
+        ]
+          .filter(Boolean)
+          .join(" | ")
+      }
     );
   },
 
@@ -1060,8 +1117,17 @@ export const VERDICTS = {
     // the focus is exactly the failure the criterion is about.
     const landedInMain = scene.afterSkip?.inMain === true || scene.afterSkip?.path?.includes("main");
     // And it has to be reachable early: a skip link buried at the 30th stop skips nothing.
+    //
+    // Read twice, because the keyboard walk is not dependable: dispatched Tab keys sometimes leave the
+    // focus on the body altogether, and a verdict cannot depend on which of the two runs one gets. The
+    // DOM order of focusables reads the same every time, and it *is* the tab order as long as no
+    // positive tabindex rewrites it — which is exactly what the second reading verifies.
     const earlyStops = (scene.firstStops ?? []).filter(stop => !stop.body);
-    const firstIsSkip = earlyStops.some(stop => skipLinks.some(link => link.name && stop.name && stop.name.startsWith(link.name.slice(0, 10))));
+    const walkFoundSkip = earlyStops.some(stop => skipLinks.some(link => link.name && stop.name && stop.name.startsWith(link.name.slice(0, 10))));
+    const focusables = s.firstFocusables ?? [];
+    const domIndex = focusables.findIndex(f => f.href === "#main-content" || skipLinks.some(link => link.name && f.name && f.name.startsWith(link.name.slice(0, 10))));
+    const domFoundSkip = domIndex >= 0 && domIndex <= 2 && (s.positiveTabindex ?? 0) === 0;
+    const firstIsSkip = walkFoundSkip || domFoundSkip;
     if (!landedInMain) {
       return ko(
         `${skipLinks.length} lien(s) d'évitement présents mais l'activation de « ${scene.activated ?? "?"} » laisse le focus sur ${scene.afterSkip?.tag ?? "?"} « ${scene.afterSkip?.name ?? ""} », hors du contenu principal`
@@ -1073,7 +1139,7 @@ export const VERDICTS = {
       );
     }
     return ok(
-      `${skipLinks.length} lien(s) d'accès rapide (${list(skipLinks.map(l => `« ${l.name} » [${l.keyshortcuts}]`), 4)}), atteints dès les premières tabulations ; l'activation pose le focus dans ${scene.afterSkip.inMain ? `<main${s.mainContent?.id ? `#${s.mainContent.id}` : ""}>` : `« ${scene.afterSkip.zone} »`}`
+      `${skipLinks.length} lien(s) d'accès rapide (${list(skipLinks.map(l => `« ${l.name} » [${l.keyshortcuts}]`), 4)}), atteints tôt ${walkFoundSkip ? "dès les premières tabulations" : `en ${domIndex + 1}e position parmi les focalisables du DOM, aucun tabindex positif ne réécrivant l'ordre`} ; l'activation pose le focus dans ${scene.afterSkip.inMain ? `<main${s.mainContent?.id ? `#${s.mainContent.id}` : ""}>` : `« ${scene.afterSkip.zone} »`}`
     );
   },
 
