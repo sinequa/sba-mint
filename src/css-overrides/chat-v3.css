@@ -117,8 +117,12 @@ sq-chat-v3 {
     }
   }
 
+  /* La limite visible du champ de saisie est ici, pas sur le textarea : celui-ci n'a pas de bordure
+     du tout (mesurée à 0 px), c'est ce conteneur qui la porte. --stroke-neutral-disabled est un token
+     d'état désactivé sur un champ actif, et il mesure 2.21:1 en clair et 1.5:1 en sombre, là où RGAA
+     3.3 demande 3:1. --stroke-primary-muted donne 6.52:1 et 3.71:1. */
   div.ast-input-container {
-    border: 1px solid var(--stroke-neutral-disabled);
+    border: 1px solid var(--stroke-primary-muted);
   }
 
   /* Message text colour — the only reason we still target the lib's internal classes: it sets the

@@ -3,7 +3,7 @@ import { TranslocoService } from "@jsverse/transloco";
 import { Article, Query, QueryParams, Result } from "@sinequa/atomic";
 import { AppStore, QueryService, SelectionService } from "@sinequa/atomic-angular";
 import { toast } from "ngx-sonner";
-import { lastValueFrom, map } from "rxjs";
+import { lastValueFrom, map, take } from "rxjs";
 
 export function fetchServerPage(
   injector: Injector,
@@ -30,7 +30,11 @@ export function fetchServerPage(
     // and inform the user, as the search component does
     const allowEmptySearch = appStore.allowEmptySearch(q?.name ?? "");
     if (!allowEmptySearch && !q?.text?.trim()) {
-      toast.info(translocoService.translate("searchInput.allowEmptySearch"));
+      // `selectTranslate` et non `translate` : ce code s'exécute pendant la récupération de la route,
+      // donc avant que le composant de recherche — qui fournit le scope « search-input » — n'existe.
+      // `translate` est synchrone et rendait la clé elle-même, si bien que l'utilisateur lisait
+      // « searchInput.allowEmptySearch » dans le toast. `selectTranslate` charge le scope puis émet.
+      lastValueFrom(translocoService.selectTranslate("allowEmptySearch", {}, "search-input").pipe(take(1))).then(message => toast.info(message));
       return Promise.resolve({} as Result);
     }
 

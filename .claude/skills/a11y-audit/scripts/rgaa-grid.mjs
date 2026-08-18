@@ -89,6 +89,25 @@ export const OWNERS = {
     repo: "atomic-angular",
     file: "projects/atomic-angular/features/filters/aggregation/date/aggregation-date.ts",
     note: "la liste de boutons radio est rendue par l'agrégation de dates de la librairie"
+  },
+  // Les trois suivants ne se voient qu'avec le backend de l'audit : le backend local ne sert pas
+  // l'assistant, et ses composants n'étaient donc pas rendus. Aucun n'est corrigeable depuis Mint —
+  // ce sont des gabarits, pas des styles, et l'habillage est déjà à nous
+  // (src/css-overrides/bootstrap-to-tailwind.css).
+  "11.1": {
+    repo: "assistant",
+    file: "sba/assistant/projects/assistant/chat/chat.component.html",
+    note: "le champ de saisie du chat n'a qu'un placeholder, sans étiquette ni aria-label : rien dans une feuille de style ne pose un nom accessible"
+  },
+  "1.2": {
+    repo: "assistant + ngx-sonner",
+    file: "sba/assistant/projects/assistant/chat/chat.component.html, node_modules/ngx-sonner",
+    note: "deux gabarits de librairie exposent un svg décoratif faute d'aria-hidden : l'icône d'avertissement d'un message de chat, et la croix du bouton de fermeture d'un toast. Cette seconde est arrivée avec le correctif du 13.11 (closeButton) — le balayage a désormais son équivalent au clic, au prix d'un svg de plus dans un contrôle déjà nommé, échange assumé, le second défaut étant le moins grave"
+  },
+  "8.2": {
+    repo: "ngx-sonner",
+    file: "node_modules/ngx-sonner",
+    note: "le <ol> des toasts contient des <ngx-sonner-toast> et non des <li> : balisage d'un paquet tiers, seul un role=\"list\"/\"listitem\" posé en amont le corrigerait"
   }
 };
 

@@ -100,17 +100,28 @@
   --bg-neutral-hovered: var(--grey-800);
   --bg-neutral-muted: var(--grey-500);
 
+  /* Les fonds `-base-alt` sont ceux des bandeaux d'état, et le texte posé dessus est
+     `--font-<famille>-base`. Les deux tokens s'éclaircissent chacun de son côté en sombre, si bien
+     qu'ils convergeaient : mesurés dans la page, 3.12:1 pour success, 2.70:1 pour error et info,
+     1.75:1 pour warning, là où RGAA 3.2 demande 4.5:1 — le bandeau « aucun résultat » était de
+     l'orange pâle sur du jaune.
+
+     La correction est une règle, pas quatre valeurs choisies à la main : en sombre, le fond `alt`
+     prend la primitive dont le thème clair fait son *texte*, et le texte prend celle dont il fait son
+     fond. Les deux rôles s'échangent, le contraste est donc conservé par construction — 9.28:1,
+     7.14:1, 8.48:1 et 4.97:1, tous mesurés. Seul le fond change ici : les `--font-*-base` sombres
+     étaient déjà les couleurs claires de la paire. */
   --bg-warning-base: var(--yellow-700);
-  --bg-warning-base-alt: var(--yellow-500);
+  --bg-warning-base-alt: var(--orange-800);
   --bg-warning-lightest: var(--yellow-900);
   --bg-success-base: var(--green-700);
-  --bg-success-base-alt: var(--green-500);
+  --bg-success-base-alt: var(--green-800);
   --bg-success-lightest: var(--green-900);
   --bg-info-base: var(--blue-700);
-  --bg-info-base-alt: var(--blue-500);
+  --bg-info-base-alt: var(--blue-800);
   --bg-info-lightest: var(--blue-900);
   --bg-error-base: var(--red-700);
-  --bg-error-base-alt: var(--red-500);
+  --bg-error-base-alt: var(--red-800);
   --bg-error-lightest: var(--red-900);
 
   --bg-cherry-base: var(--cherry-800);

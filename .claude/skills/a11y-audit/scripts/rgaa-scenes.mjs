@@ -479,15 +479,33 @@ export const SCENES = [
       // Activating a real skip link must land the focus in the main content. Not just any
       // `[aria-keyshortcuts]`: the sidebar's navigation anchors carry Alt+<digit> too, and the first
       // one in the document is the "Home" link — activating it navigates instead of skipping.
-      const activated = await cdp.evaluate(`(() => {
+      //
+      // When nothing is found, the reason is reported. A run once came back with `activated: null`
+      // and 12.7 read it as "the focus stayed out of the main content" — a missed measurement dressed
+      // up as a defect, which is the one thing this harness must never do.
+      const activation = await cdp.evaluate(`(() => {
         const link =
           document.querySelector('a[href="#main-content"]') ??
           document.querySelector('page-zone-skip-links button, page-zone-skip-links a');
-        if (!link) return null;
+        if (!link) {
+          return {
+            name: null,
+            why: 'aucun lien d’évitement dans le DOM au moment de l’activation',
+            seen: {
+              anchorToMain: document.querySelectorAll('a[href="#main-content"]').length,
+              skipLinksHost: document.querySelectorAll('page-zone-skip-links').length,
+              anyKeyshortcuts: document.querySelectorAll('[aria-keyshortcuts]').length,
+              mainContent: document.querySelectorAll('#main-content').length
+            }
+          };
+        }
         link.focus();
         link.click();
-        return (link.textContent || '').replace(/\\s+/g, ' ').trim().slice(0, 40);
+        return { name: (link.textContent || '').replace(/\\s+/g, ' ').trim().slice(0, 40), why: null };
       })()`);
+      const activated = activation?.name ?? null;
+      const activationWhy = activation?.why ?? null;
+      const activationSeen = activation?.seen ?? null;
       await sleep(600);
       const afterSkip = activated ? await cdp.evaluate(ACTIVE_ELEMENT) : null;
 
@@ -498,10 +516,192 @@ export const SCENES = [
         return cdp.evaluate(ACTIVE_ELEMENT);
       })();
 
-      return { cycle, backwards, firstStops, activated, afterSkip, ctrlK };
+      return { cycle, backwards, firstStops, activated, activationWhy, activationSeen, afterSkip, ctrlK };
     }
   },
 
+  {
+    id: "theme-choice",
+    routes: ["/home", "/search"],
+    /*
+     * 7.1 : le choix du thème est exclusif — en choisir un en déprend un autre — donc il doit dire
+     * lequel est actif.
+     *
+     * Sa propre scène, sur une page fraîche, parce que la mesure ne survit pas à la scène du menu
+     * utilisateur : le parcours aux flèches y laisse le menu dans un état où cliquer « Select theme »
+     * *sélectionne* l'entrée et referme tout, au lieu d'ouvrir le sous-menu. Mesuré deux fois dans cet
+     * état, le sous-menu revenait invisible et le critère perdait sa preuve en silence.
+     *
+     * Seul le déclencheur est cliqué : activer un choix changerait le thème stocké de l'utilisateur.
+     */
+    async measure(cdp) {
+      const opened = await click(cdp, USER_MENU_TRIGGER);
+      if (!opened) return { reached: false, why: `déclencheur « ${USER_MENU_TRIGGER} » introuvable` };
+      await sleep(800);
+
+      const marked = await cdp.evaluate(`(() => {
+        const trigger = [...document.querySelectorAll('[role=menu] [role^=menuitem]')].find(el => el.getAttribute('value') === 'theme');
+        if (!trigger) return 'aucune entrée « theme » dans un [role=menu] ouvert';
+        const parent = trigger.closest('[role=menu]');
+        if (!parent) return 'entrée « theme » hors de tout [role=menu]';
+        parent.setAttribute('data-rgaa-parent-menu', '1');
+        trigger.click();
+        return true;
+      })()`);
+      if (marked !== true) return { reached: false, why: String(marked) };
+      await sleep(800);
+
+      const read = await cdp.evaluate(`(() => {
+        const shown = el => { const r = el.getBoundingClientRect(); const cs = getComputedStyle(el);
+          return r.width > 1 && r.height > 1 && cs.visibility !== 'hidden' && cs.display !== 'none'; };
+        const parent = document.querySelector('[data-rgaa-parent-menu]');
+        if (!parent) return { why: 'le menu parent a disparu entre l’ouverture et la lecture' };
+        const submenu = [...parent.querySelectorAll('[role=menu]')].find(m => shown(m) && m.querySelectorAll('[role^=menuitem]').length);
+        const state = {
+          parentVisible: shown(parent),
+          nested: parent.querySelectorAll('[role=menu]').length,
+          nestedVisible: [...parent.querySelectorAll('[role=menu]')].filter(shown).length
+        };
+        parent.removeAttribute('data-rgaa-parent-menu');
+        if (!submenu) return { why: 'aucun sous-menu visible et peuplé sous le menu parent', state };
+        return {
+          state,
+          items: [...submenu.querySelectorAll('[role^=menuitem]')].map(el => ({
+            role: el.getAttribute('role'),
+            name: (el.textContent || '').replace(/\\s+/g, ' ').trim().slice(0, 40),
+            checked: el.getAttribute('aria-checked')
+          }))
+        };
+      })()`);
+
+      if (!read?.items) return { reached: false, why: read?.why ?? 'lecture du sous-menu impossible', state: read?.state ?? null };
+      return { reached: true, items: read.items, state: read.state };
+    }
+  },
+  {
+    id: "gestures",
+    routes: ["/home", "/search"],
+    /*
+     * 13.11 : une action déclenchée par un geste complexe doit l'être aussi par un geste simple.
+     *
+     * La preuve précédente disait que « les écouteurs ne sont pas énumérables hors DevTools ». C'est
+     * faux : `DOMDebugger.getEventListeners` les énumère, c'est même ce que fait l'onglet Listeners.
+     * Reste que « le geste simple fait-il la même chose » n'est pas mécanisable — la mesure sert donc
+     * à passer d'un « à vérifier » sans contenu à une liste courte et nommée à essayer à la main, ou à
+     * l'absence de candidat, qui est une conclusion.
+     *
+     * Un `pointermove` seul n'est pas un geste complexe : c'est du survol. Le signal retenu est la
+     * *combinaison* appui + déplacement, un `draggable`, ou les événements de pincement.
+     */
+    async measure(cdp) {
+      const PRESS = ["pointerdown", "touchstart", "mousedown"];
+      const MOVE = ["pointermove", "touchmove", "mousemove"];
+      const PINCH = ["gesturestart", "gesturechange", "gestureend"];
+      const SIMPLE = ["click", "keydown", "keyup", "keypress", "change", "input"];
+
+      const listenersOf = async expression => {
+        const handle = await cdp.send("Runtime.evaluate", { expression, returnByValue: false });
+        const objectId = handle.result?.objectId;
+        if (!objectId) return null;
+        try {
+          const { listeners = [] } = await cdp.send("DOMDebugger.getEventListeners", { objectId, depth: 0 });
+          return [...new Set(listeners.map(l => l.type))];
+        } catch {
+          return null;
+        } finally {
+          await cdp.send("Runtime.releaseObject", { objectId }).catch(() => {});
+        }
+      };
+
+      // Les gestes globaux vivent presque toujours sur le document ou la fenêtre : un glisser suit le
+      // pointeur bien au-delà de l'élément où il a commencé.
+      const global = {};
+      for (const [name, expression] of [["document", "document"], ["window", "window"], ["body", "document.body"]]) {
+        global[name] = await listenersOf(expression);
+      }
+
+      // Puis les éléments qui *annoncent* un geste : `draggable`, un `touch-action` détourné, un
+      // curseur de préhension ou de redimensionnement.
+      const candidates = await cdp.evaluate(`(() => {
+        const p = el => { const parts = []; for (let e = el; e && e.tagName !== 'BODY'; e = e.parentElement) parts.unshift(e.tagName.toLowerCase() + (e.id ? '#' + e.id : '')); return parts.slice(-4).join('>'); };
+        const out = [];
+        for (const el of document.querySelectorAll('body *')) {
+          if (out.length >= 25) break;
+          const cs = getComputedStyle(el);
+          const grabby = cs.cursor === 'grab' || cs.cursor === 'grabbing' || cs.cursor === 'move' || cs.cursor === 'col-resize' || cs.cursor === 'row-resize';
+          // The draggable *property* is true by default on images and links, so reading it swept in
+          // every image on the page and 13.11 condemned three of them -- a browser dragging an image
+          // is not an application action. Only an explicit attribute counts as an announced intent.
+          const declaredDraggable = el.getAttribute('draggable') === 'true';
+          if (!(declaredDraggable || (cs.touchAction && cs.touchAction !== 'auto') || grabby)) continue;
+          el.setAttribute('data-rgaa-gesture', String(out.length));
+          out.push({
+            index: out.length,
+            tag: el.tagName.toLowerCase(),
+            path: p(el),
+            draggable: el.getAttribute('draggable') === 'true',
+            touchAction: cs.touchAction,
+            cursor: cs.cursor,
+            focusable: el.tabIndex >= 0,
+            name: (el.getAttribute('aria-label') || (el.textContent || '').replace(/\\s+/g, ' ').trim()).slice(0, 40)
+          });
+        }
+        return out;
+      })()`);
+
+      for (const candidate of candidates) {
+        candidate.listeners = await listenersOf(`document.querySelector('[data-rgaa-gesture="${candidate.index}"]')`);
+        // Un ancêtre qui écoute le clic est une alternative plausible : c'est l'affaire d'une
+        // vérification humaine, pas d'une conclusion automatique.
+        // Un équivalent simple peut être *dedans* autant qu'au-dessus : le bouton de fermeture d'un
+        // toast est un descendant de l'élément qu'on balaye, et ne le chercher que chez les ancêtres
+        // faisait échouer le critère alors que le correctif venait d'être posé.
+        candidate.simpleNearby = await cdp.evaluate(`(() => {
+          const el = document.querySelector('[data-rgaa-gesture="${candidate.index}"]');
+          if (!el) return null;
+          const label = node => (node.getAttribute('aria-label') || (node.textContent || '').trim()).slice(0, 30);
+          for (const node of el.querySelectorAll('button, a[href], [role=button]')) {
+            if (!node.disabled) return 'dedans, <' + node.tagName.toLowerCase() + '> « ' + label(node) + ' »';
+          }
+          for (let node = el.parentElement; node && node.tagName !== 'BODY'; node = node.parentElement) {
+            if (node.tagName === 'BUTTON' || node.tagName === 'A' || node.tabIndex >= 0) return 'sur un ancêtre <' + node.tagName.toLowerCase() + '>';
+          }
+          return null;
+        })()`);
+      }
+      await cdp.evaluate(`document.querySelectorAll('[data-rgaa-gesture]').forEach(el => el.removeAttribute('data-rgaa-gesture'))`);
+
+      const hasAny = (types, family) => Array.isArray(types) && family.some(t => types.includes(t));
+      // A declared `draggable` with no drag listener triggers nothing either: the browser moves a
+      // ghost image and the application never hears about it. The signal is always a listener.
+      const DRAG = ["dragstart", "drag", "dragend", "drop"];
+      const complex = candidates.filter(
+        c => (hasAny(c.listeners, PRESS) && hasAny(c.listeners, MOVE)) || hasAny(c.listeners, PINCH) || (c.draggable && hasAny(c.listeners, DRAG))
+      );
+      const globalComplex = Object.entries(global)
+        .filter(([, types]) => (hasAny(types, PRESS) && hasAny(types, MOVE)) || hasAny(types, PINCH))
+        .map(([name, types]) => ({ name, types: types.filter(t => [...PRESS, ...MOVE, ...PINCH].includes(t)) }));
+
+      return {
+        reached: true,
+        global,
+        candidates,
+        complex: complex.map(c => ({
+          path: c.path,
+          name: c.name,
+          why: hasAny(c.listeners, DRAG) ? "draggable=true avec écouteur de glisser" : hasAny(c.listeners, PINCH) ? "événements de pincement" : "appui + déplacement",
+          listeners: (c.listeners ?? []).filter(t => [...PRESS, ...MOVE, ...PINCH, ...DRAG, ...SIMPLE].includes(t)),
+          simpleAlternative: hasAny(c.listeners, SIMPLE) ? "sur l'élément" : c.simpleNearby
+        })),
+        globalComplex,
+        // Ce que la mesure ne voit pas, dit ici plutôt que passé sous silence.
+        blindSpots: [
+          "un glisser implémenté par un seul `pointerdown` puis `setPointerCapture` n'expose pas d'écouteur de déplacement",
+          "les écouteurs posés dans un composant non encore rendu échappent au relevé"
+        ]
+      };
+    }
+  },
   {
     id: "context-change",
     routes: ["/search"],
@@ -589,6 +789,14 @@ export const SCENES = [
       if (!dialogOpened) return fallback("la modale de profil ne rend pas de sélecteur de langue (#user-profile-language)");
       await sleep(500);
 
+      // A full snapshot of the dialog, taken before the language changes so its labels are still in
+      // the interface language of the run. This is the only state of the application that renders
+      // real <label>/field couples: everywhere else the fields are named by aria-label, which says
+      // nothing about 11.4's question -- is the label next to the field it names? Kept under its own
+      // key rather than `snapshot`, so the generic rules keep reading the page and only the rules
+      // that need a form fold this in.
+      const profileSnapshot = await cdp.evaluate(SNAPSHOT);
+
       // The combobox and its label, checked here because this dialog is one of the two screens the
       // audit's 11.1 complaint was about and it is finally reachable.
       const combobox = await cdp.evaluate(`(() => {
@@ -616,7 +824,7 @@ export const SCENES = [
         target.click();
         return (target.textContent || '').replace(/\\s+/g, ' ').trim().slice(0, 30);
       })()`);
-      if (!picked) return { reached: false, why: `pas d'option « Français » dans la combobox (options vues : ${options.join(", ") || "aucune"})`, before, contentLanguage, combobox, options };
+      if (!picked) return { reached: false, why: `pas d'option « Français » dans la combobox (options vues : ${options.join(", ") || "aucune"})`, before, contentLanguage, combobox, options, profileSnapshot };
 
       // The change is immediate; the wait is for transloco to re-render, not for a submission.
       await sleep(2500);
@@ -644,6 +852,7 @@ export const SCENES = [
         reached: true,
         before,
         picked,
+        profileSnapshot,
         combobox,
         options,
         after,

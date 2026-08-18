@@ -228,6 +228,12 @@ export async function waitForApp(cdp, url, timeoutMs) {
   const startedAt = Date.now();
   const deadline = startedAt + Number(timeoutMs);
   let announced = false;
+  // The window is shared with a human: signing in happens there, and a hand that then browses
+  // elsewhere used to strand the wait forever — the page was ready, just on another route, which is
+  // neither an auth route nor another origin, so nothing was even announced. Drifting off the target
+  // now re-navigates instead of waiting, a few times, out loud.
+  let renavigations = 0;
+  let driftedSince = null;
   while (Date.now() < deadline) {
     const state = await cdp
       .evaluate(`({ href: location.href, ready: ${PAGE_READY} })`)
@@ -243,6 +249,19 @@ export async function waitForApp(cdp, url, timeoutMs) {
       // authentication route, or another origin entirely, is evidence that a human is needed.
       const onAuthRoute = /\/(login|signin|sign-in|auth|sso)\b/i.test(routeOf(state.href));
       const offOrigin = !state.href.startsWith(target.origin);
+      // Ready, same origin, wrong route, and not signing in: someone navigated. Give it two seconds
+      // in case it is the application's own redirect settling, then steer back.
+      if (state.ready && !onRoute && !offOrigin && !onAuthRoute) {
+        driftedSince ??= Date.now();
+        if (Date.now() - driftedSince > 2000 && renavigations < 5) {
+          renavigations++;
+          log(`· la page a dérivé vers ${routeOf(state.href)} — retour sur ${targetRoute} (${renavigations}/5)`);
+          await cdp.send("Page.navigate", { url }).catch(() => {});
+          driftedSince = null;
+        }
+      } else {
+        driftedSince = null;
+      }
       if (!announced && (onAuthRoute || offOrigin) && Date.now() - startedAt > 3000) {
         log(`\n  ⏳ Authentification requise — connectez-vous dans la fenêtre Edge.\n     (page courante : ${state.href})\n`);
         announced = true;
@@ -250,7 +269,11 @@ export async function waitForApp(cdp, url, timeoutMs) {
     }
     await sleep(1000);
   }
-  fail("délai d'authentification dépassé — la page auditée n'a jamais été atteinte");
+  fail(
+    `délai d'authentification dépassé — la page auditée n'a jamais été atteinte${
+      renavigations ? ` (${renavigations} tentative(s) de retour sur ${targetRoute})` : ""
+    }`
+  );
 }
 
 /**

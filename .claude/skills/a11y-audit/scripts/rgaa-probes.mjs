@@ -303,6 +303,14 @@ export const SNAPSHOT = `(() => {
     };
   });
 
+  // What the page uses *instead* of a list, so a 9.3 with nothing to judge can say what it saw
+  // rather than "aucune liste rendue". Mint's widget panels are permanent role="listbox" custom
+  // elements, invisible to a ul/ol query: the criterion has no object on /home, which is a very
+  // different statement from "the scene never reached one".
+  const listLike = [...document.querySelectorAll('[role=listbox],[role=grid],[role=tree],[role=table]')]
+    .slice(0, 20)
+    .map(el => ({ tag: el.tagName.toLowerCase(), role: el.getAttribute('role'), label: el.getAttribute('aria-label'), visible: visible(el), path: path(el) }));
+
   // ---- 10.1 : presentation attributes
   const allowed = ${PRESENTATION_ATTRS};
   const presentationAttrs = [];
@@ -463,6 +471,81 @@ export const SNAPSHOT = `(() => {
     .slice(0, 10)
     .map(el => ({ path: path(el), focusableInside: el.querySelectorAll('a[href],button,input,select,textarea,[tabindex]:not([tabindex="-1"])').length }));
 
+  // ---- 12.7 : l'ordre du DOM, pour corroborer une marche au clavier qui n'est pas fiable
+  //
+  // La marche à la tabulation est tantôt muette (le focus ne quitte pas le body), tantôt bavarde, et un
+  // verdict ne peut pas dépendre de laquelle des deux on obtient. L'ordre des focalisables dans le DOM,
+  // lui, se relit à l'identique — et il vaut ordre de tabulation dès qu'aucun tabindex positif ne vient
+  // le réécrire, ce qui est justement ce que compte positiveTabindex.
+  const FOCUSABLE = 'a[href],button:not([disabled]),input:not([disabled]):not([type=hidden]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex="-1"])';
+  const firstFocusables = [...document.querySelectorAll(FOCUSABLE)]
+    .filter(el => !hiddenFromAt(el))
+    .slice(0, 8)
+    .map(el => ({
+      tag: el.tagName.toLowerCase(),
+      name: text(el).slice(0, 40) || el.getAttribute('aria-label') || null,
+      href: el.getAttribute('href'),
+      srOnly: srOnly(el)
+    }));
+  const positiveTabindex = [...document.querySelectorAll('[tabindex]')].filter(el => Number(el.getAttribute('tabindex')) > 0).length;
+
+  // ---- 10.5 : la couleur de police et la couleur de fond définies conjointement
+  //
+  // Le critère protège un lecteur qui impose ses propres couleurs : un texte dont la couleur est
+  // posée sans fond opaque quelque part au-dessus de lui disparaît dès qu'il remplace le fond. La
+  // mesure part donc du texte rendu et remonte jusqu'au premier fond opaque, en notant *qui* le
+  // fournit — l'élément lui-même, un ancêtre proche, ou le body. Le piège que l'on cherche n'est pas
+  // « aucun fond » (rare) mais « un fond en image sans couleur de repli » : l'image survit à la
+  // surcharge, la couleur de police aussi, et le contraste devient un hasard.
+  const colourPairing = (() => {
+    const owners = [];
+    for (const el of document.querySelectorAll('body *')) {
+      if (owners.length >= 200) break;
+      if (!visible(el)) continue;
+      let ownText = false;
+      for (const node of el.childNodes) {
+        if (node.nodeType === 3 && node.textContent.trim().length > 1) { ownText = true; break; }
+      }
+      if (ownText) owners.push(el);
+    }
+    const measured = owners.map(el => {
+      let provider = null;
+      let depth = 0;
+      let imageBefore = null;
+      for (let node = el; node && node !== document.documentElement; node = node.parentElement) {
+        const cs = getComputedStyle(node);
+        if (!imageBefore && cs.backgroundImage && cs.backgroundImage !== 'none') {
+          imageBefore = { tag: node.tagName.toLowerCase(), image: cs.backgroundImage.slice(0, 60) };
+        }
+        const bg = parseColor(cs.backgroundColor);
+        if (bg && bg.a > 0.95) { provider = { tag: node.tagName.toLowerCase(), self: node === el, colour: cs.backgroundColor }; break; }
+        depth++;
+      }
+      const box = el.getBoundingClientRect();
+      return {
+        path: path(el),
+        colour: getComputedStyle(el).color,
+        provider,
+        depth,
+        // Recorded, not filtered on. A text below the fold is still text -- the reader scrolls to it --
+        // but a control parked off-screen until it is needed (the multi-selection toolbar) deserves to
+        // be named as such in the evidence rather than passed off as something on screen.
+        inViewport: box.bottom > 0 && box.right > 0 && box.top < innerHeight && box.left < innerWidth,
+        // Une image posée *avant* le premier fond opaque : c'est elle que le texte surplombe.
+        imageBefore: provider && imageBefore ? imageBefore : imageBefore
+      };
+    });
+    return {
+      total: measured.length,
+      skippedForCap: Math.max(0, document.querySelectorAll('body *').length > 200 ? owners.length - measured.length : 0),
+      unpaired: measured.filter(m => !m.provider).slice(0, 12),
+      imageWithoutColour: measured.filter(m => m.imageBefore && (!m.provider || m.provider.tag === 'body')).slice(0, 12),
+      providedBySelf: measured.filter(m => m.provider && m.provider.self).length,
+      providedByAncestor: measured.filter(m => m.provider && !m.provider.self && m.provider.tag !== 'body').length,
+      providedByBody: measured.filter(m => m.provider && m.provider.tag === 'body').length
+    };
+  })();
+
   // ---- 3.3 : non-text contrast of the controls the audit named
   const nonTextContrast = [...document.querySelectorAll('input:not([type=hidden]),select,textarea,searchbar input,[role=checkbox],input[type=checkbox]')]
     .filter(visible)
@@ -480,6 +563,38 @@ export const SNAPSHOT = `(() => {
       // the thing the user actually sees, so it is what gets measured when the box paints nothing.
       const icon = el.querySelector('svg, [class*="icon"]') ?? (el.matches('svg, [class*="icon"]') ? el : null);
       const iconColour = icon ? parseColor(getComputedStyle(icon).color) : null;
+      // A control that paints nothing of its own is not unmeasurable: its visible limit is drawn by the
+      // wrapper around it. The search field is exactly that — border 0, background transparent, no icon
+      // inside — while the <searchbar> one level up carries a 0.8px border in rgb(68,85,86) over the
+      // page background. That border is what a pipette would measure, so the walk goes looking for it.
+      //
+      // Bounded to three levels and to a wrapper barely bigger than the control (1.6x wide, 2.5x tall):
+      // without that guard the walk climbs to the page container and measures the layout instead of the
+      // control, which would turn a real failure into a comfortable ratio.
+      const boundaryFromWrapper = () => {
+        if (hasBorder || hasFill || (iconColour && iconColour.a > 0.02)) return null;
+        const own = el.getBoundingClientRect();
+        let node = el.parentElement;
+        for (let level = 1; level <= 3 && node && node !== document.body; level++, node = node.parentElement) {
+          const box = node.getBoundingClientRect();
+          if (own.width > 0 && box.width > own.width * 1.6) break;
+          if (own.height > 0 && box.height > own.height * 2.5) break;
+          const wcs = getComputedStyle(node);
+          const wBackdrop = backdropOf(node);
+          const wBorder = parseColor(wcs.borderTopColor);
+          if ((parseFloat(wcs.borderTopWidth) || 0) > 0 && wBorder && wBorder.a > 0.02) {
+            const r = ratio(over(wBorder, wBackdrop), wBackdrop);
+            if (r >= 1.05) return { from: node.tagName.toLowerCase(), level, kind: 'bordure', colour: wcs.borderTopColor, ratio: r };
+          }
+          const wFill = parseColor(wcs.backgroundColor);
+          if (wFill && wFill.a > 0.02) {
+            const r = ratio(over(wFill, wBackdrop), wBackdrop);
+            if (r >= 1.05) return { from: node.tagName.toLowerCase(), level, kind: 'fond', colour: wcs.backgroundColor, ratio: r };
+          }
+        }
+        return null;
+      };
+      const wrapper = boundaryFromWrapper();
       return {
         path: path(el),
         type: el.getAttribute('type') || el.getAttribute('role') || el.tagName.toLowerCase(),
@@ -491,7 +606,10 @@ export const SNAPSHOT = `(() => {
         iconRatio: !hasBorder && !hasFill && iconColour && iconColour.a > 0.02 ? ratio(over(iconColour, backdrop), backdrop) : null,
         iconColour: icon ? getComputedStyle(icon).color : null,
         // Nothing measurable at all: neither box nor icon paints. Left to the eye rather than failed.
-        indicatorUnknown: !hasBorder && !hasFill && !(iconColour && iconColour.a > 0.02),
+        // La limite portée par le wrapper compte comme mesurée : ce n'est indécidable que si rien ne peint.
+        wrapperRatio: wrapper ? wrapper.ratio : null,
+        wrapperFrom: wrapper ? '<' + wrapper.from + '> (' + wrapper.kind + ' ' + wrapper.colour + ', niveau ' + wrapper.level + ')' : null,
+        indicatorUnknown: !hasBorder && !hasFill && !(iconColour && iconColour.a > 0.02) && !wrapper,
         backdrop: 'rgb(' + Math.round(backdrop.r) + ',' + Math.round(backdrop.g) + ',' + Math.round(backdrop.b) + ')',
         // The backdrop the ratio was computed against, so a reading taken while the theme was still
         // repainting can be thrown out instead of reported: the same green icon scores 6:1 over white
@@ -502,9 +620,9 @@ export const SNAPSHOT = `(() => {
 
   return {
     meta, headings, landmarks, images, cssBackgroundImages, exposedSvgs, svgTotal: svgs.length,
-    links, fakeInteractive, sidebarToggle, tabs, navItems, lists, presentationAttrs, inlineStyleCount,
+    links, fakeInteractive, sidebarToggle, tabs, navItems, lists, listLike, presentationAttrs, inlineStyleCount,
     fields, controlSets, buttons: buttons.slice(0, 60), namelessButtons, suspiciousP, emptyStructural,
-    skipLinks, zones, mainContent, liveRegions, hiddenButExposed, nonTextContrast,
+    skipLinks, firstFocusables, positiveTabindex, zones, mainContent, liveRegions, hiddenButExposed, nonTextContrast, colourPairing,
     counts: { elements: document.getElementsByTagName('*').length }
   };
 })()`;
@@ -712,7 +830,16 @@ export const CONTENT_LANGUAGE = `(async () => {
     lang: document.documentElement.getAttribute('lang'),
     title: document.title,
     pageTitles,
-    titleIsDeclaredPageTitle: pageTitles ? Object.values(pageTitles).some(value => String(value).trim() === document.title.trim()) : null,
+    // Contains, not equals. The server prefixes the application name -- « Sinequa - Search » --
+    // and that is a better title than « Search » alone, not a defect. Demanding equality failed 8.6 on
+    // both pages the moment the audit's own backend was used instead of the local one.
+    titleIsDeclaredPageTitle: pageTitles
+      ? Object.values(pageTitles).some(value => {
+          const declared = String(value).trim().toLowerCase();
+          const actual = document.title.trim().toLowerCase();
+          return declared.length > 1 && (actual === declared || actual.includes(declared));
+        })
+      : null,
     bundlesFound: Object.keys(bundles),
     scores,
     best: ranked[0]?.[0] ?? null,
