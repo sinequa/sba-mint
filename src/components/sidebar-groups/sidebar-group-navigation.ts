@@ -50,35 +50,33 @@ import { WidgetsSidebarGroupComponent } from "./sidebar-group-widgets";
             </a>
           </sidebar-menu-item>
 
-          @if (!isSearchRoute()) {
-            <sidebar-menu-item class="group-data-[collapsible=icon]:items-center">
-              <sidebar-menu-button
-                aria-hidden="true" tabindex="-1"
-                [tooltip]="isCollapsed() ? ('search' | transloco) : ''"
-                tooltip-position="right"
-                class="text-lg rounded-(--radius-sm)"
-                routerLink="/search"
-                routerLinkActive="active"
-                #rlaSearch="routerLinkActive"
-                queryParamsHandling="preserve"
-                [attr.data-active]="rlaSearch.isActive || null">
-                <magnifying-glass-icon aria-hidden="true" />
-                <span class="text-sm">{{ "search" | transloco }}</span>
-              </sidebar-menu-button>
-              <a
-                class="sr-only"
-                routerLink="/search"
-                routerLinkActive="active"
-                #rlaSearchLink="routerLinkActive"
-                ariaCurrentWhenActive="page"
-                aria-keyshortcuts="Alt+2"
-                queryParamsHandling="preserve"
-                [attr.data-active]="rlaSearchLink.isActive || null"
-                [attr.aria-label]="'search' | transloco">
-                {{ "search" | transloco }}
-              </a>
-            </sidebar-menu-item>
-          }
+          <sidebar-menu-item class="group-data-[collapsible=icon]:items-center">
+            <sidebar-menu-button
+              aria-hidden="true" tabindex="-1"
+              [tooltip]="isCollapsed() ? ('search' | transloco) : ''"
+              tooltip-position="right"
+              class="text-lg rounded-(--radius-sm)"
+              routerLink="/search"
+              routerLinkActive="active"
+              #rlaSearch="routerLinkActive"
+              queryParamsHandling="preserve"
+              [attr.data-active]="rlaSearch.isActive || null">
+              <magnifying-glass-icon aria-hidden="true" />
+              <span class="text-sm">{{ "search" | transloco }}</span>
+            </sidebar-menu-button>
+            <a
+              class="sr-only"
+              routerLink="/search"
+              routerLinkActive="active"
+              #rlaSearchLink="routerLinkActive"
+              ariaCurrentWhenActive="page"
+              aria-keyshortcuts="Alt+2"
+              queryParamsHandling="preserve"
+              [attr.data-active]="rlaSearchLink.isActive || null"
+              [attr.aria-label]="'search' | transloco">
+              {{ "search" | transloco }}
+            </a>
+          </sidebar-menu-item>
 
           @if (isSearchRoute()) {
             <!-- other sidebar groups can be added here -->
