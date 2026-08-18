@@ -49,7 +49,15 @@ import { SparklesIcon, SpinnerIcon } from "@sinequa/ui";
                chat session down -->
           @if (showAssistant()) {
             <div class="h-full">
-              <assistant [showAssistant]="showAssistant()" [instanceId]="instanceId()" (isStreaming)="isStreaming.set($event)" />
+              <!-- focusAfterResponse off, unlike the assistant page: this block is a summary the
+                   user reads on the way to the result list, not the page's subject. Pulling the focus
+                   into the chat field when the answer finishes streaming would move it out from
+                   wherever they had gone in the meantime, seconds after their last keystroke. -->
+              <assistant
+                [showAssistant]="showAssistant()"
+                [instanceId]="instanceId()"
+                [focusAfterResponse]="false"
+                (isStreaming)="isStreaming.set($event)" />
             </div>
           }
         </section>
