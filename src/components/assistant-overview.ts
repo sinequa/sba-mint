@@ -1,5 +1,6 @@
 import { Component, computed, effect, inject, signal, untracked } from "@angular/core";
 import { AssistantComponent } from "@components/assistant/assistant";
+import { TranslocoPipe } from "@jsverse/transloco";
 import { getState } from "@ngrx/signals";
 import { CCApp, debug } from "@sinequa/atomic";
 import { AppStore, QueryParamsStore, UserSettingsStore } from "@sinequa/atomic-angular";
@@ -7,14 +8,26 @@ import { SparklesIcon, SpinnerIcon } from "@sinequa/ui";
 
 @Component({
   selector: "app-search-overview",
-  imports: [AssistantComponent, SpinnerIcon, SparklesIcon],
+  imports: [AssistantComponent, SpinnerIcon, SparklesIcon, TranslocoPipe],
   template: `
     @if (allowAI()) {
       <div class="h-full [--height:350px]">
         <!-- former Card/CardHeader/CardContent (@sinequa/ui): galactik dropped the component, and
              its "ai" variant only pulled the removed --ai-from/--ai-via/--ai-to tokens. Plain markup
              plus accent tokens instead — the slots carried almost no classes of their own. -->
+        <!-- This section IS the page zone of the AI overview (F6 cycle — see composables/page-zones.ts).
+             The container lives here rather than around <app-search-overview> in search-all.html:
+             that template writes the component twice, once per responsive branch, so a wrapper would
+             mean two elements to keep in step for one id. Same arrangement as the "options" zone,
+             whose container sits inside app-search-actions.
+             Named by its own heading through aria-labelledby, not by an aria-label of its own: the
+             region name and the title on screen must be the same words, and a screen reader would
+             otherwise say them twice in a row (the "categories" zone documents the same choice). -->
         <section
+          id="search-zone-overview"
+          data-page-zone="overview"
+          tabindex="-1"
+          aria-labelledby="search-zone-overview-title"
           class="mb-4 flex h-full flex-col gap-2.5 rounded-(--radius-lg) bg-linear-to-r from-(--bg-accent-base-alt)/40 to-(--bg-accent-hover)/40 p-4">
           <header class="flex items-center gap-1 text-base font-semibold text-(--font-accent-base)">
             <div class="flex size-8 items-center justify-center">
@@ -25,7 +38,10 @@ import { SparklesIcon, SpinnerIcon } from "@sinequa/ui";
               }
             </div>
 
-            <h2>AI Overview</h2>
+            <!-- Translated, and with the very key the zone declares as its labelKey: the heading, the
+                 region name and the skip link then say the same thing in every language. It was
+                 hardcoded English, which a French or German interface showed as-is. -->
+            <h2 id="search-zone-overview-title">{{ "searchZones.overview" | transloco }}</h2>
           </header>
 
           <!-- first-mount latch: once the user has asked for the assistant it stays instantiated,
@@ -106,6 +122,15 @@ export class SearchOverviewComponent {
     return `search-results-assistant`;
   });
   readonly allowAI = computed(() => !this.isBasket() && this.appStore.isAssistantAllowed(this.instanceId()));
+
+  /**
+   * Whether the block is on screen — what gates its page zone and its skip link.
+   *
+   * Asked of the component rather than re-derived by the page: the search page has an `allowAI` of
+   * its own, but a stricter one (it also requires a non-empty query text), so reusing it would drop
+   * the skip link while the block is displayed. One condition, one owner.
+   */
+  readonly visible = computed(() => this.allowAI() && !this.assistantCollapsed());
 
   constructor() {
     // Update the assistant collapsed state from the user settings

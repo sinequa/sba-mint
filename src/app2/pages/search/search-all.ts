@@ -1,5 +1,5 @@
 import { NgComponentOutlet, NgTemplateOutlet } from "@angular/common";
-import { Component, computed, DestroyRef, effect, Injector, inject, input, signal, Type, untracked } from "@angular/core";
+import { Component, computed, DestroyRef, effect, Injector, inject, input, signal, Type, untracked, viewChild } from "@angular/core";
 import { SearchOverviewComponent } from "@components/assistant-overview";
 import { CardSkeleton } from "@components/cards/record/skeleton";
 import { PreviewComponent } from "@components/preview/preview";
@@ -397,7 +397,17 @@ export class SearchAllComponent {
   protected readonly hasFiltersZone = computed(() => this.hasAsideFilters() || (!this.isMobile() && this.hasFilterBarContent()));
 
   /**
-   * The five zones of the page, in DOM order.
+   * The AI overview block, asked for its own visibility.
+   *
+   * Deliberately the opposite of `hasFilterBarContent` above, which mirrors a library component's
+   * render condition and says so ("admittedly fragile", with a TODO to have the library expose it):
+   * this component is ours, so the condition exists once, where it belongs. Only one of the two
+   * responsive branches is ever instantiated, so the query resolves to a single instance.
+   */
+  private readonly overview = viewChild(SearchOverviewComponent);
+
+  /**
+   * The six zones of the page, in DOM order.
    *
    * `available` gates the skip link AND the zone itself, so a link can never point at a zone that is
    * not there — a single source of truth per zone, not two conditions to keep in step.
@@ -415,6 +425,9 @@ export class SearchAllComponent {
     { id: "search-zone-categories", labelKey: "searchZones.categories", available: () => this.isTabSearchActive() },
     { id: "search-zone-filters", labelKey: "searchZones.filters", available: () => this.hasFiltersZone() },
     { id: "search-zone-options", labelKey: "searchZones.options", available: () => this.hasRowCount() },
+    // No `target`: the overview is there to be READ, so the container — named by its own heading — is
+    // the honest destination. Its container lives in the component, like the options zone's.
+    { id: "search-zone-overview", labelKey: "searchZones.overview", available: () => this.overview()?.visible() ?? false },
     { id: "search-zone-results", labelKey: "searchZones.results", available: () => true, target: RESULT_ROW_SELECTORS }
   ]);
 

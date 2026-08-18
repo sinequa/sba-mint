@@ -288,12 +288,12 @@ slide-card :focus-visible {
   outline-offset: -2px;
 }
 
-/* Targets of the Alt+1..5 zone shortcuts: containers made focusable by script.
+/* Targets of the F6 zone cycle: containers made focusable by script.
  *
  * Unlike #main-content, which the shell leaves `outline-none`, the ring here MUST be visible — it is
- * the only feedback a sighted keyboard user gets that the jump happened, and there are five zones to
+ * the only feedback a sighted keyboard user gets that the jump happened, and there are six zones to
  * tell apart rather than one page to enter. The rule lives here rather than as a repeated utility
- * class because the targets sit in two different files and would drift.
+ * class because the targets sit in three different files and would drift.
  *
  * The results zone gets an inward offset: it sits inside a scroll container (px-1) that would clip an
  * outward ring, the same reason the cards above use a negative offset. */
