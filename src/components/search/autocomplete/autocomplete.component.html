@@ -87,5 +87,15 @@
   #advancedFiltersPanel
   [class]="cn('max-w-full py-2 md:w-[75%] lg:w-[50%]', breakpointService.isMobile() && 'w-full')"
   [ariaLabel]="'filters' | transloco">
-  <advanced-filters />
+  <!-- Instantiated on FIRST OPEN, never with the page: `injectAdvancedFilters()` runs an effect on the
+       whole app-store state that fires a guard-free `isFirstPage` query — no text, no filters — to fill
+       its facet lists. Projected content is created by this template whatever the sheet does with it,
+       so simply sitting inside a closed sheet was enough to send that query on every /search and /home
+       load, and again on every app-store change: a 500 "Empty searches are not allowed" per firing on
+       any app whose query web service has "Allow empty search" off, for a panel the user never opened.
+       A latch and not a plain `open()` test, so closing the sheet keeps the panel's state (the button
+       that sets it is itself gated on `advancedSearch()`, so the feature being off means never). -->
+  @if (advancedFiltersRequested()) {
+    <advanced-filters />
+  }
 </Sheet>

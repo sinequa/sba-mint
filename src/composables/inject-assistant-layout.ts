@@ -159,7 +159,9 @@ export function injectAssistantLayout(chat: Signal<AssistantRef | undefined>, in
     const q = appStore.getDefaultQuery();
     if (!q) return;
     const response = await client.api.query.search({ isFirstPage: true, name: q.name });
-    aggregationStore.update(response.aggregations);
+    // `?? []`: see home.ts — the root aggregations store is typed `Aggregation[]`, and a response
+    // without the key would poison it for every other page.
+    aggregationStore.update(response.aggregations ?? []);
   }
 
   function startNewChat() {

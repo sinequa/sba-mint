@@ -111,6 +111,16 @@ export class SearchOverviewComponent {
   readonly isBasket = computed(() => !!this.queryParamsStore.basket?.());
 
   /**
+   * Whether there is a question to answer at all.
+   *
+   * An empty query text has nothing to summarise, so the block would announce an "AI overview" of
+   * nothing — and when the query web service refuses empty searches, no search has even run: the page
+   * deliberately shows nothing in that case (see `canSearch` in search-all.ts). The search page
+   * applies the same requirement to its own `allowAI`, for the assistant offered on the result cards.
+   */
+  readonly hasQueryText = computed(() => (this.queryParamsStore.text?.()?.trim()?.length ?? 0) > 0);
+
+  /**
    * Assistant related properties
    */
   readonly instanceId = computed(() => {
@@ -121,14 +131,15 @@ export class SearchOverviewComponent {
     }
     return `search-results-assistant`;
   });
-  readonly allowAI = computed(() => !this.isBasket() && this.appStore.isAssistantAllowed(this.instanceId()));
+  readonly allowAI = computed(() => !this.isBasket() && this.hasQueryText() && this.appStore.isAssistantAllowed(this.instanceId()));
 
   /**
    * Whether the block is on screen — what gates its page zone and its skip link.
    *
-   * Asked of the component rather than re-derived by the page: the search page has an `allowAI` of
-   * its own, but a stricter one (it also requires a non-empty query text), so reusing it would drop
-   * the skip link while the block is displayed. One condition, one owner.
+   * Asked of the component rather than re-derived by the page: the page has an `allowAI` of its own,
+   * for the assistant offered on the result cards, and it knows nothing of the collapsed state that
+   * decides whether this block is on screen — reusing it would announce a region the user cannot see.
+   * One condition, one owner.
    */
   readonly visible = computed(() => this.allowAI() && !this.assistantCollapsed());
 
