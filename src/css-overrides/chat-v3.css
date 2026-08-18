@@ -123,6 +123,34 @@ sq-chat-v3 {
      3.3 demande 3:1. --stroke-primary-muted donne 6.52:1 et 3.71:1. */
   div.ast-input-container {
     border: 1px solid var(--stroke-primary-muted);
+
+    /* Le focus se marque sur le conteneur, pas sur le textarea.
+       C'est ce conteneur qui EST le champ à l'écran : la zone de saisie et les boutons qui
+       l'accompagnent (pièce jointe, envoi, réglages) tiennent dedans, et le textarea n'en occupe
+       qu'une partie sans bordure propre. Un anneau posé sur le textarea seul cerne donc un fragment de
+       ce que l'utilisateur voit comme un unique composant.
+
+       `:focus-within` et non `:focus` : le textarea garde le focus réel, le conteneur ne le prend
+       jamais. Il n'a d'ailleurs pas de tabindex, et il ne doit pas en avoir — un arrêt de tabulation de
+       plus dans le champ n'apporterait rien.
+
+       Pas de `:focus-visible` ici : cette pseudo-classe n'a pas d'équivalent « within », et un champ de
+       saisie affiche son indicateur au clic comme au clavier de toute façon — c'est le comportement
+       natif d'un textarea. */
+    &:focus-within {
+      outline: 2px solid var(--stroke-focus);
+      outline-offset: 2px;
+    }
+
+    /* L'anneau du textarea est retiré, sinon il y en a deux imbriqués. Écrit en CSS explicite et non
+       via une variante Tailwind : deux pseudo-classes de même spécificité se départagent à l'ordre
+       d'apparition, et l'ordre des variantes n'est pas décidé dans ce fichier (même raison que la
+       règle `.form-control` de bootstrap-to-tailwind.css, qui reste la bonne pour tous les autres
+       champs). La bordure de focus, elle, est conservée : elle marque le champ actif à l'intérieur du
+       composant, ce que l'anneau extérieur ne dit pas. */
+    .form-control:focus-visible {
+      outline: none;
+    }
   }
 
   /* Message text colour — the only reason we still target the lib's internal classes: it sets the
