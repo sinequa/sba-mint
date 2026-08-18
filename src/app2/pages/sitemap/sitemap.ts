@@ -85,13 +85,31 @@ export class SitemapComponent {
   // its raw key, and it re-emits when the language changes.
   protected readonly pageTitle = toSignal(this.transloco.selectTranslate("pageTitle.sitemap"));
 
-  protected readonly tree = computed(() => this.build(this.router.config, []));
+  protected readonly tree = computed(() => this.hoistLandingPage(this.build(this.router.config, [])));
 
   constructor() {
     effect(() => {
       const title = this.pageTitle();
       if (title) this.applicationService.setTitle(title);
     });
+  }
+
+  /**
+   * Puts the landing page first.
+   *
+   * The order is otherwise the router's, and the router's is not the reader's: the library lifts the
+   * search route to the front of the configuration at runtime, so the plan opened on "Search" whatever
+   * routes.ts declares. Rather than keep a second list of the intended order, the landing page is read
+   * from the configuration itself — the wildcard says where "/" goes — and hoisted. Everything else
+   * keeps the router's order, which at least reflects the application.
+   */
+  private hoistLandingPage(nodes: SitemapNode[]): SitemapNode[] {
+    // `redirectTo` may also be a function, which tells us nothing about where "/" lands.
+    const landing = this.router.config.find(route => route.path === "**")?.redirectTo;
+    if (typeof landing !== "string") return nodes;
+    const target = `/${landing.replace(/^\//, "")}`;
+    const index = nodes.findIndex(node => node.path === target);
+    return index <= 0 ? nodes : [nodes[index], ...nodes.slice(0, index), ...nodes.slice(index + 1)];
   }
 
   /**
