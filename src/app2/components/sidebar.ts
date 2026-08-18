@@ -69,7 +69,11 @@ import { filter } from "rxjs";
         </div>
       </sidebar-header>
 
-      <sidebar-content>
+      <!-- sidebar-scrollbar (src/styles.css): sidebar-content scrolls (overflow-auto) but ships no
+           scrollbar styling, so it fell back to the browser's default bar — sized and coloured from
+           color-scheme, i.e. light for the whole document in light theme, over a sidebar that is
+           dark in both themes. Same utility as the saved-chats history below, on purpose. -->
+      <sidebar-content class="sidebar-scrollbar">
         <!-- main navigation menu -->
         <app-sidebar-group-navigation>
           <!-- assistant menu -->

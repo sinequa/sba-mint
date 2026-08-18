@@ -123,6 +123,17 @@
   --sidebar-border: var(--sage-900);
   --sidebar-ring: var(--stroke-focus);
 
+  /* Scrollbars of the sidebar's two scroll regions: the navigation column (`sidebar-content`) and,
+   * on /chat, the saved-chats history. Consumed by the `sidebar-scrollbar` utility further down.
+   * They belong to this block because the colour is only readable against `--sidebar`, and for the
+   * very reason stated above they are primitives and not semantic tokens: a semantic token would
+   * invert in dark mode and paint a near-black thumb onto the near-black sidebar. One single pair
+   * covers both themes — the sidebar only shifts by one step (sage-950 -> sage-900), so the same
+   * light thumb keeps its contrast. Values taken from the agent demo, whose saved-chats scrollbar
+   * is the treatment being matched. */
+  --sidebar-scrollbar-thumb: var(--color-gray-200);
+  --sidebar-scrollbar-thumb-hover: var(--color-gray-300);
+
   /* Avatar utilisateur, en pied de sidebar. L'Avatar de galactik peint par défaut des tokens
    * sémantiques, qui s'inversent en sombre : `--bg-primary-light` y vaut `--sage-900`, la valeur
    * même de `--sidebar`, et la pastille disparaît dans son fond. Comme le reste de ce bloc, la
@@ -198,6 +209,39 @@ body {
      to live in theme.css and is still referenced (assistant.layout.ts). */
   .scrollbar-stable {
     scrollbar-gutter: stable;
+  }
+}
+
+/* Thin, self-effacing scrollbar for the sidebar's scroll regions.
+ *
+ * `sidebar-content` (@sinequa/ui) is `overflow-auto` and styles nothing else, so it fell back to
+ * the browser's default bar. That default is derived from `color-scheme`, which is `light` for the
+ * whole document in light theme (styles/agent-theme.css) — while the sidebar is dark in BOTH
+ * themes: a chunky near-white track and a grey thumb sat on a near-black column. The saved-chats
+ * history, the other scroller of the same sidebar, already carried this treatment inline; it now
+ * shares this utility so the two cannot drift apart.
+ *
+ * Tailwind's `scrollbar-thin` only sets the width and never a colour, hence the explicit
+ * `scrollbar-color`; the `::-webkit-*` block is what buys the 4px bar that Chromium will not give
+ * to `scrollbar-width: thin` (~11px there). Both are kept, as in the agent demo this mirrors.
+ * Not inside `@layer utilities` above: `@utility` is the v4 form and must sit at the top level. */
+@utility sidebar-scrollbar {
+  scrollbar-width: thin;
+  scrollbar-color: var(--sidebar-scrollbar-thumb) transparent;
+
+  &::-webkit-scrollbar {
+    width: 4px;
+  }
+  &::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  &::-webkit-scrollbar-thumb {
+    border: none;
+    border-radius: var(--radius-rounded);
+    background-color: var(--sidebar-scrollbar-thumb);
+  }
+  &:hover::-webkit-scrollbar-thumb {
+    background-color: var(--sidebar-scrollbar-thumb-hover);
   }
 }
 
