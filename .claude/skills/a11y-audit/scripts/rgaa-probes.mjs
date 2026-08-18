@@ -618,8 +618,20 @@ export const SNAPSHOT = `(() => {
       };
     });
 
+  // Which third-party panels actually rendered on this run. Several criteria (1.2, 8.2, 11.1) only
+  // have a subject when they do, and against a backend that serves neither the assistant nor the
+  // agent they used to come back CONFORMANT for want of anything to measure — twenty-two runs in a
+  // row, until the audit's own backend put the chat panel back on screen and all three turned NC in
+  // one pass. A verdict must be able to say "no witness" instead.
+  const witnesses = {
+    assistantChat: !!document.querySelector('sq-chat-v3, sq-chat-message, .ast-input-container'),
+    agentChat: !!document.querySelector('agt-chat, sq-agent-chat, [data-agent-instance]'),
+    toaster: !!document.querySelector('ngx-sonner-toaster'),
+    toastOnScreen: !!document.querySelector('ngx-sonner-toast')
+  };
+
   return {
-    meta, headings, landmarks, images, cssBackgroundImages, exposedSvgs, svgTotal: svgs.length,
+    meta, headings, landmarks, images, cssBackgroundImages, exposedSvgs, svgTotal: svgs.length, witnesses,
     links, fakeInteractive, sidebarToggle, tabs, navItems, lists, listLike, presentationAttrs, inlineStyleCount,
     fields, controlSets, buttons: buttons.slice(0, 60), namelessButtons, suspiciousP, emptyStructural,
     skipLinks, firstFocusables, positiveTabindex, zones, mainContent, liveRegions, hiddenButExposed, nonTextContrast, colourPairing,

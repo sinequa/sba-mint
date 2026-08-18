@@ -32,6 +32,21 @@ export const TOPICS = {
 export const topicOf = criterion => TOPICS[Number(criterion.split(".")[0])] ?? "?";
 
 /**
+ * Where the auditor's ask stands now, when what the measurement finds is no longer what was asked
+ * about.
+ *
+ * Kept separate from `ASK`, which stays verbatim: the auditor's sentence is the reference this whole
+ * re-verification is judged against, and rewriting it would erase what was actually reported. But a
+ * reader who sees "add aria-hidden to the sidebar toggle icon" next to a non-conformity measured on a
+ * third-party chat panel is entitled to think nothing was done. This is the sentence that reconciles
+ * the two.
+ */
+export const ASK_SINCE = {
+  "1.2":
+    "Cette demande est traitée : l'icône d'ouverture/fermeture du panneau latéral porte aria-hidden et ne figure plus parmi les éléments exposés. Ce que la mesure relève aujourd'hui est ailleurs, et dans des gabarits de librairie : l'icône d'avertissement d'un message de chat de @sinequa/assistant, plus l'icône et la croix de fermeture des toasts de ngx-sonner. Ces éléments ne sont rendus que par un backend qui sert l'assistant, ce qui explique qu'ils n'apparaissent pas sur tous les passages."
+};
+
+/**
  * What the auditor asked for, per criterion. Shared between the two pages when the finding was
  * the same on both — which it was for most of them, the layout being common.
  */
@@ -101,14 +116,32 @@ export const OWNERS = {
   },
   "1.2": {
     repo: "assistant + ngx-sonner",
-    file: "sba/assistant/projects/assistant/chat/chat.component.html, node_modules/ngx-sonner",
-    note: "deux gabarits de librairie exposent un svg décoratif faute d'aria-hidden : l'icône d'avertissement d'un message de chat, et la croix du bouton de fermeture d'un toast. Cette seconde est arrivée avec le correctif du 13.11 (closeButton) — le balayage a désormais son équivalent au clic, au prix d'un svg de plus dans un contrôle déjà nommé, échange assumé, le second défaut étant le moins grave"
+    file: "sba/assistant/projects/assistant/chat/chat.component.html (svg.search-warning), node_modules/ngx-sonner (ngx-sonner-icon, bouton de fermeture)",
+    note: "trois svg décoratifs exposés, tous dans des gabarits de librairie, aucun atteignable depuis une feuille de style. Le premier est celui de @sinequa/assistant : l'icône d'avertissement de sq-chat-message (svg.search-warning), sans aria-hidden — c'est la cause principale, et elle n'apparaît que sur un backend qui sert l'assistant. Les deux autres viennent de ngx-sonner, qui n'émet aucun aria-hidden nulle part : l'icône du toast et la croix de son bouton de fermeture. Cette dernière est arrivée avec le correctif du 13.11 (closeButton) — le balayage a désormais son équivalent au clic, au prix d'un svg de plus dans un contrôle déjà nommé : échange assumé, le défaut échangé étant le moins grave"
   },
   "8.2": {
     repo: "ngx-sonner",
     file: "node_modules/ngx-sonner",
     note: "le <ol> des toasts contient des <ngx-sonner-toast> et non des <li> : balisage d'un paquet tiers, seul un role=\"list\"/\"listitem\" posé en amont le corrigerait"
   }
+};
+
+/**
+ * Third-party panels each route is expected to render, named by the witness the snapshot reports
+ * (`snapshot.witnesses`).
+ *
+ * This exists because of a real and embarrassing failure: twenty-two consecutive runs declared 1.2,
+ * 8.2 and 11.1 CONFORMANT on `/search`, and every one of those verdicts was hollow. The local
+ * backend does not serve `@sinequa/assistant`, so the chat panel — where all the offenders live — was
+ * not in the DOM at all. The moment the audit's own backend put it back, all three turned NC in a
+ * single pass, with no code change in between.
+ *
+ * A verdict that reads a route listed here and finds the witness absent must say « not measured »,
+ * never « conformant ». Declared per route rather than inferred: `/home` legitimately renders no chat
+ * panel, and a criterion has no business asking for one there.
+ */
+export const EXPECTED_WITNESSES = {
+  "/search": ["assistantChat"]
 };
 
 /** Criteria the audit judged conformant, per page. A re-verification must prove they still are. */
@@ -213,6 +246,7 @@ function rowsFor(page) {
       topic: topicOf(row.criterion),
       wording: WORDING[row.criterion] ?? null,
       ask: row.original === "NC" ? (ASK[row.criterion] ?? null) : null,
+      askSince: row.original === "NC" ? (ASK_SINCE[row.criterion] ?? null) : null,
       owner: OWNERS[row.criterion] ?? null
     }))
     .sort(byCriterion);
