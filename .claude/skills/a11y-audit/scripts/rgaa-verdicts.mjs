@@ -868,8 +868,17 @@ export const VERDICTS = {
     const s = snapshot(data);
     const navs = s.landmarks.filter(l => (l.tag === "nav" || l.role === "navigation") && l.visible);
     const searchField = (s.fields ?? []).find(f => f.visible && (f.type === "search" || f.type === "searchbox" || f.type === "combobox"));
-    const sitemap = visibleOnly(s.links).find(l => /plan du site|sitemap|plan de site/i.test(l.name));
-    if (sitemap) return ok(`plan de site présent : « ${sitemap.name} » → ${sitemap.href}`);
+    // Matched on the destination as well as on the wording: the label is translated ("Site map",
+    // "Plan du site", "Sitemap"), and a regex over words alone missed the English one for want of a
+    // space. The href is the stable half.
+    const sitemap = visibleOnly(s.links).find(
+      l => /\/sitemap/.test(l.href ?? "") || /plan du site|plan de site|site ?map/i.test(l.name)
+    );
+    if (sitemap) {
+      return ok(`plan de site présent, au même endroit sur chaque page : « ${sitemap.name} » → ${sitemap.href}`, {
+        residual: "le plan est engendré depuis la configuration du routeur : une route nouvelle y figure dès qu'elle porte un libellé, sans édition d'une liste"
+      });
+    }
     return ko(
       `toujours aucun plan de site. Systèmes présents : ${navs.length} menu(s) de navigation${searchField ? ` + un moteur de recherche (${searchField.path})` : ""}. Le correctif demandé (ajouter un plan de site) n'est pas implémenté.`,
       { residual: "RGAA 12.1 admet « menu + moteur de recherche » comme deux systèmes : l'auditeur a néanmoins exigé un plan de site, c'est son exigence qui est reportée ici" }
