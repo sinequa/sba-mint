@@ -9,10 +9,8 @@ import { SidebarUserMenuComponent } from "@components/sidebar-groups/sidebar-use
 import { provideTranslocoScope, TranslocoPipe, TranslocoService } from "@jsverse/transloco";
 import { getHelpIndexUrl } from "@sinequa/atomic";
 import { AppStore, PrincipalStore, UserProfileService } from "@sinequa/atomic-angular";
+import { AvatarComponent, AvatarFallbackComponent, AvatarImageComponent } from "@sinequa/galactik";
 import {
-  AvatarComponent,
-  AvatarFallbackComponent,
-  AvatarImageComponent,
   GearIcon,
   ListIcon,
   QuestionCircleIcon,
@@ -133,10 +131,10 @@ import { filter } from "rxjs";
           @if (isAdminOrDelegatedAdmin()) {
             <sidebar-user-menu-content>
               <sidebar-menu-item>
-                <sidebar-menu-button [tooltip]="isCollapsed() ? fullname() || email() : ''" tooltip-position="right" size="lg" class="group/avatar rounded-(--radius-sm)">
-                  <Avatar class="size-8">
-                    <AvatarImage [src]="profilePhoto()" width="44" height="44" alt="avatar" />
-                    <AvatarFallback>
+                <sidebar-menu-button [tooltip]="isCollapsed() ? fullname() || email() : ''" tooltip-position="right" size="lg" class="rounded-(--radius-sm)">
+                  <Avatar aria-hidden="true" size="medium" class="bg-(--sidebar-avatar) text-(--sidebar-avatar-foreground)">
+                    <AvatarImage [src]="profilePhoto()" width="44" height="44" alt="" />
+                    <AvatarFallback class="bg-(--sidebar-avatar) text-(--sidebar-avatar-foreground)">
                       @if (initials()) {
                         <span>{{ initials() }}</span>
                       } @else {
@@ -155,9 +153,9 @@ import { filter } from "rxjs";
           } @else {
             <sidebar-menu-item>
               <sidebar-menu-button [tooltip]="isCollapsed() ? fullname() || email() : ''" tooltip-position="right" size="lg" class="rounded-(--radius-sm)">
-                <Avatar class="size-8">
-                  <AvatarImage [src]="profilePhoto()" width="44" height="44" alt="avatar" />
-                  <AvatarFallback>
+                <Avatar aria-hidden="true" size="medium" class="bg-(--sidebar-avatar) text-(--sidebar-avatar-foreground)">
+                  <AvatarImage [src]="profilePhoto()" width="44" height="44" alt="" />
+                  <AvatarFallback class="bg-(--sidebar-avatar) text-(--sidebar-avatar-foreground)">
                     @if (initials()) {
                       <span>{{ initials() }}</span>
                     } @else {

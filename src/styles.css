@@ -123,6 +123,15 @@
   --sidebar-border: var(--sage-900);
   --sidebar-ring: var(--stroke-focus);
 
+  /* Avatar utilisateur, en pied de sidebar. L'Avatar de galactik peint par défaut des tokens
+   * sémantiques, qui s'inversent en sombre : `--bg-primary-light` y vaut `--sage-900`, la valeur
+   * même de `--sidebar`, et la pastille disparaît dans son fond. Comme le reste de ce bloc, la
+   * paire s'ajuste d'un cran entre les thèmes au lieu de s'inverser : pastille claire, initiales
+   * sombres, dans les deux thèmes. Pastille sur sidebar ~12,9:1 en clair et ~8,5:1 en sombre ;
+   * initiales sur pastille ~5,8:1 en clair et ~8,5:1 en sombre. */
+  --sidebar-avatar: var(--sage-200);
+  --sidebar-avatar-foreground: var(--sage-800);
+
   /* Logos
    * `bootstrapApp()` (@sinequa/atomic-angular) sets --logo-{light,dark}-{small,large,sidebar}
    * and --logo-alt-text on <html> from the `general` JSON config. The *-url values below are
@@ -150,6 +159,8 @@
   --sidebar-active: var(--sage-975);
   --sidebar-active-foreground: var(--absolute-pure-white);
   --sidebar-border: oklch(1 0 0 / 10%);
+  --sidebar-avatar: var(--sage-100);
+  --sidebar-avatar-foreground: var(--sage-900);
 
   --logo-large-url: url("./assets/logo/logo-sinequa-white.svg");
 
