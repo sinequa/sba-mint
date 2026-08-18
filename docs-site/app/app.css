@@ -1,0 +1,57 @@
+@import "tailwindcss";
+@import "fumadocs-ui/css/neutral.css";
+@import "fumadocs-ui/css/preset.css";
+
+html {
+  scrollbar-gutter: stable;
+}
+
+html > body[data-scroll-locked] {
+  margin-right: 0px !important;
+  --removed-body-scroll-bar-size: 0px !important;
+}
+
+/* Une couleur par documentation.
+ *
+ * Deux usages, et le second est celui qui compte :
+ *
+ *   1. `colorByModule` (app/components/docs-view.tsx) applique la variable a l'icone de
+ *      l'onglet dans le selecteur de documentation.
+ *   2. La classe `.module-*`, posee sur le conteneur du layout, surcharge
+ *      `--color-fd-primary` — la variable dont fumadocs-ui se sert pour TOUS ses accents :
+ *      survols de la sidebar, entree active, liens, barre du sommaire. C'est ce qui fait
+ *      que changer de documentation recolore l'interface, et pas seulement une icone.
+ *      Meme mecanisme que le site de Fumadocs, qui pose `.ui` / `.headless` / `.framework`.
+ *
+ * Le nom suit le premier segment de l'URL du module — `mint` pour le groupe `(mint)`,
+ * invisible dans les slugs — et non son titre, qui est de la prose.
+ *
+ * Ces classes sont du CSS ordinaire et non des utilitaires Tailwind : elles sont composees
+ * dynamiquement (`module-${slug}`), donc invisibles pour l'analyse statique de Tailwind, qui
+ * les aurait eliminees.
+ *
+ * Deux jeux de valeurs, parce que la meme teinte ne tient pas sur les deux fonds : les
+ * valeurs sombres sont eclaircies pour rester lisibles. */
+:root {
+  --module-mint-color: oklch(0.55 0.13 165);
+  --module-atomic-color: oklch(0.55 0.18 265);
+  --module-atomic-angular-color: oklch(0.55 0.19 15);
+}
+
+.dark {
+  --module-mint-color: oklch(0.78 0.14 165);
+  --module-atomic-color: oklch(0.75 0.15 265);
+  --module-atomic-angular-color: oklch(0.75 0.16 15);
+}
+
+.module-mint {
+  --color-fd-primary: var(--module-mint-color);
+}
+
+.module-atomic {
+  --color-fd-primary: var(--module-atomic-color);
+}
+
+.module-atomic-angular {
+  --color-fd-primary: var(--module-atomic-angular-color);
+}

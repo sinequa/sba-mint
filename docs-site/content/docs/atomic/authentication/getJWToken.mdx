@@ -1,0 +1,53 @@
+---
+title: requestWebTokenSession
+sidebar_class_name: update
+---
+
+Authenticates against the `security.webtoken` endpoint and opens a session.
+
+<Callout type="warn" title="What is actually returned">
+
+Despite the former name (`getJWToken`), **the JWT never reaches the client**: the server sets it as a cookie (`tokenInCookie`). What comes back — and what this function stores in session storage and returns — is the **CSRF token** that accompanies it, the one sent as `Sinequa-csrf-token` on subsequent requests.
+
+</Callout>
+
+**Parameters**
+
+| Parameter | Type | Required | Description |
+|-----------|------|:--------:|-------------|
+| `credentials` | `Credentials` | | Username and password. Omit it to authenticate with the configured bearer token instead (resolved from `authMode`, then the legacy `bearerToken` key); the call then throws if none is set. |
+
+**Returns** `Promise<string | null>` — the CSRF token if authentication succeeded, or `null` when the server returned none.
+
+**Example**
+
+```typescript title="request-web-token-session.ts"
+import { requestWebTokenSession } from '@sinequa/atomic';
+
+const csrfToken = await requestWebTokenSession({ username: 'user', password: 'pa$$word' });
+if (csrfToken) {
+  console.log('Session established');
+} else {
+  console.log('Authentication failed');
+}
+```
+
+<Callout type="info" title={<>Its refusal is recoverable in <code>bearer</code> mode</>}>
+
+[`bearer` mode](./auth-mode.md#the-bearer-mode) calls the credential-less form on every sign-in, for the
+**session cookie** it opens: that cookie is what lets the browser load a preview `<iframe>` or a
+thumbnail on its own, neither of which can carry an `Authorization` header.
+
+A Sinequa access token whitelists the JSON methods it may call, and `webtoken` — the login method it
+*replaces* — is often not among them, so this answers
+`errorCode 6 / "The JSON method 'webtoken' is not allowed by the access token '…'"`. That is a supported
+configuration, and the sign-in continues on the header alone; treating the `401` as fatal is what took
+down every bearer bootstrap. The `bearer` path therefore logs a failure at `debug` rather than `error`.
+
+</Callout>
+
+<Callout type="info" title="Renamed in 2.3">
+
+`getJWToken` still works as a deprecated alias of `requestWebTokenSession` — same function, same behavior — and will be removed in the next major. Prefer `login({ username, password })` in application code: it also records the auth mode and notifies the `authenticated` subscribers.
+
+</Callout>

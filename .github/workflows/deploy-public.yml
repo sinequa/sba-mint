@@ -1,4 +1,11 @@
-# Sample workflow for building and deploying a Jekyll site to GitHub Pages
+# Build et deploiement de la documentation sur GitHub Pages.
+#
+# Le site est un SPA Fumadocs sur React Router, entierement statique : `docs-site/`
+# produit `build/client`, qui est ce que Pages sert. Aucun serveur Node.
+#
+# `BASE_PATH` est le prefixe sous lequel Pages sert le site, et il doit etre connu au
+# BUILD et non au serve : c'est Vite qui reecrit les URLs des assets. Builder sans lui
+# donnerait un site dont tous les liens pointent a la racine du domaine.
 name: Deploy Docs on Github.com
 
 on:
@@ -35,8 +42,19 @@ jobs:
 
       - name: Install dependencies
         run: npm run docs:ci
+
+      # `npm run build` enchaine sync -> build -> postbuild. Le postbuild ecrit
+      # `.nojekyll`, elague les .data inutiles et echoue sur tout lien interne mort :
+      # c'est lui qui remplace le `onBrokenLinks: 'throw'` de Docusaurus, donc un
+      # lien casse arrete le deploiement ici.
+      #
+      # La synchronisation lit `../atomic` et `../atomic-angular` quand ils sont la,
+      # et se contente sinon de la copie commitee sous content/docs/ — ce qui est le
+      # cas sur un runner, qui ne clone que ce depot.
       - name: Build website
         run: npm run docs:build
+        env:
+          BASE_PATH: /sba-mint
 
       - name: Setup Pages
         uses: actions/configure-pages@v3
@@ -44,7 +62,7 @@ jobs:
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v3
         with:
-          path: "./docusaurus/build"
+          path: "./docs-site/build/client"
 
   # Deployment job
   deploy:

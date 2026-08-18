@@ -1,0 +1,39 @@
+---
+title: Examples (JS & React)
+sidebar_class_name: new
+---
+
+This section collects **task-oriented recipes** for `@sinequa/atomic`. Where the [API Reference](../intro.mdx) documents each function in isolation, these pages show how to **combine** them to build real features — authentication, search, facets, preview, autocomplete, and more.
+
+Every recipe is shown twice when relevant:
+
+- **Vanilla JavaScript** — framework-agnostic, runnable in any browser bundle. Use it to understand the raw call sequence.
+- **React** — the same logic wired into hooks and components, following the patterns from the official React/TanStack Start tutorial.
+
+<Callout type="info" title="Browser-only by design">
+
+`@sinequa/atomic` relies on `sessionStorage`, DOM `CustomEvent`s and redirects (OAuth/SAML). All of it must run **on the client** — inside event handlers or effects (`useEffect`), **never** during server-side rendering. During SSR, `window`, `sessionStorage` and DOM events do not exist.
+
+</Callout>
+
+## Recipes
+
+| Recipe | What you'll build |
+|--------|-------------------|
+| [Authentication](./authentication.mdx) | Bootstrap, credential/SSO/bearer login, logout, and a React auth context + protected routes |
+| [Search & pagination](./search-and-pagination.mdx) | Discover the query web service, run `fetchQuery`, page through results |
+| [Filters — from scratch to helpers](./filters.mdx) | The `Filter` model explained by hand, then with the `filter` builder helpers |
+| [Facets & filters](./facets-and-filters.mdx) | Render aggregations, apply structured `filters`, tabs, sort, scope, and tree facets |
+| [Document preview](./document-preview.mdx) | Open a preview in an iframe, build a highlight legend and counters |
+| [Autocomplete & suggestions](./autocomplete.mdx) | A debounced suggestion box backed by `fetchSuggest` |
+| [User profile & settings](./user-profile-and-settings.mdx) | Read the principal, persist per-user settings, read the user profile |
+| [Session & token management](./session-and-tokens.mdx) | Sliding sessions, a `withReauth` wrapper, password-expiry banners |
+| [Notifications](./notifications.mdx) | Dispatch `notify.*` events and render them as toasts |
+| [Utilities](./utilities.md) | Relative dates, query-param (de)serialization, and string/metadata helpers |
+
+## Conventions used in this section
+
+- All imports come from `'@sinequa/atomic'`.
+- React snippets use **function components and hooks** (React 18+). They are written in `.jsx` (no type annotations) to stay framework-version-agnostic; adapt to `.tsx` by importing the matching types (`Result`, `Article`, `Principal`, …).
+- Network calls are always wrapped in `try/catch`; production code should also handle `UnauthorizedError` (see [Session & token management](./session-and-tokens.mdx)).
+- Examples assume the global config has been initialized once at startup — see [Authentication › Bootstrap](./authentication.mdx#1-bootstrap-the-library).

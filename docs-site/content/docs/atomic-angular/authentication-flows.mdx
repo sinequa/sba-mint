@@ -1,0 +1,244 @@
+---
+title: Authentication flows
+---
+
+This page describes how `@sinequa/atomic-angular` **orchestrates** authentication: how the pieces fit
+together and how every flow is handled. It is the Angular-side companion to the core state machine
+documented in `@sinequa/atomic` → *Authentication flows* (detection, `login()` resolution, the
+OAuth/SAML redirect loop guard, error envelopes).
+
+## The pieces
+
+| Piece | Role |
+|---|---|
+| [`bootstrapApp`](./utils/bootstrap-app.mdx) | `APP_INITIALIZER` — resolves config, signs in, initializes the app |
+| `signIn()` (util) | Acts on `globalConfig.authMode` to start the right flow |
+| [`AuthGuard`](./guards/auth.mdx) | Protects routes; handles unauthenticated + expired-password |
+| `AuthPageComponent` | Hosts the `signin` / `changepassword` / `forgotpassword` / `signedout` views |
+| `SignInComponent` | Credentials form **or** loader (external auth) |
+| `SignedOutComponent` | Post-logout confirmation shown on `/logout` (no auto re-auth) |
+| [`errorInterceptorFn`](./interceptors/error.mdx) | Retries a 401 once after re-auth, on the `HttpClient` channel |
+| `auth.recoverFromUnauthorized` | Same recovery for the requests `@sinequa/atomic` issues itself (wired by `bootstrapApp`) |
+| `ErrorComponent` | Shows a fatal error reason (`?message`) |
+| `OverrideUserDialogComponent` | Admin impersonation (user override) |
+
+## Required routes
+
+```ts
+import { AuthGuard, AuthPageComponent, ErrorComponent } from '@sinequa/atomic-angular';
+
+export const routes: Routes = [
+  { path: 'login',  component: AuthPageComponent },   // ⚠️ not SignInComponent directly
+  { path: 'logout', component: AuthPageComponent },
+  { path: 'error',  component: ErrorComponent },
+  // ...protected routes use canActivate: [AuthGuard()]
+];
+```
+
+<Callout type="warn">
+
+Route `/login` and `/logout` to **`AuthPageComponent`**, not `SignInComponent`. `AuthPageComponent`
+switches between the sign-in, change-password, forgot-password and signed-out views (from the route
+path and the `mode` query param); in particular `/logout` renders the signed-out confirmation, not the
+sign-in form. `SignInComponent` alone only renders the credentials form and ignores this.
+
+</Callout>
+
+## Bootstrap sequence
+
+```mermaid
+sequenceDiagram
+    participant Main as APP_INITIALIZER
+    participant Boot as bootstrapApp
+    participant Init as initializeAppConfig (atomic)
+    participant Sign as signIn (util)
+    participant Login as login (atomic)
+    participant App as ApplicationService
+
+    Main->>Boot: provideAppInitializer(() => bootstrapApp())
+    Boot->>Init: await initializeAppConfig()
+    Init-->>Boot: authMode + backendUrl (or throws → /error)
+    Boot->>App: inject (after backendUrl is set)
+    Boot->>Sign: signIn()
+    Sign->>Login: login()  (per authMode)
+    Login-->>Sign: authenticated?
+    alt authenticated
+        Boot->>App: await initialize(createRoutes)  (→ /error on failure)
+        App-->>Boot: stores + routes ready → true
+    else not authenticated
+        Note over Sign: navigates to /login (credentials) or reloads (sso)
+        Boot-->>Main: false
+    end
+```
+
+## `signIn()` per mode
+
+`signIn()` reads `globalConfig.authMode` and acts:
+
+| `authMode.kind` | `signIn()` does |
+|---|---|
+| `credentials` | navigate to `loginPath` (show the form) → `false` |
+| `sso` | `window.location.reload()` so the proxy/browser performs the handshake → `false` |
+| `oauth` / `saml` | delegate to `login()`, which redirects to the provider |
+| `bearer` | delegate to `login()`. No session is looked for — the token authenticates every request through its `Authorization` header — but a **session cookie** is requested so the *browser* can load previews and thumbnails on its own; a token whose rules refuse the exchange falls back to the header alone |
+| `unknown` | delegate to `login()` (session-first; it first probes **server-side auto-authentication** — e.g. OIDC, recorded as `sso` on success — then resolves to credentials on failure) |
+
+On a recoverable **401** it routes to `loginPath`; on a **fatal (non-401)** error it routes to
+`/error` with the reason and returns `false` (so the app never fires further doomed authenticated
+calls).
+
+## Credentials + change-password
+
+```mermaid
+flowchart TD
+    Form[SignInComponent: submit credentials] --> L[login username/password]
+    L -->|ok| InitC[initialize] -->|ok| Go[navigate returnUrl]
+    InitC -->|fail| Err[navigate /error ?message]
+    L -->|401 'password expired'| CP[navigate /login?mode=changepassword]
+    L -->|other error| Toast[notify error]
+    Guard[AuthGuard: authenticated but password expired] --> CP
+    CP --> View[AuthPageComponent shows change-password]
+```
+
+The change-password view is reached **either** from a failed credentials login (`401 password
+expired`) **or** from the `AuthGuard` (already authenticated but the editable password is expired).
+Both navigate to `/login?mode=changepassword`, which only renders correctly because `/login` is an
+`AuthPageComponent`.
+
+## Token expiry & 401 re-authentication
+
+Sessions use a **sliding refresh** (handled in `@sinequa/atomic`): every response carrying a
+`sinequa-jwt-refresh` header re-stores the token, so an **active** user never expires mid-use. Expiry
+only happens after idle time (or server-side revocation).
+
+When a token has expired, the next API call returns **401**, and the recovery runs on **two channels**:
+
+| Channel | Covers |
+|---|---|
+| `auth.recoverFromUnauthorized`, wired by `bootstrapApp` | every request `@sinequa/atomic` issues on its own transport |
+| `errorInterceptorFn` | every request built with Angular's `HttpClient` — `@sinequa/agent`, `@sinequa/assistant`, your own code |
+
+The two never handle the same request, so registering both is correct rather than duplicated. Each
+calls `signIn()` and replays the original request **at most once** (on the interceptor side, the
+`AUTH_RETRIED` context guard prevents an infinite loop; if `signIn()` does not authenticate, the 401 is
+propagated rather than retried).
+
+**Some requests never trigger a recovery at all**, on either channel:
+
+- **audit events** (`api/v1/audit.notify`) — fire-and-forget telemetry, whose 401 is not a session to
+  repair. `@sinequa/atomic` marks them `noRecovery` from **2.3.2** onwards; both channels also exempt
+  the endpoint explicitly, which is what keeps the rule effective on the versions before it;
+- **the requests of the sign-in itself** (session probes, the credentials post) — their 401 is the
+  answer being asked for, and recovering from it would make the sign-in wait on itself;
+- **anything trailing behind a deliberate `logout()`**, from **2.3.2** onwards — see *Logout* below.
+
+Finally, `signIn()` never redirects to `loginPath` when the user is **already on an authentication
+screen** (`isAuthRoute(url, loginPath)` — the configured login path or `/logout`, query params
+included). They are already where they belong; redirecting would only replace the page they are
+reading, and carry a `returnUrl` pointing back at it.
+
+For a user auto-authenticated server-side (OIDC, resolved to `sso`), the recovery is **silent**:
+
+```mermaid
+sequenceDiagram
+    participant App
+    participant EI as errorInterceptorFn
+    participant Sign as signIn
+    participant Boot as bootstrapApp
+    participant Login as login (atomic)
+    App->>EI: API call → 401 (token expired)
+    EI->>Sign: signIn() (AUTH_RETRIED guard)
+    Note over Sign: authMode = sso → window.location.reload()
+    Sign-->>Boot: (page reloads) initializeAppConfig → unknown
+    Boot->>Login: login() → unknown branch
+    Login->>Login: tryAutoAuthentication() (OIDC)
+    alt IdP session still valid
+        Login-->>Boot: 200 → sso → authenticated (silent)
+    else IdP session expired
+        Login-->>Boot: credentials → login form shown
+    end
+```
+
+There is **no reload loop**: after a cold reload `authMode` starts as `unknown` (not `sso`), so the
+`sso → reload` branch is not re-entered; the `unknown` branch either re-authenticates via the OIDC
+probe or deterministically shows the credentials form.
+
+## User override (impersonation)
+
+```mermaid
+flowchart TD
+    Open[OverrideUserDialog: enter user/domain] --> Set[setGlobalConfig userOverrideActive + userOverride]
+    Set --> Init[ApplicationService.initialize]
+    Init -->|ok| Welcome[notify success — UI now shows impersonated user]
+    Init -->|fail| Reset[reset override + notify error]
+```
+
+Impersonation is **header-driven**: while `userOverrideActive` is set, the auth interceptor adds
+`sinequa-override-user`/`-domain` to every request. The dialog therefore **re-initializes directly**
+(it does **not** call `login()`, which is a no-op in credentials mode) — re-fetching the stores as the
+impersonated user. Clearing the override (empty user/domain) and re-initializing returns to the admin.
+
+## Logout
+
+`UserMenu` → `handleLogout()` calls `logout()` (clears the local token via `deleteWebTokenCookie`).
+The challenge response may carry a `logoutUrl` — the **provider end-session endpoint** for OAuth/SAML:
+
+- **`logoutUrl` present** → `window.location.href = logoutUrl` ends the IdP session, so the next
+  handshake doesn't silently re-authenticate.
+- **no `logoutUrl`** (credentials, and ambient `sso`/`oidc`) → navigate to `/logout`.
+
+`/logout` renders the **`signedout`** view, **not** the sign-in form. This matters for the external
+modes (`sso`/`oauth`/`saml`): `SignInComponent` auto-initiates the handshake when `authMode` is
+external, so rendering it on `/logout` would immediately re-authenticate the user (a spinner that
+loops back in). `SignedOutComponent` instead shows a "signed out" confirmation with a single explicit
+*Sign in* action that routes to `loginPath` (which then drives the normal sign-in handshake).
+
+```mermaid
+flowchart TD
+    LO[UserMenu handleLogout → logout] --> Q{logoutUrl?}
+    Q -- yes (oauth/saml) --> Prov[location.href = logoutUrl → IdP end-session]
+    Q -- no --> Nav[navigate /logout]
+    Nav --> SO[AuthPageComponent: routeConfig.path = 'logout' → signedout view]
+    SO --> Btn[Sign in → loginPath → normal handshake]
+```
+
+### Requests that trail behind the logout
+
+An application does not stop the instant *Sign out* is clicked. A view being torn down as the router
+leaves the page (the preview reports a `Preview_Close` audit event from its teardown), a save already
+in flight, a telemetry event — all of them reach the server moments later, on a cookie that has just
+been deleted, and answer **401**.
+
+Nothing recovers from those any more:
+
+- `@sinequa/atomic` **2.3.2** closes the recovery from a deliberate `logout()` until the next
+  successful authentication. The 401 still reaches its caller; only the recovery is skipped;
+- `signIn()` refuses to redirect away from an authentication screen, which covers the applications
+  running on an earlier version of atomic;
+- `PreviewService.close()` does not report to a session it can already see is closed.
+
+Without them, the audit event's 401 re-probed the session, found it gone, and replaced the "signed
+out" confirmation with `/login?returnUrl=/logout` — so signing back in returned the user to the
+logout page.
+
+> `AuthPageComponent` selects the view from `routeConfig.path` (`logout` → `signedout`) and from the
+> `mode` query param (`changepassword` / `forgotpassword`), defaulting to `signin`.
+
+## Fatal errors → the error page
+
+When authentication succeeds but the app cannot initialize, the user is sent to `/error` with a
+human-readable reason instead of a blank app:
+
+- a bad app name returns a **500** `app not found: '<app>'` from `fetchApp` / `initializeAppConfig`
+  (the message is preserved by `@sinequa/atomic`'s response handler);
+- `bootstrapApp` (pre-login and post-sign-in) and the credentials login flow navigate to
+  `/error?message=<reason>`;
+- `ErrorComponent` reads the `message` query param and displays it.
+
+## See also
+
+- [`bootstrapApp`](./utils/bootstrap-app.mdx), [`AuthGuard`](./guards/auth.mdx),
+  [`errorInterceptorFn`](./interceptors/error.mdx).
+- `@sinequa/atomic` → *Authentication flows* and *AuthMode* for the core detection, `login()`
+  resolution, the **OIDC / server-side auto-authentication** probe, **token-expiry re-authentication**,
+  the OAuth/SAML redirect loop guard, and error envelopes.

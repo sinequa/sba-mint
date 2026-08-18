@@ -39,6 +39,28 @@ Thumbs.db
 docusaurus/build/*
 docusaurus/node_modules/*
 
+# Documentation site (Fumadocs on React Router)
+/docs-site/node_modules/
+/docs-site/build/
+/docs-site/.react-router/
+/docs-site/.source/
+
+# La copie synchronisee de la documentation Mint.
+#
+# La source commitee est `docs/`, a la racine du depot. `scripts/sync-docs.mjs` la
+# recopie telle quelle sous content/docs/, ou Fumadocs la lit : commiter les deux
+# mettrait le meme texte a deux endroits dans git. Meme regime que `docusaurus/docs/`
+# avant elle, qui etait genere et ignore.
+#
+# Les copies de `atomic` et `atomic-angular`, elles, SONT commitees : leurs sources
+# vivent dans d'autres depots, et ce depot doit pouvoir builder sa documentation sans
+# les avoir a cote. Les meta.json restent versionnes partout — ils sont la navigation,
+# pas du contenu synchronise.
+#
+# Un seul chemin suffit depuis que Mint est un groupe de dossier : tout son contenu, son
+# meta.json compris, atterrit sous `(mint)/`.
+/docs-site/content/docs/(mint)/
+
 # Scoped translations copied from @sinequa/atomic-angular and @sinequa/assistant
 # by `transloco-scoped-libs` (see transloco.config.ts), run from the npm postinstall.
 # Allow-list, not deny-list: everything under src/assets/i18n/ is generated EXCEPT the
