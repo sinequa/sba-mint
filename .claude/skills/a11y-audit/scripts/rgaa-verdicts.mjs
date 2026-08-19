@@ -69,7 +69,7 @@ const stableKey = path => (path ?? "").replace(NG_STATE_CLASSES, "");
  */
 const PACKAGE_SIGNATURES = [
   [/\bsq-chat|\bast-|\bassistant\b/, "@sinequa/assistant"],
-  [/\bngx-sonner/, "ngx-sonner"],
+  [/\bdata-sonner-/, "sonner-a11y"],
   [/\bsq-agent|\bagt-/, "@sinequa/agent"]
 ];
 const packageOf = path => PACKAGE_SIGNATURES.find(([pattern]) => pattern.test(path ?? ""))?.[1] ?? null;
@@ -91,7 +91,7 @@ const withPackage = path => {
 const WITNESS_LABELS = {
   assistantChat: "le panneau de chat de @sinequa/assistant",
   agentChat: "le chat de l'agent",
-  toaster: "le conteneur de toasts (ngx-sonner)",
+  toaster: "le conteneur de toasts (sonner-a11y)",
   toastOnScreen: "un toast affiché"
 };
 const noWitness = (data, name, protocol) => {
@@ -523,12 +523,13 @@ export const VERDICTS = {
     const fired = validity.map(id => axeRule(data, id)).filter(Boolean);
     if (fired.length) {
       // Each failing rule names the nodes it fired on, annotated with the package that rendered them:
-      // the known offender here is ngx-sonner's <ol> holding <ngx-sonner-toast> children instead of
-      // <li>, and a rule id alone does not say whose markup to go and fix.
-      // The selector axe reports is often useless on its own — the toaster's is a bare `ol`. Its `html`
-      // and its `summary` carry the identifying names (`data-sonner-toaster`, and the disallowed child
-      // `ngx-sonner-toast`), so the package is resolved from all three, and the summary's own wording is
-      // what tells a developer what to change.
+      // a rule id alone does not say whose markup to go and fix.
+      // The selector axe reports is often useless on its own — a bare `ol` or `li`. Its `html` and its
+      // `summary` carry the identifying names, so the package is resolved from all three, and the
+      // summary's own wording is what tells a developer what to change.
+      // The toaster used to be the standing offender here: ngx-sonner put <ngx-sonner-toast> children
+      // straight into its <ol>. `sonner-a11y` replaced it and emits real <li role="listitem">, so this
+      // criterion no longer has a known owner — whatever fires now is news.
       const describe = rule =>
         `${rule.id} (${rule.total}) → ` +
         list(
@@ -544,7 +545,7 @@ export const VERDICTS = {
     return ok("aucune règle de validité structurelle en échec (ids dupliqués, ARIA invalide, imbrications interdites)", {
       residual:
         snapshot(data)?.witnesses?.toastOnScreen === false
-          ? "aucun toast affiché pendant le passage : le balisage du toaster (ngx-sonner, <ol> contenant des <ngx-sonner-toast> et non des <li>) n'a pas été mesuré — c'est là que vit le défaut connu de ce critère. Une validation W3C complète du DOM généré n'a pas été rejouée non plus"
+          ? "aucun toast affiché pendant le passage : le balisage du toaster (sonner-a11y, <ol role=\"list\"> contenant des <li role=\"listitem\">) n'a pas été mesuré. C'est là que vivait le défaut connu de ce critère du temps de ngx-sonner ; la correction n'est donc pas constatée non plus. Une validation W3C complète du DOM généré n'a pas été rejouée non plus"
           : "une validation W3C complète du DOM généré n'a pas été rejouée"
     });
   },

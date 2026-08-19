@@ -1,7 +1,7 @@
 import { afterNextRender, ChangeDetectorRef, Component, effect, inject, signal } from "@angular/core";
 import { Router, RouterModule } from "@angular/router";
 import { RowGridComponent } from "@components/row-grid/row-grid";
-import { TranslocoPipe, TranslocoService } from "@jsverse/transloco";
+import { provideTranslocoScope, TranslocoPipe, TranslocoService } from "@jsverse/transloco";
 
 import { getQueryParamsFromUrl, notify } from "@sinequa/atomic";
 import { ApplicationService, SavedSearchesService, SearchItem } from "@sinequa/atomic-angular";
@@ -11,7 +11,8 @@ import { StarIcon, TrashIcon } from "@sinequa/ui";
 @Component({
   selector: "SavedSearches",
   imports: [RouterModule, TranslocoPipe, ButtonComponent, RowGridComponent, TrashIcon, StarIcon],
-  templateUrl: "./saved-searches.component.html"
+  templateUrl: "./saved-searches.component.html",
+  providers: [provideTranslocoScope("searches")]
 })
 export class SavedSearchesComponent {
   cdr = inject(ChangeDetectorRef);

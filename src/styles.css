@@ -29,6 +29,10 @@
    part of THIS Tailwind pass — see the long comment at the top of the file for why a separate
    bundle cannot work. */
 @import "./styles/agent-theme.css";
+/* Galactik colours for the toasts, which live in a shadow root: inherited custom properties are the
+   only way in, so they are declared rather than applied as classes. Has to sit after the two token
+   sheets above, whose variables it reads. */
+@import "./styles/sonner-tokens.css";
 /* Utilities shipped by the agent library itself: backdrop-glass, shadow-menu(-dark),
    animate-thinking-dot (its thinking dots), pmenu-scrollbar, plus two .sheet-portal rules. */
 @import "../node_modules/@sinequa/agent/css/utilities.css";

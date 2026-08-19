@@ -50,26 +50,3 @@
 </sidebar-provider>
 
 <MultiSelectionToolbar class="z-(--z-multiselection)" (updatedCollections)="onUpdatedCollections()" />
-
-<!-- RGAA 13.11 : sans bouton de fermeture, un toast ne se ferme qu'au balayage — ngx-sonner écoute
-     pointerdown puis pointermove — et un geste complexe doit avoir son équivalent simple. `closeButton`
-     est une entrée de la librairie, pas un contournement : elle vaut false par défaut. La liaison est
-     explicite parce que l'entrée est déclarée `input(false)` sans transformation booléenne, si bien
-     qu'un attribut nu passerait la chaîne vide, qui est fausse.
-     Le bouton étant `unstyled` comme le reste, il porte ici son habillage et son anneau de focus. -->
-<ngx-sonner-toaster
-  expand
-  visibleToasts="10"
-  [closeButton]="true"
-  [toastOptions]="{
-    unstyled: true,
-    classes: {
-      toast: 'min-w-80 w-80 flex gap-1 items-center shadow-md rounded-md p-4',
-      closeButton:
-        'absolute top-2 right-2 inline-flex size-5 cursor-pointer items-center justify-center rounded-(--radius-sm) border border-solid border-(--stroke-primary-muted) bg-(--bg-neutral-white) text-(--font-primary-base) focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--stroke-focus)',
-      success: 'bg-(--bg-success-base-alt) text-(--font-success-base)',
-      error: 'bg-(--bg-error-base-alt) text-(--font-error-base)',
-      info: 'bg-(--bg-info-base-alt) text-(--font-info-base)',
-      warning: 'bg-(--bg-warning-base-alt) text-(--font-warning-base)'
-    }
-  }" />

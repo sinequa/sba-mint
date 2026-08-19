@@ -1,13 +1,12 @@
 import { Location, NgTemplateOutlet } from "@angular/common";
 import { Component, computed, Input, inject, input, model, output, signal, viewChild } from "@angular/core";
 import { TranslocoPipe, TranslocoService } from "@jsverse/transloco";
-import { Article } from "@sinequa/atomic";
+import { Article, notify } from "@sinequa/atomic";
 import { AppStore, BookmarkButtonComponent, PreviewService, QueryParamsStore, SelectionStore } from "@sinequa/atomic-angular";
 import { ButtonComponent } from "@sinequa/galactik";
 // icons + the sheet directive have no galactik equivalent yet (see GALACTIK_TOKENS_MIGRATION.md).
 // `Separator` is gone too: replaced by native markup + tokens in the template.
 import { ArrowLeftIcon, ArrowUpRightFromSquareIcon, CircleCheckIconComponent, EyeIcon, EyeSlashIcon, LinkIcon, SheetCloseDirective } from "@sinequa/ui";
-import { toast } from "ngx-sonner";
 import { PreviewDialogComponent } from "../dialog/preview-dialog";
 
 export type PreviewNavbarConfig = {
@@ -127,7 +126,7 @@ export class PreviewNavbarComponent {
         this.copied.set(false);
       }, 2000);
 
-      toast.success(this.transloco.translate("preview.linkCopiedToClipboard"), { duration: 2000 });
+      notify.success(this.transloco.translate("preview.linkCopiedToClipboard"), { duration: 2000 });
     }
   }
 

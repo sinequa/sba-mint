@@ -43,7 +43,7 @@ export const topicOf = criterion => TOPICS[Number(criterion.split(".")[0])] ?? "
  */
 export const ASK_SINCE = {
   "1.2":
-    "Cette demande est traitée : l'icône d'ouverture/fermeture du panneau latéral porte aria-hidden et ne figure plus parmi les éléments exposés. Ce que la mesure relève aujourd'hui est ailleurs, et dans des gabarits de librairie : l'icône d'avertissement d'un message de chat de @sinequa/assistant, plus l'icône et la croix de fermeture des toasts de ngx-sonner. Ces éléments ne sont rendus que par un backend qui sert l'assistant, ce qui explique qu'ils n'apparaissent pas sur tous les passages."
+    "Cette demande est traitée : l'icône d'ouverture/fermeture du panneau latéral porte aria-hidden et ne figure plus parmi les éléments exposés. Les deux svg exposés que la mesure relevait dans les toasts ont disparu avec le retrait de ngx-sonner : sonner-a11y pose aria-hidden sur l'icône du toast comme sur la croix de son bouton de fermeture. Ce qui reste est ailleurs, et dans un gabarit de librairie : l'icône d'avertissement d'un message de chat de @sinequa/assistant, rendue seulement par un backend qui sert l'assistant, ce qui explique qu'elle n'apparaisse pas sur tous les passages."
 };
 
 /**
@@ -122,14 +122,14 @@ export const OWNERS = {
     note: "le champ de saisie du chat n'a qu'un placeholder, sans étiquette ni aria-label : rien dans une feuille de style ne pose un nom accessible. Les deux autres fautifs, eux, sont corrigés : le champ de recherche d'une facette dit désormais quelle facette il filtre, et la case « tout sélectionner » de son en-tête porte un nom (galactik SearchInput/Checkbox, entrée aria-label, alimentée par aggregation-panel)"
   },
   "1.2": {
-    repo: "assistant + ngx-sonner",
-    file: "sba/assistant/projects/assistant/chat/chat.component.html (svg.search-warning), node_modules/ngx-sonner (ngx-sonner-icon, bouton de fermeture)",
-    note: "trois svg décoratifs exposés, tous dans des gabarits de librairie, aucun atteignable depuis une feuille de style. Le premier est celui de @sinequa/assistant : l'icône d'avertissement de sq-chat-message (svg.search-warning), sans aria-hidden — c'est la cause principale, et elle n'apparaît que sur un backend qui sert l'assistant. Les deux autres viennent de ngx-sonner, qui n'émet aucun aria-hidden nulle part : l'icône du toast et la croix de son bouton de fermeture. Cette dernière est arrivée avec le correctif du 13.11 (closeButton) — le balayage a désormais son équivalent au clic, au prix d'un svg de plus dans un contrôle déjà nommé : échange assumé, le défaut échangé étant le moins grave"
+    repo: "assistant",
+    file: "sba/assistant/projects/assistant/chat/chat.component.html (svg.search-warning)",
+    note: "un svg décoratif exposé, dans un gabarit de librairie, non atteignable depuis une feuille de style : l'icône d'avertissement de sq-chat-message de @sinequa/assistant (svg.search-warning), sans aria-hidden. Elle n'apparaît que sur un backend qui sert l'assistant. Les deux autres fautifs de ce critère ont disparu avec le remplacement de ngx-sonner par sonner-a11y, qui pose aria-hidden sur l'icône du toast comme sur la croix de son bouton de fermeture — la croix qui était le prix assumé du correctif du 13.11 ne coûte plus rien"
   },
   "8.2": {
-    repo: "ngx-sonner + assistant",
-    file: "node_modules/ngx-sonner, sba/assistant/projects/assistant/chat/chat-message.component (details[role=\"button\"])",
-    note: "deux fautifs, aucun dans Mint. ngx-sonner : le <ol> des toasts contient des <ngx-sonner-toast> et non des <li> — seul un role=\"list\"/\"listitem\" posé en amont le corrigerait. @sinequa/assistant : les panneaux repliables « progression » et « références » d'un message de chat sont des <details role=\"button\"> contenant des éléments focalisables, ce que axe relève en nested-interactive. Ce second fautif n'apparaît que sur un backend qui sert l'assistant, ce qui explique qu'il surgisse d'un passage à l'autre sans qu'une ligne de code ait bougé"
+    repo: "assistant",
+    file: "sba/assistant/projects/assistant/chat/chat-message.component (details[role=\"button\"])",
+    note: "un seul fautif restant, pas dans Mint : les panneaux repliables « progression » et « références » d'un message de chat de @sinequa/assistant sont des <details role=\"button\"> contenant des éléments focalisables, ce que axe relève en nested-interactive. Il n'apparaît que sur un backend qui sert l'assistant, ce qui explique qu'il surgisse d'un passage à l'autre sans qu'une ligne de code ait bougé. Le second fautif, le <ol> de toasts de ngx-sonner peuplé de <ngx-sonner-toast> au lieu de <li>, a disparu avec le passage à sonner-a11y, qui émet de vrais <li role=\"listitem\">"
   }
 };
 

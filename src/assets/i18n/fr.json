@@ -214,5 +214,17 @@
   "widgets": "Widgets",
   "clearSearch": "Effacer la recherche",
   "previewTabs": "Liste d'onglets de l'aperçu du document",
-  "toggleSidebar": "Afficher ou masquer la barre latérale"
+  "toggleSidebar": "Afficher ou masquer la barre latérale",
+  "toast": {
+    "region": "Notifications",
+    "close": "Fermer la notification",
+    "action": "Action",
+    "type": {
+      "success": "Succès",
+      "error": "Erreur",
+      "info": "Information",
+      "warning": "Avertissement",
+      "loading": "Chargement"
+    }
+  }
 }

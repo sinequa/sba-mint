@@ -171,8 +171,10 @@ const todoSection = (() => {
         // a published package — which changes both who fixes it and how long it takes.
         const owned = rows.filter(row => row.owner);
         if (!owned.length) return "";
-        // `repo` may name several packages for one criterion ("assistant + ngx-sonner"), so it is split
-        // before deduplication — otherwise the summary lists "assistant, assistant + ngx-sonner".
+        // `repo` may name several packages for one criterion ("assistant + galactik"), so it is split
+        // before deduplication — otherwise the summary lists "assistant, assistant + galactik". No
+        // entry needs it since sonner-a11y took the toaster's two criteria down to a single owner, but
+        // the next shared non-conformity will.
         const repos = [...new Set(owned.flatMap(row => row.owner.repo.split("+").map(name => name.trim())))].sort();
         return ` <strong>${owned.length} sur ${rows.length} ne sont pas corrigeables dans Mint</strong> : le balisage en cause appartient à ${repos.join(", ")}. Chaque ligne nomme le dépôt et le fichier à reprendre.`;
       })()}</p>

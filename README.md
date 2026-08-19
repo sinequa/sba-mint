@@ -113,7 +113,7 @@ migration touched them.
 - **Styling:** TailwindCSS, CSS
 - **Linting & Formatting:** ESLint, Prettier
 - **Build Tools:** Angular CLI, TypeScript
-- **Other:** Husky (git hooks), lint-staged, ngx-sonner, RxJS
+- **Other:** Husky (git hooks), lint-staged, sonner-a11y, RxJS
 
 ---
 

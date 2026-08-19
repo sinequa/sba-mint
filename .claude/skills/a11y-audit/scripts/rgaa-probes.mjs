@@ -698,8 +698,13 @@ export const SNAPSHOT = `(() => {
   const witnesses = {
     assistantChat: !!document.querySelector('sq-chat-v3, sq-chat-message, .ast-input-container'),
     agentChat: !!document.querySelector('agt-chat, sq-agent-chat, [data-agent-instance]'),
-    toaster: !!document.querySelector('ngx-sonner-toaster'),
-    toastOnScreen: !!document.querySelector('ngx-sonner-toast')
+    // sonner-a11y renders into a shadow root, so only its host is reachable from the document: the
+    // toasts themselves have to be looked up through shadowRoot. It is open, so this works, and so
+    // does axe-core's own traversal. A light-DOM query for the toast would come back false on a page
+    // that has one on screen, which is the "no witness" case this map exists to tell apart from a
+    // genuine pass. No backticks in here: this whole probe is a template literal.
+    toaster: !!document.querySelector('[data-sonner-toasters]'),
+    toastOnScreen: !!document.querySelector('[data-sonner-toasters]')?.shadowRoot?.querySelector('[data-sonner-toast]')
   };
 
   return {

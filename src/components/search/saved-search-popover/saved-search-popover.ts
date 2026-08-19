@@ -35,7 +35,7 @@ import { StarIcon } from "@sinequa/ui";
     InputControlDirective,
     FormField
   ],
-  providers: [provideTranslocoScope("search-input")],
+  providers: [provideTranslocoScope("search-input", "searches")],
   template: `
     <dialog #dialog (closed)="call.end($event)">
       <DialogContent size="md">
@@ -136,7 +136,8 @@ export const SaveSearchName = createCallable<string, DialogResult>(SavedSearchNa
   `,
   host: {
     class: "flex"
-  }
+  },
+  providers: [provideTranslocoScope("searches")]
 })
 export class SavedSearchPopover {
   protected readonly userSettingsStore = inject(UserSettingsStore);

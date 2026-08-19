@@ -214,5 +214,17 @@
   "widgets": "Widgets",
   "clearSearch": "Clear search",
   "previewTabs": "Document preview tabs",
-  "toggleSidebar": "Toggle sidebar"
+  "toggleSidebar": "Toggle sidebar",
+  "toast": {
+    "region": "Notifications",
+    "close": "Close notification",
+    "action": "Action",
+    "type": {
+      "success": "Success",
+      "error": "Error",
+      "info": "Information",
+      "warning": "Warning",
+      "loading": "Loading"
+    }
+  }
 }

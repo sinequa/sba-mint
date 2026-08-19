@@ -1,12 +1,11 @@
 import { afterNextRender, Component, computed, effect, inject, signal, untracked } from "@angular/core";
 import { Router, RouterModule } from "@angular/router";
 import { RowGridComponent } from "@components/row-grid/row-grid";
-import { TranslocoPipe, TranslocoService } from "@jsverse/transloco";
-import { getRelativeDate } from "@sinequa/atomic";
+import { provideTranslocoScope, TranslocoPipe, TranslocoService } from "@jsverse/transloco";
+import { getRelativeDate, notify } from "@sinequa/atomic";
 import { ApplicationService, SearchItem, TranslocoDateImpurePipe, UserSettingsStore } from "@sinequa/atomic-angular";
 import { ButtonComponent } from "@sinequa/galactik";
 import { HistoryIcon, TrashIcon } from "@sinequa/ui";
-import { toast } from "ngx-sonner";
 
 /** A row of the history grid: either a day heading, or one of that day's searches. */
 type HistoryRow = { kind: "day"; date: string } | { kind: "search"; search: SearchItem };
@@ -96,7 +95,7 @@ type HistoryRow = { kind: "day"; date: string } | { kind: "search"; search: Sear
       }
     </div>
   `,
-  providers: [TranslocoDateImpurePipe]
+  providers: [TranslocoDateImpurePipe, provideTranslocoScope("searches")]
 })
 export class RecentSearchesComponent {
   readonly getRelativeDate = getRelativeDate;
@@ -157,7 +156,7 @@ export class RecentSearchesComponent {
     const index = this.userSettingsStore.recentSearches().findIndex(s => s === search);
     await this.userSettingsStore.deleteRecentSearch(index);
 
-    toast.success("Recent search deleted");
+    notify.success(this.transloco.translate("searches.recent.deleted"));
   }
 
   /**

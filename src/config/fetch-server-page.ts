@@ -1,8 +1,7 @@
 import { Injector, inject, runInInjectionContext } from "@angular/core";
 import { TranslocoService } from "@jsverse/transloco";
-import { Article, Query, QueryParams, Result } from "@sinequa/atomic";
+import { Article, notify, Query, QueryParams, Result } from "@sinequa/atomic";
 import { AppStore, QueryService, SelectionService } from "@sinequa/atomic-angular";
-import { toast } from "ngx-sonner";
 import { lastValueFrom, map, take } from "rxjs";
 
 /**
@@ -45,7 +44,7 @@ export function canRunQuery({
  * « searchInput.allowEmptySearch » dans le toast. `selectTranslate` charge le scope puis émet.
  */
 export function notifyEmptySearchNotAllowed(translocoService: TranslocoService): void {
-  void lastValueFrom(translocoService.selectTranslate("allowEmptySearch", {}, "search-input").pipe(take(1))).then(message => toast.info(message));
+  void lastValueFrom(translocoService.selectTranslate("allowEmptySearch", {}, "search-input").pipe(take(1))).then(message => notify.info(message));
 }
 
 export function fetchServerPage(

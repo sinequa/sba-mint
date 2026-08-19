@@ -13,7 +13,6 @@ import {
 } from "@sinequa/atomic-angular";
 import { SidebarInsetComponent, SidebarProviderComponent, SidebarTriggerComponent } from "@sinequa/ui";
 import { QueryClient } from "@tanstack/angular-query-experimental";
-import { ExternalToast, NgxSonnerToaster, toast } from "ngx-sonner";
 import { MainSidebarComponent } from "./components/sidebar";
 import { UnderDevelopment } from "./components/under-development.dialog";
 import { injectCurrentUrl } from "../utils/routing";
@@ -23,7 +22,6 @@ import { injectCurrentUrl } from "../utils/routing";
   imports: [
     RouterOutlet,
     MainSidebarComponent,
-    NgxSonnerToaster,
     MultiSelectionToolbarComponent,
     SidebarProviderComponent,
     SidebarInsetComponent,
@@ -75,22 +73,6 @@ export class AppComponent {
     });
 
     const controller = new AbortController();
-
-    // Listen for custom notifications and display them using ngx-sonner
-    addEventListener(
-      "notification",
-      (event: Event) => {
-        const customEvent = event as CustomEvent<{
-          type: "success" | "warning" | "info" | "error";
-          title?: string;
-          message: string;
-          options?: ExternalToast;
-        }>;
-        const { type, message, options } = customEvent.detail;
-        toast[type](message, options);
-      },
-      { signal: controller.signal }
-    );
 
     // Keep the `dark` class in sync with the persisted theme preference (ES-32024).
     //

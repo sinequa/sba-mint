@@ -8,6 +8,7 @@ import { CustomReuseStrategy } from "@config/custom-reuse-strategy";
 import { appInterceptors } from "@config/interceptors/http-interceptors";
 import { provideAgent } from "@config/providers/agent.providers";
 import { provideAssistant } from "@config/providers/assistant.providers";
+import { provideToasts } from "@config/providers/toast.providers";
 import { provideTranslocoProviders } from "@config/transloco/transloco-providers";
 import { getComponentsForDocumentType } from "@registry/document-type-registry";
 import {
@@ -75,6 +76,11 @@ export const appConfig: ApplicationConfig = {
     // installs its single keydown listener in its constructor, so without this the shortcuts of the
     // first page would only start working once something else happened to inject it.
     provideKeyboardShortcuts(),
+
+    // Renders every notification of the application as a toast, through `sonner-a11y`. It has to be
+    // eager: it is the listener the `notify` helpers of `@sinequa/atomic` dispatch to, including the
+    // two providers below, so nothing must be able to fail before it is installed.
+    provideToasts(),
 
     // Surfaces failed backend requests as toasts, for the requests going through the client. It
     // complements `toastInterceptorFn` rather than replacing it: that one covers the HttpClient
