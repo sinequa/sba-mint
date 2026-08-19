@@ -58,8 +58,13 @@ import { SquareCheckBigIcon, SquareIcon, SquareMinusIcon } from "@sinequa/ui";
         class="flex items-center gap-1">
           <!-- role="checkbox" with a tri-state aria-checked, and a STABLE name: the label used to be
                the state ("Select all" / "Unselect all"), which would then say the same thing twice
-               once aria-checked carries it. The icon keeps showing the state on screen. -->
+               once aria-checked carries it. The icon keeps showing the state on screen.
+
+               min-w-0 is what lets the span below actually truncate: buttonVariants sets
+               whitespace-nowrap, so the button min-width: auto resolved to the whole label and the
+               truncate was inert. -->
           <button
+            class="min-w-0"
             role="checkbox"
             [attr.aria-checked]="selectedAll() === 'all' ? 'true' : selectedAll() === 'some' ? 'mixed' : 'false'"
             variant="tertiary"
@@ -77,16 +82,28 @@ import { SquareCheckBigIcon, SquareIcon, SquareMinusIcon } from "@sinequa/ui";
             }
             <span class="truncate">{{ "searches.selection.selectAll" | transloco }}</span>
           </button>
-        <sort-selector class="ms-auto" [result]="result()!" position="bottom-start" (onSort)="onSort($event)" />
+        <!-- min-w-0: the host is a flex item of this row, and its inner label already carries
+             hidden min-w-10 truncate sm:inline, so it stops shrinking at 40px instead of at its full width. -->
+        <sort-selector class="ms-auto min-w-0" [result]="result()!" position="bottom-start" (onSort)="onSort($event)" />
 
         <!-- AI Overview visibility. One-way binding, not [(checked)]: the user settings store owns
              the state (app-search-overview reads the same collapseAssistant). Nesting the switch in
              a <label> is the pattern the library documents (docs/form/switch.md) — it has no
-             projected content of its own. -->
+             projected content of its own.
+
+             min-w-0 and NOT shrink-0: with a preview open the results column is capped at 50% of the
+             row, so this bar has to be able to squeeze. shrink-0 pinned the label at its max-content
+             width, and the text was a bare node with no way to truncate or wrap — so it spilled out of
+             the column and painted over the preview panel. Hence the span as well: only an element can
+             carry truncate. The accessible name is unchanged, the text stays whole in the DOM and only
+             its painting is cut. German (KI-Übersicht) is the worst case.
+
+             The switch keeps its incompressible 44px touch target (w-11 h-11 in switchRootVariants);
+             the min-content of the whole row still lands well under the width the column has left. -->
         @if (allowAI()) {
-          <label class="ms-2 flex shrink-0 cursor-pointer items-center gap-2 text-sm">
+          <label class="ms-2 flex min-w-0 cursor-pointer items-center gap-2 text-sm">
             <switch size="xsmall" [checked]="showOverview()" (checkedChange)="onToggleOverview($event)" />
-            {{ "aiOverview" | transloco }}
+            <span class="truncate">{{ "aiOverview" | transloco }}</span>
           </label>
         }
       </section>

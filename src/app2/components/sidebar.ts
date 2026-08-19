@@ -142,7 +142,21 @@ import { filter } from "rxjs";
           @if (isAdminOrDelegatedAdmin()) {
             <sidebar-user-menu-content>
               <sidebar-menu-item>
-                <sidebar-menu-button [tooltip]="isCollapsed() ? fullname() || email() : ''" tooltip-position="right" size="lg" class="rounded-(--radius-sm)">
+                <!-- group-data-[collapsible=icon]:size-9! — en mode réduit, la librairie force le bouton à 32px en
+                     !important sur une boîte overflow-hidden, alors que l'avatar galactik medium mesure 36px
+                     (--row-height-md) et refuse de rétrécir (shrink-0). Les 4px de débord étaient donc rognés, et le
+                     rond apparaissait coupé. Le rail réduit vaut 4rem (voir app.component.html) moins le px-3 du
+                     pied, soit 40px utiles : les 36px y tiennent, on élargit la boîte au lieu de rapetisser l'avatar.
+                     Le ! est indispensable pour battre le size-8! de la librairie ; tailwind-merge déduplique les deux
+                     (même groupe, même modificateur) et la classe de l'application est passée en dernier à son cn().
+                     Un size-8 posé sur l'<Avatar> ne suffirait pas : tailwind-merge ne déduplique pas size-8 contre
+                     w-(--row-height-md), le gagnant dépendrait de l'ordre du CSS généré.
+
+                     Le bloc nom/e-mail est masqué plutôt que laissé au seul overflow-hidden du bouton : il restait
+                     frère flex de l'avatar et pesait sur le calcul de largeur. L'infobulle du bouton porte déjà la
+                     même information en mode réduit.
+                     (Aucun backtick ici : le gabarit est un template literal.) -->
+                <sidebar-menu-button [tooltip]="isCollapsed() ? fullname() || email() : ''" tooltip-position="right" size="lg" class="rounded-(--radius-sm) group-data-[collapsible=icon]:size-9!">
                   <Avatar aria-hidden="true" size="medium" class="bg-(--sidebar-avatar) text-(--sidebar-avatar-foreground)">
                     <AvatarImage [src]="profilePhoto()" width="44" height="44" alt="" />
                     <AvatarFallback class="bg-(--sidebar-avatar) text-(--sidebar-avatar-foreground)">
@@ -154,7 +168,7 @@ import { filter } from "rxjs";
                     </AvatarFallback>
                   </Avatar>
 
-                  <div class="grid flex-1 text-left text-sm leading-tight">
+                  <div class="grid flex-1 text-left text-sm leading-tight group-data-[collapsible=icon]:hidden">
                     <span class="truncate font-medium">{{ fullname() }}</span>
                     <span class="truncate text-xs">{{ email() }}</span>
                   </div>
@@ -163,7 +177,21 @@ import { filter } from "rxjs";
             </sidebar-user-menu-content>
           } @else {
             <sidebar-menu-item>
-              <sidebar-menu-button [tooltip]="isCollapsed() ? fullname() || email() : ''" tooltip-position="right" size="lg" class="rounded-(--radius-sm)">
+              <!-- group-data-[collapsible=icon]:size-9! — en mode réduit, la librairie force le bouton à 32px en
+                   !important sur une boîte overflow-hidden, alors que l'avatar galactik medium mesure 36px
+                   (--row-height-md) et refuse de rétrécir (shrink-0). Les 4px de débord étaient donc rognés, et le
+                   rond apparaissait coupé. Le rail réduit vaut 4rem (voir app.component.html) moins le px-3 du
+                   pied, soit 40px utiles : les 36px y tiennent, on élargit la boîte au lieu de rapetisser l'avatar.
+                   Le ! est indispensable pour battre le size-8! de la librairie ; tailwind-merge déduplique les deux
+                   (même groupe, même modificateur) et la classe de l'application est passée en dernier à son cn().
+                   Un size-8 posé sur l'<Avatar> ne suffirait pas : tailwind-merge ne déduplique pas size-8 contre
+                   w-(--row-height-md), le gagnant dépendrait de l'ordre du CSS généré.
+
+                   Le bloc nom/e-mail est masqué plutôt que laissé au seul overflow-hidden du bouton : il restait
+                   frère flex de l'avatar et pesait sur le calcul de largeur. L'infobulle du bouton porte déjà la
+                   même information en mode réduit.
+                   (Aucun backtick ici : le gabarit est un template literal.) -->
+              <sidebar-menu-button [tooltip]="isCollapsed() ? fullname() || email() : ''" tooltip-position="right" size="lg" class="rounded-(--radius-sm) group-data-[collapsible=icon]:size-9!">
                 <Avatar aria-hidden="true" size="medium" class="bg-(--sidebar-avatar) text-(--sidebar-avatar-foreground)">
                   <AvatarImage [src]="profilePhoto()" width="44" height="44" alt="" />
                   <AvatarFallback class="bg-(--sidebar-avatar) text-(--sidebar-avatar-foreground)">
@@ -175,7 +203,7 @@ import { filter } from "rxjs";
                   </AvatarFallback>
                 </Avatar>
 
-                <div class="grid flex-1 text-left text-sm leading-tight">
+                <div class="grid flex-1 text-left text-sm leading-tight group-data-[collapsible=icon]:hidden">
                   <span class="truncate font-medium">{{ fullname() }}</span>
                   <span class="truncate text-xs">{{ email() }}</span>
                 </div>

@@ -241,8 +241,13 @@
     <!-- column 2 — main results. Centered by default; only the preview pushes it left, so it can
          claim the room it needs to stay usable. `mx-auto` stays on in both states: the auto margins
          only have slack to center it while there is no preview claiming the rest of the row. Width
-         is driven by a single animatable max-width (see the styles block), not by swapping classes. -->
-    <div class="main-column relative mx-auto flex w-full flex-col px-2.5" [class.with-preview]="hasPreview()">
+         is driven by a single animatable max-width (see the styles block), not by swapping classes.
+
+         `min-w-0` is load-bearing beside that max-width: as a flex item the column's `min-width: auto`
+         resolves to its min-content size, and a min-width WINS over a max-width. Without it the column
+         simply grew past the 50% cap, and the options bar — whose labels could not truncate on their
+         own — painted over the preview panel instead of squeezing. -->
+    <div class="main-column relative mx-auto flex w-full min-w-0 flex-col px-2.5" [class.with-preview]="hasPreview()">
       <!-- See the mobile branch: the page needs one level-one heading, and the search bar already
            carries the same information on screen. -->
       <ng-container *ngTemplateOutlet="zoneSkipLinks" />
