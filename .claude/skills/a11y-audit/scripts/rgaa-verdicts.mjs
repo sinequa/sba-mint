@@ -358,8 +358,29 @@ export const VERDICTS = {
     const gluedCounts = visibleOnly(s.tabs).filter(t => /[^\s\d]\d{2,}\s*$/.test(t.name));
     if (gluedCounts.length) issues.push(`${gluedCounts.length} onglet(s) au nom illisible (compteur collé) : ${list(gluedCounts.map(t => `« ${t.name} »`))}`);
     if (s.namelessButtons?.length) issues.push(`${s.namelessButtons.length} bouton(s) sans nom accessible : ${list(s.namelessButtons.map(b => b.path))}`);
-    const untranslated = data.scenes.language?.reached ? (data.scenes.language.sampleLabels ?? []).filter(label => /more tabs|settings|search$/i.test(label)) : [];
-    if (untranslated.length) issues.push(`intitulé(s) non traduit(s) en français : ${list(untranslated.map(l => `« ${l} »`))}`);
+    /*
+     * Les intitulés restés dans une autre langue — « More tabs » dans une interface en français, pour
+     * reprendre l'exemple de l'auditeur.
+     *
+     * Ce test lisait `scenes.language.sampleLabels` filtré par une liste de mots anglais, et il ne
+     * pouvait rien dire : `sampleLabels` n'existe que dans le repli `browserLocale` de la scène,
+     * jamais à la racine d'une scène réussie, et la garde `scene.reached` fermait l'autre branche —
+     * mort dans les deux sens. La liste de mots était de toute façon fausse : dans une interface
+     * légitimement anglaise, elle aurait dénoncé chaque intitulé.
+     *
+     * La mesure remplaçante confronte chaque intitulé visible aux paquets de traduction de
+     * l'application (`foreignLabels`) : est fautif celui qui appartient au paquet d'une AUTRE langue
+     * et pas à celle déclarée.
+     */
+    // `contentLanguage` est relevé AVANT la bascule de langue : c'est bien l'interface telle qu'elle
+    // est servie qu'il faut juger, pas celle d'après un changement provoqué par le harnais.
+    const foreign = data.scenes.language?.contentLanguage?.foreignLabels ?? [];
+    const foreignUndecidable = data.scenes.language?.contentLanguage?.labelsInNoBundle ?? 0;
+    if (foreign.length) {
+      issues.push(
+        `${foreign.length} intitulé(s) rendu(s) dans une autre langue que celle de l'interface : ${list(foreign.map(f => `« ${f.label} » (paquet ${f.inBundles.join("/")})`))}`
+      );
+    }
     // The theme submenu is the second component this criterion has to hold: choosing one theme
     // unchooses the others, so the active one has to be exposed. Three plain `menuitem` announce
     // three independent actions and leave the state to a check mark, which no screen reader reads.
@@ -391,6 +412,11 @@ export const VERDICTS = {
       {
         residual: [
           "l'annonce vocale des patterns composites (onglets, combobox) reste à confirmer au lecteur d'écran",
+          // La limite de la mesure des intitulés étrangers, énoncée plutôt que passée sous silence :
+          // un intitulé qui n'appartient à AUCUN paquet est indécidable par appartenance — nom propre,
+          // contenu du corpus, ou chaîne écrite en dur. C'est ce qui laisse passer un « Clear search »
+          // codé en dur, qu'aucune langue ne déclare.
+          foreignUndecidable ? `${foreignUndecidable} intitulé(s) n'appartiennent à aucun paquet de traduction : noms propres, contenu indexé ou chaînes écrites en dur — à départager à l'œil` : null,
           themeChoiceWhy ? `le choix du thème n'a pas pu être mesuré : ${themeChoiceWhy}` : null
         ]
           .filter(Boolean)

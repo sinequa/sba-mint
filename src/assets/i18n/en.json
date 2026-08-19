@@ -211,5 +211,8 @@
     "filters": "Filters",
     "widgets": "Shortcuts and history"
   },
-  "widgets": "Widgets"
+  "widgets": "Widgets",
+  "clearSearch": "Clear search",
+  "previewTabs": "Document preview tabs",
+  "toggleSidebar": "Toggle sidebar"
 }

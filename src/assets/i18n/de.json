@@ -192,5 +192,8 @@
     "filters": "Filter",
     "widgets": "Verknüpfungen und Verlauf"
   },
-  "widgets": "Widgets"
+  "widgets": "Widgets",
+  "clearSearch": "Suche löschen",
+  "previewTabs": "Tabs der Dokumentvorschau",
+  "toggleSidebar": "Seitenleiste ein- oder ausblenden"
 }

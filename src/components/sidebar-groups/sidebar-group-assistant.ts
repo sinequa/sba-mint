@@ -10,7 +10,11 @@ import { NAV_SHORTCUTS } from "./navigation-shortcuts";
   template: `
     @if (allowAI()) {
       <sidebar-menu>
-        <sidebar-menu-item aria-label="Chats" class="group-data-[collapsible=icon]:items-center">
+        <!-- Traduit, comme les trois autres intitulés de cette entrée : « Chats » était écrit en dur
+             et restait donc anglais dans une interface française, alors que la clé existe (« fr »
+             donne « Discussions »). Le conteneur est exposé — rôle generic, mais portant bien ce nom
+             dans l'arbre d'accessibilité — donc l'attribut était lu tel quel (RGAA 7.1). -->
+        <sidebar-menu-item [attr.aria-label]="'chats' | transloco" class="group-data-[collapsible=icon]:items-center">
           <sidebar-menu-button
             aria-hidden="true" tabindex="-1"
             [tooltip]="isCollapsed() ? ('chats' | transloco) : ''"

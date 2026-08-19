@@ -22,7 +22,7 @@ import { ButtonComponent, InputGroupAddonComponent, InputGroupComponent, InputGr
           [class]="value()
             ? 'rotate-90 opacity-100 cursor-pointer transition-[rotate,opacity] duration-500'
             : 'rotate-0 opacity-0 pointer-events-none transition-[rotate,opacity] duration-500'"
-          aria-label="Clear search"
+          [attr.aria-label]="'clearSearch' | transloco"
           [tabindex]="value() ? 0 : -1"
           (keydown.enter)="clearSearch($event)"
           (click)="clearSearch($event)">

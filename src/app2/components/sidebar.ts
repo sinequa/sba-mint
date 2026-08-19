@@ -63,9 +63,16 @@ import { filter } from "rxjs";
           <img class="h-8 w-32 object-contain object-left group-data-[collapsible=icon]:hidden content-[var(--logo-sidebar)/var(--logo-alt-text)]" alt="Logo Sinequa by ChapsVision" />
           <div class="logo-collapse-container relative hidden size-8 items-center justify-center group-data-[collapsible=icon]:flex">
             <div class="logo-small size-8 bg-contain bg-center bg-no-repeat transition-opacity" style="background-image: var(--logo-small)"></div>
-            <sidebar-trigger [tooltip]="'openSidebar' | transloco" tooltip-position="right" />
+            <!-- Le nom accessible reprend l'intitulé visible de l'infobulle, au lieu du « Toggle
+                 Sidebar » anglais que la librairie donne par défaut : chacun de ces deux
+                 déclencheurs n'est rendu que dans l'état où son verbe s'applique. -->
+            <sidebar-trigger [label]="'openSidebar' | transloco" [tooltip]="'openSidebar' | transloco" tooltip-position="right" />
           </div>
-          <sidebar-trigger [tooltip]="'closeSidebar' | transloco" tooltip-position="right" class="size-8 group-data-[collapsible=icon]:hidden" />
+          <sidebar-trigger
+            [label]="'closeSidebar' | transloco"
+            [tooltip]="'closeSidebar' | transloco"
+            tooltip-position="right"
+            class="size-8 group-data-[collapsible=icon]:hidden" />
         </div>
       </sidebar-header>
 

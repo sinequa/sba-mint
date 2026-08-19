@@ -57,7 +57,7 @@ export type PreviewTab = "summary" | "preview" | "discussion";
            unlayered .sr-only used to outrank Tailwind's layered .not-sr-only, and kept the label
            hidden at every width.
            (No backticks in this comment: it lives inside a TS template literal.) -->
-      <TabList class="hidden w-full @min-lg:flex" variant="inner" selectedTab="preview" aria-label="preview tabs">
+      <TabList class="hidden w-full @min-lg:flex" variant="inner" selectedTab="preview" [attr.aria-label]="'previewTabs' | transloco">
         <Tab variant="secondary" value="preview" [attr.title]="'preview.documentPreview' | transloco">
           <span>{{ "preview.documentPreview" | transloco }}</span>
         </Tab>
