@@ -173,6 +173,22 @@ export const READY_SELECTORS = {
   "/assistant": "textarea, [contenteditable='true']"
 };
 
+/**
+ * The hash the audit actually visits for a route, when the bare route does not render the page.
+ *
+ * `/search` needs a query: since the empty-search gate, a search page whose query web service
+ * refuses empty searches deliberately renders nothing but the search field — no results, no tabs,
+ * no filters, no AI overview. Auditing that URL measures an empty page, and a criterion judged on
+ * an empty page is not conformant, it is unmeasured.
+ *
+ * The route itself stays the grid's key; only the URL differs.
+ */
+export const AUDIT_HASHES = {
+  "/search": "/search?q=sinequa"
+};
+
+export const auditHashForRoute = route => AUDIT_HASHES[route] ?? route;
+
 export function readySelectorForRoute(pathname) {
   const exact = READY_SELECTORS[pathname];
   if (exact) return exact;

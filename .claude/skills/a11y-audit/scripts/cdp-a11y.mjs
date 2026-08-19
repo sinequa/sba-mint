@@ -298,6 +298,9 @@ export async function gotoState(cdp, url, readySelector, authTimeout = 60_000) {
   const appeared = await waitForSelector(cdp, readySelector, 30_000);
   if (!appeared) log(`    ⚠ page jamais rendue (sélecteur « ${readySelector} » absent) — état probablement inexploitable`);
   await waitForStableDom(cdp);
+  // Returned, and not only logged: a caller that judges criteria on this state has to be able to
+  // refuse to, rather than report conformity measured on an empty shell.
+  return appeared;
 }
 
 export async function waitForSelector(cdp, selector, timeoutMs) {
