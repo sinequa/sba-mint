@@ -563,15 +563,20 @@ export const VERDICTS = {
     }
     const afterSwitch = scene?.contentLanguageAfter;
     if (scene?.reached && afterSwitch) {
-      const followed = (scene.after.lang ?? "").toLowerCase().startsWith("fr");
-      const renderedFr = afterSwitch.best === "fr";
+      // La langue visée est celle que la scène a réellement choisie, et non « fr » : elle prend
+      // désormais une langue différente de celle en place, précisément pour que la bascule prouve
+      // quelque chose. Le repli sur « fr » sert les rapports antérieurs à ce changement, qui ne
+      // portent pas `pickedCode` et où le choix était bien le français.
+      const target = scene.pickedCode ?? "fr";
+      const followed = (scene.after.lang ?? "").toLowerCase().startsWith(target);
+      const renderedInTarget = afterSwitch.best === target;
       if (!followed) {
         return ko(
           `la langue déclarée ne suit pas le changement d'interface : après passage en « ${scene.picked} », le texte rendu correspond au paquet « ${afterSwitch.best} » mais <html lang="${scene.after.lang}"> reste inchangé`
         );
       }
       return ok(
-        `langue déclarée cohérente avec le texte rendu (« ${reading.declared} », ${reading.bestScore}/${reading.sampled} intitulés du paquet ${reading.declared}), et elle suit le changement d'interface : passage en « ${scene.picked} » → <html lang="${scene.after.lang}">${renderedFr ? " avec un texte effectivement en français" : ""}`
+        `langue déclarée cohérente avec le texte rendu (« ${reading.declared} », ${reading.bestScore}/${reading.sampled} intitulés du paquet ${reading.declared}), et elle suit le changement d'interface : passage en « ${scene.picked} » → <html lang="${scene.after.lang}">${renderedInTarget ? ` avec un texte effectivement dans le paquet « ${target} »` : ""}`
       );
     }
     return ok(

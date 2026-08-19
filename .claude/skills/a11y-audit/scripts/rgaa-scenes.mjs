@@ -175,6 +175,14 @@ const SEARCH_INPUT = "#autocomplete-anchor input, searchbar input, search-with-a
 const USER_MENU_TRIGGER = "sidebar-user-menu-content button, sidebar-user-menu button";
 
 /**
+ * The language combobox names languages in their own tongue, and that is what has to be matched.
+ *
+ * Kept here rather than inside the scene because it is read twice: once to choose a language that
+ * differs from the one in place, once to put that one back afterwards.
+ */
+const LANGUAGE_LABELS = { en: "English", fr: "Français", de: "Deutsch" };
+
+/**
  * Reloads the page as a French browser would see it, and reads back the language code and title.
  *
  * This is RGAA 8.4's second half, and the one the audit actually wrote down: « le code langue doit
@@ -817,14 +825,44 @@ export const SCENES = [
       const options = await cdp.evaluate(
         "[...document.querySelectorAll('[role=option],[role=listbox] li,[popover]:popover-open button')].map(el => (el.textContent||'').replace(/\\s+/g,' ').trim()).filter(Boolean).slice(0,10)"
       );
-      const picked = await cdp.evaluate(`(() => {
-        const target = [...document.querySelectorAll('[role=option],[role=listbox] li,[popover]:popover-open button,[role=menuitem]')]
-          .find(el => /fran[cç]ais|^fr$/i.test((el.textContent || '').trim()));
-        if (!target) return null;
-        target.click();
-        return (target.textContent || '').replace(/\\s+/g, ' ').trim().slice(0, 30);
+
+      /*
+       * The target has to DIFFER from the language in place — which is why it is computed rather
+       * than written down.
+       *
+       * It used to be « Français », always. The setting lives on the audited account, so a run that
+       * died between the switch and the restore below left that account in French; the next run then
+       * switched French to French, no title moved, and 8.6 reported « le titre ne suit pas le
+       * changement de langue » about a title that was already correct (« Sinequa - Accueil »). Two
+       * pages, two non-conformities, none of them real.
+       *
+       * Which language is picked does not matter. That it changes does — and picking by difference
+       * makes the scene immune to whatever state a previous run left behind, instead of depending on
+       * a restore that a crash can skip.
+       */
+      const currentCode = (before.lang ?? "").toLowerCase().split("-")[0];
+      const wanted = ["fr", "en", "de"].filter(code => code !== currentCode).map(code => ({ code, label: LANGUAGE_LABELS[code] }));
+      const choice = await cdp.evaluate(`(() => {
+        const wanted = ${JSON.stringify(wanted)};
+        const options = [...document.querySelectorAll('[role=option],[role=listbox] li,[popover]:popover-open button,[role=menuitem]')];
+        for (const { code, label } of wanted) {
+          const target = options.find(el => (el.textContent || '').replace(/\\s+/g, ' ').trim() === label);
+          if (target) { target.click(); return JSON.stringify({ code, label }); }
+        }
+        return null;
       })()`);
-      if (!picked) return { reached: false, why: `pas d'option « Français » dans la combobox (options vues : ${options.join(", ") || "aucune"})`, before, contentLanguage, combobox, options, profileSnapshot };
+      if (!choice) {
+        return {
+          reached: false,
+          why: `aucune des langues visées (${wanted.map(w => w.label).join(", ")}) dans la combobox, l'interface étant en « ${currentCode || "?"} » (options vues : ${options.join(", ") || "aucune"})`,
+          before,
+          contentLanguage,
+          combobox,
+          options,
+          profileSnapshot
+        };
+      }
+      const { code: pickedCode, label: picked } = JSON.parse(choice);
 
       // The change is immediate; the wait is for transloco to re-render, not for a submission.
       await sleep(2500);
@@ -832,10 +870,9 @@ export const SCENES = [
       const contentLanguageAfter = await cdp.evaluate(CONTENT_LANGUAGE);
 
       // Put the interface back to the language it was in — whatever that was. The setting is stored
-      // on the user's account, so leaving it on French would follow them out of this audit; and a
+      // on the user's account, so leaving it switched would follow them out of this audit; and a
       // hardcoded "back to English" once left the application in German for a whole later run.
-      const LABELS = { en: "English", fr: "Français", de: "Deutsch" };
-      const originalLabel = LABELS[(before.lang ?? "").toLowerCase().split("-")[0]] ?? null;
+      const originalLabel = LANGUAGE_LABELS[currentCode] ?? null;
       if (originalLabel && originalLabel !== picked) {
         await click(cdp, "#user-profile-language");
         await sleep(700);
@@ -852,6 +889,10 @@ export const SCENES = [
         reached: true,
         before,
         picked,
+        // The code, not only the label: a verdict that checks whether `<html lang>` followed has to
+        // know WHICH language was chosen. 8.4 used to test `startsWith("fr")`, which would have
+        // failed the page the day the scene picked English.
+        pickedCode,
         profileSnapshot,
         combobox,
         options,
