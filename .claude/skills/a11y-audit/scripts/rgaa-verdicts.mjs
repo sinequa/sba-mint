@@ -886,10 +886,17 @@ export const VERDICTS = {
   "10.8": data => {
     const s = snapshot(data);
     const leaks = s.hiddenButExposed ?? [];
+    const skipped = s.hiddenButExposedSkipped ?? 0;
     if (leaks.length) {
-      return ko(`${leaks.length} conteneur(s) aria-hidden="true" contenant des éléments focalisables : ${list(leaks.map(l => `${l.path} (${l.focusableInside})`))}`);
+      // Le descendant fautif est nommé : « 10 conteneurs » n'a jamais dit à personne quoi corriger.
+      return ko(
+        `${leaks.length} conteneur(s) aria-hidden="true" contenant un élément focalisable : ${list(leaks.map(l => `${l.path} → ${l.firstLeak ?? "focalisable"}${l.focusableInside > 1 ? ` (${l.focusableInside} au total)` : ""}`))}`,
+        { residual: skipped ? `${skipped} autre(s) conteneur(s) non listé(s) : la mesure est plafonnée à 10` : undefined }
+      );
     }
-    return ok("aucun contenu masqué aux technologies d'assistance ne renferme d'élément focalisable");
+    return ok(
+      "aucun contenu masqué aux technologies d'assistance ne renferme d'élément focalisable — un descendant rendu non focalisable par `inert`, `disabled` ou un tabindex négatif ne compte pas, c'est précisément la manière correcte de neutraliser un ornement"
+    );
   },
 
   "10.9": () => manual("l'information portée par la forme, la taille ou la position n'est pas mesurable automatiquement", "relire chaque page : toute information donnée par une position ou une forme doit l'être aussi par le texte"),
@@ -911,29 +918,62 @@ export const VERDICTS = {
   "10.12": data => {
     const spacing = data.scenes["layout-stress"]?.textSpacing;
     if (!spacing) return manual("mesure d'espacement non effectuée", "appliquer la feuille de style de référence RGAA 10.12 et chercher les pertes de contenu");
-    if (spacing.clipped.length || spacing.horizontalScroll) {
+
+    /*
+     * La preuve doit nommer l'axe qui a grandi. La sonde déclenche sur X **ou** sur Y, et la phrase
+     * n'imprimait que X : vingt résumés de cartes sont sortis en « +0px contre +0px avant » alors
+     * qu'ils venaient de cacher 120 à 192 px de texte de plus, verticalement. Un fautif dont la
+     * preuve dit « +0px » n'est pas un fautif, c'est une sonde qui se tait.
+     *
+     * `overflowBeforeY` et `grewOn` datent de ce correctif : un rapport antérieur ne les porte pas,
+     * d'où le repli sur X, qui est exactement ce que ces rapports mesuraient.
+     */
+    const axisOf = c => c.grewOn ?? (c.overflowX > (c.overflowBefore ?? 0) ? "x" : "y");
+    const lossOf = c => (axisOf(c).includes("x") ? { now: c.overflowX, before: c.overflowBefore ?? 0, axis: "en largeur" } : { now: c.overflowY, before: c.overflowBeforeY ?? 0, axis: "en hauteur" });
+    const describe = c => {
+      const { now, before, axis } = lossOf(c);
+      const growth = c.wasAlreadyClipped ? `+${now}px ${axis} contre +${before}px avant` : `+${now}px ${axis} alors qu'il était entier`;
+      return `${c.path} « ${c.text} » (${c.lineClamp ? `line-clamp ${c.lineClamp}` : c.textOverflow}, ${growth})`;
+    };
+
+    /*
+     * Un écourtement assumé n'est pas la même perte qu'une troncature accidentelle. Un bloc en
+     * `line-clamp` affiche N lignes par décision de l'auteur : il en affichait N avant la
+     * redéfinition, il en affiche N après, et le texte entier n'a jamais été dans cette boîte. La
+     * perte imputable à la redéfinition, c'est le contenu qui DISPARAÎT d'une boîte censée tout
+     * montrer — et c'est ce que le critère demande.
+     *
+     * Deux conditions pour l'écarter, pas une : l'auteur doit l'avoir déclaré (`line-clamp`), et le
+     * bloc doit avoir déjà été écourté au repos. Un bloc entier qui se fait couper par la
+     * redéfinition reste un fautif, `line-clamp` ou non. La réserve le nomme, elle ne l'enterre pas.
+     */
+    const deliberate = spacing.clipped.filter(c => c.lineClamp && c.wasAlreadyClipped);
+    const offenders = spacing.clipped.filter(c => !(c.lineClamp && c.wasAlreadyClipped));
+    const reserve = [
+      deliberate.length
+        ? `${deliberate.length} bloc(s) volontairement écourté(s) (\`line-clamp\`) montrent moins de mots avec les espacements élargis, sans que le contenu quitte une boîte censée tout afficher : ${list(deliberate.map(describe), 3)} — dépliables au clavier (Shift+T sur la carte focalisée, listé dans l'aide des raccourcis)`
+        : null,
+      spacing.alreadyClipped ? `${spacing.alreadyClipped} élément(s) étaient déjà tronqués avant la redéfinition (titres et onglets en \`truncate\`) — hors périmètre de 10.12, à traiter au titre de 10.9` : null,
+      spacing.skippedForCap ? `${spacing.skippedForCap} porteur(s) de texte non examiné(s) : la mesure est plafonnée à ${spacing.examined} éléments pour tenir le budget de temps` : null,
+      spacing.hyphenated.length || spacing.brokenWords.length ? `à confirmer à l'œil : ${list([...spacing.hyphenated, ...spacing.brokenWords].map(h => h.path), 3)}` : null
+    ]
+      .filter(Boolean)
+      .join(" | ") || undefined;
+
+    if (offenders.length || spacing.horizontalScroll) {
       return ko(
         [
           spacing.horizontalScroll ? `défilement horizontal apparu (${spacing.scrollWidth}/${spacing.clientWidth})` : null,
-          spacing.clipped.length
-            ? `${spacing.clipped.length} élément(s) tronqué(s) par la redéfinition : ${list(spacing.clipped.map(c => `${c.path} « ${c.text} » (${c.textOverflow}, +${c.overflowX}px${c.wasAlreadyClipped ? ` contre +${c.overflowBefore}px avant` : " alors qu'il était entier"})`))}`
-            : null
+          offenders.length ? `${offenders.length} élément(s) tronqué(s) par la redéfinition : ${list(offenders.map(describe))}` : null
         ]
           .filter(Boolean)
-          .join(" | ")
+          .join(" | "),
+        { residual: reserve }
       );
     }
     return ok(
-      `espacements redéfinis (1.5 / 0.12em / 0.16em / 2em) sans perte de contenu imputable à la redéfinition : sur ${spacing.examined} porteurs de texte, aucun n'est tronqué de plus qu'avant ; aucune césure introduite`,
-      {
-        residual: [
-          spacing.alreadyClipped ? `${spacing.alreadyClipped} élément(s) étaient déjà tronqués avant la redéfinition (titres et onglets en \`truncate\`) — hors périmètre de 10.12, à traiter au titre de 10.9` : null,
-          spacing.skippedForCap ? `${spacing.skippedForCap} porteur(s) de texte non examiné(s) : la mesure est plafonnée à ${spacing.examined} éléments pour tenir le budget de temps` : null,
-          spacing.hyphenated.length || spacing.brokenWords.length ? `à confirmer à l'œil : ${list([...spacing.hyphenated, ...spacing.brokenWords].map(h => h.path), 3)}` : null
-        ]
-          .filter(Boolean)
-          .join(" | ") || undefined
-      }
+      `espacements redéfinis (1.5 / 0.12em / 0.16em / 2em) sans perte de contenu imputable à la redéfinition : sur ${spacing.examined} porteurs de texte, aucun ne perd de contenu qu'il affichait ; aucune césure introduite`,
+      { residual: reserve }
     );
   },
 
@@ -1136,7 +1176,12 @@ export const VERDICTS = {
     if (ungrouped.length) {
       return ko(`${ungrouped.length}/${deduped.length} ensemble(s) non regroupé(s) : ${list(ungrouped.map(set => `${set.count} ${set.kind} dans ${set.anchor}`))}`);
     }
-    return ok(`les ${deduped.length} ensembles de champs de même nature sont regroupés : ${list(deduped.map(set => `${set.count} ${set.kind} → ${set.anchorTag}${set.groupLabel ? ` « ${set.groupLabel} »` : ""}`))}`);
+    // Le rôle du regroupement figure dans la preuve : un `role="listbox"` ou `role="tree"` nommé est
+    // le regroupement que l'ARIA prévoit pour un widget à sélection multiple — y ajouter un
+    // role="group" serait malformé. Le dire évite de relire ce verdict comme une complaisance.
+    return ok(
+      `les ${deduped.length} ensembles de champs de même nature sont regroupés : ${list(deduped.map(set => `${set.count} ${set.kind} → ${set.groupRole ?? set.anchorTag}${set.groupLabel ? ` « ${set.groupLabel} »` : " (sans nom)"}`))}`
+    );
   },
 
   "11.9": data => {

@@ -38,10 +38,20 @@ const HELPERS = `
     for (let node = el; node; node = node.parentElement) {
       if (node.getAttribute?.('aria-hidden') === 'true') return true;
       if (node.hasAttribute?.('hidden')) return true;
+      // \`inert\` removes a subtree from the accessibility tree AND from the focus order — it is not
+      // merely a pointer-events switch. A library that decorates a row with a checkbox it does not
+      // want announced marks it this way (atomic-angular's facet rows), and reading it as exposed
+      // is what turned a deliberate, correct construct into ten 10.8 offenders.
+      if (node.hasAttribute?.('inert')) return true;
       if (getComputedStyle(node).display === 'none') return true;
     }
     return false;
   };
+  // Focusable in the browser's sense: \`disabled\` and \`type=hidden\` are out, a negative tabindex is
+  // out, and an \`inert\` ancestor takes the element out whatever its own markup says. Declared here
+  // rather than beside its first user, because three probes need it.
+  const FOCUSABLE = 'a[href],button:not([disabled]),input:not([disabled]):not([type=hidden]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex="-1"])';
+  const focusablesIn = el => [...el.querySelectorAll(FOCUSABLE)].filter(d => !d.closest('[inert]') && (d.checkVisibility?.() ?? true));
   const parseColor = value => {
     const m = String(value).match(/-?[\\d.]+/g);
     if (!m) return null;
@@ -331,6 +341,11 @@ export const SNAPSHOT = `(() => {
       // component variant that HTML has no meaning for — not the deprecated attribute RGAA 10.1
       // is about.
       if (['size', 'width', 'height'].includes(attr) && !/^\\d+%?$/.test((el.getAttribute(attr) ?? '').trim())) continue;
+      // text/link/vlink/alink only ever meant a colour on <body>. Anywhere else the name belongs to
+      // somebody else: \`link\` is the attribute selector of galactik's Link component
+      // ("a[link], Link"), so Angular leaves a bare \`link=""\` on every styled anchor — read as a
+      // 10.1 offender on a page whose CSS is beyond reproach.
+      if (['text', 'link', 'vlink', 'alink'].includes(attr) && el.tagName !== 'BODY') continue;
       presentationAttrs.push({ tag: el.tagName.toLowerCase(), attr, value: (el.getAttribute(attr) || '').slice(0, 40), path: path(el) });
       if (presentationAttrs.length >= 40) break;
     }
@@ -379,26 +394,48 @@ export const SNAPSHOT = `(() => {
   });
 
   // Sets of same-nature controls, for 11.5: a run of >= 2 checkboxes or radios sharing a parent.
+  //
+  // Two things this must not do, both learnt on /search's facets.
+  //
+  // Count controls nobody can operate: the rows of a facet carry a decorative checkbox inside an
+  // \`inert aria-hidden\` wrapper, the row itself being the control. Ten "ungrouped sets" were ten
+  // groups of ornaments — \`hiddenFromAt\` now excludes them, and if a set has nothing left it is not
+  // a set at all.
+  //
+  // Insist on fieldset/role=group: a \`role="listbox"\` or \`role="tree"\` with an accessible name IS
+  // the grouping ARIA has for a multi-select widget — adding role="group" inside one would be
+  // malformed. Such a container counts as grouped, and says so through its own name.
+  const GROUPING = 'fieldset,[role=group],[role=radiogroup],[role=listbox],[role=tree],[role=treegrid],[role=menu]';
+  const groupNameOf = group =>
+    group.getAttribute('aria-label')
+    || (group.getAttribute('aria-labelledby') || '').split(/\\s+/).map(id => text(document.getElementById(id))).filter(Boolean).join(' ')
+    || text(group.querySelector('legend'))
+    || null;
   const controlSets = (() => {
     const byParent = new Map();
     for (const el of document.querySelectorAll('input[type=checkbox],input[type=radio],[role=checkbox],[role=radio]')) {
+      if (hiddenFromAt(el)) continue;
       const kind = (el.getAttribute('type') || el.getAttribute('role'));
       // Two rows of a filter list are siblings at grandparent level, not parent level.
       const anchor = el.closest('ul,ol,[role=list],[role=group],fieldset,[role=listbox]') ?? el.parentElement?.parentElement ?? el.parentElement;
       const key = kind + '::' + path(anchor);
-      if (!byParent.has(key)) byParent.set(key, { kind, anchor: path(anchor), anchorTag: anchor?.tagName.toLowerCase() ?? null, count: 0, grouped: !!el.closest('fieldset,[role=group],[role=radiogroup]'), groupLabel: null, visible: false });
+      const group = el.closest(GROUPING);
+      if (!byParent.has(key)) byParent.set(key, { kind, anchor: path(anchor), anchorTag: anchor?.tagName.toLowerCase() ?? null, count: 0, grouped: !!group, groupRole: group ? (group.getAttribute('role') || group.tagName.toLowerCase()) : null, groupLabel: null, visible: false });
       const entry = byParent.get(key);
       entry.count++;
       entry.visible = entry.visible || visible(el);
-      const group = el.closest('fieldset,[role=group],[role=radiogroup]');
-      if (group) entry.groupLabel = group.getAttribute('aria-label') || text(group.querySelector('legend')) || null;
+      if (group) entry.groupLabel = groupNameOf(group);
     }
     return [...byParent.values()].filter(set => set.count >= 2);
   })();
 
   // ---- 11.9 : button wording
+  // Visible is not enough: a button explicitly withdrawn from the accessibility tree and from the
+  // tab order (aria-hidden + tabindex="-1", or inert) is a mouse affordance, and asking it for an
+  // accessible name asks the wrong question. The facet tree's expand chevron was such a button —
+  // arrow keys do the expanding — and it was reported as two nameless buttons on every run.
   const buttons = [...document.querySelectorAll('button,[role=button],input[type=submit],input[type=button]')]
-    .filter(visible)
+    .filter(el => visible(el) && !hiddenFromAt(el))
     .map(el => ({ name: accName(el).slice(0, 70), title: el.getAttribute('title'), path: path(el) }));
   const namelessButtons = buttons.filter(b => !b.name && !b.title);
 
@@ -415,7 +452,21 @@ export const SNAPSHOT = `(() => {
       labelsAField: !!(el.nextElementSibling?.matches?.('input,select,textarea') || el.parentElement?.querySelector('input,select,textarea'))
     };
   });
-  const emptyStructural = [...document.querySelectorAll('h1,h2,h3,h4,h5,h6,ul,ol,dl,blockquote')].filter(el => !text(el) && !el.querySelector('img,svg')).map(el => ({ tag: el.tagName.toLowerCase(), path: path(el) }));
+  // A structural tag with no content at all. Two refinements, both from the facet tree:
+  //
+  // — it must be exposed. A collapsed panel, a display:none branch, an aria-hidden ornament: none of
+  //   those puts a structure in front of anyone, and a criterion about markup used for presentation
+  //   has nothing to say about a node no assistive technology reaches.
+  // — siblings must be told apart. \`path\` stops at the first ancestor with an id and emits no
+  //   position, so two empty <ul> under the same parent came out as one string twice — read as two
+  //   offenders when it may well be one node counted twice, or two that nothing distinguishes.
+  const withSiblingIndex = el => {
+    const sameTag = [...(el.parentElement?.children ?? [])].filter(c => c.tagName === el.tagName);
+    return sameTag.length > 1 ? path(el) + ':nth-of-type(' + (sameTag.indexOf(el) + 1) + ')' : path(el);
+  };
+  const emptyStructural = [...document.querySelectorAll('h1,h2,h3,h4,h5,h6,ul,ol,dl,blockquote')]
+    .filter(el => !text(el) && !el.querySelector('img,svg') && visible(el) && !hiddenFromAt(el))
+    .map(el => ({ tag: el.tagName.toLowerCase(), path: withSiblingIndex(el) }));
 
   // ---- 12.6 / 12.7 : reachable regions and skip links
   // Scoped to the skip-link bar, not to every [aria-keyshortcuts]: the sidebar's navigation anchors
@@ -466,10 +517,27 @@ export const SNAPSHOT = `(() => {
   }));
 
   // ---- 10.8 : hidden content must be meant to be ignored
-  const hiddenButExposed = [...document.querySelectorAll('[aria-hidden=true]')]
-    .filter(el => el.querySelector('a[href],button,input,select,textarea,[tabindex]:not([tabindex="-1"])'))
-    .slice(0, 10)
-    .map(el => ({ path: path(el), focusableInside: el.querySelectorAll('a[href],button,input,select,textarea,[tabindex]:not([tabindex="-1"])').length }));
+  // What makes this a defect is a control a keyboard can still reach inside a subtree screen readers
+  // are told to skip. So the question is not "is there an <input> in there" but "is anything in
+  // there still focusable": \`focusablesIn\` honours \`disabled\`, a negative tabindex, \`inert\` and
+  // display, where the old selector matched a bare \`input\` whatever its state.
+  //
+  // The distinction is the whole point. A decorative checkbox wrapped in \`<span inert
+  // aria-hidden="true">\` — atomic-angular's facet rows, whose selected state is carried by the
+  // row's own aria-selected — is neither announced nor reachable. Counting it produced ten
+  // offenders against a construct that is exactly right.
+  const ariaHiddenSubtrees = [...document.querySelectorAll('[aria-hidden=true]')]
+    .map(el => ({ el, leaks: focusablesIn(el) }))
+    .filter(({ leaks }) => leaks.length);
+  const hiddenButExposed = ariaHiddenSubtrees.slice(0, 10).map(({ el, leaks }) => ({
+    path: path(el),
+    focusableInside: leaks.length,
+    // Names the offender: a count alone tells nobody what to fix.
+    firstLeak: leaks[0].tagName.toLowerCase() + (leaks[0].getAttribute('type') ? '[type=' + leaks[0].getAttribute('type') + ']' : ''),
+    firstLeakPath: path(leaks[0])
+  }));
+  // The cap used to be silent, so "10 conteneurs" read as a total when it was a ceiling.
+  const hiddenButExposedSkipped = Math.max(0, ariaHiddenSubtrees.length - 10);
 
   // ---- 12.7 : l'ordre du DOM, pour corroborer une marche au clavier qui n'est pas fiable
   //
@@ -477,7 +545,6 @@ export const SNAPSHOT = `(() => {
   // verdict ne peut pas dépendre de laquelle des deux on obtient. L'ordre des focalisables dans le DOM,
   // lui, se relit à l'identique — et il vaut ordre de tabulation dès qu'aucun tabindex positif ne vient
   // le réécrire, ce qui est justement ce que compte positiveTabindex.
-  const FOCUSABLE = 'a[href],button:not([disabled]),input:not([disabled]):not([type=hidden]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex="-1"])';
   const firstFocusables = [...document.querySelectorAll(FOCUSABLE)]
     .filter(el => !hiddenFromAt(el))
     .slice(0, 8)
@@ -634,7 +701,7 @@ export const SNAPSHOT = `(() => {
     meta, headings, landmarks, images, cssBackgroundImages, exposedSvgs, svgTotal: svgs.length, witnesses,
     links, fakeInteractive, sidebarToggle, tabs, navItems, lists, listLike, presentationAttrs, inlineStyleCount,
     fields, controlSets, buttons: buttons.slice(0, 60), namelessButtons, suspiciousP, emptyStructural,
-    skipLinks, firstFocusables, positiveTabindex, zones, mainContent, liveRegions, hiddenButExposed, nonTextContrast, colourPairing,
+    skipLinks, firstFocusables, positiveTabindex, zones, mainContent, liveRegions, hiddenButExposed, hiddenButExposedSkipped, nonTextContrast, colourPairing,
     counts: { elements: document.getElementsByTagName('*').length }
   };
 })()`;
@@ -690,6 +757,17 @@ export const TEXT_SPACING = `(() => {
         overflowY: now.y,
         wasAlreadyClipped: !!was,
         overflowBefore: was ? was.x : 0,
+        // The vertical baseline, which used to go unrecorded. A block clipped by height — a
+        // \`line-clamp\` extract, say — overflows on Y and not at all on X, so a verdict that only
+        // knew \`overflowBefore\` printed "+0px contre +0px avant" about an element that had just
+        // hidden 150 more pixels of text. The evidence was mute on the very axis that triggered it.
+        overflowBeforeY: was ? was.y : 0,
+        // Which axis actually grew, so nobody has to infer it from four numbers.
+        grewOn: [(now.x > (was ? was.x : 0) + 4) && 'x', (now.y > (was ? was.y : 0) + 4) && 'y'].filter(Boolean).join('+') || null,
+        // A deliberate, self-declared truncation: the author asked for N lines and gets N lines,
+        // wider spacing or not. Distinguished from an accidental clip so a verdict can weigh it as
+        // what it is — see the 10.12 reserve.
+        lineClamp: getComputedStyle(el).webkitLineClamp !== 'none' ? getComputedStyle(el).webkitLineClamp : null,
         overflow: getComputedStyle(el).overflow,
         textOverflow: getComputedStyle(el).textOverflow,
         hyphens: getComputedStyle(el).hyphens,
