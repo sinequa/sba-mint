@@ -3,7 +3,9 @@ title: Notifications in Mint
 sidebar_label: Notifications
 ---
 
-Mint uses a custom notification system that leverages the browser's native event system and the [ngx-sonner](https://github.com/emilkowalski/sonner) library to display toast notifications. This system allows any part of the application (including external scripts) to trigger notifications in a decoupled and flexible way.
+Mint uses a custom notification system that leverages the browser's native event system and the [sonner-a11y](https://github.com/hebus/sonner-a11y) library to display toast notifications. This system allows any part of the application (including external scripts) to trigger notifications in a decoupled and flexible way.
+
+`sonner-a11y` is plain JavaScript: it renders into a shadow root on `document.body`, so there is no component to declare in a template and no class of yours can style it. Everything it needs is set up in one place, `provideToasts()` (`src/config/providers/toast.providers.ts`), which is also where the screen-reader labels are translated; its colours come from `src/styles/sonner-tokens.css`.
 
 <Callout type="idea">
 
@@ -13,8 +15,8 @@ More information about the notification system can be found in the [Atomic docum
 
 ## How It Works
 
-- The root `AppComponent` listens for custom `notification` events on the `window` object.
-- When a `notification` event is dispatched, the event handler extracts the notification details and displays a toast using `ngx-sonner`.
+- `provideToasts()` listens for custom `notification` events on the `window` object, from application startup.
+- When a `notification` event is dispatched, the handler extracts the notification details and displays a toast using `sonner-a11y`.
 - The notification can be of type `success`, `warning`, `info`, or `error`.
 - Additional options (such as duration, actions, etc.) can be passed to customize the toast.
 
@@ -25,18 +27,19 @@ The custom event should have the following structure in its `detail` property:
 ```typescript
 {
   type: 'success' | 'warning' | 'info' | 'error',
-  title?: string, // Optional title
+  title?: string, // Accepted by the event type, but ignored: never rendered
   message: string, // Main message to display
-  options?: ExternalToast // Optional ngx-sonner toast options, but can be extended with custom properties
+  options?: NotificationsEventOptions // Optional toast options: duration, description, closeButton, action, important
 }
 ```
 
 <Callout type="info">
 
 
-- The notification system is available globally as long as the `AppComponent` is active.
+- The notification system is available globally for the whole lifetime of the application: `provideToasts()` installs the listener as an environment initializer, before any request can fail.
 - You can use this system to trigger notifications from Angular services, components, or even from non-Angular scripts.
-- For advanced toast options, refer to the [ngx-sonner documentation](https://github.com/emilkowalski/sonner#api).
+- `title` is **not** displayed. The handler forwards `type`, `message` and `options` only — a title has never reached the toast. Put the whole text in `message`, or use `options.description` for a second line.
+- For the full option list, see the [sonner-a11y README](https://github.com/hebus/sonner-a11y#readme). Only what `NotificationsEventOptions` declares survives the bridge.
 
 </Callout>
 
@@ -92,15 +95,18 @@ notify.error('Failed to save changes. Please try again.', {
 });
 ```
 
-### 3. With a Title and Custom Options
+### 3. With a Description and an Action
+
+The action renders as a real `<button>`, so it is reachable with <kbd>Tab</kbd> and activated with
+<kbd>Enter</kbd> or <kbd>Space</kbd>. Its label is read out by the screen reader, so translate it.
 
 ```typescript
 window.dispatchEvent(new CustomEvent('notification', {
   detail: {
     type: 'info',
-    title: 'Information',
     message: 'This is an informational message.',
     options: {
+      description: 'And this is the second line, under it.',
       action: {
         label: 'Undo',
         onClick: () => { /* handle undo */ }
@@ -116,13 +122,20 @@ or using the `notify` object from `@sinequa/atomic`:
 import { notify } from '@sinequa/atomic';
 
 notify.info('This is an informational message.', {
-  title: 'Information',
+  description: 'And this is the second line, under it.',
   action: {
     label: 'Undo',
     onClick: () => { /* handle undo */ }
   }
 });
 ```
+
+<Callout type="warn">
+
+The `onClick` callback runs from a native DOM listener, outside Angular's change detection. Write to
+a `signal()` and the view updates on its own; assign to a plain field and nothing refreshes.
+
+</Callout>
 
 ### 4. Using the `notify` Object in Angular
 
@@ -186,7 +199,7 @@ export class ExampleComponent {
 
 ## Listening to Notifications
 
-Mint's notification system is based on the browser's event system. The main application component (`AppComponent`) listens for custom `notification` events on the `window` object. You can also listen to these events in your own code if you want to react to notifications globally or for custom logic (e.g., analytics, logging, or triggering side effects).
+Mint's notification system is based on the browser's event system. `provideToasts()` listens for custom `notification` events on the `window` object. You can also listen to these events in your own code if you want to react to notifications globally or for custom logic (e.g., analytics, logging, or triggering side effects).
 
 ### Example: Listening for Notifications
 

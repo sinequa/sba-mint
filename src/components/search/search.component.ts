@@ -5,10 +5,9 @@ import { FormControl, FormGroup, ReactiveFormsModule } from "@angular/forms";
 import { ActivatedRoute, Router } from "@angular/router";
 import { provideTranslocoScope, TranslocoPipe, TranslocoService } from "@jsverse/transloco";
 import { getState } from "@ngrx/signals";
-import { toast } from "ngx-sonner";
 import { debounceTime, Subject } from "rxjs";
 
-import { CCApp, warn } from "@sinequa/atomic";
+import { CCApp, notify, warn } from "@sinequa/atomic";
 import { AppStore, QueryParamsStore, SearchItem } from "@sinequa/atomic-angular";
 import { ButtonComponent, SearchBarComponent, type SearchBarVariants } from "@sinequa/galactik";
 import { cn, SparklesIcon } from "@sinequa/ui";
@@ -245,7 +244,7 @@ export class SearchComponent {
     if (this.allowEmptySearch() === false && text.length === 0) {
       const message = this.translocoService.translate("searchInput.allowEmptySearch");
       console.warn(message);
-      toast.info(message);
+      notify.info(message);
       return;
     }
 
@@ -266,7 +265,7 @@ export class SearchComponent {
     if (this.allowEmptySearch() === false && text.length === 0) {
       const message = this.translocoService.translate("searchInput.allowEmptySearch");
       warn(message);
-      toast.info(message);
+      notify.info(message);
       return;
     }
 

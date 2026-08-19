@@ -1,0 +1,47 @@
+/* Galactik colours for the toasts of `sonner-a11y`.
+ *
+ * The toasts render inside a shadow root, so no class and no rule of this application can reach
+ * them — a document stylesheet never crosses the shadow boundary. Inherited custom properties do,
+ * and that is the whole channel: the library reads these `--sonner-*` tokens from inside, each
+ * falling back to its own default when we leave it undeclared.
+ *
+ * This replaces the `unstyled: true` + `toastOptions.classes` that dressed `<ngx-sonner-toaster>`
+ * with Tailwind utilities. Same galactik tokens, declared instead of composed.
+ *
+ * No `.dark` block on purpose: the galactik tokens on the right-hand side are already reassigned by
+ * `galactik-tokens-dark.css`, so the toasts flip with the rest of the application. The library still
+ * needs `theme: "dark"` for the parts these tokens do not cover (loader, shadows, neutral ramp) —
+ * `provideToasts()` keeps that in step with the `dark` class.
+ *
+ * The severity groups only apply because `provideToasts()` sets `richColors: true`; without it the
+ * library paints every toast with the neutral set whatever its type. */
+[data-sonner-toasters] {
+  /* 320px, as the `w-80` this replaces — not the library's 356px default. */
+  --sonner-width: 20rem;
+
+  /* Neutral toast: `notify` has no "default" channel today, so this covers the description text and
+     the close button of a toast whose type carries no colour of its own. */
+  --sonner-normal-bg: var(--bg-neutral-white);
+  --sonner-normal-text: var(--font-primary-base);
+  --sonner-normal-text2: var(--font-primary-muted);
+  --sonner-normal-border: var(--stroke-primary-muted);
+
+  --sonner-success-bg: var(--bg-success-base-alt);
+  --sonner-success-text: var(--font-success-base);
+  --sonner-success-border: var(--stroke-success-muted);
+
+  --sonner-error-bg: var(--bg-error-base-alt);
+  --sonner-error-text: var(--font-error-base);
+  --sonner-error-border: var(--stroke-error-muted);
+
+  --sonner-info-bg: var(--bg-info-base-alt);
+  --sonner-info-text: var(--font-info-base);
+  --sonner-info-border: var(--stroke-info-muted);
+
+  --sonner-warning-bg: var(--bg-warning-base-alt);
+  --sonner-warning-text: var(--font-warning-base);
+  --sonner-warning-border: var(--stroke-warning-muted);
+
+  /* `--sonner-border-radius` is left alone: the library ships 8px, which is galactik's own
+     `--radius-sm`. Declaring it would only restate what is already true. */
+}

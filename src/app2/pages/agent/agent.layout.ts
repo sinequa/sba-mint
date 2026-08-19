@@ -70,13 +70,14 @@ export class AgentLayoutComponent {
       () => {
         notify.error("Could not connect to server. Please refresh the page to try again.", {
           action: { label: "Refresh", onClick: () => window.location.reload() },
-          duration: Infinity,
+          // 0, not Infinity: `sonner-a11y` spells "never closes on its own" as zero, and a
+          // non-finite delay reaches a timer that fires straight away — the toast would flash and
+          // vanish, exactly when the user needs it to stay.
+          duration: 0,
           closeButton: true,
-          // `important` is forwarded as-is to ngx-sonner by the app-root notification listener,
-          // but @sinequa/atomic@1.1.1's NotificationsEventOptions type does not declare it yet.
-          // TODO: drop this cast once atomic (with `important` in NotificationsEventOptions) is bumped.
+          // Interrupts the screen reader rather than queueing: the page is unusable until reloaded.
           important: true
-        } as Parameters<typeof notify.error>[1] & { important: boolean });
+        });
       },
       { signal: controller.signal }
     );

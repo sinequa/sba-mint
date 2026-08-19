@@ -1,10 +1,9 @@
 import { NgComponentOutlet } from "@angular/common";
 import { afterNextRender, Component, computed, effect, inject, signal, Type } from "@angular/core";
-import { TranslocoPipe, TranslocoService } from "@jsverse/transloco";
-import { Article, error, LegacyFilter, Query } from "@sinequa/atomic";
+import { provideTranslocoScope, TranslocoPipe, TranslocoService } from "@jsverse/transloco";
+import { Article, error, LegacyFilter, notify, Query } from "@sinequa/atomic";
 import { ApplicationService, AppStore, Bookmark, QueryService, SelectionService, UserSettingsStore } from "@sinequa/atomic-angular";
 import { BookmarkIcon, TrashCanIcon } from "@sinequa/ui";
-import { toast } from "ngx-sonner";
 import { firstValueFrom } from "rxjs";
 import { RowGridComponent } from "@components/row-grid/row-grid";
 import { getComponentsForDocumentType } from "../../../registry/document-type-registry";
@@ -17,7 +16,8 @@ interface BookmarkArticle {
 @Component({
   selector: "Bookmarks",
   imports: [TranslocoPipe, NgComponentOutlet, RowGridComponent, BookmarkIcon, TrashCanIcon],
-  templateUrl: "./bookmarks.component.html"
+  templateUrl: "./bookmarks.component.html",
+  providers: [provideTranslocoScope("bookmarks")]
 })
 export class BookmarksComponent {
   private readonly transloco = inject(TranslocoService);
@@ -107,7 +107,7 @@ export class BookmarksComponent {
 
   public onDelete(bookmark: Bookmark) {
     this.userSettingsStore.unbookmark(bookmark.id);
-    toast.success("Bookmark removed", { duration: 2000 });
+    notify.success(this.transloco.translate("bookmarks.bookmarkRemoved"), { duration: 2000 });
   }
 
   /**

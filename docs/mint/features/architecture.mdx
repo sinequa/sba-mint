@@ -26,7 +26,7 @@ All references in this page point to `src/app2/`, which is the current version o
 | `@sinequa/atomic-angular` | Angular stores, services, interceptors, and shared components |
 | `@sinequa/agent` | Chat agent and SignalR real-time communication |
 | `@jsverse/transloco` | i18n / translation |
-| `ngx-sonner` | Toast notifications |
+| `sonner-a11y` | Toast notifications — plain JavaScript, no Angular coupling |
 | `@ngrx/signals` | Signal-based store utilities (`getState`) |
 
 ## Bootstrap Sequence
@@ -130,7 +130,9 @@ The `AppComponent` (`src/app2/app.component.ts`) renders:
 - A `<sui-sidebar-provider>` wrapping the sidebar and the main content area
 - A `<router-outlet>` for page-level components
 - A fixed `<multi-selection-toolbar>` for batch operations on selected results
-- A `<ngx-sonner-toaster>` for toast messages
+
+Toasts have no element here: `sonner-a11y` mounts its own host on `document.body` at the first toast.
+It is configured by `provideToasts()` (`src/config/providers/toast.providers.ts`).
 
 On initialization, `AppComponent`:
 1. Reads the user's preferred language from `UserSettingsStore` and activates it via Transloco

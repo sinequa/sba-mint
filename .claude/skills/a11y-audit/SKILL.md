@@ -74,7 +74,7 @@ Chaque violation doit être reliée à **son** composant, puis rangée dans un d
 |---|---|---|
 | **Mint** | `src/components/**`, `src/app2/**` | sélecteurs `app-*`, `widgets-*`, `search-*`, `sheet-previewer` |
 | **Librairies** | `C:\dev\atomic-angular/projects/…` | `SearchBar`, `Tabs`, `Sidebar`, `Dialog` → galactik ; `filters-bar`, widgets métier → atomic-angular ; icônes, `TooltipDirective` → atomic-ui |
-| **Tiers** | contournement côté Mint uniquement | `ngx-sonner` (toaster) |
+| **Tiers** | contournement côté Mint uniquement | `@sinequa/assistant` (panneau de chat) |
 
 Vérifier dans quel dépôt vit réellement le composant (`grep` du sélecteur dans
 `C:\dev\atomic-angular/projects`) avant d'annoncer un correctif « lib ».
