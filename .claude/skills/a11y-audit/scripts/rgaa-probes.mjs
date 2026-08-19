@@ -248,7 +248,12 @@ export const SNAPSHOT = `(() => {
 
   // ---- 7.1 / 7.5 : sidebar toggle, active states
   const sidebarToggle = (() => {
-    const el = document.querySelector('sidebar-trigger button, sidebar-trigger, [data-sidebar=trigger]');
+    // Le déclencheur VISIBLE, et pas le premier du document : l'application en rend plusieurs, un par
+    // état du panneau, et celui qui est masqué vient en premier. Tant que les deux s'annonçaient
+    // « Toggle Sidebar » l'imprécision ne se voyait pas ; dès que chacun a porté le verbe de son
+    // état, la preuve s'est mise à dire « Ouvrir la barre latérale » à propos d'un panneau ouvert.
+    const candidates = [...document.querySelectorAll('sidebar-trigger button, sidebar-trigger, [data-sidebar=trigger]')];
+    const el = candidates.find(node => visible(node)) ?? candidates[0];
     if (!el) return null;
     const button = el.matches('button') ? el : el.querySelector('button') ?? el;
     return {
@@ -909,6 +914,28 @@ export const CONTENT_LANGUAGE = `(async () => {
     return hits === 1;
   });
 
+  /*
+   * RGAA 7.1 — labels the interface left in another language. The audit's example was « More tabs »,
+   * still English with the interface in French.
+   *
+   * Measured against the application's own bundles, never a word list: a label counts as foreign when
+   * it belongs to ANOTHER language's bundle and NOT to the declared one. That is what "untranslated"
+   * means, and it is the only form that cannot misfire — a list of English words calls every label of
+   * a legitimately English interface a defect, and « Navigation » or « Web », spelled the same in two
+   * languages, are in both bundles and therefore never foreign.
+   */
+  const foreignLabels = declared && bundles[declared]
+    ? labels
+        .filter(label => !bundles[declared].has(label.toLowerCase()))
+        .map(label => ({ label, inBundles: Object.entries(bundles).filter(([, strings]) => strings.has(label.toLowerCase())).map(([lang]) => lang) }))
+        .filter(entry => entry.inBundles.length > 0)
+        .slice(0, 10)
+    : [];
+  // Ce que l'appartenance ne peut pas trancher : un intitulé qu'aucun paquet ne déclare est un nom
+  // propre, du contenu indexé, une chaîne d'une librairie scopée — ou une chaîne écrite en dur, comme
+  // le « Clear search » que rien ne traduisait. Compté pour être dit en réserve, pas pour être imputé.
+  const labelsInNoBundle = labels.filter(label => !Object.values(bundles).some(strings => strings.has(label.toLowerCase()))).length;
+
   // RGAA 8.6 — the page's own title, as the application declares it in the active bundle. Comparing
   // \`document.title\` to that entry judges relevance without any word list: a title reading
   // « Startseite » on /home is the *right* title, and a list of French and English words would call
@@ -936,6 +963,8 @@ export const CONTENT_LANGUAGE = `(async () => {
     bestScore: ranked[0]?.[1] ?? 0,
     runnerUp: ranked[1] ? { lang: ranked[1][0], score: ranked[1][1] } : null,
     discriminatingLabels: discriminating.length,
+    foreignLabels,
+    labelsInNoBundle,
     sampled: labels.length,
     examples: labels.slice(0, 6)
   };

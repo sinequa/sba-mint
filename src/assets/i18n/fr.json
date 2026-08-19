@@ -211,5 +211,8 @@
     "filters": "Filtres",
     "widgets": "Raccourcis et historique"
   },
-  "widgets": "Widgets"
+  "widgets": "Widgets",
+  "clearSearch": "Effacer la recherche",
+  "previewTabs": "Liste d'onglets de l'aperçu du document",
+  "toggleSidebar": "Afficher ou masquer la barre latérale"
 }

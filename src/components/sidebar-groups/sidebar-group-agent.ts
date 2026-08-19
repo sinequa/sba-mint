@@ -25,7 +25,11 @@ import { NAV_SHORTCUTS } from "./navigation-shortcuts";
     <sidebar-menu>
       @let agent = 'agent' | transloco;
       <!-- Agent parent entry (mirrors the Search parent entry). -->
-      <sidebar-menu-item aria-label="agent" class="group-data-[collapsible=icon]:items-center">
+      <!-- La valeur traduite, et non la chaîne « agent » écrite en dur : c'était le nom de la CLÉ qui
+           était exposé, jamais traduit. Il passait sous le radar des sondes parce que le paquet
+           français contient « Agent » — l'orthographe est la même, la faute pas moins.
+           (Pas de backtick dans ce commentaire : le gabarit est une chaîne à gabarit.) -->
+      <sidebar-menu-item [attr.aria-label]="agent" class="group-data-[collapsible=icon]:items-center">
         <sidebar-menu-button aria-hidden="true" tabindex="-1" [tooltip]="isCollapsed() ? agent : ''" tooltip-position="right" class="text-lg rounded-(--radius-sm)" routerLink="/chat/new" routerLinkActive="active" #rla2="routerLinkActive" [attr.data-active]="rla2.isActive || null">
           <robot-icon />
           <span class="text-sm">{{ agent }}</span>
