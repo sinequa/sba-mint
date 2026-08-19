@@ -1,5 +1,5 @@
 import { GridCell } from "@angular/aria/grid";
-import { computed, effect, inject, input, model, signal, Component, DestroyRef, ElementRef } from "@angular/core";
+import { computed, effect, inject, input, model, signal, Component, DestroyRef } from "@angular/core";
 import { DomSanitizer } from "@angular/platform-browser";
 import { TranslocoPipe } from "@jsverse/transloco";
 import { getState } from "@ngrx/signals";
@@ -7,6 +7,7 @@ import { getState } from "@ngrx/signals";
 import { Article as A, LegacyFilter } from "@sinequa/atomic";
 import {
   BookmarkButtonComponent,
+  KeyboardShortcutsService,
   MetadataComponent,
   MissingTermsComponent,
   PreviewService,
@@ -36,6 +37,18 @@ type Article = A & {
 
 const HIDDEN_METADATA = ["web", "htm", "html", "xhtm", "xhtml", "mht", "mhtml", "mht", "aspx", "page"];
 
+/**
+ * The extract fold, shared between the card and the page that owns the keyboard shortcut.
+ *
+ * A card knows how to fold; a page knows which card the focus is on and how to advertise the key.
+ * These three constants are the seam, and they live here because the card is the thing being folded.
+ */
+export const TOGGLE_EXTRACT_EVENT = "mintToggleExtract";
+/** Also the identity the card looks for to decide whether the combination is worth announcing. */
+export const EXTRACT_SHORTCUT_LABEL_KEY = "shortcuts.toggleExtract";
+/** Every card that folds its extract — `SlideCard` extends `RecordCard` and inherits the behaviour. */
+export const RECORD_CARD_SELECTOR = "record-card, slide-card";
+
 @Component({
   selector: "record-card, recordcard, RecordCard",
   imports: [
@@ -55,19 +68,21 @@ const HIDDEN_METADATA = ["web", "htm", "html", "xhtm", "xhtml", "mht", "mhtml", 
     CalendarDayIcon
   ],
   templateUrl: "./record-card.html",
-  // Shift+T toggles the title's line clamp, on the focused card only.
+  // Shift+T unfolds the extract of the focused card — and the card no longer listens for the key
+  // itself. The page registers the shortcut once, resolves which card has the focus and sends it
+  // this event (see `search-all.ts`); the card only knows how to fold and unfold.
   //
-  // Listening on the host does not work: in the results grid the focus sits on the `gridcell`, which
-  // is the card's ANCESTOR, so a keydown there never reaches the host and the shortcut was simply
-  // unreachable by keyboard. Listening on `document` with a focus guard is what covers both: the
-  // grid, where the focus is on the cell, and a card focused directly.
+  // Why the page and not the card: the shortcut service stacks registrations BY COMBINATION and
+  // gives the key to the last one registered. Twenty cards declaring Shift+T would be twenty
+  // entries in the help dialog and one working card. It also puts the combination where a user can
+  // discover it — a shortcut nothing announces is a shortcut nobody has.
   //
-  // The guard is also what keeps this WCAG 2.1.4 conformant — a single-character shortcut is allowed
-  // when it is only active while its own component has focus — and what stops a capital T typed in
-  // the search box from toggling every card at once, which is what the previous unguarded
-  // `document:` listener did.
+  // WCAG 2.1.4 still holds: a character-key shortcut is allowed while it is only active when its own
+  // component has focus, and that is exactly what the page's resolution does — plus the service
+  // ignores keys typed into a field, so a capital T in the search box unfolds nothing.
   host: {
-    "(document:keydown.shift.t)": "toggleLineClampIfFocused()"
+    "[attr.aria-keyshortcuts]": "extractShortcut()",
+    "(mintToggleExtract)": "isLineClamped.set(!isLineClamped())"
   },
   hostDirectives: [
     {
@@ -97,25 +112,21 @@ export class RecordCard {
   private readonly selectionService = inject(SelectionService);
   // The grid cell this card fills, when it is displayed inside the results grid.
   private readonly gridCell = inject(GridCell, { optional: true });
-  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
+  // Read to know whether the page this card is on advertises the extract shortcut at all.
+  private readonly shortcuts = inject(KeyboardShortcutsService);
 
   showBookmark = signal(false);
   isLineClamped = signal<boolean>(true);
 
   /**
-   * Toggles the title's line clamp, but only for the card the focus is actually on.
+   * The combination to announce on the card, or nothing.
    *
-   * The scope is the grid cell when there is one — that is where the grid puts the focus, and the
-   * card is its child — and the card's own element otherwise, on a page that renders it outside a
-   * grid. Without this test every rendered card would toggle at once, and typing a capital T in the
-   * search box would toggle the whole list.
+   * Read from the shortcut service rather than written as a literal, because the answer depends on
+   * the page: the results page registers the toggle, the bookmarks widget renders the very same card
+   * and registers nothing. An `aria-keyshortcuts="Shift+T"` there would promise a key that does
+   * nothing — the attribute exists to tell a user what to press, not to describe an intention.
    */
-  protected toggleLineClampIfFocused(): void {
-    const scope = this.gridCell?.element ?? this.host.nativeElement;
-    const active = document.activeElement;
-    if (!active || (active !== scope && !scope.contains(active))) return;
-    this.isLineClamped.set(!this.isLineClamped());
-  }
+  protected readonly extractShortcut = computed(() => this.shortcuts.shortcuts().find(s => s.labelKey === EXTRACT_SHORTCUT_LABEL_KEY)?.aria[0] ?? null);
 
   selected = computed(() => this.article()?.id === getState(this.selectionStore).id);
   // state of checkbox for multi-select

@@ -27,10 +27,11 @@ import { RecordCard } from "../record/record-card";
     CalendarDayIcon
   ],
   templateUrl: "./slide-card.html",
-  // Guarded document listener rather than a host binding — see RecordCard for why: in the results
-  // grid the focus is on the cell, which is this card's ancestor.
+  // Host bindings are not inherited, so the extract fold is redeclared here verbatim — see RecordCard
+  // for why the page owns the key and the card only owns the fold.
   host: {
-    "(document:keydown.shift.t)": "toggleLineClampIfFocused()"
+    "[attr.aria-keyshortcuts]": "extractShortcut()",
+    "(mintToggleExtract)": "isLineClamped.set(!isLineClamped())"
   }
 })
 export class SlideCard extends RecordCard {

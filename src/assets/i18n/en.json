@@ -193,7 +193,9 @@
     "title": "Keyboard shortcuts",
     "help": "Show keyboard shortcuts",
     "featureFlags": "Open feature flags",
-    "navigation": "Navigation"
+    "navigation": "Navigation",
+    "results": "Results",
+    "toggleExtract": "Unfold or fold the extract of the focused result"
   },
   "autocomplete": {
     "suggestions": "Search suggestions"

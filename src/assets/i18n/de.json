@@ -174,7 +174,9 @@
     "title": "Tastenkombinationen",
     "help": "Tastenkombinationen anzeigen",
     "featureFlags": "Feature-Flags öffnen",
-    "navigation": "Navigation"
+    "navigation": "Navigation",
+    "results": "Ergebnisse",
+    "toggleExtract": "Auszug des fokussierten Ergebnisses aus- oder einklappen"
   },
   "autocomplete": {
     "suggestions": "Suchvorschläge"
