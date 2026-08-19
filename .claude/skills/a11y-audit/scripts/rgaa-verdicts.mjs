@@ -1410,6 +1410,19 @@ export const VERDICTS = {
 
 /** Applies the grid to a collected run and returns one row per criterion the audit judged. */
 export function judge(grid, data) {
+  // A route that never painted cannot correct anything: most rules read an absent offender as an
+  // absent defect, so an empty shell reports a page full of fixes. Strictly `=== false`, so an older
+  // report with no `rendered` field is judged as before rather than downgraded wholesale.
+  if (data.rendered === false) {
+    return grid.map(row => ({
+      ...row,
+      now: TOCHECK,
+      evidence: `la page ne s'est jamais rendue (${data.url}) : rien n'a été mesuré`,
+      residual: null,
+      protocol: "rejouer sur une URL où la route s'affiche vraiment, puis relire ce critère",
+      movement: "à vérifier"
+    }));
+  }
   return grid.map(row => {
     const rule = VERDICTS[row.criterion];
     if (!rule) {

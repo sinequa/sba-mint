@@ -29,7 +29,7 @@ import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { CDP, SKILL_DIR, applyTheme, ensureAxe, ensureBrowser, fail, gotoState, ignoreCertificateErrors, log, sleep, waitForApp, withoutDevNotice } from "./cdp-a11y.mjs";
 import { GRID, PAGES } from "./rgaa-grid.mjs";
-import { readySelectorForRoute } from "./states.mjs";
+import { auditHashForRoute, readySelectorForRoute } from "./states.mjs";
 import { scenesForRoute } from "./rgaa-scenes.mjs";
 import { C, NC, TOCHECK, judge } from "./rgaa-verdicts.mjs";
 
@@ -47,7 +47,7 @@ function parseArgs(argv) {
   return args;
 }
 
-const urlFor = (base, route) => withoutDevNotice(`${base.replace(/\/$/, "")}/#${route}`);
+const urlFor = (base, route) => withoutDevNotice(`${base.replace(/\/$/, "")}/#${auditHashForRoute(route)}`);
 
 /** The nav landmark's box, for RGAA 12.2 — the same menu must sit in the same place. */
 const NAV_BOX = `(() => {
@@ -64,11 +64,14 @@ async function measureRoute(cdp, route, args, axeSource, sceneFilter) {
   const themes = args.themes.split(",").map(t => t.trim()).filter(Boolean);
   const primaryTheme = themes[0] ?? "light";
   const defaultScene = scenes.find(scene => scene.id === "default") ?? scenesForRoute(route).find(scene => scene.id === "default");
-  const collected = { route, url, scenes: {}, themes: {}, navBox: null };
+  // `rendered` is what keeps a verdict honest when the route never painted: every criterion of an
+  // empty page would otherwise be judged on nothing at all, and most of them read as conformant.
+  const collected = { route, url, scenes: {}, themes: {}, navBox: null, rendered: null };
 
   for (const scene of scenes) {
     log(`── ${route} · ${scene.id}`);
-    await gotoState(cdp, url, readySelector, Number(args.authTimeout));
+    const appeared = await gotoState(cdp, url, readySelector, Number(args.authTimeout));
+    if (scene.id === "default") collected.rendered = appeared;
     const witness = await applyTheme(cdp, primaryTheme);
     let result;
     try {
