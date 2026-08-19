@@ -127,9 +127,9 @@ export const OWNERS = {
     note: "trois svg décoratifs exposés, tous dans des gabarits de librairie, aucun atteignable depuis une feuille de style. Le premier est celui de @sinequa/assistant : l'icône d'avertissement de sq-chat-message (svg.search-warning), sans aria-hidden — c'est la cause principale, et elle n'apparaît que sur un backend qui sert l'assistant. Les deux autres viennent de ngx-sonner, qui n'émet aucun aria-hidden nulle part : l'icône du toast et la croix de son bouton de fermeture. Cette dernière est arrivée avec le correctif du 13.11 (closeButton) — le balayage a désormais son équivalent au clic, au prix d'un svg de plus dans un contrôle déjà nommé : échange assumé, le défaut échangé étant le moins grave"
   },
   "8.2": {
-    repo: "ngx-sonner",
-    file: "node_modules/ngx-sonner",
-    note: "le <ol> des toasts contient des <ngx-sonner-toast> et non des <li> : balisage d'un paquet tiers, seul un role=\"list\"/\"listitem\" posé en amont le corrigerait"
+    repo: "ngx-sonner + assistant",
+    file: "node_modules/ngx-sonner, sba/assistant/projects/assistant/chat/chat-message.component (details[role=\"button\"])",
+    note: "deux fautifs, aucun dans Mint. ngx-sonner : le <ol> des toasts contient des <ngx-sonner-toast> et non des <li> — seul un role=\"list\"/\"listitem\" posé en amont le corrigerait. @sinequa/assistant : les panneaux repliables « progression » et « références » d'un message de chat sont des <details role=\"button\"> contenant des éléments focalisables, ce que axe relève en nested-interactive. Ce second fautif n'apparaît que sur un backend qui sert l'assistant, ce qui explique qu'il surgisse d'un passage à l'autre sans qu'une ligne de code ait bougé"
   }
 };
 
