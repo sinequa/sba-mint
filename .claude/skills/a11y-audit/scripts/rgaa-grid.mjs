@@ -96,14 +96,21 @@ const ASK = {
  */
 export const OWNERS = {
   "7.1": {
-    repo: "atomic-ui",
-    file: "projects/atomic-ui/ui/sidebar/sidebar-trigger.component.ts",
-    note: "le bouton qui replie le panneau latéral vient de la librairie : c'est là que doit naître aria-expanded"
+    repo: "atomic-angular",
+    file: "projects/atomic-angular/features/filters/aggregation/tree/aggregation-tree.html",
+    note: "le fautif d'origine — le bouton de pliage du panneau latéral d'@sinequa/ui — est corrigé (sr-only + aria-expanded, sidebar-trigger.component.ts). Ce qui restait ensuite était le chevron de dépliage de l'arbre de facettes, un <button> déjà retiré de l'arbre d'accessibilité et de la tabulation, devenu un <span> : le clavier déplie aux flèches, ce bouton n'existait que pour la souris"
   },
   "11.5": {
     repo: "atomic-angular",
     file: "projects/atomic-angular/features/filters/aggregation/date/aggregation-date.ts",
-    note: "la liste de boutons radio est rendue par l'agrégation de dates de la librairie"
+    note: "la liste de boutons radio est rendue par l'agrégation de dates de la librairie. Les « ensembles non regroupés » relevés ensuite sur les facettes n'en étaient pas : ce sont des cases décoratives dans un `<span inert aria-hidden>`, dont l'état est porté par l'`aria-selected` de la ligne, et leur conteneur est un role=listbox/tree nommé — le regroupement que l'ARIA prévoit pour un widget à sélection multiple"
+  },
+  // La décision est de ne rien changer, et le rapport doit le dire au lieu d'afficher un correctif
+  // qui n'arrivera pas.
+  "10.12": {
+    repo: "galactik",
+    file: "projects/galactik/ui/list/list.cva.ts",
+    note: "sur /home, les deux témoins sont des libellés de lignes de widgets, tronqués par la règle de liste de la librairie (`overflow-hidden text-ellipsis whitespace-nowrap`), partagée par toutes les listes de toutes les applications. Décision produite : on garde la ligne unique. Les mettre sur deux lignes agrandirait chaque ligne de chaque liste, et le témoin le plus long — déjà écourté de 1158 px sans aucune redéfinition — en occuperait cinq. Le critère reste donc non conforme, sciemment"
   },
   // Les trois suivants ne se voient qu'avec le backend de l'audit : le backend local ne sert pas
   // l'assistant, et ses composants n'étaient donc pas rendus. Aucun n'est corrigeable depuis Mint —
@@ -112,7 +119,7 @@ export const OWNERS = {
   "11.1": {
     repo: "assistant",
     file: "sba/assistant/projects/assistant/chat/chat.component.html",
-    note: "le champ de saisie du chat n'a qu'un placeholder, sans étiquette ni aria-label : rien dans une feuille de style ne pose un nom accessible"
+    note: "le champ de saisie du chat n'a qu'un placeholder, sans étiquette ni aria-label : rien dans une feuille de style ne pose un nom accessible. Les deux autres fautifs, eux, sont corrigés : le champ de recherche d'une facette dit désormais quelle facette il filtre, et la case « tout sélectionner » de son en-tête porte un nom (galactik SearchInput/Checkbox, entrée aria-label, alimentée par aggregation-panel)"
   },
   "1.2": {
     repo: "assistant + ngx-sonner",
@@ -120,9 +127,9 @@ export const OWNERS = {
     note: "trois svg décoratifs exposés, tous dans des gabarits de librairie, aucun atteignable depuis une feuille de style. Le premier est celui de @sinequa/assistant : l'icône d'avertissement de sq-chat-message (svg.search-warning), sans aria-hidden — c'est la cause principale, et elle n'apparaît que sur un backend qui sert l'assistant. Les deux autres viennent de ngx-sonner, qui n'émet aucun aria-hidden nulle part : l'icône du toast et la croix de son bouton de fermeture. Cette dernière est arrivée avec le correctif du 13.11 (closeButton) — le balayage a désormais son équivalent au clic, au prix d'un svg de plus dans un contrôle déjà nommé : échange assumé, le défaut échangé étant le moins grave"
   },
   "8.2": {
-    repo: "ngx-sonner",
-    file: "node_modules/ngx-sonner",
-    note: "le <ol> des toasts contient des <ngx-sonner-toast> et non des <li> : balisage d'un paquet tiers, seul un role=\"list\"/\"listitem\" posé en amont le corrigerait"
+    repo: "ngx-sonner + assistant",
+    file: "node_modules/ngx-sonner, sba/assistant/projects/assistant/chat/chat-message.component (details[role=\"button\"])",
+    note: "deux fautifs, aucun dans Mint. ngx-sonner : le <ol> des toasts contient des <ngx-sonner-toast> et non des <li> — seul un role=\"list\"/\"listitem\" posé en amont le corrigerait. @sinequa/assistant : les panneaux repliables « progression » et « références » d'un message de chat sont des <details role=\"button\"> contenant des éléments focalisables, ce que axe relève en nested-interactive. Ce second fautif n'apparaît que sur un backend qui sert l'assistant, ce qui explique qu'il surgisse d'un passage à l'autre sans qu'une ligne de code ait bougé"
   }
 };
 
