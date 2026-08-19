@@ -19,6 +19,7 @@ import {
   FiltersBarComponent,
   focusWhenReady,
   InfinityScrollDirective,
+  KeyboardShortcutsService,
   NavbarTabsComponent,
   NoResultComponent,
   PrincipalStore,
@@ -32,6 +33,7 @@ import {
 import { ButtonComponent, cn } from "@sinequa/galactik";
 import { BreakpointObserverService, FilterIcon, FrownIcon, XMarkIcon } from "@sinequa/ui";
 import { injectInfiniteQuery } from "@tanstack/angular-query-experimental";
+import { EXTRACT_SHORTCUT_LABEL_KEY, RECORD_CARD_SELECTOR, TOGGLE_EXTRACT_EVENT } from "@components/cards/record/record-card";
 import { injectPageZones } from "../../../composables/page-zones";
 import { injectUrlQueryParamsSync } from "../../../composables/url-query-params-sync";
 import { PageZoneSkipLinksComponent } from "@components/page-zone-skip-links";
@@ -214,6 +216,7 @@ export class SearchAllComponent {
   protected readonly userSettingsStore = inject(UserSettingsStore);
   protected readonly selectionStore = inject(SelectionStore);
   private readonly transloco = inject(TranslocoService);
+  private readonly shortcuts = inject(KeyboardShortcutsService);
 
   // input url bindings
   protected readonly q = input<string>(); // text
@@ -481,7 +484,44 @@ export class SearchAllComponent {
 
   conditionalMessageHandler: Map<string, MessageHandler<{ result: string }>> = new Map();
 
+  /**
+   * Declares Shift+T — unfold the extract of the focused result card — once, for the whole page.
+   *
+   * The cards used to listen for the key themselves, each with a focus guard. It worked, and nobody
+   * could find out: the combination appeared in no help dialog and no `aria-keyshortcuts`. It also
+   * could not simply be declared from the card, the service stacking registrations by combination and
+   * warning in dev mode past the first — twenty cards would have meant twenty entries in the dialog
+   * and one working card.
+   *
+   * So the page owns the key and resolves the target, the card owns the fold. Two ways round, because
+   * the focus can sit on either side of the card: on a control INSIDE it (`closest`), or on the grid
+   * cell that CONTAINS it, which is where the results grid parks its roving tabindex
+   * (`querySelector`). Resolving here is also what keeps the character-key shortcut WCAG 2.1.4
+   * conformant: it acts on the focused card and on nothing else.
+   */
+  private registerExtractShortcut(): void {
+    this.shortcuts.register(
+      {
+        combo: "Shift+T",
+        labelKey: EXTRACT_SHORTCUT_LABEL_KEY,
+        categoryKey: "shortcuts.results",
+        run: () => {
+          const active = document.activeElement as HTMLElement | null;
+          // The descent is scoped to the grid cell, never to the active element at large: with the
+          // focus on <body>, a document-wide query would have found the first card of the list and
+          // unfolded a card nobody was on.
+          const card =
+            active?.closest<HTMLElement>(RECORD_CARD_SELECTOR) ?? active?.closest("[role='gridcell']")?.querySelector<HTMLElement>(RECORD_CARD_SELECTOR);
+          card?.dispatchEvent(new CustomEvent(TOGGLE_EXTRACT_EVENT));
+        }
+      },
+      { destroyRef: this.destroyRef }
+    );
+  }
+
   constructor(destroyRef: DestroyRef) {
+    this.registerExtractShortcut();
+
     // Synchronize URL query params ↔ QueryParamsStore (bidirectional)
     injectUrlQueryParamsSync({
       q: this.q,

@@ -193,7 +193,9 @@
     "title": "Raccourcis clavier",
     "help": "Afficher les raccourcis clavier",
     "featureFlags": "Ouvrir les indicateurs de fonctionnalités",
-    "navigation": "Navigation"
+    "navigation": "Navigation",
+    "results": "Résultats",
+    "toggleExtract": "Déplier ou replier le résumé du résultat focalisé"
   },
   "autocomplete": {
     "suggestions": "Suggestions de recherche"
