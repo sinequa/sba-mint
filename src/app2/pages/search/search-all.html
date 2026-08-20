@@ -145,9 +145,6 @@
 <!-- on mobile devices use sheet previewer -->
 @if (isMobile()) {
   <div class="relative flex h-dvh gap-2">
-    @if (hasAsideFilters()) {
-      <ng-container *ngTemplateOutlet="filtersDrawer" />
-    }
     <div class="relative z-5 flex w-full flex-col bg-background p-4">
       <!-- The page had no heading at any level, so navigating by headings — the first move with a
            screen reader — landed nowhere. Visually hidden: the search bar already says it on screen. -->
@@ -176,25 +173,6 @@
       </search>
 
       <ng-container *ngTemplateOutlet="categoriesZone" />
-
-      <!-- `!isMobile()` was here, inside the `@if (isMobile())` branch: the condition could never be
-           true, so the button did not exist and the filters drawer was simply unreachable on mobile.
-           The drawer is already built for it — see its `max-md:w-full`.
-           This branch shows no filters-bar, so the zone is the toggle button alone. -->
-      @if (hasFiltersZone()) {
-        <section
-          id="search-zone-filters"
-          data-page-zone="filters"
-          tabindex="-1"
-          class="mt-2 block self-start"
-          [attr.aria-label]="'searchZones.filters' | transloco">
-          @if (hasAsideFilters()) {
-            <button variant="tertiary" [iconOnly]="true" (click)="toggleFilters()" [title]="'filters' | transloco" [attr.aria-label]="'filters' | transloco">
-              <filter-icon />
-            </button>
-          }
-        </section>
-      }
 
       <!-- `has-[+ul>li.no-records]:hidden` was dropped from the class list: it hid the actions when
            the next sibling was a list whose only item carried `no-records`. There is no sibling
@@ -230,7 +208,17 @@
     </div>
   </div> -->
 
-  <sheet-previewer class="hidden md:block" />
+  <!-- No visibility class on the host. Galactik's Sheet renders its <dialog> in place -- its own
+       host is display:contents and there is no portal any more -- so a display:none anywhere above
+       it keeps the dialog from generating a box at all, top layer included. That is what a
+       leftover `hidden md:block` did here: below 768px the preview never opened. It went unnoticed
+       for as long as the old @sinequa/ui sheet moved its content into document.body, out of reach
+       of the hidden host.
+
+       `compact` is hardcoded because this block only exists inside `@if (isMobile())`, and that
+       threshold is the page's (1024px), not the service's (768px). Left to the service, the panel
+       rendered its desktop variant between 768 and 1023px -- inside the mobile branch. -->
+  <sheet-previewer [compact]="true" />
 }
 <!-- on desktop devices -->
 @else {

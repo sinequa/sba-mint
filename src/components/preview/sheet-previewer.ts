@@ -41,7 +41,7 @@ type Article = A & {
       [side]="position()"
       [size]="size()"
       [class]="panelClass()"
-      [ariaLabel]="breakpointService.isMobile() ? undefined : label()"
+      [ariaLabel]="isCompact() ? undefined : label()"
       (closeEnd)="onClosed()">
       <!-- No [closeButton] here. The sheet can float one, but this panel already carries its own
            toolbar across the top, and the floating cross landed exactly on its rightmost control —
@@ -49,7 +49,7 @@ type Article = A & {
            elementFromPoint on the eye returning the cross. The toolbar's own back button closes the
            panel instead. -->
       @if (article()) {
-        @if (breakpointService.isMobile()) {
+        @if (isCompact()) {
           <!-- DialogTitle is what names the panel: it publishes its id and the sheet wires
                aria-labelledby to it. On desktop there is no header, so the name is passed as
                ariaLabel instead — a panel without either would have no accessible name. -->
@@ -74,7 +74,7 @@ type Article = A & {
 })
 export class SheetPreviewerComponent {
   applicationService = inject(ApplicationService);
-  breakpointService = inject(BreakpointObserverService);
+  private readonly breakpointService = inject(BreakpointObserverService);
   selectionStore = inject(SelectionStore);
   selectionService = inject(SelectionService);
   private readonly transloco = inject(TranslocoService);
@@ -92,11 +92,37 @@ export class SheetPreviewerComponent {
 
   position = input<"left" | "right">("right");
 
+  /**
+   * Forces the compact panel -- the document's title in a header, `preview-content` below, full
+   * width -- whatever the viewport.
+   *
+   * Left unset it follows `BreakpointObserverService`, whose threshold is 768px. A page that
+   * switches its own layout at another width passes its own flag instead: /search sends tablets
+   * into its mobile branch at 1024px, and reading the service here rendered the desktop variant of
+   * the panel between 768 and 1023px -- a 75%-wide document panel inside a phone layout.
+   */
+  readonly compact = input<boolean | undefined>(undefined);
+
+  protected readonly isCompact = computed(() => this.compact() ?? this.breakpointService.isMobile());
+
   private readonly panel = viewChild<SheetComponent>("panel");
 
-  /** Full width on a phone; three quarters of the viewport otherwise, as before the migration. */
-  protected readonly size = computed(() => (this.breakpointService.isMobile() ? ("full" as const) : undefined));
-  protected readonly panelClass = computed(() => (this.breakpointService.isMobile() ? "" : "w-[75%] max-w-dvw"));
+  /** Full width when compact; three quarters of the viewport otherwise, as before the migration. */
+  protected readonly size = computed(() => (this.isCompact() ? ("full" as const) : undefined));
+
+  /**
+   * Square corners and no border when compact. The sheet's `side` variant draws the edge it is
+   * anchored to — `rounded-l-(--radius-lg) border-l` for a right-hand panel — which reads as the
+   * edge the panel slid in from. A full-width panel has no such edge: the radius carved two notches
+   * out of the left of the screen, and the border left a hairline stuck against it.
+   *
+   * `!` is load-bearing, twice over. tailwind-merge cannot drop the side classes for us: it does not
+   * recognise the `rounded-l-(--var)` form at all, and treats `border-l` as its own group, so both
+   * sets reach the element. And once they both do, the cascade favours the library: at equal
+   * specificity the later rule wins, and Tailwind emits the side rules after `.rounded-none` and
+   * `.border-0` — measured in the built stylesheet. The important flag is what settles it.
+   */
+  protected readonly panelClass = computed(() => (this.isCompact() ? "rounded-none! border-0!" : "w-[75%] max-w-dvw"));
 
   protected readonly article = computed(() => {
     const article = this.selectionStore.article?.();
