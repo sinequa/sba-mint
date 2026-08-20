@@ -4,9 +4,9 @@ import { TranslocoPipe, TranslocoService } from "@jsverse/transloco";
 import { Article, notify } from "@sinequa/atomic";
 import { AppStore, BookmarkButtonComponent, PreviewService, QueryParamsStore, SelectionStore } from "@sinequa/atomic-angular";
 import { ButtonComponent } from "@sinequa/galactik";
-// icons + the sheet directive have no galactik equivalent yet (see GALACTIK_TOKENS_MIGRATION.md).
+// icons have no galactik equivalent yet (see GALACTIK_TOKENS_MIGRATION.md).
 // `Separator` is gone too: replaced by native markup + tokens in the template.
-import { ArrowLeftIcon, ArrowUpRightFromSquareIcon, CircleCheckIconComponent, EyeIcon, EyeSlashIcon, LinkIcon, SheetCloseDirective } from "@sinequa/ui";
+import { ArrowLeftIcon, ArrowUpRightFromSquareIcon, CircleCheckIconComponent, EyeIcon, EyeSlashIcon, LinkIcon } from "@sinequa/ui";
 import { PreviewDialogComponent } from "../dialog/preview-dialog";
 
 export type PreviewNavbarConfig = {
@@ -53,7 +53,6 @@ const DEFAULT_CONFIG: PreviewNavbarConfig = {
     LinkIcon,
     CircleCheckIconComponent,
     PreviewDialogComponent,
-    SheetCloseDirective,
     ArrowLeftIcon,
     ArrowUpRightFromSquareIcon,
     EyeSlashIcon,
