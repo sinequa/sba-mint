@@ -20,7 +20,6 @@ import {
   SidebarGroupLabelComponent,
   SidebarMenuButtonComponent,
   SidebarMenuComponent,
-  SidebarService,
   SidebarTriggerComponent
 } from "@sinequa/ui";
 import { injectAssistantLayout } from "../../../composables/inject-assistant-layout";
@@ -47,7 +46,7 @@ import { injectAssistantLayout } from "../../../composables/inject-assistant-lay
     ChevronUpIcon,
     ChevronDownIconComponent
   ],
-  providers: [SidebarService, provideTranslocoScope("filters")],
+  providers: [provideTranslocoScope("filters")],
   template: `
         <div class="grid h-[calc(100vh-1rem)] translate-x-0 grid-cols-1 overflow-hidden transition duration-300 ease-in-out md:grid-cols-[300px_1fr]">
           <div class="scrollbar-stable scrollbar-thin hidden h-full space-y-2 overflow-y-auto pt-2 pb-2 pl-2 md:flex md:flex-col">
@@ -161,7 +160,6 @@ export class AssistantLayoutComponent implements OnRouteAttached {
   readonly savedChatsExpanded = signal(false);
 
   readonly breakpointObserverService = inject(BreakpointObserverService);
-  readonly sidebarService = inject(SidebarService);
 
   readonly q = input<string>();
   readonly t = input<string>();
