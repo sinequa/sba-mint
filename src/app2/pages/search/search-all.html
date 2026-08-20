@@ -145,9 +145,6 @@
 <!-- on mobile devices use sheet previewer -->
 @if (isMobile()) {
   <div class="relative flex h-dvh gap-2">
-    @if (hasAsideFilters()) {
-      <ng-container *ngTemplateOutlet="filtersDrawer" />
-    }
     <div class="relative z-5 flex w-full flex-col bg-background p-4">
       <!-- The page had no heading at any level, so navigating by headings — the first move with a
            screen reader — landed nowhere. Visually hidden: the search bar already says it on screen. -->
