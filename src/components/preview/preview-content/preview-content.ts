@@ -14,9 +14,9 @@ import {
   QueryService,
   SelectionStore
 } from "@sinequa/atomic-angular";
-import { cn } from "@sinequa/galactik";
-// icons + the breakpoint service have no galactik equivalent yet (see GALACTIK_TOKENS_MIGRATION.md)
-import { BreakpointObserverService, ImageIcon, SpinnerIcon } from "@sinequa/ui";
+import { BreakpointObserverService, cn } from "@sinequa/galactik";
+// icons have no galactik equivalent yet (see GALACTIK_TOKENS_MIGRATION.md)
+import { ImageIcon, SpinnerIcon } from "@sinequa/ui";
 import { catchError, of } from "rxjs";
 import { MarkdownPipe } from "@pipes/markdown.pipe";
 import { PreviewActionsComponent } from "./preview-actions";

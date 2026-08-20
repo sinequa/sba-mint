@@ -19,8 +19,8 @@ import {
   SourceComponent,
   TranslocoDateImpurePipe
 } from "@sinequa/atomic-angular";
-import { ButtonComponent, TagComponent } from "@sinequa/galactik";
-import { CalendarDayIcon, cn, EyeIcon, SquareCheckBigIcon, SquareIcon, UserIcon } from "@sinequa/ui";
+import { ButtonComponent, cn, TagComponent } from "@sinequa/galactik";
+import { CalendarDayIcon, EyeIcon, SquareCheckBigIcon, SquareIcon, UserIcon } from "@sinequa/ui";
 
 import { CardMenuComponent } from "../card-menu";
 

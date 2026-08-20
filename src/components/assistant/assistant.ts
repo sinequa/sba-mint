@@ -35,7 +35,7 @@ import {
   UserProfileService,
   UserSettingsStore
 } from "@sinequa/atomic-angular";
-import { cn } from "@sinequa/ui";
+import { cn } from "@sinequa/galactik";
 import { catchError, of } from "rxjs";
 
 @Component({

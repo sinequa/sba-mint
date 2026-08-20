@@ -30,8 +30,8 @@ import {
   SelectionStore,
   UserSettingsStore
 } from "@sinequa/atomic-angular";
-import { ButtonComponent, cn } from "@sinequa/galactik";
-import { BreakpointObserverService, FilterIcon, FrownIcon, XMarkIcon } from "@sinequa/ui";
+import { BreakpointObserverService, ButtonComponent, cn } from "@sinequa/galactik";
+import { FilterIcon, FrownIcon, XMarkIcon } from "@sinequa/ui";
 import { injectInfiniteQuery } from "@tanstack/angular-query-experimental";
 import { EXTRACT_SHORTCUT_LABEL_KEY, RECORD_CARD_SELECTOR, TOGGLE_EXTRACT_EVENT } from "@components/cards/record/record-card";
 import { injectPageZones } from "../../../composables/page-zones";
