@@ -208,7 +208,17 @@
     </div>
   </div> -->
 
-  <sheet-previewer class="hidden md:block" />
+  <!-- No visibility class on the host. Galactik's Sheet renders its <dialog> in place -- its own
+       host is display:contents and there is no portal any more -- so a display:none anywhere above
+       it keeps the dialog from generating a box at all, top layer included. That is what a
+       leftover `hidden md:block` did here: below 768px the preview never opened. It went unnoticed
+       for as long as the old @sinequa/ui sheet moved its content into document.body, out of reach
+       of the hidden host.
+
+       `compact` is hardcoded because this block only exists inside `@if (isMobile())`, and that
+       threshold is the page's (1024px), not the service's (768px). Left to the service, the panel
+       rendered its desktop variant between 768 and 1023px -- inside the mobile branch. -->
+  <sheet-previewer [compact]="true" />
 }
 <!-- on desktop devices -->
 @else {
