@@ -1,8 +1,8 @@
-import { Component, inject, input } from "@angular/core";
+import { Component, input } from "@angular/core";
 import { TranslocoPipe } from "@jsverse/transloco";
 
 import { DocumentOverviewComponent } from "@sinequa/assistant/chat";
-import { DialogService, FolderOpenIcon } from "@sinequa/ui";
+import { FolderOpenIcon } from "@sinequa/ui";
 
 import { UploadDialog } from "./upload.dialog";
 
@@ -23,11 +23,9 @@ import { UploadDialog } from "./upload.dialog";
   `
 })
 export class AssistantUploadComponent {
-  dialogService = inject(DialogService);
-
   instanceId = input.required<string>();
 
-  openUploadDialog() {
-    this.dialogService.open(UploadDialog);
+  async openUploadDialog() {
+    await UploadDialog.call();
   }
 }

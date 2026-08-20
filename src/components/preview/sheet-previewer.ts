@@ -2,9 +2,7 @@ import { Component, computed, DOCUMENT, effect, inject, input, untracked, viewCh
 import { TranslocoPipe, TranslocoService } from "@jsverse/transloco";
 import { Article as A } from "@sinequa/atomic";
 import { ApplicationService, SelectionService, SelectionStore } from "@sinequa/atomic-angular";
-import { DialogTitleComponent, SheetBodyComponent, SheetComponent, SheetHeaderComponent } from "@sinequa/galactik";
-// the breakpoint service has no galactik equivalent yet (see GALACTIK_TOKENS_MIGRATION.md)
-import { BreakpointObserverService } from "@sinequa/ui";
+import { BreakpointObserverService, DialogTitleComponent, SheetBodyComponent, SheetComponent, SheetHeaderComponent } from "@sinequa/galactik";
 import { PreviewComponent } from "./preview";
 import { PreviewContentComponent } from "./preview-content/preview-content";
 

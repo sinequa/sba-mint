@@ -123,8 +123,10 @@ morts de `@sinequa/ui`).
 | `cn` | `cn` (identique — préférer galactik dès que le fichier importe la lib) |
 | `Separator` | **absent** → markup natif : `<div role="separator" aria-orientation="vertical" class="my-1 w-px shrink-0 bg-(--stroke-neutral-disabled)"></div>` |
 | `Card`/`CardHeader`/`CardContent` | **absents** → `<section>`/`<header>`/`<div>` + tokens (ex. `components/assistant-overview.ts`) |
-| `Sheet*`, `SheetService`, `SheetCloseDirective` | **absents** → restent sur ui |
-| `BreakpointObserverService`, `TooltipDirective`, `PopoverDirective` | pas d'équivalent direct → restent sur ui |
+| `Sheet*` | `SheetComponent` `SheetHeaderComponent` `SheetBodyComponent` `SheetFooterComponent` — mais `SheetService` et `SheetCloseDirective` sont **absents** (fermer via `DIALOG_REF`) |
+| `BreakpointObserverService` | `BreakpointObserverService` (identique : même `isMobile`, même `(width < 768px)`) |
+| `PopoverDirective` | `PopoverDirective` (aussi exporté sous l'alias `DropdownDirective`) |
+| `TooltipDirective` | **absent** → reste sur ui |
 | les 125 `*Icon*` | **non exportées** → restent sur ui |
 
 Variantes de bouton : `ghost` → `tertiary` · `outline` → `secondary` · `default` → `primary` ·
