@@ -8,7 +8,7 @@
      `container-type: inline-size` acts as the containing block for `position: fixed` descendants —
      it would centre the projected <preview-dialog> surface on this toolbar instead of the viewport. -->
 <nav class="flex gap-(--spacing-2xs) p-(--spacing-2xs)">
-  <button variant="tertiary" size="md" [iconOnly]="true" class="group" [attr.title]="'back' | transloco" (click)="handleClose()" sheetClose>
+  <button variant="tertiary" size="md" [iconOnly]="true" class="group" [attr.title]="'back' | transloco" (click)="handleClose()">
     <span class="opacity-60 group-hover:-translate-x-0.5">
       <arrow-left-icon />
     </span>

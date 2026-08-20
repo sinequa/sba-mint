@@ -15,7 +15,6 @@ import {
   cn,
   CommentsIcon,
   PlusIcon,
-  SheetService,
   SidebarGroupComponent,
   SidebarGroupContentComponent,
   SidebarGroupLabelComponent,
@@ -48,7 +47,7 @@ import { injectAssistantLayout } from "../../../composables/inject-assistant-lay
     ChevronUpIcon,
     ChevronDownIconComponent
   ],
-  providers: [SidebarService, SheetService, provideTranslocoScope("filters")],
+  providers: [SidebarService, provideTranslocoScope("filters")],
   template: `
         <div class="grid h-[calc(100vh-1rem)] translate-x-0 grid-cols-1 overflow-hidden transition duration-300 ease-in-out md:grid-cols-[300px_1fr]">
           <div class="scrollbar-stable scrollbar-thin hidden h-full space-y-2 overflow-y-auto pt-2 pb-2 pl-2 md:flex md:flex-col">
@@ -133,7 +132,7 @@ import { injectAssistantLayout } from "../../../composables/inject-assistant-lay
             <sidebar-group-label>Assistant</sidebar-group-label>
             <sidebar-group-content>
               <sidebar-menu>
-                <sidebar-menu-button (click)="layout.startNewChat(); sheetService.toggle()">
+                <sidebar-menu-button (click)="layout.startNewChat()">
                   <plus-icon />
                   <span sr-only>{{ 'assistant.new-discussion' | transloco }}</span>
                 </sidebar-menu-button>
@@ -163,7 +162,6 @@ export class AssistantLayoutComponent implements OnRouteAttached {
 
   readonly breakpointObserverService = inject(BreakpointObserverService);
   readonly sidebarService = inject(SidebarService);
-  readonly sheetService = inject(SheetService);
 
   readonly q = input<string>();
   readonly t = input<string>();
