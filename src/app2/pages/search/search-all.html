@@ -174,25 +174,6 @@
 
       <ng-container *ngTemplateOutlet="categoriesZone" />
 
-      <!-- `!isMobile()` was here, inside the `@if (isMobile())` branch: the condition could never be
-           true, so the button did not exist and the filters drawer was simply unreachable on mobile.
-           The drawer is already built for it — see its `max-md:w-full`.
-           This branch shows no filters-bar, so the zone is the toggle button alone. -->
-      @if (hasFiltersZone()) {
-        <section
-          id="search-zone-filters"
-          data-page-zone="filters"
-          tabindex="-1"
-          class="mt-2 block self-start"
-          [attr.aria-label]="'searchZones.filters' | transloco">
-          @if (hasAsideFilters()) {
-            <button variant="tertiary" [iconOnly]="true" (click)="toggleFilters()" [title]="'filters' | transloco" [attr.aria-label]="'filters' | transloco">
-              <filter-icon />
-            </button>
-          }
-        </section>
-      }
-
       <!-- `has-[+ul>li.no-records]:hidden` was dropped from the class list: it hid the actions when
            the next sibling was a list whose only item carried `no-records`. There is no sibling
            `<ul>` any more since the results became a `row-grid`, so it could not match anything. -->
