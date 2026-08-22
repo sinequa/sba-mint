@@ -1,0 +1,152 @@
+# Constats relevés en écrivant la documentation
+
+Écrire une documentation complète est un lecteur plus dur qu'un consommateur : elle ne peut pas sauter
+le passage embarrassant. Ce fichier tient les défauts trouvés en chemin.
+
+Il vit **hors de `docs/`** : ce n'est pas du contenu publié. Chaque constat finit dans un des trois
+états, et lequel est dit ici :
+
+- **Corrigé** dans le code ou la librairie. Une documentation qui décrit un défaut qu'elle pouvait
+  corriger documente une décision de ne pas le faire.
+- **Publié en piège**, dans la section *Pitfalls* de la page où le lecteur le rencontre. Le cas courant.
+- **Laissé**, avec la raison.
+
+Ce qu'il ne faut pas en faire : une page publiée qui les rassemble. Quatre verdicts différents sous une
+même étiquette ne sont pas de l'honnêteté, c'est de la confusion — et une liste de quarante noms se lit
+comme « quarante choses sont cassées ».
+
+---
+
+## 1. `FlagGermanIconComponent` n'existe pas
+
+**Trouvé par** `docs-site/scripts/check-imports.mjs`, premier lancement.
+
+**Symptôme observable** — un lecteur qui suit `how-to/localisation/localization.mdx` pour ajouter
+l'allemand obtient une erreur de compilation :
+`Module '"@sinequa/ui"' has no exported member 'FlagGermanIconComponent'`.
+
+**Cause** — `@sinequa/ui@2.0.0-next.17` n'exporte que deux composants de drapeau,
+`FlagEnglishIconComponent` et `FlagFrenchIconComponent`. La page en importe un troisième, et un
+`<Callout>` insiste : « `FlagGermanIconComponent` must be imported from `@sinequa/ui` ». Le guide de
+référence pour ajouter une locale est donc infaisable tel quel — pour l'allemand comme pour toute
+troisième langue.
+
+**État** — à trancher entre deux voies, et elles ne s'excluent pas :
+
+- **Publier en piège** dans `customize/translations.mdx`, et surtout **enseigner la bonne forme** :
+  l'entrée est typée `icon: Type<unknown>`, donc n'importe quel composant convient. La page doit montrer
+  comment fournir son propre composant d'icône, ce qui est la réponse générale et ne dépend pas de ce que
+  la librairie a livré. C'est le contenu que la page aurait dû avoir de toute façon.
+- **Remonter à `@sinequa/ui`** : livrer deux drapeaux rend le motif documenté inutilisable au-delà du
+  français et de l'anglais. Une correction dans la librairie est préférable, mais elle ne dispense pas de
+  la première voie — la documentation ne peut pas attendre une publication.
+
+---
+
+## 2. Six admonitions `:::` rendues en texte brut sur le site publié
+
+**Trouvé par** lecture des sources, confirmé par `docs-site/scripts/check-content.mjs` (8 lignes).
+
+**Symptôme observable** — sur `/mint/configurations/customization/routes`, les caractères `:::tip`,
+`:::warning` et `:::note` s'affichent littéralement dans la page.
+
+**Cause** — le contenu de Mint est recopié **verbatim** par `sync-docs.mjs` (`transform: false`) ; seules
+les librairies passent par `convertAdmonitions`. Ces six blocs, restés en syntaxe Docusaurus, n'ont donc
+jamais été convertis, et rien ne le signalait.
+
+**État** — **corrigé par la structure** : `check-content.mjs` échoue désormais dessus, et la page qui les
+porte disparaît avec la réécriture. Le contrôle reste, lui, parce que la cause — la recopie verbatim —
+reste.
+
+---
+
+## 3. Les liens `<Card href>` n'étaient jamais résolus
+
+**Symptôme observable** — une carte « What's next » avec un `href` relatif mène à un 404 ; l'URL visée
+est celle de la page courante avec le href accolé (`/mint/core/state/errors.mdx`).
+
+**Cause** — `lib/remark-doc-links.ts` ne visitait que les nœuds `link` du mdast. Un `href` porté par un
+composant JSX n'en est pas un. Et `postbuild.mjs` ne le voyait pas non plus : son contrôle de liens
+ignorait tout href ne commençant pas par `/`. Contenu valide, build vert, 404 pour le lecteur.
+
+**Conséquence visible dans les sources** — l'unique page de Mint qui utilisait des `<Card>`
+(`how-to/authentication/index.mdx`) avait ses href écrits en root-absolu. C'était le contournement, sans
+que personne l'ait noté comme tel.
+
+**État** — **corrigé** : `remarkDocLinks` visite désormais les nœuds `mdxJsxFlowElement` /
+`mdxJsxTextElement`, et `postbuild.mjs` échoue sur tout href relatif ayant survécu jusqu'à la sortie.
+
+---
+
+## 4. Des fragments présentés comme des fichiers complets
+
+**Trouvé par** `docs-site/scripts/check-types.mjs`, premier lancement : **54 erreurs sur 46 fichiers,
+dans 40 groupes d'exemples**.
+
+**Symptôme observable** — un lecteur copie un bloc de code dans le fichier que son en-tête désigne, et
+obtient une erreur de syntaxe. Exemple, `configurations/custom-reuse-strategy.mdx:81` :
+
+````
+```typescript title="src/app/routes.ts"
+{
+  path: 'assistant',
+  ...
+}
+```
+````
+
+Un littéral objet nu au premier niveau n'est pas du TypeScript valide. La fence annonce pourtant un
+chemin réel, ce qui est une promesse : « voici le contenu de ce fichier ».
+
+**Cause** — aucun outil ne compilait les exemples. Ni le build du site — qui colore le code sans le
+comprendre — ni celui de Mint, qui ne voit pas `docs/`.
+
+**État** — **résolu par la structure**, et c'est le seul des constats dont la réponse soit un outil
+plutôt qu'une correction. Les 40 groupes fautifs disparaissent avec les pages. Ce qui reste est la
+règle, désormais tenue par un compilateur : une fence porte soit un fichier complet et compilable, soit
+la marque `partial` qui dit au lecteur — et au vérificateur — qu'elle illustre sans se prétendre
+copiable.
+
+---
+
+## 5. 18 marqueurs de mise en évidence inertes
+
+**Trouvé par** `docs-site/scripts/check-content.mjs`.
+
+**Symptôme observable** — dans un bloc de code, la ligne `// highlight-next-line` s'affiche telle
+quelle, en commentaire, sans que rien ne soit mis en évidence. Elle se lit comme une consigne adressée
+au lecteur.
+
+**Cause** — c'est la syntaxe de Docusaurus. Shiki, que Fumadocs utilise, attend `// [!code highlight]`,
+`// [!code ++]`, `// [!code --]`. Répartition : 5 `add-start`, 5 `add-end`, 3 `highlight-start`,
+3 `highlight-end`, 2 `highlight-next-line`. Le build ne peut rien y voir — un commentaire est valide
+dans tous les langages.
+
+**État** — **résolu par la structure** : `check-content.mjs` échoue dessus, et les pages qui les portent
+disparaissent avec la réécriture.
+
+---
+
+## 6. `docs/index.mdx` décrit une arborescence que la branche n'a plus
+
+**Symptôme observable** — la page d'accueil décrit `📁 app` avec quatre pages (Home, Search, Widgets,
+Assistant). Sur `develop` le dossier est `src/app2`, et les routes sont sept, dont `chat` et `sitemap`
+qui n'y figurent pas.
+
+**Cause** — dérive ordinaire : la documentation n'a pas suivi le renommage ni les pages ajoutées.
+
+**État** — **résolu par la réécriture** : la page est réécrite depuis la source, jamais depuis la prose
+existante.
+
+---
+
+## 7. `search-all-layout.md` est invisible mais servie
+
+**Symptôme observable** — la page répond à `/mint/search-all-layout` et figure dans l'index de recherche,
+mais aucune entrée de navigation n'y mène.
+
+**Cause** — `docs/mint/meta.json` liste explicitement quatre dossiers sans `"..."` : tout ce qui n'est pas
+listé est exclu de l'arbre. C'est aussi la seule page en français de la documentation.
+
+**État** — **résolu par la réécriture** : sa matière d'accessibilité (les cinq zones de repère de la page
+de recherche, la navigation F6) va dans `contributing/accessibility.mdx`.

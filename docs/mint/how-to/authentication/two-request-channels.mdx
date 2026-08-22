@@ -110,7 +110,7 @@ Migrating a call is mechanical:
 `client.api` exposes the whole Sinequa API — `app`, `principal`, `query`, `suggest`, `preview`,
 `labels`, `dataset`, `userSettings`, `userProfile`, `containers`, `password`, `version` — with the
 same functions as the free exports, minus their trailing context parameter. See
-[createAtomicClient](/atomic/api/create-atomic-client).
+[createAtomicClient](/atomic/core/client).
 
 <Callout type="warn" title="`useCredentials` has no equivalent on a client">
 `useCredentials` / `useSSO` / `useSAML` are read-only getters defined on `globalConfig` **alone**, and
@@ -259,7 +259,7 @@ else has to be wired.
 ## See also
 
 - [Configurations](./configurations.mdx) — setting the global configuration and bootstrapping
-- [Flow](./flow.md) — the bootstrap sequence, sign-in and session handling
+- [Flow](./flow.mdx) — the bootstrap sequence, sign-in and session handling
 - [provideAtomicClient](/atomic-angular/providers/atomic-client),
   [provideAtomicScope](/atomic-angular/providers/atomic-scope),
   [provideAtomicNotifications](/atomic-angular/providers/atomic-notifications)
