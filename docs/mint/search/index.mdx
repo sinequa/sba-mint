@@ -1,0 +1,39 @@
+---
+title: Searching
+description: How a search runs in Mint — from the URL to the rendered results — and the parts of it you configure rather than write.
+icon: Search
+---
+
+The search page is the largest thing in Mint, and almost none of it is a function you call. A
+search is described by the URL, run by a query hook, and rendered from stores — so changing its
+behaviour usually means changing what goes into that description, not writing a request.
+
+<Callout title="One rule holds the page together">
+
+The **URL is the source of truth**. Not a store, not component state: every parameter of a search
+lives in the address bar, and the stores are downstream of it. That is what makes a search
+shareable, bookmarkable and survivable across a reload — and it is why a change that does not go
+through the URL appears to work and then vanishes on the next navigation.
+
+</Callout>
+
+<Cards>
+  <Card title="Query and results" href="./query-and-results.mdx">
+    What happens between a URL and a rendered list: the gate that decides whether the server is
+    asked at all, the infinite query, and the two failure modes that used to look like success.
+  </Card>
+  <Card title="The URL as state" href="./url-state.mdx">
+    The eight parameters, how they reach the store and come back, and what breaks when a change
+    bypasses them.
+  </Card>
+  <Card title="Filters and facets" href="./filters-and-facets.mdx">
+    Which columns the user can narrow results by, where each facet renders, and why a declared
+    filter sometimes renders nothing.
+  </Card>
+</Cards>
+
+## Still to write
+
+`tabs-and-sorting`, `result-cards` and `multi-selection` belong to this section and are not
+written yet. Until then, the previous documentation covers some of that ground — less reliably,
+and its examples are not compiled.
