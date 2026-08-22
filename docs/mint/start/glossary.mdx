@@ -42,9 +42,10 @@ navigate away and restored when you come back, through `data: { reuse: true }` o
 **Agent page**, or **chat** — the route at `/chat`, backed by `@sinequa/agent`. A different
 product from the assistant, with its own theme contract and its own saved-conversation drawer.
 
-**Site map** — the route at `/sitemap`, which lists every route carrying a `display` label. It
-exists as a second navigation system for accessibility, and it needs no maintenance when a route
-is added: it reads the route table.
+**Site map** — the route at `/sitemap`, which lists every route a visitor can navigate to that
+carries a `display` label — wildcards, redirects and parameterised segments are dropped before the
+label is even read, so `chat/:id` is excluded by design. It exists as a second navigation system for
+accessibility, and it needs no maintenance when a route is added: it reads the live router config.
 
 ## Search
 
@@ -63,15 +64,17 @@ with no text on an app whose query web service has "Allow empty search" off.
 
 ## Theming
 
-**Primitive** — a raw palette value, `--sage-800` or `--pink-200`. The dark theme works by
-reassigning these, which is why everything else must be expressed in terms of them.
+**Primitive** — a raw palette value, `--sage-800` or `--pink-200`. The dark theme never touches
+these; they mean the same colour in both themes.
 
 **Semantic token** — a named role pointing at a primitive: `--bg-primary-base`,
-`--font-neutral-muted`. What templates and components should use.
+`--font-neutral-muted`. What templates and components should use, and **what the dark theme
+reassigns** — each semantic token is given a different primitive under `:root.dark`. So overriding
+one in an application takes two blocks, `:root` and `:root.dark`, because the dark sheet's
+specificity (0,2,0) beats a plain `:root` whatever the injection order.
 
 **Token mirror** — `src/styles/galactik-tokens.css` and its dark counterpart, faithful copies of
-the galactik design system. Not a place for application values: those go in `src/styles.css`,
-which comes later and therefore wins.
+the galactik design system. Not a place for application values: those go in `src/styles.css`.
 
 **Gate** — a variable that scopes a whole theme to one route, as `--agt-gate` does for the agent
 page. It exists because a second Tailwind pass cannot work here: a separate bundle overrides the

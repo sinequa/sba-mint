@@ -156,15 +156,21 @@ filter array ends the parameter early, leaving truncated JSON behind.
 
 </Accordion>
 
-<Accordion title="Two searches run for one user action">
+<Accordion title="One action produces two `router.navigate` calls">
 
-Each effect is a navigation, and a navigation changes the inputs, which runs the first effect
-again. The loop settles because patching the store with identical values changes no signal — but a
-patch that writes a *new object identity* every time does not settle, and the symptom is a pair of
-requests per keystroke.
+Worth knowing before it looks like a bug in the profiler. `QueryParamsStore.patch()` navigates by
+itself, and the second effect navigates too — so a single parameter change issues two navigations,
+both merged into the same URL.
 
-Keep what goes into `patch()` derived from the inputs, not rebuilt from something that changes
-identity on every read.
+Neither loops back. Both target the URL that triggered the first effect, and the router's default
+`onSameUrlNavigation: "ignore"` makes them no-ops: the cycle is broken at the router, not by signal
+equality. It is not broken by identity either, and that is worth being precise about — the `filters`
+array is rebuilt by `JSON.parse` on every run, so its identity changes every single time and the
+sync still settles.
+
+Nor can it cause a second search. The query is keyed on `currentKeys()`, and the effect that fills
+it compares **structurally** before writing (`JSON.stringify(this.currentKeys()) !== JSON.stringify(r)`),
+so a new-identity-but-equal array never changes the key. TanStack hashes keys structurally as well.
 
 </Accordion>
 

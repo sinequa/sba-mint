@@ -13,9 +13,9 @@ next, and it is easier to do once you have seen it work.
 <TypeTable
   type={{
     "Node.js": {
-      type: "^20.19 || ^22.12 || >=24",
+      type: "^22.22.3 || ^24.15.0 || >=26",
       description:
-        "What Angular 22 supports. The repository declares no `engines` field, so nothing stops you on an older one — you find out through a build error instead. Node 24 is what the bundle is built on."
+        "What `@angular/core` declares in its own `engines`. Node 20 is out — worth saying, because this repository declares no `engines` field of its own, so nothing stops you on an unsupported version and you find out through a build error instead."
     },
     npm: {
       type: ">=10",
@@ -45,10 +45,10 @@ you to accept it once.
 
 More than either command suggests, and two parts of it are worth knowing before they surprise you.
 
-**`npm install` pulls two packages outside the lock file.** `@sinequa/agent` and
-`@sinequa/assistant` are installed by the postinstall with `--no-save`, at a version the script
-pins rather than `package.json`. They power the chat and assistant pages, and the pitfall below is
-the consequence.
+**`npm install` re-fetches two packages after resolving the lock file.** The postinstall installs
+`@sinequa/agent` and `@sinequa/assistant` with `--no-save`, by **dist-tag** rather than by version —
+so what lands is whatever those tags point at today, not what `package.json` resolved a moment
+earlier. They power the chat and assistant pages, and the pitfall below is the consequence.
 
 ```mermaid
 flowchart TD
@@ -96,12 +96,13 @@ flowchart TD
 
 <Accordion title="The chat or assistant page is broken after `npm update`">
 
-`npm update` rewrites the tree from `package.json`, and `@sinequa/agent` is not in it — the
-postinstall installs it with `--no-save`, at a version that script pins. So an update replaces it
-with whatever `package.json` would resolve, or removes it, and the symptom is a page failing on a
-missing export rather than a missing package.
+Both packages *are* declared in `package.json` — that is the trap. `npm update` resolves those
+declared ranges and installs the matching published version, replacing the tagged build the
+postinstall had fetched. So the package is present, at a plausible version, and simply missing the
+exports the application uses: a page failing on an unknown export rather than an absent dependency,
+which sends you looking in the wrong place.
 
-Re-run `npm install`: the postinstall puts it back.
+Re-run `npm install`: the postinstall fetches the tagged build again.
 
 </Accordion>
 
@@ -119,7 +120,7 @@ twenty.
 
 The demo server the default proxy points at is shared and its content changes. Before suspecting
 the application, confirm the request itself: the network tab should show a `POST` to
-`/api/v1/search.query` answering 200 with a non-zero `rowCount`.
+`api/v1/query` answering 200 with a non-zero `rowCount`. Bulk requests go to `api/v1/multi`.
 
 If the request never leaves, the parameters do not describe a search the server would run — see
 the empty-search gate in [Filters and facets](../search/filters-and-facets.mdx).

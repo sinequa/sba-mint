@@ -54,26 +54,33 @@ Four steps, and the order is what makes them work.
 ```mermaid
 flowchart TD
   A["environment.ts"] --> B["setGlobalConfig(environment), in main.ts"]
-  B --> C["globalConfig — one object, read live"]
+  B --> C["globalConfig — the module-level object"]
   C --> D["bootstrapApp() — provideAppInitializer"]
-  D --> E["GET api/v1/app?preLogin=true"]
-  E --> F["authMode and backendUrl resolved"]
+  D --> E["GET api/v1/app?app=name&preLogin=true"]
+  E --> F["authMode and backendUrl resolved into globalConfig"]
   F --> G["sign-in"]
   G --> H["services and stores are constructed"]
 ```
 
-**`setGlobalConfig` does not copy.** `main.ts` hands the environment object to it, and everything
-downstream reads that same object — including `@sinequa/agent` and `@sinequa/assistant`, which
-build their own requests and know nothing of any client. That is why `app.config.ts` deliberately
-provides no `provideAtomicClient()`: an isolated client keeps a *snapshot* of the configuration,
-and the agent would then build `undefined/api/v2/agent/…`.
+**There is one `globalConfig`, and the default client's configuration *is* it.** `setGlobalConfig`
+copies your object into that module-level one — it does not keep your object — and the client
+backing the free functions holds a reference to it, not a snapshot. Everything downstream therefore
+sees the same values, including `@sinequa/agent` and `@sinequa/assistant`, which read
+`globalConfig.app`, `.backendUrl` and the impersonation fields directly and know nothing of any
+client.
 
-**Authentication is asked for, not declared.** `bootstrapApp()` calls the server before signing
-anyone in, reads which providers the app offers, and resolves `authMode` from that. Your
-`autoOAuthProvider` names which one to use automatically; without it the user is shown a choice.
+That is why `app.config.ts` deliberately provides no `provideAtomicClient()`: an isolated client
+gets its own configuration object, so `initializeConfig()` resolves `backendUrl` on that copy alone
+and the agent goes on building `undefined/api/v2/agent/…`.
 
-**`backendUrl` is set by that same step**, which is why nothing may be constructed before it. In
-development it resolves to the dev server's own origin — and that is what the proxy is for.
+**Authentication is asked for, not declared.** The pre-login call is `GET api/v1/app` with
+`?app=<name>&preLogin=true`, and it happens before anyone signs in: the response says which
+providers the app offers, and `authMode` is resolved from it. `autoOAuthProvider` names which one to
+use without asking. It is skipped entirely when the mode is already known to be `credentials`.
+
+**`backendUrl` is resolved by that same step**, which is why nothing may be constructed before it.
+When it is unset the fallback is simply `window.location.origin` — in development that is the dev
+server, which is what the proxy makes correct; on a deployed build it is the Sinequa server itself.
 
 ### Why a proxy at all
 
@@ -142,17 +149,17 @@ nothing reads.
     app: {
       type: "string",
       description:
-        "The name of the app configuration on the server. Required: without it the server has nothing to resolve, and the first call fails."
+        "The name of the app configuration on the server. Not strictly required: when it is unset, start-up derives it from the URL path, matching /app/<name> or /app-debug/<name> — which is exactly how a build served by Sinequa works. On a dev server at the root that regex misses, and the first call goes out with an empty app name, so in development it is required in practice."
     },
     backendUrl: {
       type: "string",
       description:
-        "The server's address. Deliberately left unset in development, where the proxy makes the backend same-origin — `bootstrapApp()` resolves it to the dev server's own origin. Set it only when you are not proxying."
+        "The server's address. Left unset here, and start-up then falls back to window.location.origin — unconditionally, not only in development. In development the proxy makes that origin the right answer; on a deployed build the server is the origin anyway. Set it only when neither is true."
     },
     autoOAuthProvider: {
       type: "string",
       description:
-        "Name of an OAuth provider declared on the app, used without asking the user. Absent, the user picks from what the app offers."
+        "Name of an OAuth provider, used without asking the user: authentication detection turns it into an OAuth redirect. The string is passed through as given — nothing checks it against what the app declares. Absent, see the pitfall on what actually happens."
     },
     autoSAMLProvider: {
       type: "string",
@@ -160,12 +167,13 @@ nothing reads.
     },
     bearerToken: {
       type: "string",
-      description: "A server-to-server token. Skips interactive sign-in entirely."
+      description:
+        "A server-to-server token. Checked before any session probe or sign-in form, so it skips interactive authentication entirely — and throws if the server refuses it, rather than falling back."
     },
     uiLanguage: {
       type: "string",
       description:
-        "Sent as `ui-language` on every request that has a body. Left out entirely when unset, so the server keeps applying its own default."
+        "Sent as `ui-language` in the body of requests that have one, so GETs are excluded. Setting it here has little effect in Mint: bootstrapApp subscribes to transloco's language changes and calls client.configure({ uiLanguage }), which takes precedence. Note the request also always carries a `locale`, falling back to navigator.language — so the server is never left with nothing."
     }
   }}
 />
@@ -211,13 +219,26 @@ tells you which one.
 
 </Accordion>
 
+<Accordion title="No `autoOAuthProvider`, and the user gets a login form rather than a choice">
+
+There is **no provider picker**. When nothing selects a provider and no session or server-side
+authentication answers, the mode falls back to `credentials` — a username and password form. The
+library logs the reason ("No provider, no session and no server-side authentication — falling back
+to the credentials form"), which is the only signal you get.
+
+So an app that offers three OAuth providers still shows a password form unless one is named here.
+Choosing among them is not something the interface does for you.
+
+</Accordion>
+
 <Accordion title="Changing environment.ts appears to do nothing">
 
-`environment.ts` is compiled in, not read at runtime, so the dev server has to rebuild — usually
-it does, but a change to a file swapped through `fileReplacements` for the *current*
-configuration is the case where nothing you edit is the file actually being used. Check which
-configuration you started: `npm start` uses `development`, so it uses `environment.ts`; the
-assistant and SPFx configurations do not.
+`environment.ts` is compiled in, not read at runtime, so the dev server has to rebuild — usually it
+does. The case where nothing you edit is the file being used is a build configuration that swaps it
+through `fileReplacements`, and which ones do is worth checking rather than assuming: `production`,
+`assistant` and `spfx-production` replace the environment. The `spfx` configuration does **not** —
+it swaps only `main.ts` and the interceptors — so `ng serve --configuration spfx` really does read
+`environment.ts`.
 
 </Accordion>
 

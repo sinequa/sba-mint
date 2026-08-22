@@ -232,7 +232,47 @@ Une clé typée que rien ne lit coûtera à chaque personne qui la découvrira.
 
 ---
 
-## 11. `search-all-layout.md` est invisible mais servie
+## 11. Aucun `engines` : rien n'arrête une version de Node non supportée
+
+**Trouvé par** la vérification d'une affirmation de `start/install-and-run.mdx` — où je m'étais
+d'ailleurs trompé, en annonçant Node 20 comme supporté.
+
+**Symptôme observable** — sur Node 20, `npm install` ne dit rien, puis le build échoue sur une erreur
+qui ne mentionne à aucun moment la version de Node.
+
+**Cause** — `@angular/core@22` déclare `engines: { node: "^22.22.3 || ^24.15.0 || >=26.0.0" }`, mais
+le `package.json` de Mint ne déclare **aucun `engines`**. npm n'a donc rien à comparer et n'émet aucun
+avertissement, alors que la contrainte existe un niveau plus bas.
+
+**État** — **publié dans la page**, qui donne l'intervalle réel et dit explicitement qu'aucun
+garde-fou ne l'applique. Reste ouvert côté dépôt : un `engines` d'une ligne transformerait un échec de
+build opaque en un message de npm qui nomme le problème. C'est un changement de code et non de
+documentation, donc hors du périmètre de cette réécriture — mais c'est le genre de ligne qui se paie
+une fois et rapporte à chaque nouvelle arrivée.
+
+---
+
+## 12. La configuration de build `insight` ne peut pas builder
+
+**Trouvé par** l'audit factuel de `start/connect-a-backend.mdx`, en vérifiant quelles
+configurations remplacent le fichier d'environnement.
+
+**Symptôme observable** — `ng build --configuration insight` échoue sur un `fileReplacements` dont la
+cible n'existe pas ; `ng serve --configuration insight` échoue sur un `proxyConfig` introuvable.
+
+**Cause** — `angular.json` déclare `build.configurations.insight` (remplaçant `environment.ts` par
+`src/environments/environment.insight.ts`) et `serve.configurations.insight` (avec
+`proxy.conf.insight.json`). **Aucun des deux fichiers n'existe** dans le dépôt. Vérifié.
+
+**État** — **laissé**, avec la raison : c'est un changement de code, hors du périmètre d'une
+réécriture de documentation, et je ne sais pas si `insight` est un chantier en cours ou un résidu.
+Les deux issues sont d'une ligne — livrer les fichiers manquants, ou retirer les deux entrées — mais
+le choix appartient à qui connaît l'intention. En attendant, la documentation ne mentionne pas cette
+configuration : annoncer une cible de build qui ne build pas serait pire que le silence.
+
+---
+
+## 13. `search-all-layout.md` est invisible mais servie
 
 **Symptôme observable** — la page répond à `/mint/search-all-layout` et figure dans l'index de recherche,
 mais aucune entrée de navigation n'y mène.
