@@ -231,14 +231,14 @@ as an answer rather than a session loss. If you wire recovery yourself, read
 
 </Accordion>
 
-<Accordion title="Recognising an impersonation failure">
+<Accordion title="An impersonation failure throws without firing the events">
 
-When impersonation is active and the server refuses the override, the `UnauthorizedError` comes from a
-dedicated path, and its message ends with *"User override failed."* — the server's own message when it sends
-one. It emits `requestFailed` and `unauthorized` like any other failure, so an event-based reporter sees it.
+When impersonation is active and the server refuses the override, an `UnauthorizedError` is thrown on a
+dedicated path — and that path emits **neither** `requestFailed` **nor** `unauthorized`. Its message ends with
+*"User override failed."*
 
-Before 2.5.0 that path emitted neither event, and a reporter built only on them missed the failure entirely.
-See [Impersonation](../users/impersonation.mdx).
+A reporter built only on the events will miss it. Catch it at the call site when your application uses
+impersonation. See [Impersonation](../users/impersonation.mdx).
 
 </Accordion>
 

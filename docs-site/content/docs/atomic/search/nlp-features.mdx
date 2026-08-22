@@ -300,14 +300,10 @@ not offsets into `passage.text`. To show a wider window around a passage, use
 
 </Accordion>
 
-<Accordion title="Reading QueryIntent.datasets">
+<Accordion title="QueryIntent.datasets is typed as QueryIntent">
 
-It is typed `QueryIntentDatasets` — a record of `{ attributes, rows }`, one entry per dataset the intent's SQL
-queries returned. Both `attributes` and `rows` are `any[]`: their shape depends on the SQL the intent runs, so
-narrow them yourself.
-
-Before 2.5.0 the field was typed `QueryIntent`, the enclosing type itself, while `QueryIntentDatasets` sat
-unexported next to it.
+Self-referential, and almost certainly wrong in the type declaration. Treat that field as unknown shape and
+narrow it yourself if you need it.
 
 </Accordion>
 

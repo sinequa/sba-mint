@@ -195,13 +195,15 @@ await client.auth.login();
 const base: Query = { name: "<your-query>", text: "quarterly report", pageSize: 10 };
 
 let page = 1;
-let result: Result & ResultPages = await client.api.query.search({ ...base, page });
+// A cast, not just an annotation: the declared return type is `Result`, which does
+// not mention the pagination fields the library adds. See the pitfalls.
+let result = (await client.api.query.search({ ...base, page })) as Result & ResultPages;
 
 // fetchQuery computes these for you from the response — no arithmetic needed, and
 // they are undefined rather than NaN when the response carries no pagination.
 while (result.nextPage) {
   page = result.nextPage;
-  result = await client.api.query.search({ ...base, page });
+  result = (await client.api.query.search({ ...base, page })) as Result & ResultPages;
   console.log(`page ${result.page}: ${result.records.length} of ${result.rowCount}`);
 }
 ```
@@ -397,17 +399,22 @@ const next = await client.api.query.search({
 <Accordion title="The response carries more than Result declares">
 
 `fetchQuery` — and `client.api.query.search` — return the server's `Result` **plus** `nextPage` and
-`previousPage`, computed from the response. Both are in the declared return type, so an annotation is all it
-takes:
+`previousPage`, computed from the response. The declared return type is `Result`, which does not mention them,
+so TypeScript will not offer them.
 
-```ts title="typing what comes back" partial
+They are there at runtime, and the paging recipe above relies on them. An annotation is **not** enough — the
+declared return type is `Result`, so assigning it to the wider type is rejected. It takes a cast:
+
+```ts title="typing what actually comes back" partial
 import type { Result, ResultPages } from "@sinequa/atomic";
 
-const result: Result & ResultPages = await client.api.query.search(query);
+// `const result: Result & ResultPages = await …` does not compile: the promise
+// resolves to `Result`.
+const result = (await client.api.query.search(query)) as Result & ResultPages;
 ```
 
-Before 2.5.0 the signature said `Result` alone and reaching the pagination fields took a cast
-(`as Result & ResultPages`). Existing casts still compile — they are simply redundant now.
+The cast is the honest form here: it says out loud that you know more about the response than the signature
+does. It stops being needed once the return type is corrected — it is listed as a defect.
 
 </Accordion>
 

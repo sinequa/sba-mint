@@ -46,7 +46,7 @@ the hardest kind of bug to notice.
     "nextPage · previousPage": {
       type: "number | undefined",
       description:
-        "Added by this library, computed from the response. Undefined at the ends — and undefined, never NaN, when the response carries no pagination at all. They come from ResultPages, which fetchQuery intersects into its return type.",
+        "Added by this library, computed from the response. Undefined at the ends — and undefined, never NaN, when the response carries no pagination at all. Not declared on Result: type it as Result & ResultPages.",
     },
   }}
 />

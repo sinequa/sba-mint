@@ -238,13 +238,16 @@ the index schema does not declare — `id`, `text`, `matchlocations`, `accesslis
 
 <Accordions>
 
-<Accordion title="resolveToColumnName on an app with no merged schema">
+<Accordion title="resolveToColumnName throws on an app with no merged schema">
 
-`app.indexes._` is the schema merged across every index, and a configuration need not carry it. The call
-returns `undefined` in that case, like any other unresolved alias — no guard needed.
+It dereferences `app.indexes._` without a guard. A configuration where that key is absent — unusual, but
+possible — raises a `TypeError` rather than returning `undefined`.
 
-Before 2.5.0 it dereferenced the key unconditionally and raised a `TypeError` there, which is why older code
-often wraps it in `app.indexes?._ ? … : undefined`.
+Guard the call if you cannot be sure of the deployment:
+
+```ts title="defensive resolution" partial
+const column = app.indexes?._ ? resolveToColumnName(alias, app, queryName) : undefined;
+```
 
 </Accordion>
 

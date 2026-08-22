@@ -29,7 +29,7 @@ task, and every one of them either points at the guide that uses it or says why 
 | `getMetadata(article, field)` | `string[]` | Reads a metadata field regardless of how the server shaped it |
 | `getMetadataWithValues(article, field)` | `{ display, value }[]` | When you need the raw value to filter on, not only the label |
 | `makeColumn` · `extraColumns` | A `CCColumn` | Declaring a column the server configuration does not |
-| `resolveToColumnName(alias, app, queryName?)` | The real column name, or `undefined` | Query aliases first, then the merged index schema |
+| `resolveToColumnName(alias, app, queryName?)` | The real column name | **Throws** when `app.indexes` is absent — guard it |
 | `resolveAggregationCount` · `aggregationHasMore` | The page size, and whether more remain | The server returns `count + 1` items when more exist. Never compare for equality |
 | `suggestionsToTreeAggregationNodes` | `TreeAggregationNode[]` | Rendering a tree facet from autocomplete answers |
 | `aggregationItemStrictCompare` | `boolean` | Identity of two facet items — value and path, not display |
