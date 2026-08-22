@@ -37,11 +37,21 @@
  *    gerait le retour a la ligne. Il est revenu avec sa premisse, le rendu etant passe a
  *    beautiful-mermaid au build.
  *
- * 8. **Nom d icone Lucide inconnu.** Le resolveur de app/lib/source.ts rend `undefined` sans
- *    rien dire, pour qu une faute de frappe ne casse pas le build : la page sort donc sans
- *    icone et personne n est averti. C est arrive — `Filter` a ete renomme `ListFilter` dans
- *    Lucide v1. Seul controle qui a besoin de docs-site/node_modules ; il s annonce saute
- *    quand le paquet est absent, plutot que de se taire.
+ * 8. **Nom d'icone Lucide non canonique.** Le resolveur de app/lib/source.ts rend `undefined`
+ *    sans rien dire, pour qu'une faute de frappe ne casse pas le build : la page sort donc
+ *    sans icone et personne n'est averti. C'est arrive avec `Filter`, renomme `Funnel` en
+ *    Lucide v1 — et le piege est plus retors qu'un renommage, puisque `Filter` reste un
+ *    export nomme valide (`Funnel as Filter`) alors que l'objet `icons` interroge par le
+ *    resolveur ne porte que les noms canoniques.
+ *
+ *    Seul controle qui a besoin de docs-site/node_modules ; il s'annonce saute quand le
+ *    paquet est absent, plutot que de se taire.
+ *
+ *    ANGLE MORT ASSUME : ce script ne lit que `docs/`, la source de Mint. Les copies
+ *    synchronisees d'atomic et d'atomic-angular sous docs-site/content/docs/ ne sont donc pas
+ *    controlees — et c'est precisement ce qui a laisse passer l'`icon: Filter` d'atomic, servi
+ *    sans icone sur ce site. Le corriger appartient a son depot ; l'etendre ici ferait echouer
+ *    notre build sur le defaut d'un voisin, ce qui est un autre probleme.
  *
  * Volontairement sans dependance : tourne sur un clone nu, sans installation.
  *
@@ -92,14 +102,43 @@ const PAGE_EXT = /\.mdx?$/;
 async function lucideIconNames() {
   try {
     const { icons } = await import("lucide-react");
-    return new Set(Object.keys(icons));
+    return { valid: new Set(Object.keys(icons)), aliases: lucideAliases(new Set(Object.keys(icons))) };
   } catch {
     return undefined;
   }
 }
 
-function checkIcon(source, valid) {
-  if (!valid) return [];
+/**
+ * Alias herite -> nom canonique, lu dans les declarations du paquet.
+ *
+ * C'est ce qui rend la suggestion sure au lieu de la deviner, et le detour vaut la peine parce que
+ * le piege est plus retors qu'un simple renommage. `Filter` EXISTE toujours dans lucide-react :
+ * `Funnel as Filter` en fait un export nomme, deprecie mais valide, donc
+ * `import { Filter } from "lucide-react"` compile et rend. Mais l'objet `icons` ne porte que les
+ * noms CANONIQUES, et c'est lui que le resolveur du site interroge — d'ou une icone absente sans
+ * la moindre erreur. Un controle fonde sur « le paquet exporte-t-il ce nom ? » serait passe.
+ *
+ * L'autre raison de lire cette table plutot que de comparer des chaines : la proximite textuelle
+ * ment ici. Pour `Filter` elle propose `ListFilter`, qui est un AUTRE dessin — des traits
+ * horizontaux et non un entonnoir. Le vrai successeur est `Funnel`, et seule la table le dit.
+ */
+function lucideAliases(valid) {
+  const map = new Map();
+  try {
+    const declarations = readFileSync(new URL("../node_modules/lucide-react/dist/lucide-react.d.ts", import.meta.url), "utf8");
+    for (const [, canonical, exposed] of declarations.matchAll(/\b([A-Za-z0-9]+) as ([A-Za-z0-9]+)\b/g)) {
+      // Les entrees identitaires sont la majorite et n'apprennent rien.
+      if (canonical === exposed || !valid.has(canonical) || valid.has(exposed)) continue;
+      if (!map.has(exposed)) map.set(exposed, canonical);
+    }
+  } catch {
+    // Sans la table, on retombe sur la proximite textuelle. Degrade, pas casse.
+  }
+  return map;
+}
+
+function checkIcon(source, lucide) {
+  if (!lucide) return [];
 
   const fm = /^---\r?\n([\s\S]*?)\r?\n---/.exec(source);
   if (!fm) return [];
@@ -108,16 +147,22 @@ function checkIcon(source, valid) {
   if (!declared) return [];
 
   const name = declared[1];
-  if (valid.has(name)) return [];
+  if (lucide.valid.has(name)) return [];
 
-  // Suggestion : meme radical, ou meme mot contenu.
-  const near = [...valid].filter(candidate => candidate.includes(name) || name.includes(candidate)).slice(0, 3);
-  const hint = near.length > 0 ? ` — candidats : ${near.join(", ")}` : "";
+  // La table d'alias d'abord : elle SAIT. La proximite textuelle seulement a defaut, et elle se
+  // trompe assez souvent pour meriter d'etre annoncee comme une approximation.
+  const canonical = lucide.aliases.get(name);
+  const hint = canonical
+    ? ` — renomme en \`${canonical}\``
+    : (() => {
+        const near = [...lucide.valid].filter(candidate => candidate.includes(name) || name.includes(candidate)).slice(0, 3);
+        return near.length > 0 ? ` — a verifier, de nom proche : ${near.join(", ")}` : "";
+      })();
 
   return [
     {
       line: fm[1].split(/\r?\n/).findIndex(l => l.startsWith("icon:")) + 2,
-      message: `\`${name}\` n'est pas une icone Lucide : la page sortira sans icone, sans erreur${hint}`
+      message: `\`${name}\` n'est pas une icone Lucide canonique : la page sortira sans icone, sans erreur${hint}`
     }
   ];
 }

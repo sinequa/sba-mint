@@ -1,6 +1,6 @@
 {
   "title": "Searching",
-  "pages": ["query-and-results", "url-state", "filters-and-facets"],
+  "pages": ["query-and-results", "url-state", "filters-and-facets", "result-cards", "multi-selection"],
   "defaultOpen": false,
   "pagesIndex": "index"
 }

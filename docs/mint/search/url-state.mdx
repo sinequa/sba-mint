@@ -105,23 +105,40 @@ their own view of the store fight each other, and the last effect to run wins.
 
 ### Link to a search from outside the application
 
-The mechanics are simple — the query string goes after the hash, and `f` is JSON that must be
-URL-encoded:
+The query string goes after the hash, and `f` is JSON that must be URL-encoded:
 
 ```ts title="src/example.ts" partial
+const filters = [{ field: "docformat", operator: "in", values: ["pdf"] }];
 const url = `https://host/#/search?q=quarterly&t=documents&f=${encodeURIComponent(JSON.stringify(filters))}`;
 ```
 
-**Get the shape of `filters` from the application rather than from here.** Apply the filter you want
-in the interface and copy the `?f=` it produces: that is the only description that cannot go stale,
-and it is one click.
+**The key is `field`, not `column`** — and the difference is worth holding onto, because both words
+are in play and they belong to different objects. `column` is a property of an **aggregation**: it
+says which indexed column that facet counts. `field` is a property of a **filter**, and its *value*
+is a column's name. So a filter names a column through `field`.
 
-The reason for the caution is worth knowing. `?f=` carries the **legacy** filter shape,
-`LegacyFilter`, which declares `field` — not `column` — alongside `operator`, `values`, `value`,
-`start` and `end`. The library builds it with `field` in most places and with `column` in at least
-one, the composable's own comment in this repository shows `column`, and these filters are sent to
-the server untouched rather than normalised on the way. So the authority is the running application,
-not any of the three descriptions.
+The library's own producers all follow that: a facet click builds
+`{ name: aggregation.name, field: aggregation.column, operator: "in" }`, and a metadata click in
+Mint builds `{ field, value }`. Each sets an operator or a plain `value`; a leaf carrying `values`
+with no `operator` is not a shape anything in the library emits.
+
+<Callout type="warn" title="This is the legacy filter shape">
+
+`?f=` and `QueryParams.filters` are typed `LegacyFilter[]`, which is **not** the current filter
+model. `Query.filters` prefers the structured `Filter` / `ExprFilter`, and the library's own
+documentation says `LegacyFilter` is accepted for backward compatibility and will be removed in a
+future major.
+
+For the common cases the two coincide on the wire — `{"field":"doctype","operator":"in","values":["pdf"]}`
+is valid as either — so a hand-built link is not the problem. What the legacy shape costs is
+elsewhere: round-tripping modern filters through these URL helpers converts them down, losing the
+explicit `and`/`or` tree in favour of a bare array. An application with filter state of its own is
+often better serialising it directly than going through `?f=`.
+
+</Callout>
+
+When in doubt, the shortest check remains: apply the filter in the interface and read the `?f=` it
+produces.
 
 ## Pitfalls
 

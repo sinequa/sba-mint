@@ -293,17 +293,111 @@ Et ces filtres sont envoyés au serveur **tels quels** — le corps posté est `
 $auditRecord }`, sans passer par `legacyFilterToFilter` — donc c'est le contrat du serveur qui
 tranche, et il n'est pas lisible depuis ce dépôt.
 
-**État** — **publié en piège** dans `url-state.mdx`, sous la forme la plus utile qu'on puisse écrire
-sans trancher : appliquer le filtre dans l'interface et recopier le `?f=` produit, seule description
-qui ne peut pas se périmer. Deux suites possibles, dont aucune n'est de la documentation : vérifier
-laquelle des deux clés le serveur honore et corriger le commentaire de
-`url-query-params-sync.ts` (une ligne, dans ce dépôt), et remonter l'incohérence de
-`{ column, values }` à `@sinequa/atomic-angular` — un objet qui ne correspond pas au type qu'il
-prétend produire.
+**TRANCHÉ : c'est `field`.** Les sources lisibles d'atomic le disent sans ambiguïté, là où le bundle
+minifié ne permettait pas de conclure :
+
+- `C:\dev\atomic\src\utils\query-params.ts:46-58` — le JSDoc de `getUrlParamsFromQueryParams` donne
+  la charge encodée, qui décode en `f=[{"field":"type","value":"document"}]`. C'est la fonction qui
+  écrit le paramètre.
+- `record-card.ts:196`, dans ce dépôt, construit `const filter: LegacyFilter = { field, value }` —
+  c'est ce que produit un clic sur une métadonnée, et ça filtre.
+- `legacyFilterToFilter` ne lit que `{ operator, field }` : un objet `{ column, values }` en sort
+  `undefined`.
+
+**Et il n'y avait pas d'incohérence.** `column` est une propriété de l'**agrégation** — la colonne
+qu'une facette compte — jamais d'un filtre ; le `field` d'un filtre *contient* le nom d'une colonne.
+Le seul appelant produisant `{ column, values }` est `injectAdvancedFilters()`, un modèle
+**purement local** du tiroir de recherche avancée, converti par `getFilter(...)` en
+`{ name, field, operator, values }` avant d'atteindre `?f=`. Les deux formes sont de part et d'autre
+d'une conversion voulue, et aucune n'est fautive.
+
+**Limite honnête** — le serveur est en .NET et son désérialiseur n'est dans aucun des deux dépôts.
+Le verdict repose sur l'unanimité de la sérialisation côté client et sur le fait que cette charge
+est celle que Mint envoie aujourd'hui, en filtrant correctement. Rien, nulle part, ne suggère que
+`column` soit accepté.
+
+**État** — **corrigé** : la recette de `url-state.mdx` donne la forme confirmée et explique la
+distinction `column` / `field`, et le commentaire fautif de `src/composables/url-query-params-sync.ts`
+est réparé, avec la raison, pour que personne ne le rétablisse. Rien à remonter à
+`@sinequa/atomic-angular`.
+
+**Reste ouvert, et c'est un autre sujet** : `QueryParams.filters` est typé `LegacyFilter[]` alors que
+`Query.filters` préfère le modèle `Filter` / `ExprFilter`, documenté comme le remplaçant et
+« removed in a future major ». `LIBRARY-DEFECTS.md` d'atomic le consigne déjà de son côté. La page le
+dit en encadré plutôt que de l'ignorer.
 
 ---
 
-## 14. `search-all-layout.md` est invisible mais servie
+## 14. La barre de multi-sélection est focalisable quand elle est invisible
+
+**Trouvé par** la rédaction de `search/multi-selection.mdx`.
+
+**Symptôme observable** — sur n'importe quelle page, tabuler jusqu'au bout amène sur trois ou quatre
+boutons invisibles. Au lecteur d'écran, c'est une barre d'outils entière annoncée, disant « 0 items
+selected », qui n'est pas à l'écran.
+
+**Cause** — `MultiSelectionToolbar` est monté une fois dans `app.component.html`, hors du
+`router-outlet`, et **toujours présent dans le DOM**. Sa révélation ne tient qu'à deux classes d'hôte
+pilotées par `count() > 0` : une opacité et une translation. Ni `hidden`, ni `inert`, ni
+`pointer-events-none` — donc l'élément reste dans l'ordre de tabulation et dans l'arbre
+d'accessibilité en permanence.
+
+**État** — **publié en piège**, et **à corriger** : c'est le composant de
+`@sinequa/atomic-angular`, donc le correctif lui appartient — un `inert` conditionnel suffirait. Rien
+dans son code ne montre que le problème ait été remarqué, ce qui, dans un dépôt qui commente aussi
+abondamment son raisonnement a11y, suggère qu'il est passé inaperçu.
+
+---
+
+## 15. `COMPONENTS_FOR_DOCUMENT_TYPE` : un point d'extension qui n'en est pas
+
+**Trouvé par** la rédaction de `search/result-cards.mdx`.
+
+**Symptôme observable** — un développeur remplace la fonction fournie au token pour changer le
+composant de carte, et rien ne change. Aucune erreur : la carte reste celle du registre.
+
+**Cause** — `app.config.ts:112` fournit `COMPONENTS_FOR_DOCUMENT_TYPE`, mais son **seul**
+consommateur dans la librairie est `DrawerPreviewComponent`, dont le JSDoc dit
+« @deprecated we do not use it anymore » et que Mint n'instancie jamais. Le vrai chemin est un appel
+de fonction direct depuis le template (`search-all.html` → `getArticleType` →
+`getComponentsForDocumentType`). Supprimer le provider n'aurait aucun effet.
+
+Trois clés voisines sont dans le même état : `DocumentTypeMap.previewComponent` (rien ne le lit, le
+preview est du markup fixe), `getComponentsForArticle` (exporté, importé par personne) et
+`DOCUMENT_TYPE_RECORD_KEY` — dont les deux appelants vivants codent `.docformat` en dur, ce qui rend
+la « clé d'enregistrement configurable » non configurable.
+
+**État** — **publié en encadré d'avertissement** sur la page, ce qui est le plus utile : une
+documentation qui présenterait ce token comme le point d'extension enverrait le lecteur dans une
+impasse silencieuse. Côté dépôt, le provider et les trois clés mortes sont supprimables — un
+changement de code, hors périmètre ici.
+
+---
+
+## 16. `Article.$selected` : un champ requis que personne n'initialise ni ne lit
+
+**Trouvé par** la rédaction de `search/multi-selection.mdx`.
+
+**Symptôme observable** — aucun, et c'est le problème : un développeur qui écrit sa propre carte pilote
+la sélection depuis `article.$selected` et obtient un comportement qui ne suit pas la barre d'outils.
+
+**Cause** — `Article` déclare `$selected: boolean`, non optionnel, et rien ne l'initialise : un
+enregistrement venant du serveur y a `undefined`. Mint l'écrit dans son gestionnaire de bascule et le
+réécrit depuis le store à chaque changement, mais **rien ne le lit** — ni template, ni librairie, ni
+autre composant. La vraie source de vérité est `multiSelection`. Le champ ne compile chez Mint que
+parce que la carte élargit le type localement (`type Article = A & { [key: string]: any }`).
+
+Dans la même zone, deux autres écarts type/code : `clear()` écrit `undefined` dans
+`assistantIdsToAttach`, typé `string[]` ; et le JSDoc de `SelectionStore`, **dans le `.d.ts` livré**,
+documente une signature `update(article, queryText)` et une méthode `updateQueryText` qui n'existe
+pas. Ne pas citer ce JSDoc.
+
+**État** — **publié en piège** sur la page, dans les termes utiles à qui remplace une carte. Le reste
+appartient à `@sinequa/atomic`.
+
+---
+
+## 17. `search-all-layout.md` est invisible mais servie
 
 **Symptôme observable** — la page répond à `/mint/search-all-layout` et figure dans l'index de recherche,
 mais aucune entrée de navigation n'y mène.
