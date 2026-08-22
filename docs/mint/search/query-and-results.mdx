@@ -48,9 +48,15 @@ answers must never drift.
 
 The rule is deliberately **not** strict. Text is enough, but so is a basket, and so is an applied
 filter — each carries a scope of its own, so a text-less query is legitimate there. Only a query
-with nothing at all needs "Allow empty search" on the web service. A stricter version once made
+with nothing at all needs the server's permission. A stricter version once made
 `/search?b=<basket>` and filter-only searches resolve to "no results" on apps that refuse empty
 searches.
+
+**That permission is a backend setting, and it is per query.** It arrives in the app configuration
+the client fetches at start-up — `CCApp.queries[<query-name>].allowEmptySearch`, a boolean — and
+the application reads it through `appStore.allowEmptySearch(queryName)`. So two query web services
+on the same app can disagree, and the gate answers differently depending on which one the route
+resolves to. Nothing in this repository decides it; the administration does.
 
 **Paging is a TanStack infinite query.** The key is the tab, the current parameters and the
 impersonation state, so any of the three changing is a different search rather than a mutation of

@@ -199,8 +199,9 @@ a desktop and **not reachable at all** on a phone. If it matters on mobile, it n
 <Accordion title="Nothing at all renders under the search field — no filters, no results, no message">
 
 Not a filter problem: the whole page below the search field is gated on whether the parameters
-describe a search the server would actually run. Landing on `/search` with no text, on an
-application whose query web service has **"Allow empty search" off**, is that case.
+describe a search the server would actually run. Landing on `/search` with no text is that case
+whenever the query web service in play does not allow an empty search — a backend setting,
+`CCApp.queries[<query-name>].allowEmptySearch`, not anything in this repository.
 
 A toast says so, once per arrival. Before that gate existed, the page rendered in full around a
 result that never existed — down to a "no results found" message blaming a search nobody had run,
