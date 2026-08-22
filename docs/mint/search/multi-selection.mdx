@@ -32,7 +32,7 @@ flowchart TD
   A["checkbox on the card"] --> B["onMultiSelectToggle"]
   B --> C["SelectionStore.addArticleToMultiSelection / remove"]
   D["select-all in the options bar"] --> C
-  C --> E["multiSelection: Article[]"]
+  C --> E["multiSelection, a list of articles"]
   E --> F["multiSelectCount"]
   F --> G["MultiSelectionToolbar, in the app shell"]
   E --> H["the card's own checkbox state, through an effect"]

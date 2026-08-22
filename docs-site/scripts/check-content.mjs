@@ -53,6 +53,11 @@
  *    sans icone sur ce site. Le corriger appartient a son depot ; l'etendre ici ferait echouer
  *    notre build sur le defaut d'un voisin, ce qui est un autre probleme.
  *
+ * 9. **Crochets dans un libellé de diagramme.** Mesure : `A["Article[]"]` rend
+ *    `&quot;Article[` — tronqué au crochet, guillemet parasite, ET le libellé du noeud
+ *    suivant perdu. L analyseur casse la, le diagramme rend quand meme, et c est un lecteur
+ *    qui le voit. Trouve un cas dans nos pages et neuf chez les voisins.
+ *
  * Volontairement sans dependance : tourne sur un clone nu, sans installation.
  *
  * Usage: node docs-site/scripts/check-content.mjs
@@ -92,7 +97,7 @@ const PAGE_EXT = /\.mdx?$/;
  * resolveur de app/lib/source.ts rend `undefined` pour un nom inconnu — deliberement, pour qu'une
  * faute de frappe ne casse pas le build de toute la documentation — donc la page sort sans icone
  * et rien, nulle part, ne le signale. C'est arrive : `Filter` a ete renomme dans Lucide v1
- * (`ListFilter` desormais), et la page concernee est restee sans icone jusqu'a ce qu'un lecteur le
+ * (`Funnel` desormais), et la page concernee est restee sans icone jusqu'a ce qu'un lecteur le
  * remarque a l'oeil.
  *
  * Le paquet vit dans docs-site/node_modules, que ce script ne peut pas exiger sans renoncer a son
@@ -318,6 +323,52 @@ function checkSequenceDiagrams(source) {
   return problems;
 }
 
+/**
+ * Un ouvrant de noeud mermaid suivi de son libellé cité : `A["…"]`, `B{"…"}`, `C[("…")]`.
+ *
+ * On ne regarde que l'INTERIEUR des guillemets. Une expression plus large attraperait
+ * `"] --> B["`, c'est-a-dire la fermeture d'un libellé et l'ouverture du suivant, et noierait
+ * le vrai defaut sous les faux positifs — mesure : 140 correspondances contre 12 reelles.
+ */
+const DIAGRAM_LABEL = /[[{(]+"([^"]*)"/g;
+
+/**
+ * Crochets bruts dans un libellé de diagramme.
+ *
+ * Mesure sur beautiful-mermaid 1.1.3 : `A["multiSelection: Article[]"]` rend
+ * `&quot;multiSelection: Article[` — tronqué au crochet, avec un guillemet parasite — ET le
+ * libellé du noeud suivant disparait. L'analyseur casse a cet endroit, si bien qu'un noeud
+ * sort detache et mal etiquete. Le diagramme rend quand meme : rien n'echoue, et c'est un
+ * lecteur qui le voit.
+ *
+ * L'echappement mermaid est `#91;` / `#93;`, mais dans un libellé de documentation la bonne
+ * reponse est presque toujours de reformuler — « une liste d'articles » plutot que
+ * `Article[]`.
+ */
+function checkDiagramLabels(source) {
+  const problems = [];
+  const lines = source.split(/\r?\n/);
+
+  let inMermaid = false;
+  for (const [index, line] of lines.entries()) {
+    if (/^\s*```/.test(line)) {
+      inMermaid = /^\s*```mermaid\b/.test(line);
+      continue;
+    }
+    if (!inMermaid) continue;
+
+    for (const match of line.matchAll(DIAGRAM_LABEL)) {
+      if (!/[[\]]/.test(match[1])) continue;
+      problems.push({
+        line: index + 1,
+        message: `crochet dans un libellé de diagramme — « ${match[1]} » sera tronqué au premier crochet, et le libellé suivant perdu. Reformuler, ou echapper en #91; / #93;`
+      });
+    }
+  }
+
+  return problems;
+}
+
 /** Les marqueurs de code, cherches DANS les fences — l'inverse de `prose`. */
 function checkCodeMarkers(source) {
   const problems = [];
@@ -394,7 +445,7 @@ async function main() {
 
     checked++;
     const source = readFileSync(file, "utf8");
-    for (const problem of [...checkFrontmatter(source), ...checkBody(source), ...checkCodeMarkers(source), ...checkSequenceDiagrams(source), ...checkIcon(source, validIcons)]) {
+    for (const problem of [...checkFrontmatter(source), ...checkBody(source), ...checkCodeMarkers(source), ...checkSequenceDiagrams(source), ...checkDiagramLabels(source), ...checkIcon(source, validIcons)]) {
       problems.push({ page, ...problem });
     }
   }
