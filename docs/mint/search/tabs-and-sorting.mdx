@@ -1,0 +1,224 @@
+---
+title: Tabs and sorting
+description: Where the tab bar comes from, what a tab click does to the URL, and how sort options are chosen — including the flag that decides whether your filters survive.
+icon: PanelTop
+---
+
+Tabs look like a client feature and are almost entirely a server one: the application sends a single
+tab name and renders what comes back. Sorting is the same — one name on the wire. What Mint decides is
+narrower than it appears, and knowing which side owns what saves most of the debugging.
+
+<Callout title="Concept — tab distribution">
+
+A **tab search** is a distribution the server evaluates alongside the results: it groups them by the
+values of one column and returns a count per group. Selecting a tab sends its name back, and the
+server filters by the values behind it. So a tab is a scope, computed by the query web service —
+declared in `CCQuery.tabSearch`, never in the customisation JSON.
+
+</Callout>
+
+## How the tab bar is built
+
+Not from the configuration at render time. From the **router**.
+
+```mermaid
+flowchart TD
+  A["CCQuery.tabSearch.tabs, first query only"] --> B["bootstrapApp, createRoutes: true"]
+  C["routes customisation JSON, optional"] --> B
+  B --> D["children of /search in the router config"]
+  D --> E["navbar-tabs lists router.config"]
+  F["result.tabs[].count"] --> E
+```
+
+At bootstrap, `createRoutes()` turns the tabs of the **first** query web service into children of
+`/search`. The `<navbar-tabs>` component then lists the router's own configuration — which is why a
+tab is a real route, `/search/<path>`, rather than a parameter.
+
+The optional `routes` customisation JSON sits in the middle of that. It can rename a tab, point it at
+another query, give it an icon — and **it cannot hide one**: any configured tab the JSON omits is
+added back, and any entry naming a tab the query does not have is dropped with an error. Order follows
+the query, not the JSON.
+
+One consequence worth knowing before you go looking for the setting: **without a `routes` JSON, tabs
+have no icons.** The fallback builds only a query name and a label.
+
+## What a tab click actually does
+
+A `router.navigate` to the tab's path — so the page component is destroyed and rebuilt, the
+aggregations store is cleared, and the search runs again from scratch. Nothing is preserved by being
+"the same page", because it is not the same page.
+
+Then the URL is rewritten, and how much of it survives is one feature flag:
+
+<TypeTable
+  type={{
+    "features.persistFiltersAcrossTabs — off": {
+      type: "the default",
+      description:
+        "The URL becomes exactly ?n=&q=&t=. Filters, sort, page, the open preview and the basket are all dropped. This is the default."
+    },
+    "features.persistFiltersAcrossTabs — on": {
+      type: "in the general JSON",
+      description:
+        "The query parameters are merged instead, so all five survive — including the page number and a sort the new tab may not offer. Read the pitfalls before turning it on."
+    }
+  }}
+/>
+
+That flag changes exactly one thing — the `queryParamsHandling` of the tab navigation. It is not a
+broader preference, and it is reachable from Mint's own feature-flags dialog, where it applies in
+memory only and is not persisted to the server.
+
+## Sorting
+
+The sort selector appears in the options bar, and only once there are results.
+
+**Only the name travels.** The selected choice's `orderByClause` is used for exactly two things
+client-side: the ascending/descending icon, and the audit record. The server does the sorting from the
+name alone.
+
+**Per-tab sort options are genuinely honoured.** The selector prefers the current tab's own
+`sortingChoices` and falls back to the query's when the tab declares none. Two details in that lookup:
+it matches the tab by *name* against what the result echoed back, and it is guarded by the library's
+strict tab-search test — which needs a column and a non-empty tab list, not just `isActive`.
+
+**There is no client-side default.** Nothing sends a sort until the user picks one; the applied default
+is the server's, and the UI learns which option is selected only from the value echoed in the result.
+
+<Callout type="warn" title="Two things this repository cannot settle">
+
+Whether the server echoes the applied sort back when the request carried none. The code depends on it
+— that is how the selector labels itself — but there is no backend here to confirm it. If it comes back
+empty, the trigger renders without a label.
+
+And whether the result's `tab` is a tab *name* or a tab *value*. Every reader in the library treats it
+as a name; atomic's own documentation renders tabs by matching on `value`. Both cannot be right, and
+the code is what ships.
+
+</Callout>
+
+## Options
+
+The fields of a tab, and whether anything in the frontend reads them. The second column is the useful
+one: the unread fields are not inert — they are the server's, and this application never sees them.
+
+<TypeTable
+  type={{
+    name: {
+      type: "read",
+      description: "The tab's identity. It becomes the route path, the wsQueryTab, and what the result echoes back."
+    },
+    display: {
+      type: "read",
+      description: "The label, falling back to the name."
+    },
+    sortingChoices: {
+      type: "read",
+      description: "This tab's own sort options, preferred over the query's when it declares any."
+    },
+    value: {
+      type: "server only",
+      description:
+        "The distribution values that contribute to this tab. No reader in the frontend — the client sends a name and the server does the filtering."
+    },
+    isDefault: {
+      type: "server only",
+      description: "Which tab applies when a query names none. No frontend reader; the fallback the client knows is the literal \"all\"."
+    },
+    excludedIndices: {
+      type: "server only",
+      description: "Indexes not searched under this tab. No frontend reader."
+    },
+    excludedAggregations: {
+      type: "server only",
+      description:
+        "Aggregations not computed under this tab — the lever for a per-tab facet set. No frontend reader: the differing facets simply arrive."
+    }
+  }}
+/>
+
+`CCTabSearch` is the same story: `isActive` and `tabs` are read, `column` only for truthiness, and
+`loadAggregationsForSelectedTab`, `totalIsSumOfTabTotals`, `columnIsTree`, `valueLevels`, `postGroupBy`
+and `mergeGroups` have no frontend reader at all.
+
+## Pitfalls
+
+<Accordions>
+
+<Accordion title="A tab is greyed out and cannot be clicked">
+
+A tab whose distribution count is `0` is disabled, so the user cannot navigate into it to see for
+themselves that it holds nothing.
+
+The confusing part is that it is not consistent. Counts only arrive when the result came from the same
+query web service the tab points at — so a tab aimed at a *different* query never gets a count, is
+therefore never `0`, and stays perfectly clickable.
+
+</Accordion>
+
+<Accordion title="Switching tabs emptied the page and raised an empty-search toast">
+
+With the flag off, a tab click keeps only the query name, the text and the tab. The **basket** goes
+with the rest — and a basket is one of the three things that make a text-less search legitimate.
+
+So a `?b=<collection>` search with no text becomes a search with nothing at all, which the gate then
+refuses. The page renders nothing and says so. See
+[Query and results](./query-and-results.mdx) for that gate.
+
+</Accordion>
+
+<Accordion title="With the flag on, a small tab shows no results">
+
+Merging keeps the page number, and nothing resets it. Switch from a tab where you had scrolled to page
+seven into a tab that has two, and the answer is an empty page for a tab that is not empty.
+
+The same merge keeps a stale `?id=`, so a preview stays open on a document the new result set does not
+contain.
+
+</Accordion>
+
+<Accordion title="With the flag on, the sort button loses its label">
+
+The sort also survives the switch — into a tab that may not offer it. Per-tab `sortingChoices` mean the
+carried-over name can be absent from the new list, and the selector then has nothing to match: no
+label, and the icon falls back to ascending, while the server is still sorting by the old name.
+
+</Accordion>
+
+<Accordion title="Typing a new search from a tab throws you back to the first tab">
+
+The search field navigates to `/search`, without a tab segment, and with replace handling. So a new
+query typed while on "PDF" lands on the tabless URL, the bar falls back to the first tab, and the sort
+resets.
+
+It also emits `?f=%5B%5D` when there are no filters, because an empty array still serialises to a
+truthy string.
+
+</Accordion>
+
+<Accordion title="An empty Result categories region is announced">
+
+Mint gates the tab zone on `tabSearch.isActive` alone, while the component that fills it needs a
+column and a non-empty tab list as well. A query that is active but incompletely configured therefore
+renders the landmark, the skip link and the F6 zone around a tab bar that draws nothing.
+
+Worth knowing because it is a repeat: the same failure was already paid for once with the filters zone,
+which is why that one checks its content before announcing itself.
+
+</Accordion>
+
+</Accordions>
+
+## What's next
+
+<Cards>
+  <Card title="Query and results" href="./query-and-results.mdx">
+    The gate a lost basket runs into, and how the search itself is issued.
+  </Card>
+  <Card title="The URL as state" href="./url-state.mdx">
+    The eight parameters a tab click rewrites, and the round trip that keeps them.
+  </Card>
+  <Card title="Filters and facets" href="./filters-and-facets.mdx">
+    Where a per-tab facet set is really configured.
+  </Card>
+</Cards>
