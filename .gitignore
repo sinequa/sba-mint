@@ -34,16 +34,17 @@ Thumbs.db
 # NPM resource file
 .npmrc
 
-# Docusaurus
-.docusaurus
-docusaurus/build/*
-docusaurus/node_modules/*
-
 # Documentation site (Fumadocs on React Router)
 /docs-site/node_modules/
 /docs-site/build/
 /docs-site/.react-router/
 /docs-site/.source/
+
+# Harnais de docs-site/scripts/check-types.mjs : un projet TypeScript par groupe
+# d'exemples, ecrit puis compile. Il vit dans le depot pour que node_modules de la
+# racine soit un ancetre de chaque projet — sinon @angular et les @sinequa ne
+# resolvent pas. Conserve seulement en cas d'echec, ou avec --keep.
+/.docs-typecheck/
 
 # La copie synchronisee de la documentation Mint.
 #

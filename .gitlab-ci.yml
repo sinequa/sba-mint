@@ -185,3 +185,74 @@ docs-validate:
     # Type-check last, where `verify` used to sit. It says nothing about the content,
     # and a failing build is more useful information than a type error on a route file.
     - npm run types:check
+# ─── docs-check ──────────────────────────────────────────────────────────────
+# Les deux contrôles de contenu qui ne coûtent rien : frontmatter et liens internes.
+#
+# Automatique, contrairement à `docs-validate` — et c'est toute leur raison d'être.
+# `docs-validate` est manuel parce qu'il installe puis build tout le site ; ces deux
+# scripts n'ont AUCUNE dépendance et lisent `docs/` directement, donc ils tournent sur un
+# clone nu en quelques secondes. Rien ne justifierait de les cacher derrière un bouton.
+#
+# Ce qu'ils attrapent, et que le build attrape mal ou pas :
+#   check-content  frontmatter YAML invalide (le build échoue, mais sur une trace
+#                  js-yaml qui ne nomme jamais le fichier), `description`/`icon`
+#                  absentes, restes de Docusaurus — clés de frontmatter ignorées en
+#                  silence, admonitions `:::` rendues en texte brut parce que le contenu
+#                  de Mint est recopié verbatim, marqueurs `highlight-next-line` inertes.
+#   check-links    un lien de page sans extension ou vers une page inexistante. La
+#                  détection définitive est celle de postbuild, sur la sortie réelle ;
+#                  celle-ci a l'avantage de porter sur la SOURCE, là où sync-docs.mjs se
+#                  contentait de réparer les liens de Mint en silence.
+#
+# `mint/tutorial` est exclu par les scripts eux-mêmes : il est gelé.
+#
+# Ni `.egress` ni `.npm` : aucun réseau, aucune installation.
+#
+# Non bloquant pour l'instant, comme `docs-api-check` : les 27 pages qui restent à
+# réécrire échouent en masse, et un job rouge en permanence n'informe plus personne — il
+# apprend seulement à ne plus le regarder. `allow_failure` tombe quand la réécriture est
+# terminée. C'est une dette explicite, avec une condition de sortie, pas un réglage.
+docs-check:
+  stage: validate
+  allow_failure: true
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+      changes:
+        - docs/**/*
+        - docs-site/scripts/check-*.mjs
+        - .gitlab-ci.yml
+  script:
+    - npm run docs:check
+
+# ─── docs-api-check ──────────────────────────────────────────────────────────
+# Les deux contrôles qui exigent les librairies installées.
+#
+#   check-imports  chaque symbole importé par un exemple existe-t-il encore dans le
+#                  `.d.ts` publié du paquet ? C'est là que cette documentation pourrit :
+#                  Mint n'exporte rien mais consomme cinq librairies qui bougent, et un
+#                  exemple de documentation n'est compilé par personne. Son premier
+#                  lancement a trouvé un `FlagGermanIconComponent` qui n'existe pas.
+#   check-types    chaque exemple compile-t-il, en `strict` ? Un lecteur copie la page
+#                  dans son éditeur : un exemple qui ne compile pas n'est pas un exemple.
+#
+# Séparé de `docs-check` parce qu'il paye un `npm ci` de la racine — dont le postinstall
+# va chercher @sinequa/assistant et @sinequa/agent sur npm.sinequa.com, d'où `.npm` qui
+# apporte le proxy et le cache clé sur le lockfile de la racine.
+#
+# Non bloquant pour l'instant : les 27 pages qui restent à réécrire échouent en masse, et
+# un job rouge en permanence ne dit plus rien. `allow_failure` tombe quand la réécriture
+# est terminée — c'est une dette explicite, pas un réglage définitif.
+docs-api-check:
+  extends: .npm
+  stage: validate
+  allow_failure: true
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+      changes:
+        - docs/**/*
+        - docs-site/scripts/check-*.mjs
+        - package-lock.json
+        - .gitlab-ci.yml
+  script:
+    - npm ci
+    - npm run docs:check:api
