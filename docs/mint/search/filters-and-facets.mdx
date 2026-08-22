@@ -88,30 +88,59 @@ tree needs.
 `expandedLevel` only means anything for a tree column: it is how many levels are open when the facet
 first renders.
 
-### Offer a different set of filters per tab
+### Show a different set of facets per tab
 
-Tabs carry their own filter list, so a "People" tab need not show the filters that only make sense
-for documents. The names refer to the entries declared above.
+This one exists, and it is a backend setting rather than a key of the customisation JSON — which is
+where everyone looks for it first.
+
+A tab is a value of the tab distribution declared on the query web service, `CCQuery.tabSearch`, and
+each tab item carries **`excludedAggregations`**: the aggregations not computed when that tab is
+selected. Since a facet only renders when its aggregation comes back, excluding it there removes the
+facet for that tab and leaves it everywhere else. Nothing to declare on this side.
+
+The switch above it is `CCTabSearch.loadAggregationsForSelectedTab`, which decides whether the
+configured aggregations are evaluated in the context of the selected tab at all.
+
+If it has to be decided by the application rather than by the administration, `FiltersBarComponent`
+takes `includeFilters` and `excludeFilters` inputs — a template change, and the choice can then
+depend on anything the component knows.
+
+### Turn a facet's search field off
+
+Facets are searchable by default, which is right for a column with hundreds of values and noise on
+one with five. `searchable: false` removes the field.
 
 ```json title="customization JSON"
 {
-  "tabs": {
-    "documents": { "filters": ["Treepath", "Docformat", "Authors"] },
-    "people": { "filters": ["Department"] }
-  }
+  "filters": [{ "name": "Docformat", "column": "docformat", "display": "File type", "searchable": false }]
 }
 ```
 
-### Make a long facet searchable
+Two columns are non-searchable whatever you declare — `concepts` and `size` — because a search
+field over them answers nothing useful. That list is the `NON_SEARCHABLE_COLUMNS` token, so an
+application can change it.
 
-Past a few dozen values, scrolling stops working as a way to find anything. `searchable` adds a
-search field inside the facet, which queries the aggregation rather than the results.
+### Give one value its own icon
+
+`items` maps a value of the column to an icon, leaving the others alone.
 
 ```json title="customization JSON"
 {
-  "filters": [{ "name": "Authors", "column": "authors", "display": "Authors", "searchable": true }]
+  "filters": [
+    {
+      "name": "Docformat",
+      "column": "docformat",
+      "items": [
+        { "value": "pdf", "icon": "fa-file-pdf" },
+        { "value": "html", "icon": "fa-file-code" }
+      ]
+    }
+  ]
 }
 ```
+
+Icons only. A `CFilterItem` is a `value` and an `icon`, so there is no per-value label to override
+here — the labels come from the index.
 
 ## Options
 
@@ -139,12 +168,14 @@ Every key of one `filters` entry.
     },
     searchable: {
       type: "boolean",
-      default: "false",
-      description: "Adds a search field inside the facet, for columns with too many values to scroll."
+      default: "true",
+      description:
+        "A search field inside the facet. On by default — set it to false to remove it. The columns listed in NON_SEARCHABLE_COLUMNS (concepts and size) are forced off whatever this says."
     },
     expandedLevel: {
       type: "number",
-      description: "Tree columns only: how many levels are open on first render."
+      description:
+        "Tree columns only — it is applied under an isTree test, so it does nothing on a flat facet. Also ignored when 0, because the check is on truthiness: there is no way to ask for a fully collapsed tree through this key."
     },
     position: {
       type: '"left" | "both"',
@@ -165,7 +196,7 @@ Every key of one `filters` entry.
     items: {
       type: "CFilterItem[]",
       description:
-        "Per-value overrides: a label or an icon for one specific value of the column, rather than for the column itself."
+        "Per-value icons, matched on the value. A CFilterItem is a value and an icon and nothing else, so this cannot relabel a value."
     }
   }}
 />
@@ -209,11 +240,24 @@ which is the worse failure of the two.
 
 </Accordion>
 
-<Accordion title="A tab shows filters I did not list for it">
+<Accordion title="I listed filters under `tabs` and every tab shows the same ones">
 
-A tab's `filters` array is a selection among the declared entries, matched **by `name`**. A name that
-does not match any entry is skipped in silence, so a typo reads as "that filter refuses to appear" —
-and the tab then shows only the ones that did match, which looks like a different bug entirely.
+`CJsonMint` declares `tabs.<name>.filters` as a `string[]`, so it reads like a way to give each tab
+its own set of facets. **Nothing consumes it.** Searched across `@sinequa/atomic`,
+`@sinequa/atomic-angular` — both bundles — and this repository: no code reads that array. Declaring
+it is silent, and every tab keeps showing the facets the query returned aggregations for.
+
+That is worth naming rather than leaving to be rediscovered, and it is more than a curiosity: the
+customisation JSON is *meant* to be fully typed, `CJsonMint` being the reference for its shape. So
+this is a gap between the type and the code rather than an undocumented corner — the shape promises
+a feature the code never grew. It is recorded as a defect to report upstream.
+
+The facet set per tab is configured on the server instead — `excludedAggregations` on the tab, as
+the recipe above describes.
+
+And do not mistake it for the neighbouring feature flag:
+`features.persistFiltersAcrossTabs` keeps the filters the *user* has selected when they switch
+tabs, instead of clearing them. That is about the selection, not about which facets are offered.
 
 </Accordion>
 

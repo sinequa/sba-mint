@@ -200,7 +200,39 @@ flowcharts grandissent, eux (202 puis 269 px), donc `<br/>` y est parfaitement v
 
 ---
 
-## 10. `search-all-layout.md` est invisible mais servie
+## 10. `tabs.<nom>.filters` est typé mais lu par personne
+
+**Trouvé par** la rédaction de `search/filters-and-facets.mdx`, en vérifiant une affirmation plutôt
+qu'en la déduisant du type.
+
+**Symptôme observable** — on déclare `"tabs": { "documents": { "filters": ["Treepath"] } }` dans le
+JSON de customisation et rien ne change : tous les onglets continuent d'afficher les mêmes facettes.
+Aucune erreur, aucun avertissement.
+
+**Cause** — `CJsonMint` (dans `@sinequa/atomic-angular`) déclare `tabs?: Record<string, { filters:
+string[]; … }>`, mais **aucun code ne lit ce tableau**. Cherché dans `@sinequa/atomic`, dans les deux
+bundles de `@sinequa/atomic-angular` et dans `src/` : rien. Les seules occurrences voisines sont un
+`Array.prototype.filter` de construction de routes et le drapeau `features.persistFiltersAcrossTabs`,
+qui concerne la *sélection* de l'utilisateur et non le jeu de facettes offert.
+
+**Pourquoi ce n'est pas qu'une nuance** — les fichiers JSON de customisation sont censés être
+entièrement typés, `CJsonMint` faisant référence pour leur forme. L'écart est donc entre le type et
+le code, pas entre le code et une documentation absente : la forme promet une fonctionnalité que le
+code n'a jamais eue. Elle a probablement été typée en réponse à une demande qui a été satisfaite
+autrement.
+
+**Ce qui existe à la place** — le réglage est côté serveur : `excludedAggregations` sur l'onglet
+(`CCTab`), avec `loadAggregationsForSelectedTab` sur `CCQuery.tabSearch` au-dessus. Une facette ne
+s'affichant que si son agrégation revient, l'exclure là la retire pour cet onglet. Côté application,
+`FiltersBarComponent` accepte aussi `includeFilters` / `excludeFilters`.
+
+**État** — **publié en piège** dans `search/filters-and-facets.mdx`, avec le mécanisme réel à côté,
+et **à remonter à `@sinequa/atomic-angular`** : soit le type retire la clé, soit le code l'implémente.
+Une clé typée que rien ne lit coûtera à chaque personne qui la découvrira.
+
+---
+
+## 11. `search-all-layout.md` est invisible mais servie
 
 **Symptôme observable** — la page répond à `/mint/search-all-layout` et figure dans l'index de recherche,
 mais aucune entrée de navigation n'y mène.
