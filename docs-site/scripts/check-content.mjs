@@ -37,6 +37,12 @@
  *    gerait le retour a la ligne. Il est revenu avec sa premisse, le rendu etant passe a
  *    beautiful-mermaid au build.
  *
+ * 8. **Nom d icone Lucide inconnu.** Le resolveur de app/lib/source.ts rend `undefined` sans
+ *    rien dire, pour qu une faute de frappe ne casse pas le build : la page sort donc sans
+ *    icone et personne n est averti. C est arrive — `Filter` a ete renomme `ListFilter` dans
+ *    Lucide v1. Seul controle qui a besoin de docs-site/node_modules ; il s annonce saute
+ *    quand le paquet est absent, plutot que de se taire.
+ *
  * Volontairement sans dependance : tourne sur un clone nu, sans installation.
  *
  * Usage: node docs-site/scripts/check-content.mjs
@@ -68,6 +74,53 @@ const REQUIRED_KEYS = ["title", "description", "icon"];
 const FORBIDDEN_KEYS = ["sidebar_position", "sidebar_label", "sidebar_class_name", "layout", "parent", "slug"];
 
 const PAGE_EXT = /\.mdx?$/;
+
+/**
+ * Les noms d'icones Lucide valides, ou `undefined` si le paquet n'est pas installe.
+ *
+ * Ce controle merite sa place au sens le plus strict : l'echec est TOTALEMENT silencieux. Le
+ * resolveur de app/lib/source.ts rend `undefined` pour un nom inconnu — deliberement, pour qu'une
+ * faute de frappe ne casse pas le build de toute la documentation — donc la page sort sans icone
+ * et rien, nulle part, ne le signale. C'est arrive : `Filter` a ete renomme dans Lucide v1
+ * (`ListFilter` desormais), et la page concernee est restee sans icone jusqu'a ce qu'un lecteur le
+ * remarque a l'oeil.
+ *
+ * Le paquet vit dans docs-site/node_modules, que ce script ne peut pas exiger sans renoncer a son
+ * contrat — tourner sur un clone nu. Il est donc charge s'il est la, et le controle s'annonce
+ * ignore sinon. Ignore et DIT : un controle qui se saute en silence est le defaut qu'on corrige.
+ */
+async function lucideIconNames() {
+  try {
+    const { icons } = await import("lucide-react");
+    return new Set(Object.keys(icons));
+  } catch {
+    return undefined;
+  }
+}
+
+function checkIcon(source, valid) {
+  if (!valid) return [];
+
+  const fm = /^---\r?\n([\s\S]*?)\r?\n---/.exec(source);
+  if (!fm) return [];
+
+  const declared = /^icon:\s*["']?([A-Za-z0-9_]+)["']?\s*$/m.exec(fm[1]);
+  if (!declared) return [];
+
+  const name = declared[1];
+  if (valid.has(name)) return [];
+
+  // Suggestion : meme radical, ou meme mot contenu.
+  const near = [...valid].filter(candidate => candidate.includes(name) || name.includes(candidate)).slice(0, 3);
+  const hint = near.length > 0 ? ` — candidats : ${near.join(", ")}` : "";
+
+  return [
+    {
+      line: fm[1].split(/\r?\n/).findIndex(l => l.startsWith("icon:")) + 2,
+      message: `\`${name}\` n'est pas une icone Lucide : la page sortira sans icone, sans erreur${hint}`
+    }
+  ];
+}
 
 function findPages(dir) {
   const found = [];
@@ -272,10 +325,15 @@ function checkBody(source) {
   return problems;
 }
 
-function main() {
+async function main() {
   if (!existsSync(DOCS_DIR)) {
     console.error(`Source introuvable : ${DOCS_DIR}`);
     process.exit(1);
+  }
+
+  const validIcons = await lucideIconNames();
+  if (!validIcons) {
+    console.warn("lucide-react introuvable : les noms d icones ne sont PAS controles (npm ci dans docs-site pour l activer).");
   }
 
   const problems = [];
@@ -291,7 +349,7 @@ function main() {
 
     checked++;
     const source = readFileSync(file, "utf8");
-    for (const problem of [...checkFrontmatter(source), ...checkBody(source), ...checkCodeMarkers(source), ...checkSequenceDiagrams(source)]) {
+    for (const problem of [...checkFrontmatter(source), ...checkBody(source), ...checkCodeMarkers(source), ...checkSequenceDiagrams(source), ...checkIcon(source, validIcons)]) {
       problems.push({ page, ...problem });
     }
   }
@@ -308,4 +366,4 @@ function main() {
   process.exit(1);
 }
 
-main();
+await main();

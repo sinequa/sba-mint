@@ -1,7 +1,7 @@
 ---
 title: Filters and facets
 description: Declare which columns the user can narrow results by, choose whether each one sits in the filter bar or the left drawer, and understand why a declared filter sometimes renders nothing.
-icon: Filter
+icon: ListFilter
 ---
 
 A search rarely stays a plain text query. The user ticks "PDF only", opens a folder in a tree, picks
@@ -151,7 +151,7 @@ Every key of one `filters` entry.
     name: {
       type: "string",
       description:
-        "The aggregation's name, as the query web service returns it. This is the join with the server, and it is also what a tab's filter list refers to."
+        "The aggregation's name, as the query web service returns it. This is the join with the server: an entry naming an aggregation nobody returns is indistinguishable from one the user may not see."
     },
     column: {
       type: "string",
