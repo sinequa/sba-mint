@@ -1,0 +1,173 @@
+---
+title: Internals and performance
+description: The measured parts of the preview — zoom fitting, size containment, passage frames — and the constraints the converters impose that make the obvious implementations wrong.
+icon: Gauge
+---
+
+This page is for whoever edits `preview.js`. Everything in it was paid for once: each constraint below
+exists because a reasonable implementation was tried, shipped, and broke on a real document.
+
+The common cause is that the previewed document is not authored markup. It is converter output, and the
+converters do things no hand-written page does.
+
+<Callout type="warn" title="Test against real files, not fixtures">
+
+The bench for this code is a separate repository, `C:\dev\preview-lab`, which drives the protocol
+against the actual `preview.js` and `preview.css` of a Mint checkout:
+
+```bash title="in C:\dev\preview-lab"
+npm start -- --mint ../mint-internal
+```
+
+It used to live in this repository and was moved out. Changes to the two assets are not covered by
+Mint's own tests.
+
+</Callout>
+
+## What the converters impose
+
+Four facts about the document inside the iframe, each of which invalidates a standard technique.
+
+<TypeTable
+  type={{
+    "No doctype": {
+      type: "quirks mode",
+      description:
+        "The converters emit no doctype, so the content document is in quirks mode. The scrolling element is body, not documentElement, and body.scrollWidth already includes the zoom transform — it has to be divided back out."
+    },
+    "Every word is a box": {
+      type: "position: absolute; overflow: hidden",
+      description:
+        "The PDF converter emits that on every single word. So the nearest scroll container of a citation is the word itself, which makes scrollIntoView unusable in both of its modes: the word absorbs the request and the document never moves."
+    },
+    "The OCR layer is hidden": {
+      type: "visibility: hidden",
+      description:
+        "Set on every word by the PDF converter. Every generated highlight rule has to undo it explicitly, or the highlight is positioned correctly and invisible."
+    },
+    "Page navigation is a global": {
+      type: "the converter's own script",
+      description:
+        "preview.js calls pg, SetPage, Go, GoN, GoP, GoF and GoL, and reads window.lastPage and window.defPage. None are defined in the file — they are implicit globals from the converter's page navigator, which preview.css hides while driving it by function call."
+    }
+  }}
+/>
+
+## Fitting the zoom
+
+The document opens at a zoom that fits the panel. Computing that factor and containing the document for
+performance are in **direct conflict**, and the conflict is not obvious.
+
+```mermaid
+flowchart TD
+  A["containment skips offscreen pages"] --> B["a skipped container takes its parent's width"]
+  B --> C["body.scrollWidth reports no overflow"]
+  C --> D["the fit factor computes as 1"]
+  D --> E["the document opens far too large"]
+  F["so skipping is suspended for the fit read"] --> G["only on page-sheet conversions"]
+```
+
+The measured case: a 19-page PDF in a 606-pixel panel, pages 2 566 pixels wide, read as 552 — and the
+document opened four times too large.
+
+The suspension is deliberately narrow. It applies only to page-sheet conversions, recognised by the body
+class or by the presence of the converter's style-sheet classes, and never to flowing documents where
+there are no pages to skip.
+
+<Callout title="Two earlier attempts were reverted, and the diagnosis was wrong both times">
+
+`content-visibility` was tried twice and backed out for what looked like a geometry bug — *"23 of 23
+fragments outside any frame"*. It was not geometry. It was a **missing notification**: nothing told the
+code that a skipped container had been laid out.
+
+What was missing was lifting the skip around the active passage, and a `ResizeObserver` on the container.
+Worth knowing before attempting a third revert.
+
+</Callout>
+
+## Why the `ResizeObserver` is not a safety net
+
+There is a `ResizeObserver` on the preview body, and it looks like it would catch anything that changes
+the document's size. It does not.
+
+`preview.css` gives that body an explicit width and height, so **its box does not follow its content**.
+The observer reports a zoom change or a panel resize, and nothing else.
+
+Late-arriving content therefore has to be caught at its source: capture-phase `load` and `error` hooks
+for images, and `fonts.ready` for web fonts. Adding a size-dependent behaviour and relying on the
+observer to trigger it will work in development and fail on the first document with a slow image.
+
+## Passage frames
+
+A matched passage is framed by an overlay drawn in the host's coordinate space, not by styling the
+document — which is why the iframe has to be same-origin, and why nothing on its ancestor chain may
+create a scroll container.
+
+The reveal is deferred by a short delay so the scroll lands before the frame is drawn.
+
+<Callout type="warn" title="A comment here names a constraint that no longer exists">
+
+`preview-content.ts` justifies its delay as *"kept below `preview.js`'s ~400ms passage-highlight
+delay"*. **That delay was removed** — deferring the highlight let fast navigation stack several pending
+ones — and the number appears nowhere in the file any more.
+
+The delay is still justified by the other half of its own comment. The stated constraint is not.
+
+</Callout>
+
+## Pitfalls
+
+<Accordions>
+
+<Accordion title="A citation is framed correctly and the document does not scroll to it">
+
+`scrollIntoView`, in either mode. Every word is its own scroll container, so the request is absorbed by
+the word and the document never moves — while the frame, computed in the host's coordinates, is drawn
+correctly off-screen.
+
+Scrolling has to be done by computing the offset and setting it on the scrolling element, which in
+quirks mode is `body`.
+
+</Accordion>
+
+<Accordion title="A document opens at the wrong zoom, but only some documents">
+
+The containment conflict above. Check whether the conversion is a page-sheet one: the suspension that
+makes the fit measurement correct applies only to those. A flowing document has no pages to skip, so it
+was never affected — which is why the bug looks intermittent.
+
+</Accordion>
+
+<Accordion title="A heavy document freezes the whole application, not just the panel">
+
+Expected, and structural. The iframe is same-origin and un-sandboxed by design — the passage overlay
+reads geometry out of it — so it shares the renderer's main thread. There is no isolation to fall back
+on.
+
+The mitigations are all about not making it worse: never animate anything that reflows the iframe, and
+never put an `overflow` on an ancestor.
+
+</Accordion>
+
+<Accordion title="A size-dependent behaviour works locally and fails in production">
+
+Almost always a late image or a web font, and almost always a reliance on the `ResizeObserver` that
+cannot see them. Hook the source instead.
+
+</Accordion>
+
+</Accordions>
+
+## What's next
+
+<Cards>
+  <Card title="The iframe protocol" href="./iframe-protocol.mdx">
+    The messages that drive all of this, and where the two assets actually come from.
+  </Card>
+  <Card title="Highlights" href="./highlights.mdx">
+    The generated stylesheet, and why every rule carries `visibility: visible`.
+  </Card>
+  <Card title="The preview panel" href="./preview.mdx">
+    The layouts around the iframe, and the `overflow` rule they exist to respect.
+  </Card>
+</Cards>

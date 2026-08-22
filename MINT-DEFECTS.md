@@ -438,3 +438,225 @@ listé est exclu de l'arbre. C'est aussi la seule page en français de la docume
 
 **État** — **résolu par la réécriture** : sa matière d'accessibilité (les cinq zones de repère de la page
 de recherche, la navigation F6) va dans `contributing/accessibility.mdx`.
+
+---
+
+## 19. Le bouton de fermeture du preview ne retire pas `?id=` sur desktop
+
+**Symptôme observable** — fermer le preview sur un écran large, puis recharger la page ou partager
+l'URL : le preview se réouvre. Sur mobile, non.
+
+**Cause** — `preview-navbar.ts` fait `queryParamsStore.patch({ id: undefined })` avec, en commentaire,
+« remove the id query param to prevent the preview from opening again ». Mais `_updateUrlQueryParams`
+construit ses paramètres depuis une liste fixe — `f`, `p`, `s`, `t`, `q`, `b`, `n` — qui ne contient pas
+`id`, puis navigue en `queryParamsHandling: "merge"`, ce qui *préserve* les paramètres non nommés. Le
+seul code qui supprime réellement `id` passe par `clearCurrentArticle()`, dont l'unique appelant du
+dépôt est `sheet-previewer.ts`.
+
+**Verdict** — publié en piège (`documents/preview.mdx`). Le commentaire est faux et devrait être corrigé
+ou le code aligné : c'est un correctif d'une ligne côté librairie.
+
+---
+
+## 20. Un aller-retour d'onglet du preview détruit le document et double l'audit
+
+**Symptôme observable** — passer sur l'onglet Summary puis revenir : spinner complet, rechargement du
+document, position de défilement et zoom perdus, et **deux** événements d'audit émis (`Preview_Close`
+puis un second `Doc_Preview`). Les deux sessions de chat du panneau meurent aussi.
+
+**Cause** — les onglets sont des `TabPanel` de galactik, qui posent `class="hidden"` sur le panneau
+inactif *et* exposent une entrée `preserveContent`. Mint ne la passe nulle part — recherche de
+`preserveContent` dans `src/` : aucun résultat. La destruction déclenche `previewDataResource.destroy()`
+et `previewService.close()`.
+
+**Ce qui rend le constat solide** — le même dépôt évite explicitement ce piège ailleurs :
+`preview-dialog.html` utilise `[hidden]` plutôt qu'un bloc conditionnel, avec la raison écrite (« les
+deux `<assistant>` doivent rester montés ou la session de chat meurt à chaque replidage »). Le même
+soin n'a pas été porté aux onglets.
+
+**Verdict** — publié en piège. Correctif probable : `preserveContent` sur les trois `TabPanel`. À
+mesurer avant, parce que garder le document monté a un coût mémoire.
+
+---
+
+## 21. `PreviewService.selectedHighlightId` est en écriture seule, et sa JSDoc décrit un comportement absent
+
+**Symptôme observable** — aucun. C'est le problème : la JSDoc promet de restaurer le highlight
+sélectionné à la réactivation d'une catégorie, et rien ne le fait.
+
+**Cause** — le champ est écrit à un seul endroit et lu à aucun. Dans le même service, `toggle(extracts,
+entities)` est l'unique autre émetteur du message `highlight` et **n'a aucun appelant**.
+
+**Verdict** — laissé. Ni l'un ni l'autre n'est enseigné dans la documentation, donc rien à publier ; à
+remonter comme nettoyage de librairie.
+
+---
+
+## 22. `preview-navigator` : des `aria-label` en français codés en dur, et dupliqués
+
+**Symptôme observable** — un lecteur d'écran en anglais annonce « Page précédente » ; et il annonce la
+**même** chose pour le bouton « première page » et pour « page précédente », puis « Page suivante » pour
+« suivante » et pour « dernière ». Deux paires de boutons indistinguables.
+
+**Cause** — les libellés sont des chaînes littérales françaises dans un composant de
+`@sinequa/atomic-angular`, sans passer par la traduction. Mint monte ce composant.
+
+**Verdict** — laissé ici, à remonter à la librairie : ce n'est pas corrigeable depuis Mint. C'est à la
+fois un défaut d'accessibilité et d'internationalisation, dans un composant partagé.
+
+---
+
+## 23. Le compteur de pages du preview ne suit jamais le document
+
+**Symptôme observable** — faire défiler un document paginé à la main : l'affichage « 3 / 47 » reste là
+où le dernier clic sur un bouton l'a laissé.
+
+**Cause** — deux noms qui ne se rencontrent jamais. `preview.js` émet `current-page` ; la librairie
+écoute `page-changed`, que `preview.js` n'envoie jamais. Donc la valeur que rend `<preview-navigator>`
+n'est avancée qu'optimistement par les boutons, et semée une fois au chargement par `page-info`. Le
+signal propre de Mint suit bien le document, mais ne s'en sert que pour restaurer la page après un
+changement de conversion.
+
+**Verdict** — publié en piège. Le correctif est un renommage d'un côté ou de l'autre, mais lequel est
+une décision de librairie : `current-page` a un consommateur (Mint), `page-changed` n'en a pas.
+
+---
+
+## 24. `TRUSTED_ORIGINS` embarque deux origines de développement en production
+
+**Symptôme observable** — aucun à l'usage. Visible en lisant `src/assets/preview.js` d'un build de
+production : l'allowlist des messages entrants de l'iframe contient `http://localhost:4200` et
+`https://localhost:4200` en plus de son origine.
+
+**Cause** — c'est un asset statique, recopié verbatim par le build ; il n'y a aucun conditionnel de
+compilation pour les retirer.
+
+**Pourquoi ce n'est pas critique** — un attaquant ne peut pas faire servir une page depuis
+`localhost:4200` dans le navigateur de la victime. Mais c'est un élargissement réel de la surface
+entrante, et exactement ce qu'un audit relève.
+
+**Verdict** — publié en piège (`documents/iframe-protocol.mdx`). Correctif possible : dériver la liste
+d'une variable remplacée au build.
+
+---
+
+## 25. Trois commentaires que le code contredit, dans le seul preview
+
+**Symptôme observable** — un développeur suit le commentaire et code contre une contrainte qui n'existe
+plus, ou cherche un champ que rien ne lit.
+
+1. `preview.js` documente `@param highlights[].color` comme « la couleur du highlight ». Le CSS généré
+   ne contient **aucune** déclaration `color`.
+2. `preview-content.ts` justifie son délai par « maintenu sous le délai de ~400 ms de `preview.js` ».
+   **Ce délai a été supprimé** — `preview.js` note lui-même sa suppression, et `400` n'apparaît plus
+   nulle part dans le fichier. L'autre moitié du commentaire reste valable.
+3. `preview-navbar.ts` : voir le constat 19.
+
+**Verdict** — corrigés en documentation (les trois sont publiés en piège aux pages concernées) ; les
+commentaires eux-mêmes restent à corriger dans le code. Les deux premiers sont des corrections d'une
+ligne, sans risque.
+
+---
+
+## 26. `QueryParams.id` est déclaré, jamais sérialisé, jamais parsé
+
+**Symptôme observable** — un développeur qui lit le type conclut que `id` fait partie de l'état d'URL
+géré, écrit du code qui s'appuie sur `queryParamsStore.id`, et obtient toujours `undefined`.
+
+**Cause** — trois couches se contredisent. Dans `@sinequa/atomic`, `QueryParams.id` est déclaré avec le
+commentaire « document id if there's one opened », mais `getQueryParamsFromUrl` ne le parse pas et
+`getUrlParamsFromQueryParams` ne le sérialise pas. Dans `atomic-angular`, `QueryParamsStore.setFromUrl`
+*déstructure* bien `id` — mais son unique appelant est dans une branche inversée,
+`if (!url) { this.router.navigateByUrl(url); this.queryParamsStore.setFromUrl(url); }`, donc toujours
+appelé avec `null`, et il retourne immédiatement.
+
+L'`id` est en réalité géré ailleurs, par `SelectionService.updateArticleIdInQueryParams` et un
+`replaceState`.
+
+**Verdict** — laissé, à remonter. La branche inversée est un bug franc de librairie ; le champ déclaré
+et inerte en est la conséquence visible.
+
+---
+
+## 27. Quatre types que le code traite autrement que leur déclaration
+
+**Symptôme observable** — le compilateur autorise ce qui casse à l'exécution, ou l'inverse.
+
+- `PreviewData.conversions` est **non optionnel**, et chaque lecture le traite comme optionnel
+  (`previewData()?.conversions?.length`), jusqu'à un `NonNullable<…>` sans effet pour s'en excuser.
+- `SelectionStore.assistantIdsToAttach` est typé `string[]` et initialisé `[]`, mais `clear()` y écrit
+  `undefined`.
+- `worker.js` renvoie `undefined` quand `previewData` est faux, le worker le poste quand même, et
+  l'hôte lit `message.data.extracts.length` — donc un `TypeError`. Inatteignable en pratique grâce à un
+  garde en amont, mais c'est une arête réelle.
+- `PreviewHighlight.name` est une union de noms connus, **non vérifiée à l'exécution** : une faute de
+  frappe ne colore rien, en silence.
+
+**Verdict** — le dernier est publié en piège (`documents/highlights.mdx`), parce qu'un intégrateur le
+rencontre. Les trois autres sont laissés, à remonter : ils ne concernent que qui édite ces fichiers.
+
+---
+
+## 28. Le JSON `routes` conserve en silence une entrée qui nomme un onglet inexistant
+
+**Symptôme observable** — deux, selon le cas. Une entrée qui porte un `wsName` et nomme un onglet que
+la requête n'a pas est gardée, sans erreur, et produit un onglet qui ne rend rien. Et un onglet **omis**
+du JSON revient dans la barre — mais **en dernière position**, pas à sa place configurée.
+
+**Cause** — la validation ne s'applique qu'aux entrées *sans* `wsName`. Le tri en ordre de requête aussi :
+tout ce qui porte un `wsName` — ce qui inclut chaque onglet réajouté, à qui l'on donne le nom de la
+première requête — est concaténé après. S'y ajoute un risque de doublon : les enfants ne sont dédupliqués
+que contre les enfants statiques préexistants, donc une entrée qui redirige un onglet en gardant le même
+`path` coexiste avec l'original réajouté.
+
+**Verdict** — publié (`search/tabs-and-sorting.mdx`), dans le corps plutôt qu'en piège : c'est le
+comportement, pas un accident, et il faut le connaître avant d'écrire le JSON.
+
+---
+
+## 29. Huit champs de `CCTab` et `CCTabSearch` n'ont aucun lecteur dans le frontend
+
+**Symptôme observable** — un intégrateur configure `excludedIndices` ou `columnIsTree` et cherche
+l'effet côté client. Il n'y en a pas — mais il peut y en avoir un côté serveur, ce qui rend le constat
+ambigu sans cette liste.
+
+**Cause** — recherche exhaustive dans `src/`, `C:\dev\atomic\src`, `C:\dev\atomic\dist`,
+`atomic-angular` (sources et bundle livré), `@sinequa/ui`, `@sinequa/galactik`, `@sinequa/assistant` et
+`@sinequa/agent` : `excludedIndices`, `excludedAggregations`, `loadAggregationsForSelectedTab`,
+`totalIsSumOfTabTotals`, `columnIsTree`, `valueLevels`, `postGroupBy`, `mergeGroups` — plus
+`CCTab.isDefault` et `CCTab.value` — n'apparaissent que dans leur propre déclaration de type.
+
+**Nuance de formulation, qui compte** — l'application les *reçoit* (toute la `CCQuery` arrive dans le
+store d'application) ; elle ne les *lit* pas. Dire « l'application ne les voit pas » serait faux.
+
+**Verdict** — publié en tableau (`search/tabs-and-sorting.mdx`), avec la colonne « lu / serveur
+seulement ». Ce n'est pas un défaut : c'est de la configuration serveur, et le tableau est là pour que
+personne ne la cherche du mauvais côté.
+
+---
+
+## 30. Le prerender de `/` échoue par intermittence, et le message est vide
+
+**Symptôme observable** — `npm run build` dans `docs-site/` s'arrête sur
+`Error: Prerender: Request failed for /:` sans message, avant toute page. Aucun fichier produit. Relancer
+suffit.
+
+**Ce qui est établi** — `/` est le **premier** chemin prerendu ; son `.data` réussit, donc le loader va
+bien, et c'est le rendu **HTML** qui échoue. La concurrence vaut 1, donc aucune course entre pages.
+L'index de recherche n'est pas en cause : il n'est même pas atteint (`api/search` absent de la sortie).
+Le rendu mermaid n'est pas en cause : la page racine n'a aucun diagramme, et `renderMermaidSVG` est
+stable sur 300 appels. Le tas par défaut est de 4,3 Go pour un index de 6 Mo, donc pas une saturation
+mémoire.
+
+**Non reproduit** — cinq builds consécutifs verts après instrumentation, ~90 s chacun. L'erreur brute
+n'a donc pas pu être capturée.
+
+**Une piste, et un défaut amont au passage** — le prerender passe par un vrai serveur de prévisualisation
+et un `AbortSignal.timeout(10_000)` **non configurable**. Le rendu de `/` est le premier, donc il paie
+tous les coûts de démarrage à froid. Et le gestionnaire d'erreur de React Router distingue le
+dépassement de délai de l'échec en testant `request.signal?.aborted` — sur une `Request` construite
+**sans signal**, donc toujours faux : **un dépassement de délai se rapporte en « Request failed »**. Ce
+qui expliquerait exactement le symptôme, message vide compris.
+
+**Verdict** — laissé, avec ce qui a été écarté. À reprendre si la fréquence remonte ; le discriminateur
+cassé est à signaler à React Router.

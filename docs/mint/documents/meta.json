@@ -1,0 +1,11 @@
+{
+  "title": "Documents",
+  "pages": [
+    "preview",
+    "highlights",
+    "iframe-protocol",
+    "internals"
+  ],
+  "defaultOpen": false,
+  "pagesIndex": "index"
+}

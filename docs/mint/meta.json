@@ -2,6 +2,7 @@
   "pages": [
     "start",
     "search",
+    "documents",
     "configurations",
     "features",
     "how-to",
