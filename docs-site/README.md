@@ -67,6 +67,21 @@ when blank lines separate it.
 ` ```mermaid ` fence and renders in the browser, so it is absent from the prerendered HTML —
 intentionally, since it depends on the resolved theme.
 
+**The page template's components need no import either.** `app/components/mdx.tsx` registers
+`Tabs`/`Tab`, `Steps`/`Step`, `TypeTable`, `Accordions`/`Accordion`, `Files`/`Folder`/`File`,
+`InlineTOC` and `DynamicCodeBlock`, plus the five that travel with atomic's content. There is
+deliberately no language switcher for Mint's own pages: Mint is Angular or nothing, so a
+multi-file example is consecutive fences carrying `tab=`.
+
+**A `TypeTable` description is not searchable.** Since fumadocs-ui 16.14 each row folds its
+description, default and parameters behind a collapsible whose content is *absent from the
+prerendered HTML* — measured: ten rows, ten `data-state="closed"`, no description in the output.
+No prop opens them. The component is still the right one for an options table, but the
+consequence has to be worked around by hand: **any fact a reader might search for has to appear
+somewhere else too** — in the prose of `## How it works`, or as a pitfall. "Absence means the
+filter bar" belongs in a `TypeTable` cell *and* in a sentence, and that duplication is
+deliberate rather than sloppy.
+
 **Links between pages** must be relative *and* carry the extension: `./connection.mdx`,
 `../api/app.md`. `createRelativeLink` only rewrites an href starting with `./` or `../` that
 resolves to a real file, and passes anything else through in silence. The sync normalises the
