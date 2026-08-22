@@ -17,6 +17,22 @@ import type { Root } from "mdast";
 // n'a besoin que du chemin du fichier et des memes regles de slug que le reste du site, et
 // elle laisse les sources en liens relatifs — la forme qu'un editeur sait suivre et qu'un
 // verificateur de liens sait valider.
+//
+// DEUX FAMILLES DE NOEUDS, et la seconde n'est pas un raffinement.
+//
+// Un lien markdown `[texte](./page.mdx)` est un noeud `link`. Mais un composant qui porte
+// son propre `href` — `<Card href="./page.mdx">`, dont chaque section « What's next » est
+// faite — est un noeud JSX, et son attribut ne ressemble a un lien pour personne. Laisse
+// tel quel il arrive au navigateur, qui le resout alors SOUS l'URL de la page courante :
+// `/mint/core/state/` + `./errors.mdx` donne `/mint/core/state/errors.mdx`, qui n'existe
+// pas. Chaque carte est un 404, et en silence — le contenu est valide, le build passe.
+//
+// C'est le meme defaut qu'a rencontre la documentation de @sinequa/atomic, qui l'a corrige
+// par un composant `Card` enveloppe (docs/components/resolve-href.ts, « Every "What's
+// next" card was a 404 »). Le faire ici plutot que la a trois avantages : une seule passe
+// au build au lieu d'un remappage de toutes les pages a chaque rendu, aucune addition au
+// bundle client, et la couverture de TOUT composant portant un `href` — y compris ceux
+// qu'on n'a pas pense a envelopper.
 
 /**
  * @param {object} options
@@ -32,22 +48,47 @@ export function remarkDocLinks({ contentDir, baseUrl = "/" }: { contentDir: stri
     if (!file.path) return;
     const dir = path.dirname(path.resolve(file.path));
 
-    visit(tree, "link", (node: { url?: string }) => {
-      const href = node.url;
-      if (typeof href !== "string" || href === "") return;
+    /** L'URL de route d'un lien de page relatif, ou `undefined` s'il est hors perimetre. */
+    const resolve = (href: unknown): string | undefined => {
+      if (typeof href !== "string" || href === "") return undefined;
       // Externe, absolu, protocole, ancre pure : hors perimetre.
-      if (/^([a-z]+:|\/|#)/i.test(href)) return;
+      if (/^([a-z]+:|\/|#)/i.test(href)) return undefined;
 
       const [target, hash = ""] = splitHash(href);
-      if (!/\.mdx?$/i.test(target)) return;
+      if (!/\.mdx?$/i.test(target)) return undefined;
 
       const abs = path.resolve(dir, target);
       // Un lien qui sortirait du contenu n'est pas une page : on le laisse tel quel plutot
       // que de fabriquer une URL fausse. postbuild le signalera s'il est mort.
       const rel = path.relative(root, abs);
-      if (rel.startsWith("..") || path.isAbsolute(rel)) return;
+      if (rel.startsWith("..") || path.isAbsolute(rel)) return undefined;
 
-      node.url = getUrl(getSlugs(rel.replaceAll(path.sep, "/"))) + hash;
+      return getUrl(getSlugs(rel.replaceAll(path.sep, "/"))) + hash;
+    };
+
+    // Un seul parcours, sans filtre de type : `visit` typerait mal les noeuds MDX, qui
+    // n'appartiennent pas a mdast.
+    visit(tree, node => {
+      const candidate = node as { type?: string; url?: string; attributes?: unknown[] };
+
+      if (candidate.type === "link") {
+        const next = resolve(candidate.url);
+        if (next !== undefined) candidate.url = next;
+        return;
+      }
+
+      if (candidate.type !== "mdxJsxFlowElement" && candidate.type !== "mdxJsxTextElement") return;
+
+      for (const attribute of candidate.attributes ?? []) {
+        const attr = attribute as { type?: string; name?: string; value?: unknown };
+        // `mdxJsxExpressionAttribute` (un `{...spread}`) n'a pas de nom, et une valeur
+        // d'attribut peut etre une expression JSX plutot qu'une chaine : dans les deux cas
+        // le href n'est pas connu au build, donc on ne touche pas.
+        if (attr.type !== "mdxJsxAttribute" || attr.name !== "href") continue;
+
+        const next = resolve(attr.value);
+        if (next !== undefined) attr.value = next;
+      }
     });
   };
 }

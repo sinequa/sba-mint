@@ -87,9 +87,25 @@ the default tree, pulled up to the root by `"...mint"` in `content/docs/meta.jso
 
 **The search index has a size ceiling.** Past roughly 7MB, React Router cannot serialise the
 `.data` form of the search route and the prerender fails with an empty message, before any
-page, aborting the whole run — nothing in the error mentions search. It sits at 6.40MB thanks
-to `sort: { enabled: false }` in `app/routes/search.ts`; `scripts/postbuild.mjs` warns past
-6.5MB. The next lever is `buildIndex`: index titles and headings rather than every paragraph.
+page, aborting the whole run — nothing in the error mentions search. It sits at **4.29MB**
+thanks to three levers in `app/routes/search.ts`: `sort: { enabled: false }`, short page
+ids, and a `schema` restricted to the fields actually queried. The *result set* they give
+is unchanged — same hit counts, same pages — but the **order of equally-scored results can
+shift**, because a smaller schema changes the shape of the radix tree and `groupBy` then
+breaks ties differently. Measured, and it is the schema that does it, not the ids. That
+last one is worth knowing about — Fumadocs' hardcoded schema tokenises
+`url`, `type` and `embeddings` into the radix tree although `searchAdvanced` only ever queries
+`content`, which cost 1.63MB for fields nobody searches. The override is undocumented and
+relies on `createDB`'s spread order, so `scripts/postbuild.mjs` **fails** if it ever stops
+taking effect; it also warns past 5MB.
+
+The remaining lever, if the corpus outgrows that, is to split the index per module — one
+resource route per tab, since the `.data` ceiling applies *per route*. It costs cross-module
+search unless several `staticClient`s are composed in `app/components/search.tsx`. What
+Fumadocs itself recommends for a large corpus is hosted search (Orama Cloud, Algolia), which a
+static export with no server cannot use. Note that fumadocs.dev is not a model here: it runs a
+dynamic FlexSearch route on a server. The engine is ZBSearch since `fumadocs-core@16.14`, not
+Orama.
 
 **The docs route's loader must keep returning `null`.** It exists only to `preload()` the MDX
 body, without which the prerender emits a 4KB shell instead of the page. Returning data from

@@ -104,9 +104,9 @@ writeFileSync(path.join(OUT, ".nojekyll"), "");
   }
 }
 
-// --- 1bis. garde-fou sur la taille de l'index de recherche ---------------------
+// --- 1bis. garde-fous sur l'index de recherche ---------------------------------
 
-// Ce seuil garde un echec dont le message est vide, et qui coute cher a diagnostiquer.
+// Deux controles, pour un seul echec : celui dont le message est vide.
 //
 // React Router prerend chaque route ressource sous deux formes : le fichier servi, et
 // un `.data` pour la navigation cliente. Au-dela d'environ 7 Mo, la serialisation
@@ -115,20 +115,53 @@ writeFileSync(path.join(OUT, ".nojekyll"), "");
 // repond 200 : rien dans l'erreur ne pointe vers l'index de recherche, et
 // augmenter --max-old-space-size ne change rien.
 //
-// L'index tient aujourd'hui a 6,40 Mo grace a `sort: { enabled: false }` dans
-// app/routes/search.ts, qui retire 2 Mo de donnees de tri jamais utilisees. S'il
-// repasse au-dessus, le prochain levier est `buildIndex` : indexer les titres et
-// les en-tetes plutot que chaque paragraphe.
-const SEARCH_INDEX_WARN_MB = 6.5;
+// L'index tient a 4,11 Mo grace aux trois leviers de app/routes/search.ts : `sort`
+// desactive, identifiants de page courts, et un schema restreint aux champs reellement
+// interroges. Aucun ne change les resultats rendus.
+const SEARCH_INDEX_WARN_MB = 5;
+
+// Les champs que le schema restreint doit avoir retires de l'arbre radix. Fumadocs les
+// declare dans un schema code en dur ; la surcharge tient a l'ordre d'etalement de
+// `createDB` et n'est PAS documentee. Si une mise a jour la rend inoperante, l'index
+// regrossit de 1,63 Mo — en silence, jusqu'a retrouver le mur ci-dessus. D'ou l'echec.
+const UNSEARCHABLE_FIELDS = ["url", "type", "embeddings"];
+
 {
   const index = path.join(OUT, "api", "search");
   if (existsSync(index)) {
     const mb = statSync(index).size / 1048576;
+    console.log(`[postbuild] api/search : ${mb.toFixed(2)} Mo`);
     if (mb > SEARCH_INDEX_WARN_MB) {
       console.warn(
         `[postbuild] ATTENTION : api/search fait ${mb.toFixed(2)} Mo (seuil ${SEARCH_INDEX_WARN_MB} Mo).\n` +
-          `            Vers 7 Mo le prerender echoue sans message. Voir le commentaire ci-dessus.`
+          `            Vers 7 Mo le prerender echoue sans message. Voir le commentaire ci-dessus.\n` +
+          `            Le levier restant est de scinder l'index par module, une route par onglet :\n` +
+          `            le plafond du .data est PAR route ressource. Il coute la recherche inter-modules,\n` +
+          `            sauf a composer plusieurs staticClient dans app/components/search.tsx.`
       );
+    }
+
+    // Le schema restreint a-t-il pris ?
+    let searchable;
+    try {
+      searchable = JSON.parse(readFileSync(index, "utf8"))?.index?.searchablePropertiesWithTypes;
+    } catch {
+      console.warn("[postbuild] ATTENTION : api/search n'est pas du JSON lisible, schema non verifie.");
+    }
+
+    if (searchable) {
+      const regressed = UNSEARCHABLE_FIELDS.filter(field => field in searchable);
+      if (regressed.length > 0) {
+        console.error(
+          `\n[postbuild] De retour dans l'index de recherche : ${regressed.join(", ")}.\n` +
+            `            La surcharge de schema de app/routes/search.ts n'a plus d'effet — elle depend\n` +
+            `            de l'ordre d'etalement de createDB dans fumadocs-core, qui a du changer.\n` +
+            `            Consequence si on laisse faire : +1,63 Mo d'index, puis un prerender qui\n` +
+            `            echoue sans message. Verifier createDB dans\n` +
+            `            node_modules/fumadocs-core/dist/search/server.js.`
+        );
+        process.exit(1);
+      }
     }
   }
 }
@@ -213,16 +246,35 @@ function isServed(pathname) {
 
 // Liens morts connus, et qui ne nous appartiennent pas.
 //
-// Ces deux-la sont des defauts de la source de sba-atomic-angular : un dossier y est
-// reference comme s'il etait une page (`components/filters` est un dossier contenant
-// `filters.md`, `theme` un dossier contenant `theme.mdx`). Les corriger demande une
-// merge request sur cet autre depot.
+// `/theme` est un defaut de la source de sba-atomic-angular : un dossier y est reference
+// comme s'il etait une page (`theme` contient `theme.mdx`). Le corriger demande une merge
+// request sur cet autre depot, et il disparaitra avec la reecriture de sa documentation.
 //
-// Ils sont listes plutot que le controle desactive : tout NOUVEAU lien mort fait
-// toujours echouer le build, y compris dans ces memes fichiers.
-const KNOWN_BROKEN = new Set(["/atomic-angular/changelog/components/filters", "/theme"]);
+// C'est un PONT TEMPORAIRE, pas une exception permanente : la condition de sortie est la
+// reecriture d'atomic-angular au modele du playbook. A ce moment-la cette liste se vide.
+//
+// L'entree `/atomic-angular/changelog/components/filters` a ete retiree : sync-docs.mjs
+// exclut desormais les changelogs de la copie (`isChangelog`), donc ce chemin ne peut plus
+// etre produit. Une entree morte dans une liste d'exceptions est une autorisation
+// silencieuse.
+const KNOWN_BROKEN = new Set([
+  // Un dossier reference comme s'il etait une page : `theme` contient `theme.mdx`.
+  "/theme",
+  // Vers l'ANCIEN arbre d'atomic, dont la reecriture a change toutes les URLs. Le depot
+  // d'atomic-angular ne peut pas le savoir : ces liens sortent de chez lui et ne resolvent
+  // que dans l'arbre fusionne. Les cibles actuelles seraient `/atomic/users/principal` et
+  // `/atomic/integration/audit`.
+  "/atomic/api/principal",
+  "/atomic/features/audit"
+]);
+
+/** Un protocole (`http:`, `data:`, `mailto:`) ou un lien protocol-relative. */
+function isExternal(href) {
+  return href.startsWith("//") || /^[a-z][a-z0-9+.-]*:/i.test(href);
+}
 
 const broken = new Map();
+const unresolved = new Map();
 const htmlFiles = [...present].filter(rel => rel.endsWith(".html"));
 
 for (const rel of htmlFiles) {
@@ -230,7 +282,34 @@ for (const rel of htmlFiles) {
   for (const match of html.matchAll(/(?:href|src)="([^"]+)"/g)) {
     const raw = match[1];
     // Externe, ancre pure, donnee inline, ou protocole : hors perimetre.
-    if (!raw.startsWith("/") || raw.startsWith("//")) continue;
+    if (raw === "" || raw.startsWith("#") || isExternal(raw)) continue;
+
+    // Un lien de page NON RESOLU, et c'est le seul controle qui l'attrape.
+    //
+    // Les liens entre pages sont ecrits en relatif avec l'extension — `./errors.mdx` — et
+    // lib/remark-doc-links.ts les transforme en URLs de route au build. Qu'une telle forme
+    // survive jusqu'ici signifie que la resolution n'a PAS eu lieu : le navigateur resout
+    // alors le href sous l'URL de la page courante, `/mint/core/state/errors.mdx`, qui
+    // n'existe pas.
+    //
+    // C'est reste invisible pendant toute la vie du site : le `href` d'un composant
+    // (`<Card href="./x.mdx">`) n'est pas un noeud `link`, donc le plugin ne le voyait pas,
+    // et ce controle-ci ignorait tout href ne commencant pas par `/`. Contenu valide, build
+    // vert, 404 pour le lecteur.
+    //
+    // Le test ne s'applique qu'aux href NON absolus : un chemin root-absolu est deja couvert
+    // par `isServed` ci-dessous, et certains finissent legitimement en `.md` — les URLs
+    // « copier en markdown » de chaque page.
+    if (!raw.startsWith("/")) {
+      const target = raw.split("#")[0].split("?")[0];
+      if (target === "") continue;
+      if (target.startsWith("./") || target.startsWith("../") || /\.mdx?$/i.test(target)) {
+        if (!unresolved.has(raw)) unresolved.set(raw, new Set());
+        unresolved.get(raw).add(rel);
+      }
+      continue;
+    }
+
     const pathname = stripBase(raw.split("#")[0].split("?")[0]);
     if (pathname === "" || isServed(pathname) || KNOWN_BROKEN.has(pathname)) continue;
     if (!broken.has(pathname)) broken.set(pathname, new Set());
@@ -255,6 +334,22 @@ for (const [ext, { count, bytes }] of [...byExt.entries()].sort((a, b) => b[1].b
   console.log(`             ${ext.padEnd(16)} ${String(count).padStart(5)} fichiers ${(bytes / 1048576).toFixed(2).padStart(8)} Mo`);
 }
 
+// Les non resolus d'abord : ils expliquent une partie des morts ci-dessous, et le
+// correctif n'est pas le meme — ici c'est la resolution qui a manque, pas la cible.
+if (unresolved.size > 0) {
+  console.error(`\n[postbuild] ${unresolved.size} lien(s) de page non resolu(s) :`);
+  for (const [href, sources] of [...unresolved.entries()].sort()) {
+    const from = [...sources].slice(0, 3).join(", ");
+    const more = sources.size > 3 ? ` (+${sources.size - 3})` : "";
+    console.error(`  ${href}\n    depuis ${from}${more}`);
+  }
+  console.error(
+    `            Un lien relatif vers une page doit devenir une URL de route au build.\n` +
+      `            S'il survit ici, lib/remark-doc-links.ts ne l'a pas vu — le cas connu est\n` +
+      `            un href porte par un composant plutot que par un lien markdown.`
+  );
+}
+
 if (broken.size > 0) {
   console.error(`\n[postbuild] ${broken.size} lien(s) interne(s) casse(s) :`);
   for (const [pathname, sources] of [...broken.entries()].sort()) {
@@ -262,7 +357,8 @@ if (broken.size > 0) {
     const more = sources.size > 3 ? ` (+${sources.size - 3})` : "";
     console.error(`  ${pathname}\n    depuis ${from}${more}`);
   }
-  process.exit(1);
 }
 
-console.log("[postbuild] aucun lien interne casse.");
+if (unresolved.size > 0 || broken.size > 0) process.exit(1);
+
+console.log("[postbuild] aucun lien interne casse, aucun lien de page non resolu.");
