@@ -27,10 +27,15 @@
  *    s'affichent en commentaires litteraux, ou ils ressemblent a une instruction adressee
  *    au lecteur. Le build ne peut pas les voir — un commentaire est valide partout.
  *
- * Le controle des etiquettes multi-lignes en `sequenceDiagram` de la documentation
- * d'atomic n'est PAS porte : sa premisse est la mise en page a une ligne par message de
- * `beautiful-mermaid`. Ce site rend les diagrammes avec `mermaid` cote client, dont la
- * mise en page grandit avec l'etiquette. A retablir si le rendu passe cote serveur.
+ * 7. **Etiquettes multi-lignes dans un `sequenceDiagram`.** Mesure sur
+ *    beautiful-mermaid 1.1.3 : 240 px de haut avec des messages d'une ligne, 240 px avec
+ *    des messages de trois. La mise en page en alloue une par message, donc les suivantes
+ *    se dessinent sur les fleches. Le diagramme rend, et il rend illisible. Les flowcharts
+ *    grandissent (202 puis 269 px), donc `<br/>` y est valide et n'est pas signale.
+ *
+ *    Ce controle avait ete ecarte au premier jet, quand `mermaid` rendait cote client et
+ *    gerait le retour a la ligne. Il est revenu avec sa premisse, le rendu etant passe a
+ *    beautiful-mermaid au build.
  *
  * Volontairement sans dependance : tourne sur un clone nu, sans installation.
  *
@@ -165,6 +170,56 @@ function prose(source) {
  */
 const DOCUSAURUS_CODE_MARKERS = /(?:^|\s)(?:\/\/|#|<!--)\s*(highlight-(?:next-line|start|end)|add-(?:start|end)|remove-(?:start|end))\b/;
 
+/**
+ * Etiquettes multi-lignes dans un `sequenceDiagram`.
+ *
+ * `<br>`, `<br/>`, leurs variantes echappees, et un `\n` litteral.
+ */
+const LINE_BREAK = /<br\s*\/?>|&lt;br\s*\/?&gt;|\\n/i;
+
+/**
+ * Un `sequenceDiagram` a exactement la meme hauteur avec des messages de trois lignes
+ * qu'avec des messages d'une seule : mesure sur beautiful-mermaid 1.1.3, 240 px dans les
+ * deux cas. La mise en page alloue une ligne par message, donc les lignes suivantes sont
+ * dessinees par-dessus les fleches et par-dessus elles-memes. Le diagramme rend, et il rend
+ * illisible — rien n'echoue, personne n'est averti.
+ *
+ * Les flowcharts ne sont pas concernes : mesure, 202 px puis 269 px, la mise en page grandit
+ * avec l'etiquette. `<br/>` y est donc parfaitement valide et n'est pas signale.
+ *
+ * Ce controle avait ete ecarte au premier jet, quand les diagrammes etaient rendus par
+ * `mermaid` cote client, dont la mise en page gere le retour a la ligne. Il revient avec sa
+ * premisse : le rendu est passe a beautiful-mermaid, au build.
+ */
+function checkSequenceDiagrams(source) {
+  const problems = [];
+  const lines = source.split(/\r?\n/);
+
+  let diagram = null;
+  for (const [index, line] of lines.entries()) {
+    if (diagram) {
+      if (/^\s*```/.test(line)) {
+        diagram = null;
+        continue;
+      }
+      if (diagram.kind === undefined) diagram.kind = line.trim().split(/\s+/)[0] || "";
+      if (diagram.kind !== "sequenceDiagram") continue;
+
+      if (LINE_BREAK.test(line)) {
+        problems.push({
+          line: index + 1,
+          message: `etiquette multi-lignes dans un sequenceDiagram — la mise en page n'alloue qu'une ligne par message, les suivantes se dessinent sur les fleches. Raccourcir, et mettre le detail dans la prose autour`
+        });
+      }
+      continue;
+    }
+
+    if (/^\s*```mermaid\b/.test(line)) diagram = { kind: undefined };
+  }
+
+  return problems;
+}
+
 /** Les marqueurs de code, cherches DANS les fences — l'inverse de `prose`. */
 function checkCodeMarkers(source) {
   const problems = [];
@@ -236,7 +291,7 @@ function main() {
 
     checked++;
     const source = readFileSync(file, "utf8");
-    for (const problem of [...checkFrontmatter(source), ...checkBody(source), ...checkCodeMarkers(source)]) {
+    for (const problem of [...checkFrontmatter(source), ...checkBody(source), ...checkCodeMarkers(source), ...checkSequenceDiagrams(source)]) {
       problems.push({ page, ...problem });
     }
   }

@@ -34,7 +34,7 @@ sequenceDiagram
     Boot->>Init: await initializeAppConfig()
     Init->>Srv: GET api/v1/app?preLogin=true
     Srv-->>Init: providers (oauth/saml?)
-    Note over Init: detectAuthMode(config, preLogin) → authMode<br/>(+ backendUrl set)
+    Note over Init: detectAuthMode → authMode, and backendUrl is set
     Boot->>Boot: inject(ApplicationService) — after backendUrl is set
     Boot->>Sign: runInInjectionContext(() => signIn())
     Sign->>Login: login()

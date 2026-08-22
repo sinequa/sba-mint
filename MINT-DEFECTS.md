@@ -183,7 +183,24 @@ annexes y sont un mécanisme à part plutôt qu'une ligne d'une liste.
 
 ---
 
-## 9. `search-all-layout.md` est invisible mais servie
+## 9. Un diagramme de séquence illisible
+
+**Trouvé par** `docs-site/scripts/check-content.mjs`, dès sa réintroduction.
+
+**Symptôme observable** — sur `/mint/how-to/authentication/flow`, la note du diagramme de séquence se
+dessine par-dessus les flèches : deux lignes de texte superposées au tracé.
+
+**Cause** — un `<br/>` dans un `Note over` de `sequenceDiagram`. Mesure sur beautiful-mermaid 1.1.3 :
+un diagramme de séquence fait 240 px de haut avec des messages d'une ligne comme de trois, et une note
+175 px dans les deux cas. La mise en page alloue une ligne, les suivantes débordent sur le tracé. Les
+flowcharts grandissent, eux (202 puis 269 px), donc `<br/>` y est parfaitement valide.
+
+**État** — **corrigé** : la note tient sur une ligne. Le contrôle reste, et c'est la seule violation des
+103 diagrammes des trois modules — ce qui est aussi une bonne nouvelle sur l'état du corpus.
+
+---
+
+## 10. `search-all-layout.md` est invisible mais servie
 
 **Symptôme observable** — la page répond à `/mint/search-all-layout` et figure dans l'index de recherche,
 mais aucune entrée de navigation n'y mène.

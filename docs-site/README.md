@@ -63,9 +63,20 @@ when blank lines separate it.
 ```
 ````
 
-`type` is one of `info`, `warn`, `error`, `success`, `idea`. Mermaid works from a
-` ```mermaid ` fence and renders in the browser, so it is absent from the prerendered HTML —
-intentionally, since it depends on the resolved theme.
+`type` is one of `info`, `warn`, `error`, `success`, `idea`.
+
+**Mermaid works from a ` ```mermaid ` fence and is rendered at build time**, into an SVG that
+sits in the prerendered HTML — readable with JavaScript off, indexed by site search, and
+printable. `lib/remark-mermaid-svg.ts` does it with `beautiful-mermaid`; the colours are passed
+as CSS variables rather than resolved values, so one SVG follows both themes with no redraw.
+That replaced client-side `mermaid`, and removed the dependency: 114 fewer JS files, 1.04MB
+less JavaScript, for 0.93MB of SVG in the HTML.
+
+Two consequences for whoever writes a diagram. **A broken diagram now fails the build**, naming
+the file and the line, instead of showing an error in one reader's browser. And **a
+`sequenceDiagram` must keep its messages on one line**: measured, it is exactly as tall with
+three-line messages as with one-line ones, so the extra lines are drawn over the arrows —
+`check-content.mjs` fails on it. Flowcharts grow with their labels, so `<br/>` is fine there.
 
 **The page template's components need no import either.** `app/components/mdx.tsx` registers
 `Tabs`/`Tab`, `Steps`/`Step`, `TypeTable`, `Accordions`/`Accordion`, `Files`/`Folder`/`File`,
