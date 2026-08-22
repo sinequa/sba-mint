@@ -1,4 +1,6 @@
-export const appName = "🍵 Mint";
+// Sans emoji : le titre voisine des icones Lucide monochromes dans l en-tete et la barre
+// laterale, et une tasse en couleur y detonnait.
+export const appName = "Mint";
 
 // La documentation est servie a la RACINE du site, pas sous /docs : c'est ce que
 // faisait Docusaurus (`routeBasePath: '/'`) et les URLs publiees en dependent —

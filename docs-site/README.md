@@ -72,11 +72,19 @@ as CSS variables rather than resolved values, so one SVG follows both themes wit
 That replaced client-side `mermaid`, and removed the dependency: 114 fewer JS files, 1.04MB
 less JavaScript, for 0.93MB of SVG in the HTML.
 
-Two consequences for whoever writes a diagram. **A broken diagram now fails the build**, naming
-the file and the line, instead of showing an error in one reader's browser. And **a
-`sequenceDiagram` must keep its messages on one line**: measured, it is exactly as tall with
+Three consequences for whoever writes a diagram.
+
+**A broken diagram now fails the build**, naming the file and the line, instead of showing an error
+in one reader's browser.
+
+**A `sequenceDiagram` must keep its messages on one line.** Measured: it is exactly as tall with
 three-line messages as with one-line ones, so the extra lines are drawn over the arrows —
 `check-content.mjs` fails on it. Flowcharts grow with their labels, so `<br/>` is fine there.
+
+**One fence, one connected graph.** Disconnected components are laid out side by side, so a diagram
+holding two unrelated chains comes out wide and short — measured at 1198×311 for one that should
+have been two, which the content column then shrinks to well under two thirds. Split it: two
+fences, each near full width and twice the size, and each next to the paragraph it illustrates.
 
 **The page template's components need no import either.** `app/components/mdx.tsx` registers
 `Tabs`/`Tab`, `Steps`/`Step`, `TypeTable`, `Accordions`/`Accordion`, `Files`/`Folder`/`File`,

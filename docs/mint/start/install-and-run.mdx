@@ -20,11 +20,6 @@ next, and it is easier to do once you have seen it work.
     npm: {
       type: ">=10",
       description: "Ships with Node. Yarn and pnpm are not used here; the lock file is npm's."
-    },
-    "Registry access": {
-      type: "npm.sinequa.com",
-      description:
-        "The `@sinequa` scope resolves there, set in `.npmrc`. Without it, `npm install` fails on the very first Sinequa package."
     }
   }}
 />
@@ -48,26 +43,31 @@ you to accept it once.
 
 ## What just happened
 
-More than `ng serve` suggests, and two parts of it are worth knowing before they surprise you.
+More than either command suggests, and two parts of it are worth knowing before they surprise you.
+
+**`npm install` pulls two packages outside the lock file.** `@sinequa/agent` and
+`@sinequa/assistant` are installed by the postinstall with `--no-save`, at a version the script
+pins rather than `package.json`. They power the chat and assistant pages, and the pitfall below is
+the consequence.
 
 ```mermaid
 flowchart TD
   A["npm install"] --> B["postinstall"]
-  B --> C["@sinequa/agent and @sinequa/assistant, from npm.sinequa.com, --no-save"]
+  B --> C["@sinequa/agent and @sinequa/assistant, with --no-save"]
   B --> D["transloco: extract the libraries' scoped translations"]
+```
+
+**`npm start` proxies the backend.** `proxy.conf.json` forwards `/api`, `/xdownload`,
+`/auth/redirect`, `/saml/redirect`, `/r`, `/endpoints` and `/assets` to
+`https://su-sba.demo.sinequa.com`. Why a proxy at all is the subject of the next page.
+
+```mermaid
+flowchart TD
   E["npm start = ng serve"] --> F["configuration development, by default"]
   F --> G["ssl: true, so https://localhost:4200"]
   F --> H["proxy.conf.json"]
   H --> I["su-sba.demo.sinequa.com"]
 ```
-
-**The postinstall pulls two packages outside the lock file.** `@sinequa/agent` and
-`@sinequa/assistant` are installed with `--no-save`, from `npm.sinequa.com`, at a version the
-script pins rather than `package.json`. They power the chat and assistant pages.
-
-**The dev server proxies the backend.** `proxy.conf.json` forwards `/api`, `/xdownload`,
-`/auth/redirect`, `/saml/redirect`, `/r`, `/endpoints` and `/assets` to
-`https://su-sba.demo.sinequa.com`. Why a proxy at all is the subject of the next page.
 
 ## Other ways to start it
 
@@ -93,17 +93,6 @@ script pins rather than `package.json`. They power the chat and assistant pages.
 ## Pitfalls
 
 <Accordions>
-
-<Accordion title="`npm install` fails on a package starting with @sinequa/">
-
-The `@sinequa` scope resolves to `npm.sinequa.com`, not to the public registry — that mapping is
-in `.npmrc`, and it is committed, so it is not the problem. Access to that registry is.
-
-On a build machine, `scripts/get-npmrc.ps1` fetches the token from the Azure key vault and writes
-the `.npmrc` for you. On a developer machine, you need credentials for that registry; there is no
-public mirror of these packages.
-
-</Accordion>
 
 <Accordion title="The chat or assistant page is broken after `npm update`">
 
