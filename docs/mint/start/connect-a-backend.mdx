@@ -1,0 +1,238 @@
+---
+title: Connect a backend
+description: Point Mint at your own Sinequa server — the four things that decide which server it talks to, why a development build needs a proxy, and how it signs the user in.
+icon: PlugZap
+---
+
+Two settings decide which server Mint talks to, and they answer different questions: an
+`environment.ts` file says *which application* on that server, and a proxy configuration says
+*where the server is*. Getting one right and not the other is the usual first stumble.
+
+<Callout title="Concept — app">
+
+A Sinequa server hosts several **apps**. An app is a named configuration: which query web
+services exist, which columns are indexed, which authentication providers are offered, and the
+customisation JSON the interface reads. `app: "mint_rnd"` is not a URL and not a database — it is
+the name of that configuration on the server.
+
+</Callout>
+
+## Minimal example
+
+Point it at your own app, on your own server. Two files, and nothing else has to change.
+
+```ts title="src/environments/environment.ts"
+import { Environment } from "./env.model";
+
+export const environment: Environment = {
+  production: false,
+  app: "<your-app>",
+  autoOAuthProvider: "<your-oauth-provider>"
+};
+```
+
+```json title="proxy.conf.json"
+[
+  {
+    "context": ["/api", "/xdownload", "/auth/redirect", "/saml/redirect", "/r", "/endpoints", "/assets"],
+    "target": "https://<your-sinequa-server>",
+    "secure": false,
+    "changeOrigin": true,
+    "ws": true
+  }
+]
+```
+
+`secure: false` accepts a self-signed certificate on the target, which internal servers usually
+have. `changeOrigin` rewrites the `Origin` header so the server does not reject the request as
+cross-site.
+
+## How it works
+
+Four steps, and the order is what makes them work.
+
+```mermaid
+flowchart TD
+  A["environment.ts"] --> B["setGlobalConfig(environment), in main.ts"]
+  B --> C["globalConfig — one object, read live"]
+  C --> D["bootstrapApp() — provideAppInitializer"]
+  D --> E["GET api/v1/app?preLogin=true"]
+  E --> F["authMode and backendUrl resolved"]
+  F --> G["sign-in"]
+  G --> H["services and stores are constructed"]
+```
+
+**`setGlobalConfig` does not copy.** `main.ts` hands the environment object to it, and everything
+downstream reads that same object — including `@sinequa/agent` and `@sinequa/assistant`, which
+build their own requests and know nothing of any client. That is why `app.config.ts` deliberately
+provides no `provideAtomicClient()`: an isolated client keeps a *snapshot* of the configuration,
+and the agent would then build `undefined/api/v2/agent/…`.
+
+**Authentication is asked for, not declared.** `bootstrapApp()` calls the server before signing
+anyone in, reads which providers the app offers, and resolves `authMode` from that. Your
+`autoOAuthProvider` names which one to use automatically; without it the user is shown a choice.
+
+**`backendUrl` is set by that same step**, which is why nothing may be constructed before it. In
+development it resolves to the dev server's own origin — and that is what the proxy is for.
+
+### Why a proxy at all
+
+A development build is served from `https://localhost:4200`, and the Sinequa server is somewhere
+else. A browser refuses a cross-origin request that carries credentials unless the server opts in,
+and authentication here rides on cookies. So the dev server forwards those paths itself: to the
+browser everything is same-origin, and the cookie flows.
+
+A **deployed** build has no such problem — the Sinequa server serves the application, so its API
+calls are already same-origin. There is no proxy in production, and nothing to configure: this is
+a development-only concern that looks like a deployment one.
+
+## Recipes
+
+### Use a server running on your own machine
+
+```sh
+npm run start:local
+```
+
+Same as `npm start`, but proxied to `http://localhost` through `proxy.conf.local.json`.
+
+### Authenticate with a server-to-server token
+
+For a script or a test harness, with no interactive sign-in.
+
+```ts title="src/environments/environment.ts"
+import { Environment } from "./env.model";
+
+export const environment: Environment = {
+  production: false,
+  app: "<your-app>",
+  bearerToken: "<your-token>"
+};
+```
+
+<Callout type="warn">
+
+A token in a committed file is a credential in your version control history. This form is for
+local experiments; anything durable belongs in an untracked file or an environment-specific build
+configuration.
+
+</Callout>
+
+### Build for a different target
+
+`src/environments/` holds one file per build configuration — `environment.production.ts`,
+`environment.assistant.ts`, `environment.spfx.production.ts` — and `angular.json` swaps them in
+through `fileReplacements`. Adding a target means adding a file and a configuration, not adding a
+runtime switch.
+
+## Options
+
+The keys of `environment.ts` that matter here. `Environment` is
+`Partial<AppGlobalConfig> & { production: boolean }`, so anything the library reads can go in it —
+[the full list is in atomic's reference](/atomic/reference/config-keys), including the keys
+nothing reads.
+
+<TypeTable
+  type={{
+    production: {
+      type: "boolean",
+      description:
+        "Angular's own flag, not Sinequa's — the only key that is not part of AppGlobalConfig. It is what `environment.production.ts` sets to true."
+    },
+    app: {
+      type: "string",
+      description:
+        "The name of the app configuration on the server. Required: without it the server has nothing to resolve, and the first call fails."
+    },
+    backendUrl: {
+      type: "string",
+      description:
+        "The server's address. Deliberately left unset in development, where the proxy makes the backend same-origin — `bootstrapApp()` resolves it to the dev server's own origin. Set it only when you are not proxying."
+    },
+    autoOAuthProvider: {
+      type: "string",
+      description:
+        "Name of an OAuth provider declared on the app, used without asking the user. Absent, the user picks from what the app offers."
+    },
+    autoSAMLProvider: {
+      type: "string",
+      description: "The same, for SAML. Mint's default environment has it commented out beside the OAuth one."
+    },
+    bearerToken: {
+      type: "string",
+      description: "A server-to-server token. Skips interactive sign-in entirely."
+    },
+    uiLanguage: {
+      type: "string",
+      description:
+        "Sent as `ui-language` on every request that has a body. Left out entirely when unset, so the server keeps applying its own default."
+    }
+  }}
+/>
+
+## Pitfalls
+
+<Accordions>
+
+<Accordion title="Requests go to `/undefined/api/v1/...`">
+
+Something was constructed before `bootstrapApp()` resolved `backendUrl`. The order in
+`app.config.ts` is load-bearing: `provideAppInitializer(() => bootstrapApp(…))` runs first, and
+nothing in that factory may eagerly `inject(ApplicationService)` — doing so builds it and its
+stores while `backendUrl` is still unset.
+
+The same symptom on `api/v2/agent/…` specifically has a different cause: a client provided through
+`provideAtomicClient()`, which snapshots the configuration instead of sharing it. The agent reads
+`globalConfig` directly, so it never sees the snapshot's resolved value.
+
+</Accordion>
+
+<Accordion title="Every request answers 401, and only the agent or assistant pages are affected">
+
+Two channels reach the backend and each carries its own authentication. `@sinequa/atomic`'s client
+adds the CSRF, bearer and impersonation headers itself. `@sinequa/agent` and `@sinequa/assistant`
+use Angular's `HttpClient` and build their own requests — for them, the headers come from the
+interceptor chain registered in `app.config.ts`.
+
+Dropping `provideHttpClient(withInterceptors(appInterceptors))` therefore leaves the client's
+requests working perfectly and answers 401 on every agent call. The chain lives in its own file
+because the SPFx build swaps it for one that inserts the Azure AD interceptor.
+
+</Accordion>
+
+<Accordion title="The browser reports a CORS error in development">
+
+The request escaped the proxy. Its path is not in the `context` array of `proxy.conf.json` — that
+list is exact, not a prefix tree with surprises, and a request to a path outside it goes straight
+to `localhost:4200`, which does not serve it.
+
+Add the path. If it is a Sinequa endpoint you did not expect to need, the network tab's full URL
+tells you which one.
+
+</Accordion>
+
+<Accordion title="Changing environment.ts appears to do nothing">
+
+`environment.ts` is compiled in, not read at runtime, so the dev server has to rebuild — usually
+it does, but a change to a file swapped through `fileReplacements` for the *current*
+configuration is the case where nothing you edit is the file actually being used. Check which
+configuration you started: `npm start` uses `development`, so it uses `environment.ts`; the
+assistant and SPFx configurations do not.
+
+</Accordion>
+
+</Accordions>
+
+## What's next
+
+<Cards>
+  <Card title="Your first change" href="./first-customization.mdx">
+    Replace the logo, and meet the layering that every other customisation follows.
+  </Card>
+  <Card title="Configuration keys" href="/atomic/reference/config-keys">
+    Every key the library reads — including the ones it does not, whose names promise otherwise.
+  </Card>
+  <Card title="How authentication works" href="/atomic/auth/how-it-works">
+    Provider detection, sign-in and session recovery, in the library that performs them.
+  </Card>
+</Cards>

@@ -64,7 +64,16 @@ const KNOWN_STUBS = {
   routes: { type: "Routes", from: "@angular/router" },
   appConfig: { type: "ApplicationConfig", from: "@angular/core" },
   environment: { type: "Partial<AppGlobalConfig> & { production: boolean }", from: "@sinequa/atomic", imports: ["AppGlobalConfig"] },
-  queryName: { type: "string" }
+  queryName: { type: "string" },
+  // `kind: "type"` parce que les pages l'importent comme un TYPE. Stubbe en `const`, il
+  // sortait « 'Environment' refers to a value, but is being used as a type here » — une
+  // erreur du harnais et non de la page, exactement ce que ces entrees existent pour eviter.
+  Environment: {
+    kind: "type",
+    type: "Partial<AppGlobalConfig> & { production: boolean }",
+    from: "@sinequa/atomic",
+    imports: ["AppGlobalConfig"]
+  }
 };
 
 const PAGE_EXT = /\.mdx?$/;
@@ -236,7 +245,7 @@ function stubsFor(files) {
         for (const symbol of wanted) already.add(symbol);
         imports.set(known.from, already);
       }
-      declarations.push(`export declare const ${name}: ${known.type};`);
+      declarations.push(known.kind === "type" ? `export type ${name} = ${known.type};` : `export declare const ${name}: ${known.type};`);
     }
 
     for (const [from, symbols] of imports) {

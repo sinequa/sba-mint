@@ -1,0 +1,134 @@
+---
+title: Your first change
+description: Replace Mint's logo, and learn the fallback layering that every other customisation in the application follows.
+icon: Palette
+---
+
+Replacing the logo is a small change on purpose. It is the shortest path through the layering
+Mint uses everywhere else: the server proposes, the application falls back, and the templates
+read a variable rather than a file.
+
+## Minimal example
+
+Three logo files live in `src/assets/logo/`. Point the fallbacks at your own and the interface
+changes on the next reload — no server, no administration, no rebuild of anything but the styles.
+
+```css title="src/styles.css"
+:root {
+  --logo-small-url: url("./assets/logo/my-mark.svg");
+  --logo-large-url: url("./assets/logo/my-logo.svg");
+  --logo-large-alt-url: url("./assets/logo/my-logo-on-dark.svg");
+  --logo-alt-text: "Contoso";
+}
+```
+
+Three files rather than one, because they are used at three sizes and on two backgrounds: a mark
+for the collapsed sidebar, a full logo for the home page, and a light-on-dark variant for the
+expanded sidebar, which is dark in both themes.
+
+## How it works
+
+The variable a template reads is never the one you set. Each is a fallback chain, and that is the
+whole mechanism.
+
+```mermaid
+flowchart TD
+  A["general JSON, in the administration"] --> B["bootstrapApp() sets --logo-light-* on html"]
+  C["src/styles.css — the --logo-*-url fallbacks"] --> D["--logo-small: var(--logo-light-small, var(--logo-small-url))"]
+  B --> D
+  D --> E["the template: bg-(image:--logo-small)"]
+```
+
+`bootstrapApp()` reads the app's `general` configuration and, when it declares logos, writes
+`--logo-light-small`, `--logo-light-large`, `--logo-light-sidebar` and `--logo-alt-text` onto the
+`<html>` element. The declarations in `src/styles.css` are the second half of each chain: the
+value used when the server said nothing.
+
+So the server wins when it speaks, and your files are what a fresh instance shows. Both are real
+answers — the first for a deployed customer instance, the second for the application you are
+building.
+
+<Callout title="Why not edit the token sheets">
+
+`src/styles/galactik-tokens.css` is a faithful mirror of the galactik design system, and
+`galactik-tokens-dark.css` its dark counterpart. Application values do not go there: an edit is
+lost the next time the mirror is refreshed, and the diff hides what you actually changed.
+Everything of yours belongs in `src/styles.css`, whose `:root` comes later and therefore wins.
+
+</Callout>
+
+## Recipes
+
+### Change an accent colour
+
+Same rule, one layer up. The semantic tokens are defined in the mirror and overridden in
+`src/styles.css`:
+
+```css title="src/styles.css"
+:root {
+  /* A semantic token, pointed at a different primitive of the palette. */
+  --bg-accent-base: var(--sage-600);
+}
+```
+
+Point a semantic token at another **primitive** rather than at a literal colour: primitives are
+the only values the dark theme knows how to flip. A hard-coded `#0f766e` stays exactly that in
+dark mode, which is the single most common theming mistake here.
+
+### Change the application title
+
+The title is not in the code: it comes from `general.name` in the app's customisation JSON, which
+means the administration rather than this repository. There is no local fallback for it — a
+deliberate asymmetry with the logos, since a wrong name is more misleading than a missing one.
+
+## Pitfalls
+
+<Accordions>
+
+<Accordion title="The logo changed on the home page and not in the sidebar">
+
+Three variables, three places. The expanded sidebar uses `--logo-sidebar`, whose fallback is
+`--logo-large-alt-url` — the light-on-dark variant — because that sidebar is dark in both themes.
+Setting `--logo-large-url` alone therefore changes the home page and leaves the sidebar as it was.
+
+The collapsed sidebar is a fourth case: it shows `--logo-small`.
+
+</Accordion>
+
+<Accordion title="Nothing changes, and the file path is right">
+
+The value is a CSS `url()` resolved relative to `src/styles.css`, so `url("./assets/logo/x.svg")`
+means `src/assets/logo/x.svg`. A leading slash instead of `./` points at the served root, which is
+a different place and usually empty in development.
+
+The other half of this: an SVG that fails to load leaves the element blank rather than showing a
+broken-image marker, because these are `content:` and `background-image:` values, not `<img
+src>`. So a wrong path looks like a variable that had no effect.
+
+</Accordion>
+
+<Accordion title="A colour I set is right in light mode and wrong in dark">
+
+You pointed a semantic token at a literal colour. `galactik-tokens-dark.css` flips the palette by
+reassigning the *primitives*, so anything expressed as `var(--sage-600)` follows and anything
+expressed as `#0f766e` does not.
+
+The same trap has a subtler form with the pairs meant to invert together: `--font-neutral-black`
+and `--font-neutral-white` both lighten in dark mode, so using them as a pair gives light on
+light. For an inverted surface, `--font-primary-dark` with `--bg-neutral-white` is the pair that
+actually inverts.
+
+</Accordion>
+
+</Accordions>
+
+## What's next
+
+<Cards>
+  <Card title="Filters and facets" href="../search/filters-and-facets.mdx">
+    The first customisation most integrations really need: which columns the user can narrow by.
+  </Card>
+  <Card title="Glossary" href="./glossary.mdx">
+    The terms this documentation uses that belong to Mint rather than to the platform.
+  </Card>
+</Cards>

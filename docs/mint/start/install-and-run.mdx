@@ -1,0 +1,151 @@
+---
+title: Install and run
+description: Get Mint running in a browser against a live demo server, with two commands and no configuration of your own.
+icon: Rocket
+---
+
+Mint ships pointed at a public Sinequa demo server, so the first run needs nothing from you:
+install, start, and you get a working search interface. Connecting it to your own server comes
+next, and it is easier to do once you have seen it work.
+
+## Prerequisites
+
+<TypeTable
+  type={{
+    "Node.js": {
+      type: "^20.19 || ^22.12 || >=24",
+      description:
+        "What Angular 22 supports. The repository declares no `engines` field, so nothing stops you on an older one — you find out through a build error instead. Node 24 is what the bundle is built on."
+    },
+    npm: {
+      type: ">=10",
+      description: "Ships with Node. Yarn and pnpm are not used here; the lock file is npm's."
+    },
+    "Registry access": {
+      type: "npm.sinequa.com",
+      description:
+        "The `@sinequa` scope resolves there, set in `.npmrc`. Without it, `npm install` fails on the very first Sinequa package."
+    }
+  }}
+/>
+
+Angular's CLI is **not** a prerequisite: it is a dependency of the project, so `npm start` uses
+the local one. A globally installed CLI of another major version is a common source of confusing
+errors here — prefer not to have one.
+
+## Install and start
+
+```sh
+npm install
+npm start
+```
+
+Then open **https://localhost:4200**.
+
+Note the scheme. `npm start` is `ng serve`, whose default configuration in `angular.json` sets
+`ssl: true`, so the dev server speaks HTTPS with a self-signed certificate. Your browser will ask
+you to accept it once.
+
+## What just happened
+
+More than `ng serve` suggests, and two parts of it are worth knowing before they surprise you.
+
+```mermaid
+flowchart TD
+  A["npm install"] --> B["postinstall"]
+  B --> C["@sinequa/agent and @sinequa/assistant, from npm.sinequa.com, --no-save"]
+  B --> D["transloco: extract the libraries' scoped translations"]
+  E["npm start = ng serve"] --> F["configuration development, by default"]
+  F --> G["ssl: true, so https://localhost:4200"]
+  F --> H["proxy.conf.json"]
+  H --> I["su-sba.demo.sinequa.com"]
+```
+
+**The postinstall pulls two packages outside the lock file.** `@sinequa/agent` and
+`@sinequa/assistant` are installed with `--no-save`, from `npm.sinequa.com`, at a version the
+script pins rather than `package.json`. They power the chat and assistant pages.
+
+**The dev server proxies the backend.** `proxy.conf.json` forwards `/api`, `/xdownload`,
+`/auth/redirect`, `/saml/redirect`, `/r`, `/endpoints` and `/assets` to
+`https://su-sba.demo.sinequa.com`. Why a proxy at all is the subject of the next page.
+
+## Other ways to start it
+
+<TypeTable
+  type={{
+    "npm start": {
+      type: "ng serve",
+      description:
+        "The development configuration: HTTPS, and `proxy.conf.json` pointing at the public demo server."
+    },
+    "npm run start:local": {
+      type: "ng serve --ssl=true --proxy-config=proxy.conf.local.json",
+      description: "Same, proxied to `http://localhost` — a Sinequa server running on your own machine."
+    },
+    "npm run build": {
+      type: "ng build",
+      description:
+        "A production bundle in `dist/`. No proxy is involved: a deployed build is served by the Sinequa server itself, so its API calls are already same-origin."
+    }
+  }}
+/>
+
+## Pitfalls
+
+<Accordions>
+
+<Accordion title="`npm install` fails on a package starting with @sinequa/">
+
+The `@sinequa` scope resolves to `npm.sinequa.com`, not to the public registry — that mapping is
+in `.npmrc`, and it is committed, so it is not the problem. Access to that registry is.
+
+On a build machine, `scripts/get-npmrc.ps1` fetches the token from the Azure key vault and writes
+the `.npmrc` for you. On a developer machine, you need credentials for that registry; there is no
+public mirror of these packages.
+
+</Accordion>
+
+<Accordion title="The chat or assistant page is broken after `npm update`">
+
+`npm update` rewrites the tree from `package.json`, and `@sinequa/agent` is not in it — the
+postinstall installs it with `--no-save`, at a version that script pins. So an update replaces it
+with whatever `package.json` would resolve, or removes it, and the symptom is a page failing on a
+missing export rather than a missing package.
+
+Re-run `npm install`: the postinstall puts it back.
+
+</Accordion>
+
+<Accordion title="The browser refuses to open https://localhost:4200">
+
+The certificate is self-signed, so this is expected once per browser profile — accept it and
+continue. What is *not* expected is reaching for `http://localhost:4200`: it answers nothing at
+all, because the dev server is only listening on TLS. An empty response there looks exactly like
+a server that failed to start, which is what makes it worth a minute of your time rather than
+twenty.
+
+</Accordion>
+
+<Accordion title="Search returns nothing, and the page looks otherwise fine">
+
+The demo server the default proxy points at is shared and its content changes. Before suspecting
+the application, confirm the request itself: the network tab should show a `POST` to
+`/api/v1/search.query` answering 200 with a non-zero `rowCount`.
+
+If the request never leaves, the parameters do not describe a search the server would run — see
+the empty-search gate in [Filters and facets](../search/filters-and-facets.mdx).
+
+</Accordion>
+
+</Accordions>
+
+## What's next
+
+<Cards>
+  <Card title="Connect a backend" href="./connect-a-backend.mdx">
+    Point it at your own server, and understand what the proxy is standing in for.
+  </Card>
+  <Card title="Sinequa in 5 minutes" href="/atomic/start/sinequa-in-5-minutes">
+    What an app and a query web service are, if those words are new.
+  </Card>
+</Cards>
