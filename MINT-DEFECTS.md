@@ -397,7 +397,38 @@ appartient à `@sinequa/atomic`.
 
 ---
 
-## 17. `search-all-layout.md` est invisible mais servie
+## 17. `@sinequa/atomic` est un lien symbolique vers la copie de travail locale
+
+**Trouvé par** l'audit de `tabs-and-sorting`, qui a signalé que `grep -r` ne descendait pas dans ce
+paquet.
+
+**Ce que c'est** — `node_modules/@sinequa/atomic` n'est pas un paquet installé mais un lien :
+`atomic -> /c/dev/atomic`. Or `package-lock.json` résout ce paquet vers le tarball publié **2.3.2**
+sans `link: true`. Le lien est donc une surcharge **locale et non déclarée** : un `npm ci` sur un
+clone neuf ou en CI installe bien la vraie 2.3.2.
+
+**Pourquoi ça compte** — la copie de travail est en **2.4.0**, une mineure d'avance. Tout ce que j'ai
+vérifié en écrivant ces pages l'a donc été contre 2.4.0, pas contre ce que Mint installe. Et la même
+divergence affaiblit la garantie de mes propres vérificateurs : `check-imports` et `check-types`
+valident les exemples contre 2.4.0, si bien qu'un exemple pourrait passer ici et échouer chez un
+lecteur.
+
+**Vérifié plutôt que supposé** — les affirmations porteuses des pages écrites tiennent en 2.3.2 :
+`AuthMode` et ses constructeurs (introduits en 2.0, présents au tag `v2.3.2`), l'option
+`sessionCookie` de `AuthMode.bearer`, les résolveurs `resolveOAuthProvider` / `resolveBearerToken`.
+Aucune correction n'en découle.
+
+**État** — **laissé, avec la raison.** Le lien est probablement délibéré, pour développer Mint contre
+un atomic local sans publier ; c'est même ce que documente `[[reference_atomic_angular_local_dev]]`
+pour la lib Angular. Deux choses à savoir tant qu'il est là : une vérification locale ne prouve rien
+sur la version épinglée, et deux pièges de méthode s'ensuivent — `grep -r` depuis
+`node_modules/@sinequa/` ne descend pas dans le lien et rend des « lu par personne » faux, alors que
+nommer le chemin *à travers* le lien fonctionne ; et un contrôle vert en local ne l'est pas
+nécessairement en CI.
+
+---
+
+## 18. `search-all-layout.md` est invisible mais servie
 
 **Symptôme observable** — la page répond à `/mint/search-all-layout` et figure dans l'index de recherche,
 mais aucune entrée de navigation n'y mène.

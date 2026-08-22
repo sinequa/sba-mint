@@ -122,18 +122,25 @@ The library's own producers all follow that: a facet click builds
 Mint builds `{ field, value }`. Each sets an operator or a plain `value`; a leaf carrying `values`
 with no `operator` is not a shape anything in the library emits.
 
-<Callout type="warn" title="This is the legacy filter shape">
+<Callout title="`LegacyFilter` here is correct, despite the name">
 
-`?f=` and `QueryParams.filters` are typed `LegacyFilter[]`, which is **not** the current filter
-model. `Query.filters` prefers the structured `Filter` / `ExprFilter`, and the library's own
-documentation says `LegacyFilter` is accepted for backward compatibility and will be removed in a
-future major.
+`?f=` and `QueryParams.filters` are typed `LegacyFilter[]`, and the instinct that follows — migrate to
+the modern `Filter` — is wrong for this path.
 
-For the common cases the two coincide on the wire — `{"field":"doctype","operator":"in","values":["pdf"]}`
-is valid as either — so a hand-built link is not the problem. What the legacy shape costs is
-elsewhere: round-tripping modern filters through these URL helpers converts them down, losing the
-explicit `and`/`or` tree in favour of a bare array. An application with filter state of its own is
-often better serialising it directly than going through `?f=`.
+Neither type is deprecated. The "will be removed in a future major" remark sits on `Query.filters`,
+the consuming field, not on the type, so nothing flags a variable typed `LegacyFilter`. And it is what
+the current APIs *hand back and require*: it is the return type of the URL helpers and of the
+facet-item parser, it appears 149 times in atomic-angular's public types and a dozen times in
+`@sinequa/agent` 4.1.0 — the newest package in the set — and the conversion helper runs one way only.
+There is no `filterToLegacyFilter`.
+
+The reason is concrete rather than historical: `QueryParamsStore` matches a filter by `name` in order
+to *replace* it rather than merge, which is the only way a selection can shrink, and `display` carries
+the chip's label. A bare `Filter` has neither field.
+
+So the rule is narrow. **`Filter` is what you author** — build it with the `filter.*` helpers.
+**`LegacyFilter` is what you read.** For the common cases the two coincide on the wire anyway:
+`{"field":"doctype","operator":"in","values":["pdf"]}` is valid as either.
 
 </Callout>
 

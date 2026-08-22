@@ -56,8 +56,8 @@ Angular 22, zoneless, with signals throughout. TypeScript 6.
 |---|---|
 | `@sinequa/atomic` | The Sinequa client: authentication, queries, everything that reaches the server |
 | `@sinequa/atomic-angular` | The Angular layer — stores, components, the injection tokens Mint configures |
-| `@sinequa/galactik` | The design system and its tokens. What new code should use |
-| `@sinequa/ui` | The older component library, being replaced by galactik |
+| `@sinequa/galactik` | The design system and its tokens. What new code should reach for first |
+| `@sinequa/ui` | The older component library. Retired in intent, not in practice — see below |
 | `@sinequa/assistant`, `@sinequa/agent` | The assistant and chat products, installed by the postinstall rather than the lock file |
 | `@ngrx/signals` | Signal stores, for state that outlives a component |
 | TanStack Query | Server state: the search itself, and its caching |
@@ -73,6 +73,19 @@ Angular 22, zoneless, with signals throughout. TypeScript 6.
   documentation says which is which.
 - **Not the libraries.** When a behaviour surprises you, the question is usually which of the two
   layers owns it. The pages here name the boundary each time it matters.
+
+<Callout type="warn" title="ui to galactik is a direction, not a migration you can finish">
+
+Galactik is where new code should go, and "replace `@sinequa/ui` with galactik" is nonetheless not
+something anyone can complete today. Measured on this repository: of the 92 symbols Mint imports from
+`@sinequa/ui`, **83 are icons — and galactik ships none at all**. Nor does it ship a Sidebar, which is
+sixteen more symbols and Mint's entire navigation shell, nor a Tooltip, a Separator or a Card.
+
+`@sinequa/ui` also does not depend on galactik and re-exports nothing from it, so there is no
+compatibility shim: every migration is a hand edit. What *is* worth migrating is the handful with a
+real counterpart — the button, `cn`, the breakpoint observer — and Mint has done most of it already.
+
+</Callout>
 
 <Callout type="info" title="This documentation is being rewritten">
 

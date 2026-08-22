@@ -94,12 +94,21 @@ This one exists, and it is a backend setting rather than a key of the customisat
 where everyone looks for it first.
 
 A tab is a value of the tab distribution declared on the query web service, `CCQuery.tabSearch`, and
-each tab item carries **`excludedAggregations`**: the aggregations not computed when that tab is
-selected. Since a facet only renders when its aggregation comes back, excluding it there removes the
-facet for that tab and leaves it everywhere else. Nothing to declare on this side.
+each tab item carries an **`excludedAggregations`** field — with, above it,
+`CCTabSearch.loadAggregationsForSelectedTab`. Since a facet only renders when its aggregation comes
+back, excluding it per tab is the lever. Nothing to declare on this side.
 
-The switch above it is `CCTabSearch.loadAggregationsForSelectedTab`, which decides whether the
-configured aggregations are evaluated in the context of the selected tab at all.
+<Callout type="warn" title="Server-side, and therefore unverified here">
+
+Those two fields have **no reader anywhere in the frontend** — searched across `@sinequa/atomic`,
+`@sinequa/atomic-angular` and this repository. That is consistent with them being server settings: the
+client sends one tab name and renders whatever aggregations come back. But it also means the exact
+behaviour is the query web service's, and this repository cannot demonstrate it.
+
+Confirm against Sinequa's server documentation before relying on it, and treat what follows as the
+shape rather than the guarantee.
+
+</Callout>
 
 If it has to be decided by the application rather than by the administration, `FiltersBarComponent`
 takes `includeFilters` and `excludeFilters` inputs — a template change, and the choice can then

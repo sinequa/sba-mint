@@ -54,12 +54,21 @@ cross-site.
 `AuthMode.*` constructors are how you build one — `oauth(provider)`, `saml(provider)`,
 `bearer(token)`, `sso()`, `credentials()`.
 
-The flat keys `autoOAuthProvider`, `autoSAMLProvider` and `bearerToken` still work: each is
-consulted *second*, after the mode. They are worth knowing because Mint's own
-`environment.ts` still uses `autoOAuthProvider` — but new configuration belongs in `authMode`,
-and there is a case where nothing else will do. `AtomicClientConfig`, which
-`createAtomicClient()` takes, has no `autoOAuthProvider` field at all: for a second client the mode
-is the only place left to say it.
+The flat keys `autoOAuthProvider`, `autoSAMLProvider` and `bearerToken` still work, and each is
+consulted *second*. Not "whichever is set", though — the fallback triggers on a **mismatch of kind**:
+a `bearer` mode carrying an empty token returns that empty token and never looks at `bearerToken`.
+
+They are worth knowing rather than hiding, for two reasons. Mint's own `environment.ts` still uses
+`autoOAuthProvider`, so a reader meets it immediately. And the library writes resolved providers back
+into the configuration under those same keys, so "legacy" here does not mean "unused".
+
+New configuration belongs in `authMode` all the same, and there is a case where nothing else will do:
+`AtomicClientConfig`, which `createAtomicClient()` takes, has no `autoOAuthProvider` field at all. For
+a second client the mode is the only place left to say it.
+
+Nothing in an editor will tell you any of this. The three flat keys carry no deprecation marker —
+while the older `useCredentials` / `useSSO` / `useSAML` booleans, declared four lines below them in the
+same type, do.
 
 </Callout>
 
@@ -246,6 +255,23 @@ to `localhost:4200`, which does not serve it.
 
 Add the path. If it is a Sinequa endpoint you did not expect to need, the network tab's full URL
 tells you which one.
+
+</Accordion>
+
+<Accordion title="A mode and a flat key are both in force, in different places">
+
+Setting `authMode: AuthMode.oauth("x")` *and* leaving a `bearerToken` in the configuration puts two
+authentications in play at once. Detection returns `oauth`, because an explicit mode wins — and the
+header builder still attaches `Authorization: Bearer t`, because the bearer resolver falls back to the
+flat key whenever the mode's kind is not `bearer`.
+
+Both behaviours are as written; nothing in the library asserts an intended outcome for the
+combination. Treat it as a configuration to avoid rather than a feature: say it once, in `authMode`.
+
+There is a matching write-time surprise. An explicit `authMode` in the same `setGlobalConfig` call
+short-circuits the translation of the legacy booleans, so
+`setGlobalConfig({ authMode: AuthMode.sso(), useCredentials: true })` yields `sso` and discards the
+boolean in silence.
 
 </Accordion>
 
