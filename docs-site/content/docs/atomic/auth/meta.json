@@ -1,0 +1,15 @@
+{
+  "title": "Authentication",
+  "pages": [
+    "how-it-works",
+    "credentials",
+    "sso",
+    "oauth-saml",
+    "bearer",
+    "auto-detect",
+    "session",
+    "handling-401"
+  ],
+  "defaultOpen": false,
+  "pagesIndex": "index"
+}

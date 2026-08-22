@@ -1,0 +1,13 @@
+{
+  "title": "Users",
+  "pages": [
+    "principal",
+    "user-settings",
+    "user-profile",
+    "passwords",
+    "impersonation",
+    "security-principals"
+  ],
+  "defaultOpen": false,
+  "pagesIndex": "index"
+}

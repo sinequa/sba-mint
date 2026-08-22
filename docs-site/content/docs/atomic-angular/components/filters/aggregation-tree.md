@@ -54,8 +54,8 @@ export class SampleComponent {
 
 | Action | Result |
 |---|---|
-| Click a node label | Toggles node selection |
-| Click anywhere else on the row *(checkbox included)* | Toggles node selection |
+| Click a node label | Toggles node selection — *and applies it right away under the `quickFilter` flag* |
+| Click anywhere else on the row *(checkbox included)* | Toggles node selection, leaving the **Apply** button to commit it |
 | Click the folder / chevron button | Expands or collapses children *(does not affect selection)* |
 | **Arrow keys** | Navigate between nodes |
 | **Space** on a focused node | Toggles node selection |
@@ -170,3 +170,4 @@ flowchart TD
 - Filters are stored as `in` operators with values formatted as `/path/*` (e.g. `/Root/Documents/*`).
 - Session storage is keyed by column name (`agg-<column>`). It is cleared automatically when a new search runs or when the component is destroyed.
 - When multiple instances of the same aggregation coexist on the page, all instances stay in sync: applying a filter from one instance is immediately reflected in all others.
+- Ticking the checkbox, clicking the row, or pressing **Space** only *selects* — the filter is committed by the **Apply** button. The `quickFilter` flag shortens the **node label** click alone; [`applyOnSelect`](#apply-on-select) is the option that makes every gesture immediate. Same contract as [`AggregationList`](./aggregation-list.md).

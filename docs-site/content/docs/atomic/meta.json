@@ -4,13 +4,14 @@
   "icon": "Atom",
   "root": true,
   "pages": [
-    "intro",
-    "examples",
-    "features",
-    "api",
-    "authentication",
-    "helpers",
-    "utils",
-    "types"
+    "index",
+    "start",
+    "core",
+    "auth",
+    "search",
+    "documents",
+    "users",
+    "integration",
+    "reference"
   ]
 }

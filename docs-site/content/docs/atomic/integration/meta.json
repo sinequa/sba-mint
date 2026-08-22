@@ -1,0 +1,18 @@
+{
+  "title": "Integration",
+  "pages": [
+    "http-layer",
+    "multiple-backends",
+    "multiple-apps",
+    "spfx",
+    "custom-transport",
+    "localization",
+    "notifications",
+    "logging",
+    "audit",
+    "document-upload",
+    "testing"
+  ],
+  "defaultOpen": false,
+  "pagesIndex": "index"
+}
