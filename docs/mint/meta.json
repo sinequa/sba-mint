@@ -1,3 +1,9 @@
 {
-  "pages": ["configurations", "features", "how-to", "tutorial"]
+  "pages": [
+    "search",
+    "configurations",
+    "features",
+    "how-to",
+    "tutorial"
+  ]
 }

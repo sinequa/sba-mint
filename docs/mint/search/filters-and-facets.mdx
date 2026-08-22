@@ -1,0 +1,260 @@
+---
+title: Filters and facets
+description: Declare which columns the user can narrow results by, choose whether each one sits in the filter bar or the left drawer, and understand why a declared filter sometimes renders nothing.
+icon: Filter
+---
+
+A search rarely stays a plain text query. The user ticks "PDF only", opens a folder in a tree, picks
+a date range — and each of those has to reach the server as a condition on the results. In Mint you
+do not write those conditions: you declare which columns are offered, and the library turns clicks
+into query filters.
+
+<Callout title="Concept — aggregation">
+
+A Sinequa index stores documents as rows with typed **columns** (`docformat`, `treepath`, `modified`,
+`authors`, and whatever the administrator mapped from the source). An **aggregation** is the count of
+documents per distinct value of one column, computed by the server alongside the results — that is
+what fills a facet's list of choices. A filter always names a column, never a display label.
+
+</Callout>
+
+## Minimal example
+
+Filters are configuration, not code: they live in the **customization JSON** of the application, in
+the Sinequa administration, under the `filters` key. Nothing needs to be rebuilt to add one.
+
+```json title="customization JSON"
+{
+  "filters": [
+    { "name": "Treepath", "column": "treepath", "display": "Sources", "icon": "fa-folder-tree" },
+    { "name": "Docformat", "column": "docformat", "display": "File type", "icon": "fa-file" },
+    { "name": "Authors", "column": "authors", "display": "Authors", "searchable": true }
+  ]
+}
+```
+
+Two things have to be true for any of it to show up, and both live on the server rather than here:
+the column must be **indexed**, and the query web service must **return the matching aggregation**.
+Declaring a filter never causes an aggregation to be computed.
+
+The application side is one token, which caps how many filters the bar shows before the rest fold
+into a "More" button:
+
+```ts title="src/app2/app.config.ts"
+import { ApplicationConfig, provideZonelessChangeDetection } from "@angular/core";
+import { provideRouter } from "@angular/router";
+import { bootstrapApp, FILTERS_BREAKPOINT } from "@sinequa/atomic-angular";
+import { provideAppInitializer } from "@angular/core";
+import { routes } from "./routes";
+
+export const appConfig: ApplicationConfig = {
+  providers: [
+    provideZonelessChangeDetection(),
+    provideRouter(routes),
+    provideAppInitializer(() => bootstrapApp({ createRoutes: true })),
+
+    // At most 10 filters in the bar; the rest go under "More".
+    { provide: FILTERS_BREAKPOINT, useValue: 10 }
+  ]
+};
+```
+
+## How it works
+
+A declared filter is a *request*, not a guarantee. Four conditions decide whether the user ever sees
+it, and three of them are outside this repository.
+
+```mermaid
+flowchart TD
+  A["filters entry in the customization JSON"] --> B{"column indexed on the server?"}
+  B -->|"no"| Z["nothing renders"]
+  B -->|"yes"| C{"query web service returns the aggregation?"}
+  C -->|"no"| Z
+  C -->|"yes"| D{"authorized for this user?"}
+  D -->|"no"| Z
+  D -->|"yes"| E{"position?"}
+  E -->|"absent"| F["filter bar"]
+  E -->|"left"| G["left drawer"]
+  E -->|"both"| H["filter bar and left drawer"]
+```
+
+The authorization step is `appStore.getAuthorized()`, which takes what was declared and returns only
+the aggregations the current user may see — so the same configuration renders differently for two
+users, by design.
+
+Where a filter lands is `position`. There is no `"bar"` value: **absence means the bar**, `"left"`
+puts it in the drawer instead, and `"both"` puts it in each. The left drawer itself is Mint's own —
+a floating, non-modal panel, collapsed by default, which closes again when the pointer leaves it. It
+exists only if at least one authorized filter asks for it.
+
+## Recipes
+
+### Put a permanent Sources filter on the left
+
+The common arrangement: file type and authors stay in the bar, while the source tree gets the room a
+tree needs.
+
+```json title="customization JSON"
+{
+  "filters": [
+    { "name": "Treepath", "column": "treepath", "display": "Sources", "position": "left", "expandedLevel": 1 },
+    { "name": "Docformat", "column": "docformat", "display": "File type" }
+  ]
+}
+```
+
+`expandedLevel` only means anything for a tree column: it is how many levels are open when the facet
+first renders.
+
+### Offer a different set of filters per tab
+
+Tabs carry their own filter list, so a "People" tab need not show the filters that only make sense
+for documents. The names refer to the entries declared above.
+
+```json title="customization JSON"
+{
+  "tabs": {
+    "documents": { "filters": ["Treepath", "Docformat", "Authors"] },
+    "people": { "filters": ["Department"] }
+  }
+}
+```
+
+### Make a long facet searchable
+
+Past a few dozen values, scrolling stops working as a way to find anything. `searchable` adds a
+search field inside the facet, which queries the aggregation rather than the results.
+
+```json title="customization JSON"
+{
+  "filters": [{ "name": "Authors", "column": "authors", "display": "Authors", "searchable": true }]
+}
+```
+
+## Options
+
+Every key of one `filters` entry.
+
+<TypeTable
+  type={{
+    name: {
+      type: "string",
+      description:
+        "The aggregation's name, as the query web service returns it. This is the join with the server, and it is also what a tab's filter list refers to."
+    },
+    column: {
+      type: "string",
+      description: "The indexed column the filter constrains. Never a display label."
+    },
+    display: {
+      type: "string",
+      description:
+        "Label shown to the user. Absent, the name is shown as-is. It is a translation key, so it can be localised like any other label."
+    },
+    icon: {
+      type: "string",
+      description: "A FontAwesome class, shown before the label."
+    },
+    searchable: {
+      type: "boolean",
+      default: "false",
+      description: "Adds a search field inside the facet, for columns with too many values to scroll."
+    },
+    expandedLevel: {
+      type: "number",
+      description: "Tree columns only: how many levels are open on first render."
+    },
+    position: {
+      type: '"left" | "both"',
+      description:
+        "Where the filter renders. Absent means the filter bar; \"left\" the drawer instead; \"both\" each of them. There is no \"bar\" value."
+    },
+    hidden: {
+      type: "boolean",
+      default: "false",
+      description:
+        "Keeps the filter out of the interface while leaving it declared — useful to apply it from a URL or a link without offering it as a control."
+    },
+    homepage: {
+      type: "boolean",
+      default: "false",
+      description: "Also surfaces the facet on the home page."
+    },
+    items: {
+      type: "CFilterItem[]",
+      description:
+        "Per-value overrides: a label or an icon for one specific value of the column, rather than for the column itself."
+    }
+  }}
+/>
+
+## Pitfalls
+
+<Accordions>
+
+<Accordion title="A filter is declared and absolutely nothing renders">
+
+The usual cause is not in this repository. A filter is only a request: the column must be indexed,
+the **query web service must return its aggregation**, and the user must be authorized for it.
+Declaring `filters` never makes the server compute an aggregation.
+
+Check in that order — server first, configuration second. Inspect the result of a search and look
+for the aggregation under the exact `name` you declared; a mismatch there is silent, since an entry
+naming an aggregation nobody returns is indistinguishable from one the user may not see.
+
+</Accordion>
+
+<Accordion title="Below 1024px the filter bar is gone, not just narrower">
+
+There is no compact filter bar on mobile. The mobile branch renders none at all: the zone holds the
+drawer toggle alone, and every filter reaches the user through the drawer.
+
+The consequence to design for: a filter left at its default `position` — bar only — is reachable on
+a desktop and **not reachable at all** on a phone. If it matters on mobile, it needs `"both"`.
+
+</Accordion>
+
+<Accordion title="I set FILTERS_BREAKPOINT to 10 and only six filters show in the bar">
+
+`FILTERS_BREAKPOINT` is a maximum, not a target. Available width still wins: when the bar cannot fit
+the number you allowed, the surplus folds into "More" exactly as if the token were lower. Raising it
+on a narrow window changes nothing.
+
+</Accordion>
+
+<Accordion title="Nothing at all renders under the search field — no filters, no results, no message">
+
+Not a filter problem: the whole page below the search field is gated on whether the parameters
+describe a search the server would actually run. Landing on `/search` with no text, on an
+application whose query web service has **"Allow empty search" off**, is that case.
+
+A toast says so, once per arrival. Before that gate existed, the page rendered in full around a
+result that never existed — down to a "no results found" message blaming a search nobody had run,
+which is the worse failure of the two.
+
+</Accordion>
+
+<Accordion title="A tab shows filters I did not list for it">
+
+A tab's `filters` array is a selection among the declared entries, matched **by `name`**. A name that
+does not match any entry is skipped in silence, so a typo reads as "that filter refuses to appear" —
+and the tab then shows only the ones that did match, which looks like a different bug entirely.
+
+</Accordion>
+
+</Accordions>
+
+## What's next
+
+<Cards>
+  <Card title="Typed filters, in code" href="/atomic/search/filters">
+    What the library builds from those clicks: the `filter` helper, its operators, and the collapsing
+    rules that surprise everyone once.
+  </Card>
+  <Card title="Where facet items come from" href="/atomic/search/aggregations">
+    Aggregations themselves — paging through a long facet, and how tree facets expand.
+  </Card>
+  <Card title="Adding a filter, step by step" href="../tutorial/filters.mdx">
+    The tutorial's walkthrough, including the administration side.
+  </Card>
+</Cards>

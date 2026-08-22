@@ -140,7 +140,50 @@ existante.
 
 ---
 
-## 7. `search-all-layout.md` est invisible mais servie
+## 7. La page de theming documente des fichiers mis au rebut
+
+**Trouvé par** la cartographie de la surface (étape 1 de la réécriture).
+
+**Symptôme observable** — un lecteur qui suit `configurations/css-variables.mdx` cherche
+`src/themes/chapsvision.css` et `src/theme.css`. Aucun des deux n'existe : `theme.css` est dans
+`src/trash/`, et `src/themes/` n'a jamais de contenu sur cette branche. La page les cite 9 fois et
+décrit sur 294 lignes un modèle à 4 couches — palette, tokens sémantiques, mapping Tailwind — qui
+n'est plus celui du code.
+
+**Cause** — la migration vers les tokens galactik. Le theming réel vit dans `src/styles/` :
+`galactik-tokens.css` (447 lignes), `galactik-tokens-dark.css` (181), `agent-theme.css` et
+`sonner-tokens.css`, tous importés par `src/styles.css` dans un ordre de couches déclaré.
+
+**État** — **résolu par la réécriture**, mais c'est le constat qui coûte le plus cher au lecteur des
+sept : les autres pages sont imprécises, celle-ci envoie éditer un fichier absent. Le contenu part
+dans `customize/branding.mdx` (la tâche) et `reference/css-tokens.mdx` (les feuilles réelles), écrits
+depuis `src/styles/`.
+
+---
+
+## 8. Six « fichiers » JSON qui sont un seul objet
+
+**Trouvé par** la cartographie, en confrontant `configurations/customization/custom-json-files.mdx`
+au type réellement lu.
+
+**Symptôme observable** — la page annonce six fichiers de configuration (`routes`, `filters`,
+`sources`, `general`, `assistants`, `features`), et n'en mentionne aucune des clés que le code lit
+vraiment : `autocomplete`, `allowAdvancedFilters`, `documentsUploadSettings`, `tabs`.
+
+**Cause** — deux mécanismes distincts sont confondus. L'application lit **un seul** objet fusionné,
+`appStore.customizationJson()`, dont le type `CJsonMint` (dans `@sinequa/atomic-angular`, et nommé
+d'après Mint) est la vraie référence de ses clés de premier niveau. À côté, l'administration porte des
+JSON **annexes nommés** — `AppCJson = { data, customJSONs: SideCJson[] }` —, chacun avec son `name`,
+ses `data` et un indicateur `preLogin`. Ce sont eux, les « fichiers ». `preLogin` n'apparaît nulle
+part dans `src/` : c'est du ressort de la librairie, et la documentation actuelle ne le nomme pas.
+
+**État** — **résolu par la réécriture**, avec une conséquence sur le plan : la page de référence
+s'appelle `customization-json` et non `admin-json-files`, elle est dérivée de `CJsonMint`, et les JSON
+annexes y sont un mécanisme à part plutôt qu'une ligne d'une liste.
+
+---
+
+## 9. `search-all-layout.md` est invisible mais servie
 
 **Symptôme observable** — la page répond à `/mint/search-all-layout` et figure dans l'index de recherche,
 mais aucune entrée de navigation n'y mène.
