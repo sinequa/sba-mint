@@ -22,12 +22,13 @@ the name of that configuration on the server.
 Point it at your own app, on your own server. Two files, and nothing else has to change.
 
 ```ts title="src/environments/environment.ts"
+import { AuthMode } from "@sinequa/atomic";
 import { Environment } from "./env.model";
 
 export const environment: Environment = {
   production: false,
   app: "<your-app>",
-  autoOAuthProvider: "<your-oauth-provider>"
+  authMode: AuthMode.oauth("<your-oauth-provider>")
 };
 ```
 
@@ -46,6 +47,21 @@ export const environment: Environment = {
 `secure: false` accepts a self-signed certificate on the target, which internal servers usually
 have. `changeOrigin` rewrites the `Origin` header so the server does not reject the request as
 cross-site.
+
+<Callout title="authMode, not the older keys">
+
+`authMode` is the single source of truth for how the application authenticates, and the
+`AuthMode.*` constructors are how you build one — `oauth(provider)`, `saml(provider)`,
+`bearer(token)`, `sso()`, `credentials()`.
+
+The flat keys `autoOAuthProvider`, `autoSAMLProvider` and `bearerToken` still work: each is
+consulted *second*, after the mode. They are worth knowing because Mint's own
+`environment.ts` still uses `autoOAuthProvider` — but new configuration belongs in `authMode`,
+and there is a case where nothing else will do. `AtomicClientConfig`, which
+`createAtomicClient()` takes, has no `autoOAuthProvider` field at all: for a second client the mode
+is the only place left to say it.
+
+</Callout>
 
 ## How it works
 
@@ -108,14 +124,22 @@ Same as `npm start`, but proxied to `http://localhost` through `proxy.conf.local
 For a script or a test harness, with no interactive sign-in.
 
 ```ts title="src/environments/environment.ts"
+import { AuthMode } from "@sinequa/atomic";
 import { Environment } from "./env.model";
 
 export const environment: Environment = {
   production: false,
   app: "<your-app>",
-  bearerToken: "<your-token>"
+  // sessionCookie: false — no browser here, so exchanging the token for a
+  // server session buys nothing. It defaults to true.
+  authMode: AuthMode.bearer("<your-token>", { sessionCookie: false })
 };
 ```
+
+`sessionCookie` is the option worth knowing about on this mode. Left at its default, the token is
+exchanged through `security.webtoken` to open a real server session, and a server that refuses the
+exchange falls back to sending the header alone. For a headless consumer that roundtrip has no
+purpose, since there is nothing to load pages on its own.
 
 <Callout type="warn">
 
@@ -156,19 +180,25 @@ nothing reads.
       description:
         "The server's address. Left unset here, and start-up then falls back to window.location.origin — unconditionally, not only in development. In development the proxy makes that origin the right answer; on a deployed build the server is the origin anyway. Set it only when neither is true."
     },
+    authMode: {
+      type: "AuthMode",
+      description:
+        "The single source of truth for how the application authenticates. Built with the AuthMode.* constructors: oauth(provider), saml(provider), bearer(token, { sessionCookie }), sso(), credentials(), unknown(). Resolved before sign-in, and consulted before any of the older keys below."
+    },
     autoOAuthProvider: {
       type: "string",
       description:
-        "Name of an OAuth provider, used without asking the user: authentication detection turns it into an OAuth redirect. The string is passed through as given — nothing checks it against what the app declares. Absent, see the pitfall on what actually happens."
+        "Legacy shorthand for AuthMode.oauth(provider) — consulted only when the mode does not name a provider. The string is passed through as given; nothing checks it against what the app declares. Mint's own environment.ts still uses this key."
     },
     autoSAMLProvider: {
       type: "string",
-      description: "The same, for SAML. Mint's default environment has it commented out beside the OAuth one."
+      description:
+        "Legacy shorthand for AuthMode.saml(provider), same precedence. Mint's default environment has it commented out beside the OAuth one."
     },
     bearerToken: {
       type: "string",
       description:
-        "A server-to-server token. Checked before any session probe or sign-in form, so it skips interactive authentication entirely — and throws if the server refuses it, rather than falling back."
+        "Legacy shorthand for AuthMode.bearer(token) — consulted only when the mode carries no token, and it cannot express the sessionCookie option. A bearer mode is checked before any session probe or sign-in form, so it skips interactive authentication entirely, and throws if the server refuses the token rather than falling back."
     },
     uiLanguage: {
       type: "string",
