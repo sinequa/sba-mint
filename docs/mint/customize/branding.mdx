@@ -1,0 +1,124 @@
+---
+title: Branding
+description: The logos and title an administrator can change without a rebuild, and everything else — colours, fonts, the sidebar — that needs the token sheets.
+icon: Palette
+---
+
+Branding splits cleanly. **Logos and the window title come from the administration.** Colours, radii,
+spacing, fonts and the sidebar come from the stylesheets, and need a rebuild.
+
+## Without a rebuild
+
+```json title="general customisation JSON"
+{
+  "name": "Acme Knowledge",
+  "logo": {
+    "alt": "Acme",
+    "light": { "small": "/logo-sm.svg", "large": "/logo.svg", "sidebar": "/logo-side.svg" },
+    "dark": { "small": "/logo-sm-dark.svg", "large": "/logo-dark.svg", "sidebar": "/logo-side-dark.svg" }
+  }
+}
+```
+
+Those values are written onto `<html>` as custom properties at startup, and the stylesheets read them
+through built-in fallbacks. Three sizes, two themes, plus the alt text.
+
+`name` does **not** appear in the interface. It is the prefix of the browser title —
+`Acme Knowledge - Search` — applied by each page layout. Without it, the static title in `index.html`
+stands.
+
+<Callout type="warn" title="An empty string does not clear a logo">
+
+Each property is only written **when the key is non-empty**. So setting a logo to `""` leaves the
+built-in Sinequa fallback in place rather than removing it. To hide a logo you need CSS, not the JSON.
+
+</Callout>
+
+<Callout type="warn" title="The client's logos never appear before sign-in">
+
+They are read during the authenticated initialisation, so the login page and the error page always show
+the built-in defaults. Branding cannot be verified from the login screen.
+
+</Callout>
+
+## With a rebuild
+
+<TypeTable
+  type={{
+    "Palette, radii, spacing, shadows": {
+      type: "the token sheets",
+      description:
+        "src/styles/galactik-tokens.css for the light values and its dark twin for the rest. They mirror the design system — rebrand by reassigning the semantic tokens in the application layer rather than editing the mirror."
+    },
+    "The sidebar": {
+      type: "the application layer",
+      description: "It is dark in both themes, by design. Its nine tokens are declared separately in the entry stylesheet."
+    },
+    Fonts: {
+      type: "you have to add them",
+      description:
+        "There is no @font-face on the live path at all. The body rule and the design system both name the intended family and galactik reads that token, but the only font declarations in the repository are in a dead copy and in the static error pages."
+    },
+    "A theme selector": {
+      type: "not wired",
+      description:
+        "The library ships one, along with a theme store and a palette format. Mint references none of it. Light and dark are a class on <html>, persisted through the user settings."
+    }
+  }}
+/>
+
+## Pitfalls
+
+<Accordions>
+
+<Accordion title="Text renders in the system font">
+
+There is no `@font-face` anywhere on the live path — see the table above. The font family is named in
+three places and loaded in none.
+
+</Accordion>
+
+<Accordion title="A component renders with no background at all">
+
+It uses a utility whose token no longer exists. Two such utilities are still live in the application, and
+the general cause is the token migration: a class like `bg-menu` or `text-foreground` emits no CSS when
+its token is not in a `@theme` block.
+
+`text-foreground` in particular is one of the gated agent tokens — it resolves to nothing outside the
+chat route. See [Theming](../core/theming.mdx).
+
+</Accordion>
+
+<Accordion title="The sidebar logo has two different alt texts">
+
+The JSON's `alt` becomes a custom property that the CSS `content` uses, and the sidebar's `<img>` also
+carries a hardcoded `alt` attribute. Both exist; which one a screen reader announces has not been
+verified.
+
+If the accessible name matters, set it in the template rather than relying on the JSON.
+
+</Accordion>
+
+<Accordion title="A label vanishes into its own background in dark mode">
+
+A pair of semantic tokens each lightening independently — a dark-text token and a light-surface token both
+moving toward light gives you light on light. For an inverted surface, pair a light-on-dark font token
+with a white background token explicitly.
+
+</Accordion>
+
+</Accordions>
+
+## What's next
+
+<Cards>
+  <Card title="CSS token layers" href="../reference/css-tokens.mdx">
+    The three layers, and which one is yours.
+  </Card>
+  <Card title="Theming" href="../core/theming.mdx">
+    Why there is only one Tailwind pass, and what that forces.
+  </Card>
+  <Card title="Translations" href="./translations.mdx">
+    Changing the words rather than the colours.
+  </Card>
+</Cards>

@@ -1,0 +1,159 @@
+---
+title: Request channels
+description: Two disjoint HTTP channels, the interceptor chain, how each one recovers from a 401, the four statuses that produce a toast, and the endpoints that are deliberately silent.
+icon: ArrowLeftRight
+---
+
+Every HTTP request in Mint leaves by one of two channels, and they share almost nothing. Knowing which
+one a call uses answers most questions about it: whether an interceptor applies, whether a failure
+raises a toast, whether an audit record is enriched, and — under SPFx — how it authenticates.
+
+## The two channels
+
+<TypeTable
+  type={{
+    "The atomic client": {
+      type: "fetch, or an adapter",
+      description:
+        "Used by @sinequa/atomic and every service in @sinequa/atomic-angular. It sets CSRF, the bearer token and the impersonation headers itself. Under SPFx it swaps its transport for an adapter — see the pitfalls."
+    },
+    "Angular HttpClient": {
+      type: "five interceptors",
+      description:
+        "Used by @sinequa/agent, @sinequa/assistant, and Mint's Transloco loaders. Everything it does is in the interceptor chain below."
+    }
+  }}
+/>
+
+The disjunction is verifiable rather than intended: **not one service in `@sinequa/atomic-angular`
+injects `HttpClient`**. They all inject the client instead. And Mint's own comment beside the providers
+gives the consequence — *one toast, not two* — which is why both error mechanisms can be registered at
+once without doubling up.
+
+## The interceptor chain
+
+Five, in this order. **Mint writes none of them** in the standard build.
+
+```mermaid
+flowchart TD
+  A["bodyInterceptorFn"] --> B["authInterceptorFn"]
+  B --> C["auditInterceptorFn"]
+  C --> D["errorInterceptorFn"]
+  D --> E["toastInterceptorFn"]
+  E --> F["the backend"]
+```
+
+| Interceptor | What it does |
+| --- | --- |
+| `body` | adds the UI language to the request body; skips `GET` and `HEAD` |
+| `auth` | sets the CSRF token when there is one, the bearer, the impersonation headers, `withCredentials` — and **recaptures the CSRF token from the response** |
+| `audit` | acts only on `api/v1` requests carrying an audit record |
+| `error` | the 401 retry, guarded so it can only fire once per request |
+| `toast` | the last one, so its `next` is the backend |
+
+The SPFx build inserts a sixth — an AAD authentication interceptor, **after** `auth`. That one is Mint's
+own, and it does no error handling.
+
+## Recovering from a 401
+
+Two mechanisms, one per channel, both designed to avoid the same deadlock.
+
+The client side installs a hook at bootstrap that **refuses** to recover when a sign-in is already in
+flight, or when the failing endpoint is the audit notification. The `HttpClient` side uses a context
+token so a request is retried exactly once.
+
+<Callout title="Why the audit endpoint is excluded from recovery">
+
+A 401 on an audit call right after a sign-out would have re-authenticated the user into the login form
+they had just left. The library marks that endpoint as non-recoverable for exactly that reason.
+
+</Callout>
+
+## Which failures the user hears about
+
+**Four statuses, on both channels: 400, 403, 500, 503.**
+
+Everything else is silent everywhere — **404, 429, 502, 504 and a network failure with no status at all
+produce no toast on either channel.** That is worth knowing before concluding that an error is being
+swallowed by your own code.
+
+## Endpoints that are deliberately silent
+
+<TypeTable
+  type={{
+    "api/v1/audit.notify": {
+      type: "bypassed entirely",
+      description: "Not even caught. Excluded from the error interceptor, the toast interceptor and the client's recovery hook."
+    },
+    "api/v1/preview": {
+      type: "silent on every status",
+      description: "The reasoning is that the failure is surfaced inside the preview panel. In practice it is not — see the preview page."
+    },
+    "api/v2/user-profile, on 400 only": {
+      type: "silent",
+      description: "That status is the expected \"no profile yet\" answer."
+    }
+  }}
+/>
+
+## Pitfalls
+
+<Accordions>
+
+<Accordion title="A 400 on the user profile fires the request twice">
+
+A real bug in the library's toast interceptor. Its "stay silent" branch does `return next(request)` **from
+inside the catch** — which re-subscribes the request rather than just skipping the toast. Its correctly
+written twin, used by the other mechanism, does a plain return.
+
+The toast interceptor being last in the chain, its `next` is the backend. Observable: two identical
+`api/v2/user-profile` requests in the network tab on a user's first visit.
+
+</Accordion>
+
+<Accordion title="An empty error body throws a `TypeError` from inside the interceptor">
+
+The same interceptor destructures the error payload without a guard, and an error response with no body
+has a `null` payload. The caller receives a `TypeError` instead of the HTTP error, and no toast appears.
+
+</Accordion>
+
+<Accordion title="Overriding `window.fetch` to observe traffic sees nothing under SPFx">
+
+A legitimate technique on the standard build: the client's default transport resolves the global `fetch`
+late, so it can be replaced before bootstrap.
+
+Under SPFx it is useless. Once the AAD client is initialised, the client swaps to an adapter and its
+requests never touch `fetch` again. Any tutorial built on that override needs this caveat.
+
+</Accordion>
+
+<Accordion title="The same failure is worded two different ways">
+
+For an identical 500, the `HttpClient` path titles the toast with the status text while the client path
+titles it `Error 500`. Same fault, two labels, depending only on which channel made the call.
+
+</Accordion>
+
+<Accordion title="A missing translation file is completely silent">
+
+The Transloco loader catches and returns an empty object. So the interface renders raw keys —
+`pageTitle.search` — with nothing to signal it.
+
+With one asymmetry worth knowing: a **500** on that file does raise a toast, because the toast
+interceptor runs first. A **404** raises nothing, since 404 is not in the four statuses above.
+
+</Accordion>
+
+</Accordions>
+
+## What's next
+
+<Cards>
+  <Card title="Errors" href="./errors.mdx">
+    What happens to a failure once it leaves this chain — and everything that never enters it.
+  </Card>
+  <Card title="Configuration and state" href="./configuration.mdx">
+    Where the backend URL and the credentials these channels use come from.
+  </Card>
+</Cards>

@@ -41,6 +41,17 @@ What does have to be true lives on the server, and there are two conditions: the
 **indexed**, and the query web service must **return the matching aggregation**. Declaring a filter
 never causes an aggregation to be computed.
 
+<Callout type="warn" title="This file is a whitelist, not decoration">
+
+An aggregation is offered to the user **only if an entry here names it**. With no `filters` file, or an
+empty one, the list of declared filters is empty and every match test fails — so the filter bar renders
+**nothing at all**, however many aggregations the server returned.
+
+That is the single most common cause of an empty filter bar, and it looks nothing like a configuration
+problem: the request is fine, the response is full, and the interface is blank.
+
+</Callout>
+
 ## How it works
 
 A declared filter is a *request*, not a guarantee. Four conditions decide whether the user ever sees

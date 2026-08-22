@@ -1,0 +1,150 @@
+---
+title: Adding a page
+description: A checklist for adding a page to Mint — the two steps that are mandatory, the five optional ones, and the observable symptom for each one you forget.
+icon: FilePlusCorner
+---
+
+Adding a page is two mandatory steps. Making it feel like part of the application is five more, spread
+across seven files — which is why this page is a checklist rather than prose.
+
+<Callout type="warn" title="No customisation JSON can do this">
+
+Route building only ever produces the tabs under `/search`. Every step below needs a rebuild. See
+[Routes and tabs](./routes-and-tabs.mdx).
+
+</Callout>
+
+## The two mandatory steps
+
+<Steps>
+
+<Step>
+
+**Create the component** under `src/app2/pages/<name>/`. Six page folders already exist as models.
+
+Path aliases available: `@components`, `@config`, `@pipes`, `@registry`, `@services`, `@utils`. There is
+deliberately **no alias for the page layer** — which is why pages reach sideways with relative paths.
+
+</Step>
+
+<Step>
+
+**Declare the route** in `src/app2/routes.ts`, with the guard and a `display` key:
+
+```ts title="src/app2/routes.ts" partial
+{
+  path: "reports",
+  component: ReportsPage,
+  canActivate: [AuthGuard()],
+  data: { display: "pageTitle.reports" }
+}
+```
+
+Add `resolve: { queryName: queryNameResolver }` only if the page queries the engine.
+
+**Order matters**: the table ends with a catch-all redirect to `/home`, and anything after it is
+unreachable.
+
+</Step>
+
+</Steps>
+
+That is enough for a working, guarded, reachable page. The shell — sidebar, skip link, `<main>` — wraps it
+automatically, for every route whose path does not start with `login`, `logout`, `auth` or `error`.
+
+## The optional five
+
+<TypeTable
+  type={{
+    "The page title": {
+      type: "one call",
+      description:
+        "Call the application service's setTitle, which prefixes it with the configured application name. Use transloco.selectTranslate rather than the signal helper — the helper resolves against the active scope and returns the key."
+    },
+    "The translation keys": {
+      type: "three files",
+      description: "src/assets/i18n/{en,fr,de}.json. Page titles live under pageTitle.*."
+    },
+    "A sidebar entry": {
+      type: "hardcoded",
+      description:
+        "src/components/sidebar-groups/sidebar-group-navigation.ts, written by hand — and each entry is written twice: a button for the visual, hidden from assistive technology, and a screen-reader-only anchor for the semantics. The button directive has an element selector and cannot be placed on an anchor."
+    },
+    "A keyboard shortcut": {
+      type: "three places",
+      description:
+        "Add it to the shortcuts table, register it with the shortcuts service, and put aria-keyshortcuts on the link. The table's own comment explains that all three consumers are fed from it deliberately."
+    },
+    "Freezing the page between navigations": {
+      type: "one data key",
+      description: "data: { reuse: true }, read by CustomReuseStrategy. Only /assistant uses it today."
+    }
+  }}
+/>
+
+The site map needs nothing: any route carrying `data.display` appears in it automatically. A route without
+one is excluded, which is how technical routes opt out.
+
+## Pitfalls
+
+<Accordions>
+
+<Accordion title="The new route redirects straight to /home">
+
+It was added after the catch-all at the end of the table. Move it up.
+
+</Accordion>
+
+<Accordion title="The page renders with no sidebar and no skip links">
+
+Its path starts with `login`, `logout`, `auth` or `error` — the shell tests for those prefixes and renders
+chromeless. A fifth chromeless route means editing that test.
+
+</Accordion>
+
+<Accordion title="`Alt+5` does nothing although the link announces it">
+
+The shortcut was added to the table but never registered with the shortcuts service. The table's own
+comment names this failure mode, because the three consumers are separate on purpose.
+
+</Accordion>
+
+<Accordion title="The page appears in the site map as a heading you cannot click">
+
+It has children, but none matches the empty path or `**`. The site map treats that shape as a heading —
+intended for `/widgets`, surprising anywhere else.
+
+</Accordion>
+
+<Accordion title="The whole application falls to the static 500 page">
+
+`bootstrapApplication` rejected. The most common cause when adding a page is an empty
+`ROUTE_COMPONENTS` — startup throws `No components registered`.
+
+The real message is written to `localStorage` under `errorMessage` and displayed nowhere. Read it in the
+developer tools.
+
+</Accordion>
+
+<Accordion title="The page title shows the translation key">
+
+The signal helper instead of `selectTranslate`. It captures the active scope, and a page that provides its
+own scope resolves the key in the wrong namespace.
+
+</Accordion>
+
+</Accordions>
+
+## What's next
+
+<Cards>
+  <Card title="Routing" href="../core/routing.mdx">
+    The two route tables, and what the library rewrites.
+  </Card>
+  <Card title="Translations" href="./translations.mdx">
+    Which i18n files you may edit, and which are regenerated.
+  </Card>
+  <Card title="Routes and tabs" href="./routes-and-tabs.mdx">
+    The customisation JSON that cannot do any of this.
+  </Card>
+</Cards>

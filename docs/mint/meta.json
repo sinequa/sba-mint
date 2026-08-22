@@ -1,8 +1,10 @@
 {
   "pages": [
     "start",
+    "core",
     "search",
     "documents",
+    "customize",
     "configurations",
     "features",
     "how-to",
