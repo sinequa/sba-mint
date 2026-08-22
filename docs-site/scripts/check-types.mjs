@@ -58,8 +58,13 @@ const FROZEN = ["mint/tutorial"];
  * A completer au fil des pages ecrites.
  */
 const KNOWN_STUBS = {
-  environment: '{ [key: string]: string }',
-  queryName: "string"
+  // `from` fait emettre l'import du type dans le stub. Sans lui, `routes` sortait en
+  // `unknown` et `provideRouter(routes)` echouait — une erreur qui n'existe que dans le
+  // harnais, exactement ce que ces vrais types evitent.
+  routes: { type: "Routes", from: "@angular/router" },
+  appConfig: { type: "ApplicationConfig", from: "@angular/core" },
+  environment: { type: "Partial<AppGlobalConfig> & { production: boolean }", from: "@sinequa/atomic", imports: ["AppGlobalConfig"] },
+  queryName: { type: "string" }
 };
 
 const PAGE_EXT = /\.mdx?$/;
@@ -214,13 +219,32 @@ function stubsFor(files) {
 
   const stubs = [];
   for (const [target, names] of needed) {
-    const lines = [`// Genere par check-types.mjs : module importe par la page, non defini par elle.`];
+    const header = ["// Genere par check-types.mjs : module importe par la page, non defini par elle."];
+    const imports = new Map();
+    const declarations = [];
+
     for (const name of names) {
-      const type = KNOWN_STUBS[name];
-      lines.push(type ? `export declare const ${name}: ${type};` : `export declare const ${name}: unknown;`);
+      const known = KNOWN_STUBS[name];
+      if (!known) {
+        declarations.push(`export declare const ${name}: unknown;`);
+        continue;
+      }
+
+      if (known.from) {
+        const wanted = known.imports ?? [known.type];
+        const already = imports.get(known.from) ?? new Set();
+        for (const symbol of wanted) already.add(symbol);
+        imports.set(known.from, already);
+      }
+      declarations.push(`export declare const ${name}: ${known.type};`);
     }
-    if (names.size === 0) lines.push("export {};");
-    stubs.push({ path: `${target}.ts`, body: lines.join("\n") });
+
+    for (const [from, symbols] of imports) {
+      header.push(`import type { ${[...symbols].join(", ")} } from "${from}";`);
+    }
+    if (names.size === 0) declarations.push("export {};");
+
+    stubs.push({ path: `${target}.ts`, body: [...header, "", ...declarations].join("\n") });
   }
 
   return stubs;
@@ -271,40 +295,72 @@ function main() {
     process.exit(0);
   }
 
-  // UN SEUL tsc pour tous les groupes : chacun dans son dossier, donc rien ne se
-  // telescope, et le cout d'amorcage du compilateur n'est paye qu'une fois.
-  writeFileSync(join(WORK_DIR, "tsconfig.json"), JSON.stringify({ compilerOptions: COMPILER_OPTIONS, include: ["**/*.ts"] }, null, 2));
+  /** Un `tsc` sur les groupes donnes. Rend sa sortie brute, vide si tout compile. */
+  function compile(exclude = []) {
+    writeFileSync(
+      join(WORK_DIR, "tsconfig.json"),
+      JSON.stringify({ compilerOptions: COMPILER_OPTIONS, include: ["**/*.ts"], ...(exclude.length > 0 ? { exclude } : {}) }, null, 2)
+    );
 
-  let output = "";
-  let failed = false;
-  try {
-    execFileSync(process.execPath, [join(REPO, "node_modules", "typescript", "bin", "tsc"), "-p", WORK_DIR], {
-      cwd: REPO,
-      encoding: "utf8",
-      stdio: ["ignore", "pipe", "pipe"]
-    });
-  } catch (error) {
-    failed = true;
-    output = `${error.stdout ?? ""}${error.stderr ?? ""}`;
-  }
-
-  const problems = [];
-  for (const line of output.split(/\r?\n/)) {
-    const match = DIAGNOSTIC.exec(line.trim());
-    if (!match) continue;
-
-    const [, file, row, column, , code, message] = match;
-    const rel = relative(WORK_DIR, resolve(REPO, file)).replaceAll("\\", "/");
-    const origin = origins.get(rel);
-
-    if (origin) {
-      problems.push({ page: origin.page, line: origin.startLine + Number(row) - 1, column, code, message, file: rel });
-    } else {
-      // Un stub genere : l'erreur est dans le harnais, pas dans la page. On la montre
-      // quand meme, elle signale un stub a completer dans KNOWN_STUBS.
-      problems.push({ page: `(harnais) ${rel}`, line: Number(row), column, code, message, file: rel });
+    try {
+      execFileSync(process.execPath, [join(REPO, "node_modules", "typescript", "bin", "tsc"), "-p", WORK_DIR], {
+        cwd: REPO,
+        encoding: "utf8",
+        stdio: ["ignore", "pipe", "pipe"]
+      });
+      return "";
+    } catch (error) {
+      return `${error.stdout ?? ""}${error.stderr ?? ""}`;
     }
   }
+
+  /** Les diagnostics d'une sortie de tsc, ramenes a la page qui les a produits. */
+  function parse(output) {
+    const found = [];
+    for (const line of output.split(/\r?\n/)) {
+      const match = DIAGNOSTIC.exec(line.trim());
+      if (!match) continue;
+
+      const [, file, row, column, , code, message] = match;
+      const rel = relative(WORK_DIR, resolve(REPO, file)).replaceAll("\\", "/");
+      const origin = origins.get(rel);
+      const group = rel.split("/")[0];
+
+      if (origin) {
+        found.push({ group, page: origin.page, line: origin.startLine + Number(row) - 1, column, code, message, file: rel });
+      } else {
+        // Un stub genere : l'erreur est dans le harnais, pas dans la page. On la montre
+        // quand meme, elle signale un stub a completer dans KNOWN_STUBS.
+        found.push({ group, page: `(harnais) ${rel}`, line: Number(row), column, code, message, file: rel });
+      }
+    }
+    return found;
+  }
+
+  // DEUX PASSES, et la seconde n'est pas un raffinement.
+  //
+  // `tsc` n'emet AUCUN diagnostic semantique des qu'une erreur syntaxique existe quelque part
+  // dans le programme. Un seul exemple qui ne parse pas rend donc tous les autres non
+  // verifies — et en silence : le script sortait vert sur une page dont le type etait faux.
+  // Mesure du defaut : une erreur deliberement introduite dans un exemple valide n'etait pas
+  // remontee tant qu'un autre groupe portait un TS1005.
+  //
+  // La premiere passe couvre tout et donne les erreurs syntaxiques. Si elle en trouve, les
+  // groupes fautifs sont exclus et la seconde passe controle les types de tous les autres.
+  // Les deux jeux sont ensuite fusionnes, donc rien n'est perdu : un groupe qui ne parse pas
+  // garde son erreur, les autres gagnent la verification qu'ils n'avaient pas.
+  const first = parse(compile());
+  const syntactic = first.filter(problem => Number(problem.code.slice(2)) < 2000);
+  const brokenGroups = [...new Set(syntactic.map(problem => problem.group))];
+
+  let problems = first;
+  if (brokenGroups.length > 0) {
+    const second = parse(compile(brokenGroups.map(group => `${group}/**`)));
+    problems = [...syntactic, ...second];
+    console.warn(`${brokenGroups.length} groupe(s) ne parsent pas ; leurs types ne sont pas controles, les autres le sont en seconde passe.`);
+  }
+
+  const failed = problems.length > 0;
 
   if (!keep && !failed) rmSync(WORK_DIR, { recursive: true, force: true });
 
