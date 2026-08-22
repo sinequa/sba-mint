@@ -33,31 +33,13 @@ the Sinequa administration, under the `filters` key. Nothing needs to be rebuilt
 }
 ```
 
-Two things have to be true for any of it to show up, and both live on the server rather than here:
-the column must be **indexed**, and the query web service must **return the matching aggregation**.
-Declaring a filter never causes an aggregation to be computed.
+**Nothing is needed on the application side.** No provider, no token, no code: the search page
+already renders whatever the configuration declares and the server returns. That is worth stating
+plainly, because it is the part people look for and do not find.
 
-The application side is one token, which caps how many filters the bar shows before the rest fold
-into a "More" button:
-
-```ts title="src/app2/app.config.ts"
-import { ApplicationConfig, provideZonelessChangeDetection } from "@angular/core";
-import { provideRouter } from "@angular/router";
-import { bootstrapApp, FILTERS_BREAKPOINT } from "@sinequa/atomic-angular";
-import { provideAppInitializer } from "@angular/core";
-import { routes } from "./routes";
-
-export const appConfig: ApplicationConfig = {
-  providers: [
-    provideZonelessChangeDetection(),
-    provideRouter(routes),
-    provideAppInitializer(() => bootstrapApp({ createRoutes: true })),
-
-    // At most 10 filters in the bar; the rest go under "More".
-    { provide: FILTERS_BREAKPOINT, useValue: 10 }
-  ]
-};
-```
+What does have to be true lives on the server, and there are two conditions: the column must be
+**indexed**, and the query web service must **return the matching aggregation**. Declaring a filter
+never causes an aggregation to be computed.
 
 ## How it works
 
@@ -211,14 +193,6 @@ drawer toggle alone, and every filter reaches the user through the drawer.
 
 The consequence to design for: a filter left at its default `position` — bar only — is reachable on
 a desktop and **not reachable at all** on a phone. If it matters on mobile, it needs `"both"`.
-
-</Accordion>
-
-<Accordion title="I set FILTERS_BREAKPOINT to 10 and only six filters show in the bar">
-
-`FILTERS_BREAKPOINT` is a maximum, not a target. Available width still wins: when the bar cannot fit
-the number you allowed, the surplus folds into "More" exactly as if the token were lower. Raising it
-on a narrow window changes nothing.
 
 </Accordion>
 
