@@ -159,7 +159,7 @@ otherwise rewrites `/sba-mint` into a Windows path before node sees it.
 `404.html` for anything it cannot find, which is the SPA fallback `postbuild` wrote there, so
 an unknown URL boots the application exactly as Pages would. Do not hand it a `serve.json`
 with a catch-all rewrite — `serve` applies rewrites ahead of the files themselves, so every
-prerendered page and `/api/search` come back as the 3KB fallback and the site renders only
+prerendered page and the `/api/search/*` routes come back as the 3KB fallback and the site renders only
 its error boundary.
 
 ## Versioning

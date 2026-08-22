@@ -104,40 +104,68 @@ writeFileSync(path.join(OUT, ".nojekyll"), "");
   }
 }
 
-// --- 1bis. garde-fous sur l'index de recherche ---------------------------------
+// --- 1bis. garde-fous sur les index de recherche ------------------------------
 
 // Deux controles, pour un seul echec : celui dont le message est vide.
 //
 // React Router prerend chaque route ressource sous deux formes : le fichier servi, et
 // un `.data` pour la navigation cliente. Au-dela d'environ 7 Mo, la serialisation
 // turbo-stream de ce `.data` echoue — sans message, avant toute autre page, ce qui
-// interrompt le prerender entier apres un seul fichier ecrit. Le loader, lui,
-// repond 200 : rien dans l'erreur ne pointe vers l'index de recherche, et
-// augmenter --max-old-space-size ne change rien.
+// interrompt le prerender entier. Le loader, lui, repond 200 : rien dans l'erreur ne
+// pointe vers l'index de recherche, et augmenter --max-old-space-size ne change rien.
 //
-// L'index tient a 4,11 Mo grace aux trois leviers de app/routes/search.ts : `sort`
-// desactive, identifiants de page courts, et un schema restreint aux champs reellement
-// interroges. Aucun ne change les resultats rendus.
-const SEARCH_INDEX_WARN_MB = 5;
+// Le plafond s'appliquant PAR ROUTE, l'index est decoupe par module — une route chacun.
+// C'est ce qui le repousse durablement plutot que d'un lot de pages : voir l'en-tete de
+// app/lib/search-index.ts, qui porte la mesure et le cout assume (le classement par
+// pertinence n'est plus global).
+//
+// Les trois leviers de taille restent appliques : `sort` desactive, identifiants de page
+// courts, et un schema restreint aux champs reellement interroges. Aucun ne change les
+// resultats rendus.
+const SEARCH_INDEX_WARN_MB = 4;
 
 // Les champs que le schema restreint doit avoir retires de l'arbre radix. Fumadocs les
 // declare dans un schema code en dur ; la surcharge tient a l'ordre d'etalement de
 // `createDB` et n'est PAS documentee. Si une mise a jour la rend inoperante, l'index
-// regrossit de 1,63 Mo — en silence, jusqu'a retrouver le mur ci-dessus. D'ou l'echec.
+// regrossit d'environ 40 % — en silence, jusqu'a retrouver le mur ci-dessus. D'ou l'echec.
 const UNSEARCHABLE_FIELDS = ["url", "type", "embeddings"];
 
+// Les memes noms que SEARCH_MODULES dans app/lib/search-index.ts. Un index absent est
+// une ERREUR et non un avertissement : le dialogue interroge les trois, et une route
+// disparue donnerait une recherche silencieusement amputee d'une documentation entiere.
+const SEARCH_MODULES = ["mint", "atomic", "atomic-angular"];
+
 {
-  const index = path.join(OUT, "api", "search");
-  if (existsSync(index)) {
+  let totalMb = 0;
+
+  for (const module of SEARCH_MODULES) {
+    const index = path.join(OUT, "api", "search", module);
+
+    if (!existsSync(index)) {
+      console.error(
+        `
+[postbuild] Index de recherche absent : api/search/${module}.
+` +
+          `            Le dialogue interroge les trois modules ; il en manquerait un, sans erreur
+` +
+          `            visible pour le lecteur. Verifier app/routes.ts et app/lib/search-index.ts.`
+      );
+      process.exit(1);
+    }
+
     const mb = statSync(index).size / 1048576;
-    console.log(`[postbuild] api/search : ${mb.toFixed(2)} Mo`);
+    totalMb += mb;
+    console.log(`[postbuild] api/search/${module} : ${mb.toFixed(2)} Mo`);
+
     if (mb > SEARCH_INDEX_WARN_MB) {
       console.warn(
-        `[postbuild] ATTENTION : api/search fait ${mb.toFixed(2)} Mo (seuil ${SEARCH_INDEX_WARN_MB} Mo).\n` +
-          `            Vers 7 Mo le prerender echoue sans message. Voir le commentaire ci-dessus.\n` +
-          `            Le levier restant est de scinder l'index par module, une route par onglet :\n` +
-          `            le plafond du .data est PAR route ressource. Il coute la recherche inter-modules,\n` +
-          `            sauf a composer plusieurs staticClient dans app/components/search.tsx.`
+        `[postbuild] ATTENTION : api/search/${module} fait ${mb.toFixed(2)} Mo (seuil ${SEARCH_INDEX_WARN_MB} Mo).
+` +
+          `            Vers 7 Mo le prerender echoue sans message. Voir le commentaire ci-dessus.
+` +
+          `            Le decoupage par module est deja applique : le levier suivant est de reduire
+` +
+          `            ce que l'index contient, et il coute des capacites de recherche.`
       );
     }
 
@@ -146,24 +174,32 @@ const UNSEARCHABLE_FIELDS = ["url", "type", "embeddings"];
     try {
       searchable = JSON.parse(readFileSync(index, "utf8"))?.index?.searchablePropertiesWithTypes;
     } catch {
-      console.warn("[postbuild] ATTENTION : api/search n'est pas du JSON lisible, schema non verifie.");
+      console.warn(`[postbuild] ATTENTION : api/search/${module} n'est pas du JSON lisible, schema non verifie.`);
     }
 
     if (searchable) {
       const regressed = UNSEARCHABLE_FIELDS.filter(field => field in searchable);
       if (regressed.length > 0) {
         console.error(
-          `\n[postbuild] De retour dans l'index de recherche : ${regressed.join(", ")}.\n` +
-            `            La surcharge de schema de app/routes/search.ts n'a plus d'effet — elle depend\n` +
-            `            de l'ordre d'etalement de createDB dans fumadocs-core, qui a du changer.\n` +
-            `            Consequence si on laisse faire : +1,63 Mo d'index, puis un prerender qui\n` +
-            `            echoue sans message. Verifier createDB dans\n` +
+          `
+[postbuild] De retour dans l'index de recherche (${module}) : ${regressed.join(", ")}.
+` +
+            `            La surcharge de schema de app/lib/search-index.ts n'a plus d'effet — elle depend
+` +
+            `            de l'ordre d'etalement de createDB dans fumadocs-core, qui a du changer.
+` +
+            `            Consequence si on laisse faire : un index bien plus gros, puis un prerender qui
+` +
+            `            echoue sans message. Verifier createDB dans
+` +
             `            node_modules/fumadocs-core/dist/search/server.js.`
         );
         process.exit(1);
       }
     }
   }
+
+  console.log(`[postbuild] index de recherche, total : ${totalMb.toFixed(2)} Mo sur ${SEARCH_MODULES.length} routes`);
 }
 
 // --- 2. les .data inutiles ----------------------------------------------------
