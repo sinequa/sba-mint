@@ -272,7 +272,38 @@ configuration : annoncer une cible de build qui ne build pas serait pire que le 
 
 ---
 
-## 13. `search-all-layout.md` est invisible mais servie
+## 13. `LegacyFilter` : `field` ou `column` ? Les trois sources se contredisent
+
+**Trouvé par** la rédaction de la recette « lier vers une recherche depuis l'extérieur » de
+`search/url-state.mdx`, en cherchant à confirmer la forme du paramètre `?f=`.
+
+**Symptôme observable** — un lien construit à la main avec `[{"column":"docformat","values":["pdf"]}]`
+mène à une recherche sans filtre appliqué, sans erreur ni avertissement.
+
+**Cause** — trois descriptions de la même chose, et elles divergent :
+
+- le type `LegacyFilter` de `@sinequa/atomic` déclare `field`, et **pas** `column` ;
+- `@sinequa/atomic-angular` construit ses filtres hérités avec `field` dans trois endroits
+  (`{ name: aggregation.name, field: aggregation?.column, operator: "in" }`) et avec `column` dans un
+  quatrième (`{ column: filter.column, values: [item] }`) ;
+- le commentaire de `src/composables/url-query-params-sync.ts:102`, dans ce dépôt, donne l'exemple
+  `?f=[{"column":"doctype","values":["pdf"]}]`.
+
+Et ces filtres sont envoyés au serveur **tels quels** — le corps posté est `{ app, query,
+$auditRecord }`, sans passer par `legacyFilterToFilter` — donc c'est le contrat du serveur qui
+tranche, et il n'est pas lisible depuis ce dépôt.
+
+**État** — **publié en piège** dans `url-state.mdx`, sous la forme la plus utile qu'on puisse écrire
+sans trancher : appliquer le filtre dans l'interface et recopier le `?f=` produit, seule description
+qui ne peut pas se périmer. Deux suites possibles, dont aucune n'est de la documentation : vérifier
+laquelle des deux clés le serveur honore et corriger le commentaire de
+`url-query-params-sync.ts` (une ligne, dans ce dépôt), et remonter l'incohérence de
+`{ column, values }` à `@sinequa/atomic-angular` — un objet qui ne correspond pas au type qu'il
+prétend produire.
+
+---
+
+## 14. `search-all-layout.md` est invisible mais servie
 
 **Symptôme observable** — la page répond à `/mint/search-all-layout` et figure dans l'index de recherche,
 mais aucune entrée de navigation n'y mène.
