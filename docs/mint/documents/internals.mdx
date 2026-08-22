@@ -10,17 +10,14 @@ exists because a reasonable implementation was tried, shipped, and broke on a re
 The common cause is that the previewed document is not authored markup. It is converter output, and the
 converters do things no hand-written page does.
 
-<Callout type="warn" title="Test against real files, not fixtures">
+<Callout type="warn" title="Test against real converted documents, not fixtures">
 
-The bench for this code is a separate repository, `C:\dev\preview-lab`, which drives the protocol
-against the actual `preview.js` and `preview.css` of a Mint checkout:
+`preview.js` and `preview.css` are **not covered by Mint's test suite**, and they cannot usefully be:
+every constraint on this page comes from converter output, so a hand-written fixture exercises none of
+them.
 
-```bash title="in C:\dev\preview-lab"
-npm start -- --mint ../mint-internal
-```
-
-It used to live in this repository and was moved out. Changes to the two assets are not covered by
-Mint's own tests.
+Verify a change against real files, and against more than one conversion — a page-sheet PDF and a
+flowing document behave differently at almost every point below.
 
 </Callout>
 

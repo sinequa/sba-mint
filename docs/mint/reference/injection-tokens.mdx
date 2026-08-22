@@ -1,0 +1,155 @@
+---
+title: Injection tokens
+description: The tokens Mint sets and how each differs from its default, the ones worth overriding in your own application, and three that nothing injects.
+icon: Plug
+---
+
+Mint configures the library through injection tokens, declared inline in `src/app2/app.config.ts`. This
+page is not the full list — it is the part where Mint's value **differs from the default**, plus what is
+worth overriding yourself.
+
+## Where Mint departs from the defaults
+
+Everything else Mint provides matches the token's own factory, so it tells you nothing.
+
+<TypeTable
+  type={{
+    HIGHLIGHTS: {
+      type: "PreviewHighlight[]",
+      default: "5 entries",
+      description:
+        "Mint declares seven, adding money and entity12. The default has company, geo, person, extractslocations and matchlocations."
+    },
+    PREVIEW_CONFIG: {
+      type: "{ allowWorker: boolean }",
+      default: "{ allowWorker: false }",
+      description:
+        "Mint turns the worker on. Its entire effect is which of two message action strings is posted to the iframe — see the iframe protocol page."
+    },
+    FILTERS_BREAKPOINT: {
+      type: "number",
+      default: "5",
+      description: "Mint allows 10 filter buttons in the bar before the rest collapse into the more menu."
+    },
+    "RECENT_SEARCHES_CONFIG, SAVED_SEARCHES_CONFIG, BOOKMARKS_CONFIG, COLLECTIONS_CONFIG": {
+      type: "{ itemsPerPage, showLoadMore, routerLink }",
+      default: "10 items, load-more on, top-level routerLink",
+      description:
+        "Mint sets showLoadMore to false on all four and repoints every routerLink under /widgets/. That last part is load-bearing: the defaults point at routes Mint does not declare."
+    },
+    RouteReuseStrategy: {
+      type: "Angular",
+      default: "destroy on leave",
+      description: "Replaced by CustomReuseStrategy, which keeps a route alive when its data declares reuse."
+    },
+    ROUTE_COMPONENTS: {
+      type: "RouteComponent[]",
+      default: "[]",
+      description:
+        "Mint registers the search layout and the search-all page. Not optional despite reading like it — see the pitfalls."
+    }
+  }}
+/>
+
+## Worth overriding in your own application
+
+Three tokens Mint leaves at the default that an integrator has a real reason to change.
+
+<TypeTable
+  type={{
+    NON_SEARCHABLE_COLUMNS: {
+      type: "string[]",
+      default: '["concepts", "size"]',
+      description:
+        "Columns whose facet never gets a search field, whatever the filters JSON says. Extend it for any column where a search box answers nothing useful."
+    },
+    FILTER_DATE_ALLOW_CUSTOM_RANGE: {
+      type: "boolean",
+      default: "true",
+      description: "Whether a date facet offers a custom range in addition to its preset periods."
+    },
+    COMPONENTS_FOR_DOCUMENT_TYPE: {
+      type: "a function",
+      default: "none — mandatory",
+      description:
+        "How a document type maps to the components that render it. Mint provides its own registry; replacing that function is the supported way to render a new document type."
+    }
+  }}
+/>
+
+<Callout type="warn" title="`ATOMIC_CLIENT` is deliberately not provided">
+
+The obvious move — provide the client through DI — is the wrong one here, and `app.config.ts` explains
+why at length.
+
+The library's free functions, `@sinequa/agent` and `@sinequa/assistant` all read the **module-level**
+`globalConfig` object rather than an injected client. That object is live and shared by reference, and the
+default client is built from it. Providing a second client through DI would give the Angular tree one
+configuration and those three consumers another.
+
+So the configuration path is `setGlobalConfig`, not a provider. Read that comment before changing it.
+
+</Callout>
+
+## Declared and injected by nobody
+
+<TypeTable
+  type={{
+    AGGREGATIONS_NAMES: {
+      type: "deprecated",
+      description:
+        "Nothing injects it, anywhere. Worse: app.config.ts carries a commented-out provider for it — dead documentation inviting you to override a token that has no reader."
+    },
+    APP_FEATURES: {
+      type: "deprecated",
+      description: "No factory, no injector."
+    },
+    "DRAWER_COMPONENT, DRAWER_STACK_MAX_COUNT": {
+      type: "irrelevant here",
+      description: "Read only by a drawer-stack component Mint never renders. Not dead in the library — dead for Mint."
+    }
+  }}
+/>
+
+## Pitfalls
+
+<Accordions>
+
+<Accordion title="`ROUTE_COMPONENTS` is a hard precondition, not a customisation point">
+
+The comment beside it reads like an option — *use it if you want a different component*. It is not.
+Route building throws outright on an empty list, so clearing it fails the bootstrap. And the search
+component is overwritten unconditionally, so overriding that one entry does nothing.
+
+</Accordion>
+
+<Accordion title="Two Mint-local tokens look overridable and are not exported">
+
+`AUTOCOMPLETE_CATEGORIES_SORT_PREFERENCES` and `AUTOCOMPLETE_CATEGORIES_ICONS` are declared as plain
+`const`s inside the autocomplete component, without `export`. They are tokens in shape only — changing
+them means editing that file.
+
+</Accordion>
+
+<Accordion title="The four widget configs are the only reason the See-all buttons work">
+
+Their `routerLink` defaults point at `/bookmarks`, `/collections`, `/recent-searches` and
+`/saved-searches` — none of which Mint declares. The list-panel footer renders that button
+**unconditionally**, so without these four overrides every widget would offer a link to a 404.
+
+`showLoadMore: false` is genuinely redundant on the collections one, whose default is already `false`.
+
+</Accordion>
+
+</Accordions>
+
+## What's next
+
+<Cards>
+  <Card title="Environment keys" href="./environment-keys.mdx">
+    The other half of the configuration surface, and the fallbacks that make most of it optional.
+  </Card>
+  <Card title="Admin JSON files" href="./admin-json-files.mdx">
+    What can be changed without a rebuild at all.
+  </Card>
+</Cards>

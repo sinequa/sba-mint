@@ -1,0 +1,123 @@
+---
+title: CSS token layers
+description: Three concentric layers of CSS custom properties, which one is yours to override, and the theme engine the library ships that Mint does not use.
+icon: Palette
+---
+
+Mint's styling is CSS custom properties, in three layers. Only the middle one is yours.
+
+<Callout type="warn" title="If you are looking for `src/themes/`, it does not exist">
+
+Neither does `src/theme.css`. Both were removed. A dead copy survives under `src/trash/` and is imported
+by nothing — editing it produces no effect at all, which is a confusing afternoon.
+
+The live entry point is `src/styles.css`.
+
+</Callout>
+
+## The three layers
+
+| Layer | Where | What it holds | Yours? |
+| --- | --- | --- | --- |
+| **1 — design system mirror** | `src/styles/galactik-tokens.css`, and `…-dark.css` for the dark values | Primitives (twelve colour ramps), semantics (`--font-*`, `--bg-*`, `--stroke-*`, `--layer-*`), metrics (`--spacing-*`, `--radius-*`, `--size-*`, `--icon-*`, `--shadow-*`) | **No.** It is a faithful mirror of the design system. Rebrand by reassigning the semantics in layer 2. |
+| **2 — application layer** | the `:root` and `.dark` blocks of `src/styles.css` | Aliases every component actually uses — `--background`, `--foreground`, `--primary`, `--border`, `--card`, `--popover*`, `--sidebar*` (nine), `--tooltip*`, `--logo-*` (twelve), plus a few gap-fillers | **Yes. This is the override surface.** |
+| **3 — library bridges** | `src/styles/agent-theme.css`, `src/styles/sonner-tokens.css`, `src/css-overrides/` | `--agt-*` gating for the agent, `--sonner-*` for the toasts, `--ast-*` for the assistant | Only when retheming that one library. |
+
+The reason layer 2 works is that every value in it points at a **semantic** token from layer 1 — which is
+what makes it follow dark mode with no second block to maintain.
+
+## Dark mode
+
+The dark values are a separate sheet that restates the tokens under `:root.dark` — deliberately
+`:root.dark` rather than `.dark`, for the specificity: `(0,2,0)` beats a bare class, which several
+libraries need it to.
+
+<Callout title="The `light-dark()` workaround, and what replaced it">
+
+There is **no `light-dark()` in Mint's own stylesheets**. The Chrome bug that motivated the old
+workaround is no longer the reason for anything here — but the *shape* of that workaround is now the
+norm at design-system scale: light values stated directly on `:root`, dark values restated explicitly.
+
+Where `light-dark()` still matters is **inbound**. The agent library uses about twenty of them,
+including on the host of its settings modal. So Mint declares `color-scheme: light` on `:root` and
+`dark` on `.dark` purely so those resolve to the right branch — without it, every one of them falls back
+to light.
+
+</Callout>
+
+## Tokens written at runtime
+
+The logo tokens are not in any stylesheet. `--logo-alt-text` and `--logo-{light,dark}-{small,large,sidebar}`
+are written onto `<html>` from the `general` admin JSON, after a successful authenticated
+initialisation. `src/styles.css` declares the built-in fallbacks they are read through.
+
+Two consequences: the client's logos **never appear on the login page or the error page**, because
+initialisation has not completed there; and `--logo-alt-text` is written unconditionally, so with a
+`general` object that has neither `logo.alt` nor `name`, the accessible name of the logo becomes the
+string `undefined`.
+
+<Callout type="warn" title="The library's theme engine is not Mint's mechanism">
+
+`@sinequa/atomic-angular` ships a complete theme system — `THEMES`, `ThemeStore`,
+`ThemeProviderDirective`, `ThemeSelectorComponent`, `processCssVars`, `themeColorsToCssVariables` and
+four more exports.
+
+**Mint uses none of them.** Zero references across the whole application. Theming here is CSS tokens
+plus a `.dark` class on `<html>`, and nothing else. Say so before someone spends a day on the wrong API.
+
+</Callout>
+
+## Pitfalls
+
+<Accordions>
+
+<Accordion title="A token works on /chat and is transparent everywhere else">
+
+`--color-background`, `--color-foreground`, `--color-muted-foreground` and their neighbours exist **only**
+inside the agent bridge, behind a gate that is opened by a class added to `<html>` on the chat route. Off
+that route the declaration is invalid and resolves to nothing.
+
+Observable: a `bg-background` element renders transparent, with page content scrolling visibly
+underneath it. Use a layer-2 token — `var(--background)` — not the agent's `--color-*` twin.
+
+</Accordion>
+
+<Accordion title="Dark mode flashes white during startup">
+
+Nothing sets `.dark` before first paint. The class is applied after `bootstrapApplication` resolves,
+which waits on the whole authenticated initialisation — configuration, sign-in, application fetch, user
+settings.
+
+So a user on the dark theme sees a white page for the length of that round trip, then a hard switch.
+Fixing it means an inline script in `index.html`, before Angular.
+
+</Accordion>
+
+<Accordion title="Two tokens in layer 2 look like leftovers and are not">
+
+`--sage-975` and `--bg-success-lighter` are referenced by the agent library and **absent from the design
+system**. They are declared in `src/styles.css` to fill that gap. Removing them leaves the agent's
+settings modal with a transparent background.
+
+</Accordion>
+
+<Accordion title="Toasts ignore your classes entirely">
+
+The toast library renders into a **shadow root**, so no class from the page reaches it. The only channel
+is the `--sonner-*` custom properties, set on the toaster host — which is why that bridge exists and why
+it has no dark block: every value already points at a semantic token.
+
+</Accordion>
+
+</Accordions>
+
+## What's next
+
+<Cards>
+  <Card title="Admin JSON files" href="./admin-json-files.mdx">
+    Where the `general.logo` values that become `--logo-*` are edited.
+  </Card>
+  <Card title="Injection tokens" href="./injection-tokens.mdx">
+    The other configuration surface, in code rather than CSS.
+  </Card>
+</Cards>
