@@ -68,7 +68,7 @@ this one. `enabled: canSearch()` is what keeps the request from leaving.
 
 The result belongs to the query, not to a store you have to find:
 
-```ts title="src/app2/pages/search/example.ts" partial
+```ts title="src/app/pages/search/example.ts" partial
 // Inside the search page component.
 protected readonly total = computed(() => this.query.data()?.pages.at(0)?.rowCount ?? 0);
 protected readonly records = computed(() => this.query.data()?.pages.flatMap(page => page.records ?? []) ?? []);
@@ -79,7 +79,7 @@ infinite scroll shows only the most recent batch.
 
 ### Ask for the next page
 
-```ts title="src/app2/pages/search/example.ts" partial
+```ts title="src/app/pages/search/example.ts" partial
 protected loadMore(): void {
   if (this.query.hasNextPage() && !this.query.isFetchingNextPage()) {
     void this.query.fetchNextPage();

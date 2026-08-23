@@ -8,7 +8,7 @@ icon: FolderTree
 
 <Files>
   <Folder name="src" defaultOpen>
-    <Folder name="app2">
+    <Folder name="app">
       <File name="the application shell: routes, pages, app.config.ts" />
     </Folder>
     <Folder name="components">
@@ -27,33 +27,35 @@ icon: FolderTree
   </Folder>
 </Files>
 
-## Why `app2`
+## `src/app`, and the name it used to have
 
-The name says a transition, and the transition is finished.
+You will find `app2` in older commits, comments and branches. It was a transition name: the folder
+arrived as *"the new app that will replace the previous one"*, beside the original `src/app`. That legacy
+application was **deleted** — forty-nine files — when the Angular 22 work merged, and the folder has since
+been renamed back to `app`.
 
-`app2` arrived as *"the new app that will replace the previous one"*, alongside `src/app`. That legacy
-application was **deleted** — forty-nine files — when the Angular 22 work merged into `develop`. So on
-this branch there is no `app`, and `app2` is simply the application.
+<Callout type="warn" title="On a release branch, `src/app` means the opposite">
 
-<Callout type="warn" title="Why the name still matters for backports">
+This is the trap the rename creates, and it matters for every backport.
 
-`src/app` **still exists** on the release branches, beside `src/app2`. That is the mechanical reason a fix
-does not cherry-pick between them: the same change often has to be applied twice there and once here.
+The release branches still carry **both** folders: there, `src/app` is the **legacy** application and
+`src/app2` is the new one. Here, `src/app` **is** the new one.
 
-Renaming `app2` would cost six import lines across three files — no build configuration references it at
-all — but nothing is planned. Worth knowing so the name is not read as unfinished work.
+So the same path names opposite things depending on the branch. That — rather than the old name — is the
+mechanical reason a fix does not cherry-pick: on the release side the same change often has to be applied
+to both folders, and to one here.
 
 </Callout>
 
 ## Which way the dependencies point
 
-`src/components` is the shared library; `src/app2/components` holds **two** files, both specific to the
+`src/components` is the shared library; `src/app/components` holds **two** files, both specific to the
 shell.
 
-The rule is one-directional and measured: **twenty-six imports from `app2` into `components`, none the
+The rule is one-directional and measured: **twenty-six imports from `app` into `components`, none the
 other way.** And it is encoded in `tsconfig.json` — the path aliases `@components`, `@config`, `@pipes`,
 `@registry`, `@services` and `@utils` cover exactly the shared layer. There is deliberately **no alias for
-`app2` or for `composables`**, which is why pages reach sideways with relative paths.
+the application layer or for `composables`**, which is why pages reach sideways with relative paths.
 
 ## Conventions worth knowing per folder
 
@@ -117,7 +119,8 @@ Fixing a startup problem there produces no change at runtime.
 
 Worth knowing before trusting one, since they are otherwise a good source in this repository:
 
-- the composables README says they are shared *"between `src/app` and `src/app2`"* — there is no `src/app`;
+- the composables README says they are shared *"between `src/app` and `src/app2`"* — there is only one
+  application folder now;
 - one composable's header still speaks of *"app1 (legacy) and app2 (future)"*;
 - the root README describes Angular 20, an `/app` folder for business logic, and a route file at a path
   that no longer exists.

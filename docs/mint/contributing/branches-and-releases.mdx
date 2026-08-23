@@ -57,8 +57,10 @@ That last one is the mechanical reason for the next section.
 **`release/*` → `develop`, never the reverse.**
 
 And they are **not cherry-picked**: the whole history contains only two cherry-pick trailers. Each backport
-is re-authored by hand, because the same change often has to be applied to `src/app` and `src/app2` on the
-release side and to `app2` alone here.
+is re-authored by hand, because the release branches carry **two** application folders where this one has a
+single `src/app` — and, worse, `src/app` there is the *legacy* application while `src/app2` is the new
+one. The same path means opposite things on the two sides. See
+[Project structure](./project-structure.mdx).
 
 Conventions in use: a branch named after the ticket and the target, and a `(11.13.0 backport)` suffix on the
 message.
@@ -93,7 +95,7 @@ documentation stays manual, and stays on GitHub.
     Why the two release lines cannot share a lock file.
   </Card>
   <Card title="Project structure" href="./project-structure.mdx">
-    `src/app` versus `app2`, and why that blocks cherry-picking.
+    Why `src/app` means opposite things on the two sides, and what that costs a backport.
   </Card>
   <Card title="Writing docs" href="./writing-docs.mdx">
     What the manual publication step actually runs.

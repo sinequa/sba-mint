@@ -38,7 +38,7 @@ flowchart TD
   E --> H["the card's own checkbox state, through an effect"]
 ```
 
-**The toolbar is not part of the search page.** It sits in `src/app2/app.component.html`, outside the
+**The toolbar is not part of the search page.** It sits in `src/app/app.component.html`, outside the
 router outlet, and it is *always* in the DOM. What makes it appear is two host classes driven by
 `count() > 0` — an opacity and a translate. That is why it can follow you off the page that made the
 selection.

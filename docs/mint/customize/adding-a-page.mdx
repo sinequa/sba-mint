@@ -20,7 +20,7 @@ Route building only ever produces the tabs under `/search`. Every step below nee
 
 <Step>
 
-**Create the component** under `src/app2/pages/<name>/`. Six page folders already exist as models.
+**Create the component** under `src/app/pages/<name>/`. Six page folders already exist as models.
 
 Path aliases available: `@components`, `@config`, `@pipes`, `@registry`, `@services`, `@utils`. There is
 deliberately **no alias for the page layer** — which is why pages reach sideways with relative paths.
@@ -29,9 +29,9 @@ deliberately **no alias for the page layer** — which is why pages reach sidewa
 
 <Step>
 
-**Declare the route** in `src/app2/routes.ts`, with the guard and a `display` key:
+**Declare the route** in `src/app/routes.ts`, with the guard and a `display` key:
 
-```ts title="src/app2/routes.ts" partial
+```ts title="src/app/routes.ts" partial
 {
   path: "reports",
   component: ReportsPage,
