@@ -225,6 +225,21 @@ function checkFrontmatter(source) {
     if (value.startsWith('"') && !/^"(?:[^"\\]|\\.)*"$/.test(value)) {
       problems.push({ line: index + 2, message: `\`${key}\` ouvre sur un guillemet sans etre un scalaire cite — YAML echouera` });
     }
+
+    // Un `: ` DANS une valeur non citee : YAML y lit une mapping imbriquee et leve
+    // « Nested mappings are not allowed in compact mappings ». Ce controle valide la forme
+    // ligne par ligne sans parser le YAML, donc rien d'autre ne l'attrape : `clef: valeur`
+    // est satisfait, et la ligne casse quand meme.
+    //
+    // C'est deux-points SUIVI D'UNE ESPACE qui compte, pas le caractere : une URL
+    // (`https://…`) n'est pas ambigue et ne doit pas etre signalee.
+    const quoted = /^(".*"|'.*')$/.test(value.trim());
+    if (!quoted && /:\s/.test(value)) {
+      problems.push({
+        line: index + 2,
+        message: `\`${key}\` contient \`: \` sans etre cite — YAML y lira une mapping imbriquee et le build echouera SANS nommer le fichier. Reformuler, ou citer la valeur entiere`
+      });
+    }
   }
 
   for (const key of REQUIRED_KEYS) {
@@ -401,14 +416,22 @@ function checkJsxAttributeQuotes(source) {
     }
     if (fence !== null) continue;
 
-    // Le code EN LIGNE est neutralise avant tout test : `role="grid" / "row"` est du
-    // Markdown, pas du JSX, et l'analyseur ne le lit jamais comme une balise. Sans cela
-    // le controle signale une page qui rend parfaitement.
-    const prose = line.replace(/`[^`]*`/g, "");
+    // On ne cherche QUE dans une region de balise, a partir du premier `<Nom`. Le reste de
+    // la ligne est de la prose, ou un guillemet imbrique ne veut rien dire : `role="grid" /
+    // "row"` en Markdown rend parfaitement.
+    //
+    // C'est plus juste que de neutraliser le code en ligne, la premiere approche essayee :
+    // dans un attribut JSX un backtick n'est pas un delimiteur de code, donc
+    // `title="`role="status"`"` casse malgre les backticks. Retirer les spans de code
+    // laissait passer exactement ce cas — un faux negatif pire que le faux positif qu'il
+    // corrigeait, puisque ce controle existe pour empecher une page cassee.
+    const tag = /<[A-Za-z][\w.-]*\s/.exec(line);
+    if (!tag) continue;
+    const region = line.slice(tag.index);
 
     // Un attribut ouvert par `nom="`, son contenu, puis un guillemet de trop. On ne remonte
     // pas jusqu'au guillemet fermant reel : c'est precisement ce qui est ambigu ici.
-    for (const match of prose.matchAll(/\b([A-Za-z_][\w-]*)="([^"]*)"([^"]*)"/g)) {
+    for (const match of region.matchAll(/\b([A-Za-z_][\w-]*)="([^"]*)"([^"]*)"/g)) {
       const [, name, value, tail] = match;
       // `title="a" href="b"` est legitime : le troisieme guillemet ouvre un AUTRE attribut.
       // On ne signale donc que si ce qui suit le guillemet fermant n'est pas un nom d'attribut.

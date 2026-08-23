@@ -1,0 +1,158 @@
+---
+title: Accessibility
+description: The audit harness that lives in this repository, the idioms it exists to protect, how much of the application is actually covered — and the fact that none of it is enforced automatically.
+icon: Accessibility
+---
+
+Accessibility here is an **audit-on-demand plus human review** discipline. There is no automatic barrier:
+no a11y lint plugin, no CI job, and no axe usage in the application itself.
+
+What there *is* is a real harness, and it is the most valuable thing on this page.
+
+## The harness
+
+Eleven tracked files under `.claude/`, and the method is what makes it worth using: it drives a **real
+browser** over the debugging protocol, on the principle that the rendered accessibility tree is the only
+truth.
+
+<TypeTable
+  type={{
+    "What it scans": {
+      type: "both themes, really",
+      description:
+        "It emulates the colour-scheme preference AND sets the class on the root element, then records a witness of which theme was actually in force at scan time — because the application can switch back mid-scan."
+    },
+    "What else it exercises": {
+      type: "keyboard and reflow",
+      description: "A keyboard traversal, and reflow at 320 pixels. Per-route states are declared in the harness rather than guessed."
+    },
+    "The second harness": {
+      type: "an external criteria grid",
+      description:
+        "Replays a 52-criterion RGAA grid against two routes, yielding compliant / non-compliant / to-check verdicts — and can re-judge without driving the browser again."
+    }
+  }}
+/>
+
+<Callout type="warn" title="Two entry-point details that decide whether a scan means anything">
+
+The dev server is **HTTPS** with a self-signed certificate, and routes are hash-based.
+
+And `?noDevNotice=1` is not optional: the "under development" dialog **traps focus**, so without that flag
+every keyboard and focus check comes back clean for the wrong reason.
+
+</Callout>
+
+The harness's own documentation lists more than a dozen known false positives and negatives. Read it
+before filing anything from a raw scan.
+
+## The idioms it protects
+
+These are applied deliberately, each with its reasoning in the source.
+
+<Accordions>
+
+<Accordion title="Page zones, and why `Alt+<digit>` is reserved">
+
+A composable declares the page's zones: an `F6` / `Shift+F6` cycle between them, each container carrying an
+id, `tabindex="-1"`, a marker attribute and an accessible name.
+
+`Alt+<digit>` is **reserved for global navigation**, on a stated principle: a shortcut is only accessible
+if it always means the same thing. So zone cycling uses `F6`, not a digit.
+
+The marker attribute does double duty — it is the focus-ring selector *and* the harness's anchor.
+
+</Accordion>
+
+<Accordion title="Skip links are buttons, not anchors">
+
+Because routing is hash-based, an `href="#id"` would be read as a navigation. So the per-zone skip links
+are `<button>` elements.
+
+They are rendered **once**, above the responsive branches, so ids are never duplicated; the host uses
+`display: contents` to stay out of the layout; and there is deliberately no wrapping `<nav>`, which would
+drown the landmark list.
+
+(The shell's own skip-to-content link *is* an anchor, with a handler that moves focus.)
+
+</Accordion>
+
+<Accordion title="Live regions use role=status and role=alert, never aria-live">
+
+There is no `aria-live` attribute anywhere. Live regions go through the two roles instead, and `role` is
+applied case by case — composite menus, tri-state checkboxes — each time with a comment.
+
+</Accordion>
+
+<Accordion title="`inert` to neutralise the rest of the page">
+
+The systematic choice for modal-like surfaces: the search page's drawer, the preview's floating panel, the
+agent layout, the sheet. Not `aria-hidden`, not a manual focus trap.
+
+</Accordion>
+
+</Accordions>
+
+<Callout type="warn" title="Only two routes are covered">
+
+The page-zone composable is used on **`/home` and `/search`** — two of the seven routes. The rest have no
+zone cycle and no skip links.
+
+Worth stating plainly, because the machinery reads like an application-wide dispositif and is not one yet.
+
+</Callout>
+
+## Known defects, still open
+
+<Accordions>
+
+<Accordion title="The multi-selection bar is focusable while invisible">
+
+It is a library component, mounted outside the router outlet, and it is revealed by opacity and translation
+alone — no `hidden`, no `inert`, no `pointer-events: none`.
+
+So a keyboard user tabs into a bar they cannot see. Not fixable from the application alone.
+
+</Accordion>
+
+<Accordion title="A library component announces hardcoded French labels, duplicated">
+
+The preview's page navigator carries French `aria-label` strings that do not go through translation — and
+the *same* string on two different buttons, twice over. So first-page and previous-page are announced
+identically, as are next and last.
+
+Both an accessibility and an internationalisation defect, in a shared component this application mounts.
+
+</Accordion>
+
+<Accordion title="An empty result-categories region can be announced">
+
+The landmark, its skip link and its F6 zone render around a tab bar that draws nothing, in two
+configurations. See [Tabs and sorting](../search/tabs-and-sorting.mdx) — and note the filters zone already
+paid for this once, which is why *that* one checks its content before announcing itself.
+
+</Accordion>
+
+</Accordions>
+
+## Three things not to undo
+
+From the work already done on the search layout, each measured:
+
+- **`relative` on the scroll container** — without it, roughly 2 700 pixels of empty scroll appear;
+- **the horizontal padding** — without it the focus ring is clipped;
+- **the two responsive branches** — assumed duplication, not an oversight.
+
+## What's next
+
+<Cards>
+  <Card title="Verifying a change" href="./verifying-a-change.mdx">
+    Where this harness sits among the other checks.
+  </Card>
+  <Card title="Conventions" href="./conventions.mdx">
+    The markup idioms these rules build on.
+  </Card>
+  <Card title="Tabs and sorting" href="../search/tabs-and-sorting.mdx">
+    The empty-region defect in context.
+  </Card>
+</Cards>
