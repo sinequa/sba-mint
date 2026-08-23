@@ -87,8 +87,8 @@ a single override has to answer both questions.
 
 The obvious-looking accent token is a poor demonstration: its only real consumers are the date
 picker's "today" cell and some accents on the `/chat` page. `--accent`, which `src/styles.css`
-derives from it, is read by nothing at all — its last reader is in `src/trash/`, which is not
-imported. Changing it looks like a token that had no effect.
+derives from it, is read by **nothing on the live path** — so changing it looks like a token that
+had no effect.
 
 </Callout>
 

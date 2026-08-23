@@ -18,7 +18,7 @@ Not through a service. Through a **DOM `CustomEvent`**.
 
 ```mermaid
 flowchart TD
-  A["notify.error, 39 call sites"] --> B["dispatchEvent, a notification event"]
+  A["notify.error and friends, 23 call sites in Mint"] --> B["dispatchEvent, a notification event"]
   B --> C["one window listener, installed eagerly"]
   C --> D["toast, from sonner-a11y"]
   E["the agent library"] --> F["a local ngx-sonner shim"]
@@ -57,9 +57,9 @@ code.
 
 | Endpoint | Scope |
 | --- | --- |
-| `api/v1/audit.notify` | bypassed entirely — not even caught, and excluded from 401 recovery |
-| `api/v1/preview` | every status, on the grounds that the panel surfaces it |
+| `api/v1/preview` | every status |
 | `api/v2/user-profile`, on 400 | the expected "no profile yet" answer |
+| `api/v1/audit.notify` | **401 recovery only** — it is not silenced, and a 400/403/500/503 on it does raise a toast |
 
 Add to those the resource that fetches the preview, which catches in order to release its spinner. The
 comment beside it names the result itself: *a preview that never arrives, with nothing in the UI to say

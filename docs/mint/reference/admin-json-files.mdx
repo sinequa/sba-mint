@@ -4,19 +4,22 @@ description: The six customisation files Mint reads from the Sinequa administrat
 icon: Braces
 ---
 
-Six JSON files, edited in the Sinequa administration, no rebuild. Five of them are resolved by one
-helper with a closed list of names; the sixth is resolved separately, and differently, which is the
-first trap.
+Six JSON files, edited in the Sinequa administration, no rebuild. Five are resolved by one shared helper
+with a closed list of names; `routes` resolves in its own code, and that is where the first trap lives.
 
 ## The six files
 
 <Callout title="Two places, one fallback order">
 
-For five of the six, the resolver looks first for a **side file** with that name, then falls back to the
-key of the same name inside the application's own customisation blob. An empty object counts as absent,
-so a `{}` side file falls through to the blob rather than overriding it with nothing.
+The resolver looks first for a **side file** with that name, then falls back to the key of the same name
+inside the application's own customisation blob. An empty object counts as absent, so a `{}` side file
+falls through to the blob rather than overriding it with nothing.
 
-The exception is `routes`, which is only ever a side file.
+**All six work that way**, `routes` included — it just implements its own copy of the rule, in the route
+builder rather than in the shared resolver. Which is where its one real difference comes from: see the
+case-sensitivity warning below.
+
+The genuine exception is `agents`, and it is not the file — it is the reader. See below.
 
 </Callout>
 
@@ -26,20 +29,22 @@ The exception is `routes`, which is only ever a side file.
 | `general` | inline | `name`, `logo.{alt, light/dark.{small, large, sidebar}}`, `features.*`, `converters[]`, `feedback.{like, dislike, content, ui, lang, other}` |
 | `sources` | `CSources` | `collection.*`, `source.*`, `connector.*`, each `{ iconClass, iconPath }` — **plus an undeclared array form**, `[{ name, icon }]`, which the code handles and the type does not |
 | `assistants` | `Record<string, AssistantDetails>` | `defaultValues.service_id`, `defaultValues.systemPrompt`, `modeSettings.enabledUserInput`, `additionalWorkflowProperties`, `savedChatSettings.display` |
-| `agents` | `Record<string, …>` | resolved by a **different** helper — see below |
+| `agents` | `Record<string, …>` | read by the agent library through its own helper — see below |
 | `routes` | **untyped** | `path`, `wsName`, `wsQueryTab`, `display`, `icon` |
 
 <Callout type="warn" title="Three inconsistencies that cost an afternoon each">
 
 **`routes` is matched case-sensitively.** The other five lower-case the stored name before comparing, so
-`Filters` and `FILTERS` both work. `routes` is compared with a strict equality against the lowercase
-literal — a file named `Routes` in the administration **silently does nothing**.
+`Filters` and `FILTERS` both work. `routes` — which resolves in its own code rather than the shared
+resolver — compares with a strict equality against the lowercase literal, so a side file named `Routes`
+in the administration **silently does nothing** and falls through to the blob.
 
-**`agents` does not get the fallback.** The agent library resolves it with a helper that looks only at
-side files, so the agent configuration must be a side file named `agents`. A key inside the main blob is
-never seen.
+**`agents` does not get the fallback — because of who reads it.** The shared resolver does offer it, but
+the agent library does not use the shared resolver: it asks for the named JSON directly, through a helper
+that looks only at side files. So the agent configuration must be a side file named `agents`; a key
+inside the main blob is never seen.
 
-**`features` is not a root key.** Every reader — fourteen in Mint, six in the library — goes through
+**`features` is not a root key.** Every reader — fourteen in Mint, ten in the library — goes through
 `general.features`. `features` at the top level of the application blob is typed and read by nobody.
 
 </Callout>

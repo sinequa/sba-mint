@@ -96,17 +96,18 @@ So the configuration path is `setGlobalConfig`, not a provider. Read that commen
 <TypeTable
   type={{
     AGGREGATIONS_NAMES: {
-      type: "deprecated",
+      type: "deprecated, but it has a factory",
       description:
-        "Nothing injects it, anywhere. Worse: app.config.ts carries a commented-out provider for it — dead documentation inviting you to override a token that has no reader."
+        "So it resolves — it is simply injected by nobody, anywhere. Worse than merely dead: app.config.ts carries a commented-out provider for it, which is dead documentation inviting you to override a token that has no reader."
     },
     APP_FEATURES: {
-      type: "deprecated",
-      description: "No factory, no injector."
+      type: "deprecated, and no factory at all",
+      description: "No factory and no injector. Injecting it would throw."
     },
     "DRAWER_COMPONENT, DRAWER_STACK_MAX_COUNT": {
-      type: "irrelevant here",
-      description: "Read only by a drawer-stack component Mint never renders. Not dead in the library — dead for Mint."
+      type: "irrelevant here, and a trap if you change that",
+      description:
+        "Read only by a drawer-stack component Mint never renders — so dead for Mint, not dead in the library. And DRAWER_COMPONENT has no factory while that component injects it unconditionally: rendering a drawer stack without providing it throws a NullInjectorError."
     }
   }}
 />
@@ -125,9 +126,12 @@ component is overwritten unconditionally, so overriding that one entry does noth
 
 <Accordion title="Two Mint-local tokens look overridable and are not exported">
 
-`AUTOCOMPLETE_CATEGORIES_SORT_PREFERENCES` and `AUTOCOMPLETE_CATEGORIES_ICONS` are declared as plain
-`const`s inside the autocomplete component, without `export`. They are tokens in shape only — changing
-them means editing that file.
+`AUTOCOMPLETE_CATEGORIES_SORT_PREFERENCES` and `AUTOCOMPLETE_CATEGORIES_ICONS` are **real** injection
+tokens, with factories, injected by the autocomplete component. What stops you overriding them is smaller
+and easier to miss: they are not `export`ed.
+
+So the fix is a one-word change in that file rather than a redesign — but until it is made, changing them
+means editing the component.
 
 </Accordion>
 

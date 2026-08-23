@@ -81,17 +81,19 @@ swallowed by your own code.
 
 <TypeTable
   type={{
-    "api/v1/audit.notify": {
-      type: "bypassed entirely",
-      description: "Not even caught. Excluded from the error interceptor, the toast interceptor and the client's recovery hook."
-    },
     "api/v1/preview": {
       type: "silent on every status",
-      description: "The reasoning is that the failure is surfaced inside the preview panel. In practice it is not — see the preview page."
+      description:
+        "Silenced in both mechanisms. The test sits inside the four-status branch, so \"every status\" follows from everything else already being silent rather than from a rule of its own."
     },
     "api/v2/user-profile, on 400 only": {
       type: "silent",
       description: "That status is the expected \"no profile yet\" answer."
+    },
+    "api/v1/audit.notify": {
+      type: "excluded from RECOVERY, not from notification",
+      description:
+        "Both interceptors exclude it — and it never reaches them, being posted through the atomic client. That channel's silence list names only the two endpoints above, so a 400, 403, 500 or 503 on an audit call DOES raise a toast. What the exclusion really buys is the 401 behaviour below."
     }
   }}
 />
@@ -100,14 +102,15 @@ swallowed by your own code.
 
 <Accordions>
 
-<Accordion title="A 400 on the user profile fires the request twice">
+<Accordion title="A latent double-request bug in the toast interceptor">
 
-A real bug in the library's toast interceptor. Its "stay silent" branch does `return next(request)` **from
-inside the catch** — which re-subscribes the request rather than just skipping the toast. Its correctly
-written twin, used by the other mechanism, does a plain return.
+Worth knowing before you route anything new through this channel. The interceptor's "stay silent" branch
+does `return next(request)` **from inside the catch** — which re-subscribes the request rather than just
+skipping the toast. Being last in the chain, its `next` is the backend, so that is a second real request.
 
-The toast interceptor being last in the chain, its `next` is the backend. Observable: two identical
-`api/v2/user-profile` requests in the network tab on a user's first visit.
+**Not reachable today.** The endpoint it names, `api/v2/user-profile`, is fetched through the atomic
+client, so it never passes through this interceptor at all. The mechanism that actually silences it is the
+other one, whose equivalent branch does a plain return.
 
 </Accordion>
 

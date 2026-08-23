@@ -32,6 +32,9 @@ That is the only translation path that does not need a rebuild. Everything else 
     <Folder name="…forty-two more">
       <File name="generated from the libraries — do not edit" />
     </Folder>
+    <Folder name="recent-searches, saved-searches">
+      <File name="orphans — no library declares them any more" />
+    </Folder>
   </Folder>
 </Files>
 
@@ -46,6 +49,15 @@ root files and the four folders the application owns. So an edit to a library sc
 disappears at the next install.
 
 `@sinequa/atomic`, `@sinequa/ui` and `@sinequa/galactik` publish no translations at all.
+
+</Callout>
+
+<Callout type="warn" title="The file named `transloco-loader.ts` is not the loader">
+
+`src/config/transloco/transloco-loader.ts` exists and is imported by nothing. The one actually provided is
+`TranslocoHttpLoaderOverrides`, in the file below.
+
+So the obvious file to open is the wrong one, and editing it has no effect at all.
 
 </Callout>
 
@@ -73,8 +85,8 @@ A scope is declared per component, in its providers:
 
 <Callout type="warn" title="Use `selectTranslate`, not the signal helper">
 
-Two places in the application carry the reasoning in a comment, and it is worth repeating: the
-`translateSignal` helper captures the **active** scope and resolves the key in it. Called from a component
+Five places in the application carry the reasoning in a comment, which is a good sign of how often it
+bites: the `translateSignal` helper captures the **active** scope and resolves the key in it. Called from a component
 that provides its own scope, it looks up the key in the wrong namespace and returns the key.
 
 `transloco.selectTranslate()` takes the scope explicitly. Prefer it.
@@ -118,19 +130,23 @@ group's own label is not translated.
 
 <Accordion title="A `ja.json` appears in a scope folder">
 
-The generator copies whatever the library ships, regardless of the three configured languages. The file is
-inert.
+The generator copies whatever the library ships, regardless of the three configured languages, so the file
+is inert. And it is not a curiosity: it appears in **every** one of the thirteen agent scopes, systematically.
 
-Two scope folders are orphans in the other direction — declared by no library any more, left behind by an
-earlier version, and not in the `.gitignore` whitelist. They can be deleted.
+Two scope folders are orphans in the other direction — `recent-searches` and `saved-searches`, declared
+by no library any more (the current scope is `searches`), left behind by an earlier version, and not in
+the `.gitignore` whitelist. They can be deleted.
 
 </Accordion>
 
 <Accordion title="`LOCALE_ID` is `fr-FR` and that is not the interface language">
 
-Unrelated to Transloco. It is structurally read and functionally inert — the only reader it reaches is a
-library date pipe that passes Transloco's active language as a later argument, overriding it. The
-application uses no native `date`, `number` or `currency` pipe.
+Unrelated to Transloco, and hardcoded. It changes no formatting — the application uses no native `date`,
+`number` or `currency` pipe — but it is **not** inert: the agent and the assistant both send it to their
+backends as their connection's language headers. So `fr-FR` is announced for every user whatever they are
+reading.
+
+See [Configuration and state](../core/configuration.mdx).
 
 </Accordion>
 

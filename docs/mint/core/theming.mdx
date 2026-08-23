@@ -63,7 +63,7 @@ therefore tree-shake away.
     "@sinequa/assistant": {
       type: "--ast-* on :root",
       description:
-        "About twenty-six tokens. The library ships its own dark block with an orange accent, duplicated inside eighteen components with no view encapsulation — so it is injected at runtime, after the linked stylesheet. Which is why Mint's dark block uses :root.dark, and why it restates every variable rather than only the changed ones."
+        "About twenty-six tokens. The library ships its own dark block with an orange accent, duplicated across eighteen components, so it is injected at runtime — after the linked stylesheet. Which is why Mint's dark block uses :root.dark rather than a bare class: it needs the higher specificity to win."
     },
     "sonner-a11y": {
       type: "--sonner-* on the toaster host",
@@ -122,9 +122,13 @@ transparent background.
 
 <Accordion title="Text renders in the system font, never in the intended one">
 
-There is **no `@font-face` on the live path**. The body rule and the design system's `--family-base` both
-name the intended family, and galactik reads that token — but the only font declarations in the
-repository are in the dead `src/trash/` copy and in the static error pages.
+There is no `@font-face` for the **text family** on the live path. The body rule and the design system's
+`--family-base` both name Hanken Grotesk, and galactik reads that token — but the only place it is
+actually declared is the stylesheet of the static error pages, which the application never loads.
+
+The font files themselves **are** in the repository and **are** shipped by the build. What is missing is
+only the rule that loads them. (FontAwesome, by contrast, brings its own `@font-face` rules through the
+vendor layer, which is why icons work and text does not.)
 
 </Accordion>
 

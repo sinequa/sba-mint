@@ -71,17 +71,17 @@ deliberately, but the two are easy to confuse.
     "Desktop, ≥ 1024px on /search": {
       type: "a third column",
       description:
-        "The panel is a sibling of the results, and the results column is squeezed by a single animatable max-width: 56rem normally, 50% with a preview. Two classes rather than one so it outranks the breakpoint rule whatever the source order."
+        "The panel is a sibling of the results, and the results column is squeezed by a single animatable max-width: 56rem normally, 64rem on a very wide viewport, 50% with a preview. Two classes rather than one so it outranks the breakpoint rule whatever the source order."
     },
     "Below 1024px on /search": {
       type: "a compact sheet",
       description:
         "A galactik Sheet, with compact hardcoded to true. Hardcoded because this branch's threshold is the page's own 1024px, not the 768px of galactik's breakpoint service — left to the service, the panel rendered its desktop variant between 768 and 1023px, inside the mobile branch."
     },
-    "Home, widgets, assistant": {
+    "The home and assistant pages": {
       type: "a full sheet",
       description:
-        "The same Sheet without compact, so it follows the service's 768px threshold. Between 768 and 1023px those pages therefore show the full panel while /search shows the compact one."
+        "The same Sheet without compact, so it follows the service's 768px threshold. Between 768 and 1023px those two pages therefore show the full panel while /search shows the compact one."
     }
   }}
 />
@@ -109,9 +109,10 @@ passage frames, no zoom, no page navigation.
 ## The document header
 
 The header above the panel is thin by design: it delegates to the library's document locator and
-metadata components. Its one real behaviour is that **clicking a metadata value applies it as a
+metadata components. Its one real behaviour is that **clicking certain metadata values applies them as a
 filter** — a `{ field, value }` filter pushed into the query parameters store, so it changes the search
-behind the panel.
+behind the panel. Only the labels and the file type are wired that way; the authors and the date are not
+clickable.
 
 ## Pitfalls
 
@@ -119,12 +120,13 @@ behind the panel.
 
 <Accordion title="A preview never arrives, and nothing says why">
 
-This is designed, and it compounds. Both notification channels explicitly mute `api/v1/preview` — one
-skips it when deciding whether to notify, the other lists it as silent — and the resource that fetches
-it catches the error to release the spinner. So a failed preview produces no toast, no console error the
-user would see, and no error state in the panel.
+This is designed, and it compounds. Both notification channels explicitly mute `api/v1/preview`, and the
+resource that fetches it catches the error to release the spinner. So a failed preview produces **no
+toast** and no console error the user would see.
 
-When a preview never arrives, go looking for the cause below rather than for a message.
+What it does produce is a generic empty state in the panel — an icon and a "preview unavailable" label —
+which tells the user something failed and nothing about what. So when a preview never arrives, go looking
+for the cause below rather than for a message.
 
 </Accordion>
 
@@ -159,9 +161,21 @@ removes the parameter. It does not. That store builds its URL from a fixed list 
 `q`, `b`, `n` — which does not include `id`, and then navigates with `queryParamsHandling: "merge"`,
 which *preserves* parameters it does not name.
 
-The only code that actually deletes `id` is reached through `clearCurrentArticle()`, and the sole caller
+The code that deletes `id` deliberately is reached through `clearCurrentArticle()`, and the sole caller
 of that is the sheet. **So the mobile path is clean and the desktop and agent paths are not**: close the
 panel, reload or share the URL, and the preview comes back.
+
+</Accordion>
+
+<Accordion title="A tab click leaves the panel open on a document the URL no longer names">
+
+The mirror image of the pitfall above, and it happens on the ordinary path. A result-tab click **does**
+drop `?id=` — the tab navigation names it explicitly and, with the persist-filters flag off, replaces the
+query string rather than merging it.
+
+What it does not do is clear the selection store. So the panel stays open, on the previous document,
+while the URL no longer mentions it — which means reloading the page does not reproduce what you are
+looking at.
 
 </Accordion>
 

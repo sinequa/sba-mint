@@ -93,15 +93,28 @@ injectUrlQueryParamsSync({
 
 ### Read a search without owning it
 
-The assistant page needs the current search as context and must never change it. One direction
-only:
+There is an option for it, `syncToUrl: false`, which installs the first effect and not the second:
 
-```ts title="src/app2/pages/assistant/example.ts" partial
+```ts title="src/app2/pages/example/example.ts" partial
 injectUrlQueryParamsSync({ q: this.q, t: this.t, b: this.b }, { syncToUrl: false });
 ```
 
-Leaving the second effect on here would be worse than redundant: two pages writing the URL from
-their own view of the store fight each other, and the last effect to run wins.
+<Callout type="warn" title="Provided for the assistant, and not wired up yet">
+
+The option exists **at the request of the assistant team**: the assistant page is where a one-way read
+belongs, since it needs the search as context and should not change it.
+
+It has not been wired up. **No code passes it** — not in this repository, and not on any branch:
+searching the whole history returns only the commit that introduced the option. Both call sites, the
+search page and the assistant page, pass no options at all, so `syncToUrl` defaults to `true` and
+**both run the write-back effect**.
+
+So read the docstrings as intent rather than description: they say the assistant page passes `false`,
+and today it does not — it really does write the URL. When it is wired up, mind the reason the option
+exists: two pages writing the URL from their own view of the store would fight, and the last effect to
+run would win.
+
+</Callout>
 
 ### Link to a search from outside the application
 

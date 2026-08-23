@@ -36,11 +36,14 @@ tab search, route building never runs, so `/search` has **no tabs at all**, what
 
 ```json title="routes customisation JSON"
 [
-  { "path": "all", "display": "Everything", "icon": "fa-globe" },
+  { "path": "all", "wsQueryTab": "all", "display": "Everything", "icon": "fa-globe" },
   { "path": "docs", "wsQueryTab": "documents", "display": "Documents[fr]Documents[de]Dokumente" },
   { "path": "people", "wsName": "people-query", "display": "column.people", "icon": "fa-users" }
 ]
 ```
+
+Every entry needs **either** a `wsQueryTab` **or** a `wsName`. Omitting both is rejected outright — see
+the pitfalls — so the first entry above states `wsQueryTab` even though it repeats the path.
 
 <TypeTable
   type={{
@@ -50,7 +53,8 @@ tab search, route building never runs, so `/search` has **no tabs at all**, what
     },
     wsQueryTab: {
       type: "string",
-      description: "Which tab of the query this entry is. Defaults to the path."
+      description:
+        "Which tab of the query this entry is. NOT defaulted here — an entry with neither this nor wsName is rejected. The fallback to the path exists further downstream, where the tab bar builds its ?t= from the router config."
     },
     wsName: {
       type: "string",
@@ -92,16 +96,17 @@ in the JSON can compensate — this is a query web service setting.
 
 <Accordion title="A side file named `Routes` is ignored while `Filters` works">
 
-The `routes` lookup compares the name **case-sensitively**; the other five lower-case it first. A file
-named `Routes` or `ROUTES` silently does nothing.
+The `routes` lookup compares the name **case-sensitively**; the other five lower-case it first. A side
+file named `Routes` or `ROUTES` is therefore not found, and resolution falls through to the `routes` key
+of the application's own blob — so the effect is silence, not an error.
 
 </Accordion>
 
 <Accordion title="An entry is rejected with an `Invalid route provided` in the console">
 
-An entry **without** a `wsName` whose `wsQueryTab` does not exist in the first query. Entries that *do*
-carry a `wsName` are not validated at all — one naming a nonexistent tab is kept silently and produces a
-tab that renders nothing.
+An entry **without** a `wsName` that either omits `wsQueryTab` altogether or names a tab the first query
+does not have. Entries that *do* carry a `wsName` are not validated at all — one naming a nonexistent tab
+is kept silently and produces a tab that renders nothing.
 
 </Accordion>
 
@@ -116,7 +121,10 @@ that do not. They also get an empty icon.
 <Accordion title="A tab renders the default page instead of the component you wrote">
 
 The `path` of the `ROUTE_COMPONENTS` entry has to equal the tab's `path` exactly, otherwise it falls back
-to the default. And `ROUTE_COMPONENTS` is not optional at all: an empty list makes startup throw.
+to the default.
+
+And `ROUTE_COMPONENTS` is not optional at all: an empty list makes route building throw. The bootstrap
+catches that and lands on `/error?message=No components registered`, so at least it tells you.
 
 </Accordion>
 

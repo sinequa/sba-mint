@@ -24,13 +24,17 @@ Those values are written onto `<html>` as custom properties at startup, and the 
 through built-in fallbacks. Three sizes, two themes, plus the alt text.
 
 `name` does **not** appear in the interface. It is the prefix of the browser title —
-`Acme Knowledge - Search` — applied by each page layout. Without it, the static title in `index.html`
-stands.
+`Acme Knowledge - Search` — applied by each page layout. Without it the title is the page name alone,
+`Search`; the static title in `index.html` only survives until the first page sets one.
 
-<Callout type="warn" title="An empty string does not clear a logo">
+<Callout type="warn" title="An empty string does not clear a logo, and the alt text is the exception">
 
-Each property is only written **when the key is non-empty**. So setting a logo to `""` leaves the
-built-in Sinequa fallback in place rather than removing it. To hide a logo you need CSS, not the JSON.
+Each of the six **logo URLs** is written only when its key is non-empty, so setting one to `""` leaves
+the built-in Sinequa fallback in place rather than removing it. To hide a logo you need CSS, not the JSON.
+
+`--logo-alt-text` does **not** get that guard: it is written unconditionally, as `alt` or else `name`. So
+a `general` object with neither leaves the accessible name of the logo as an empty string — or, worse, as
+the literal `undefined`.
 
 </Callout>
 
@@ -52,12 +56,12 @@ the built-in defaults. Branding cannot be verified from the login screen.
     },
     "The sidebar": {
       type: "the application layer",
-      description: "It is dark in both themes, by design. Its nine tokens are declared separately in the entry stylesheet."
+      description: "It is dark in both themes, by design. Its twelve tokens are declared separately in the entry stylesheet, nine of them restated in the dark block."
     },
     Fonts: {
-      type: "you have to add them",
+      type: "the files are shipped, the rule is missing",
       description:
-        "There is no @font-face on the live path at all. The body rule and the design system both name the intended family and galactik reads that token, but the only font declarations in the repository are in a dead copy and in the static error pages."
+        "The .ttf files are in src/assets/fonts and the build copies them. What does not exist on the live path is an @font-face rule for them: the body rule and the design system both name Hanken Grotesk, and the only place it is declared is the stylesheet of the static error pages."
     },
     "A theme selector": {
       type: "not wired",
@@ -73,19 +77,23 @@ the built-in defaults. Branding cannot be verified from the login screen.
 
 <Accordion title="Text renders in the system font">
 
-There is no `@font-face` anywhere on the live path — see the table above. The font family is named in
-three places and loaded in none.
+The font files are shipped; the `@font-face` rule that would load them is not on the live path. The
+family is named in three places, and the only place it is declared is the stylesheet of the static error pages.
+
+FontAwesome is the counter-example, and the reason this is easy to misdiagnose: it brings its own
+`@font-face` rules through the vendor layer, so **icons work while text does not**.
 
 </Accordion>
 
 <Accordion title="A component renders with no background at all">
 
-It uses a utility whose token no longer exists. Two such utilities are still live in the application, and
-the general cause is the token migration: a class like `bg-menu` or `text-foreground` emits no CSS when
-its token is not in a `@theme` block.
+It uses a utility whose token does not resolve. A class like `bg-menu` or `text-foreground` emits no CSS
+when its token is not in a `@theme` block — `--color-menu` does not exist at all, and
+`--color-foreground` is one of the gated agent tokens, so it resolves to nothing outside the chat route.
 
-`text-foreground` in particular is one of the gated agent tokens — it resolves to nothing outside the
-chat route. See [Theming](../core/theming.mdx).
+The reason this is hard to find: those classes are almost never in Mint's own markup — they are in the
+**libraries'**, which Tailwind scans through its `@source` declarations. So grepping `src/` finds only
+comments. See [Theming](../core/theming.mdx).
 
 </Accordion>
 

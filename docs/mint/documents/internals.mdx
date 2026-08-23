@@ -12,9 +12,9 @@ converters do things no hand-written page does.
 
 <Callout type="warn" title="Test against real converted documents, not fixtures">
 
-`preview.js` and `preview.css` are **not covered by Mint's test suite**, and they cannot usefully be:
-every constraint on this page comes from converter output, so a hand-written fixture exercises none of
-them.
+There is **no test suite in the application at all** — not one spec file — so these two assets are not
+covered by anything. And they could not usefully be: every constraint on this page comes from converter
+output, which a hand-written fixture does not reproduce.
 
 Verify a change against real files, and against more than one conversion — a page-sheet PDF and a
 flowing document behave differently at almost every point below.
@@ -35,7 +35,7 @@ Four facts about the document inside the iframe, each of which invalidates a sta
     "Every word is a box": {
       type: "position: absolute; overflow: hidden",
       description:
-        "The PDF converter emits that on every single word. So the nearest scroll container of a citation is the word itself, which makes scrollIntoView unusable in both of its modes: the word absorbs the request and the document never moves."
+        "The PDF converter emits that on every single word. So the nearest scroll container of a citation is the word itself, which makes scrollIntoView unusable — in both of its modes, but for two different reasons. See the pitfalls."
     },
     "The OCR layer is hidden": {
       type: "visibility: hidden",
@@ -96,9 +96,13 @@ observer to trigger it will work in development and fail on the first document w
 
 ## Passage frames
 
-A matched passage is framed by an overlay drawn in the host's coordinate space, not by styling the
-document — which is why the iframe has to be same-origin, and why nothing on its ancestor chain may
-create a scroll container.
+A matched passage is framed by an overlay rather than by styling the document — and the overlay is a
+plain `<div>` **inside the previewed document**, appended to its body and positioned in that document's
+own pre-scale coordinate space. Not in the host's.
+
+That is worth being precise about, because it removes a reason people give for the same-origin
+requirement. The real reasons are simpler: Mint `fetch`es the cached-content URL itself, once with HEAD
+to validate it and again to read a markdown conversion.
 
 The reveal is deferred by a short delay so the scroll lands before the frame is drawn.
 
@@ -106,9 +110,10 @@ The reveal is deferred by a short delay so the scroll lands before the frame is 
 
 `preview-content.ts` justifies its delay as *"kept below `preview.js`'s ~400ms passage-highlight
 delay"*. **That delay was removed** — deferring the highlight let fast navigation stack several pending
-ones — and the number appears nowhere in the file any more.
+ones, and `preview.js` records the removal at the removal site.
 
-The delay is still justified by the other half of its own comment. The stated constraint is not.
+So the number still appears in both files, and in neither does it describe live behaviour. The delay is
+still justified by the other half of its own comment; the stated constraint is not.
 
 </Callout>
 
@@ -118,9 +123,12 @@ The delay is still justified by the other half of its own comment. The stated co
 
 <Accordion title="A citation is framed correctly and the document does not scroll to it">
 
-`scrollIntoView`, in either mode. Every word is its own scroll container, so the request is absorbed by
-the word and the document never moves — while the frame, computed in the host's coordinates, is drawn
-correctly off-screen.
+`scrollIntoView`, and it fails **differently** in each of its two modes — which is why neither is a
+workaround for the other. Asking for the nearest container gets you the word itself, since every word is
+absolutely positioned with `overflow: hidden`: it absorbs the request and the document never moves.
+Asking for all containers walks *past the iframe* and scrolls the host application back to the top.
+
+Either way the frame is drawn correctly and off-screen.
 
 Scrolling has to be done by computing the offset and setting it on the scrolling element, which in
 quirks mode is `body`.
@@ -137,9 +145,8 @@ was never affected — which is why the bug looks intermittent.
 
 <Accordion title="A heavy document freezes the whole application, not just the panel">
 
-Expected, and structural. The iframe is same-origin and un-sandboxed by design — the passage overlay
-reads geometry out of it — so it shares the renderer's main thread. There is no isolation to fall back
-on.
+Expected, and structural. The iframe is same-origin and un-sandboxed by design, so it shares the
+renderer's main thread. There is no isolation to fall back on.
 
 The mitigations are all about not making it worse: never animate anything that reflows the iframe, and
 never put an `overflow` on an ancestor.

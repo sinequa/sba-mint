@@ -43,8 +43,9 @@ The router runs with `withHashLocation()`, so a real URL is `https://host/#/sear
 `<base href>` in `index.html`, consistently.
 
 The consequence bites whenever a link is built outside Angular: **everything before the `#` never reaches
-the router**. And it is the reason the skip links are `<button>` elements rather than `<a href="#id">` —
-a fragment there would be read as a navigation.
+the router**. It is also why the per-zone skip links are `<button>` elements rather than
+`<a href="#id">` — a fragment there would be read as a navigation. (The shell's own skip-to-content link
+is an anchor, with a click handler that moves focus.)
 
 ## Query parameters without a subscription
 
@@ -98,18 +99,23 @@ Route order is match order.
 
 </Accordion>
 
-<Accordion title="A URL carrying any parameter before the `#` opens an empty search page">
+<Accordion title="A parameter before the `#` breaks the library's URL parser">
 
-A real defect, on a live path. The library's query-parameter parser splits the **whole URL** on the first
-`?`, without accounting for the hash. So:
+A real defect, verified by running it. The library's query-parameter parser splits the **whole URL** on
+the first `?`, without accounting for the hash:
 
-| URL | what is parsed |
+| URL | what it parses |
 | --- | --- |
 | `https://host/#/search/all?q=hello&p=2` | `{ q: "hello", p: "2" }` |
 | `https://host/?utm=x#/search/all?q=hello&p=2` | `{ utm: "x#/search/all" }` |
 
-Observable: arrive through a link that carries anything before the hash — a campaign parameter, something
-an SSO proxy appended — and the search page opens blank. Text, tab, filters, sort and page are all lost.
+**The search page survives it**, and it is worth knowing why rather than assuming the worst. The page
+does not read the URL through that parser: it reads it through Angular's input binding, which handles
+the hash correctly. And the one place that does use the parser spreads the store's own values — text,
+tab, filters, sort, basket — **over** the parsed ones.
+
+So only `path` and `page` come from the parse, and the search page overwrites `page` from its own paging
+state. The exposure is elsewhere: any future consumer that trusts that parser on a full URL.
 
 </Accordion>
 

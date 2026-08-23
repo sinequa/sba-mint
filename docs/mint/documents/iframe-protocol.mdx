@@ -17,8 +17,9 @@ The confusing part first: **`preview.js` and `preview.css` live in this reposito
 repository loads them.** There is no `<script>` tag for them in `index.html`, and no code builds a URL
 to them.
 
-What Mint does is *publish* them. The build copies `src/assets` to `/assets/`, and copies the JavaScript
-a second time to `/preview/`:
+What Mint does is *publish* them, three times over. The build copies `src/assets` to `/assets/`, copies
+the JavaScript a second time to `/preview/`, and declares `preview.css` as a non-injected style entry —
+which emits it at the root as well:
 
 ```json title="angular.json" partial
 { "glob": "**/*.js", "input": "src/assets/", "output": "preview/" }
@@ -34,9 +35,11 @@ The link from `browserUrl` to a server-side `<script src="…/preview/preview.js
 halves are certain — the request does send `browserUrl`, and the build does produce a `preview/`
 directory that nothing here consumes. The server side cannot be verified from this repository.
 
-It is corroborated by the worker URL, which `preview.js` builds as
-`${window.origin}/app/<appname>/assets/worker.js` from an `appname` the **host** hands it on `init` — a
-script inside the iframe has no other way to know its own asset base.
+It is corroborated by the worker URL, which `preview.js` builds from an `appname` the **host** hands it
+on `init` — a script inside the iframe has no other way to know its own asset base. Note it has two
+branches: `${window.origin}/app/<appname>/assets/worker.js` normally, and
+`${window.origin}/assets/worker.js` when the origin is `localhost:4200`. That second branch is what the
+dev-proxy pitfall below is about.
 
 </Callout>
 
@@ -160,14 +163,18 @@ delivered for that document. Hence: empty for the first, normal from the second 
 
 </Accordion>
 
-<Accordion title="`ready` arrives twice, and a stale one resolves the wrong wait">
+<Accordion title="A duplicate `ready` can resolve the wait for the previous document">
 
-The iframe posts to `parent` *and* `parent.parent` to cover framesets. When the application already
-*is* `parent`, that means every host listener runs twice.
+Worth knowing as a **fixed** bug, because the fix is one condition and easy to remove by accident. The
+iframe posts to `parent` *and* `parent.parent` to cover framesets — and when the application already
+*is* `parent`, those are the same window, so every host listener ran twice for every message.
 
-The real trap is not the duplication but the staleness: a duplicate `ready` from the *previous* document
-can resolve the wait for the next one. The iframe side guards with a bind-once flag; Mint's side guards
-with its `event.source` check. The library's two listeners guard nothing.
+The guard is `parent.parent !== parent`, so the second post now happens only inside a real frameset. Its
+comment names what it buys beyond halving the volume: a duplicate `ready` from the *previous* document
+could resolve the wait for the next one.
+
+The iframe side also guards with a bind-once flag, and Mint's side with its `event.source` check. The
+library's two listeners guard nothing.
 
 </Accordion>
 

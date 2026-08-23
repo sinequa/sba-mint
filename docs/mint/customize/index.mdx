@@ -26,12 +26,15 @@ worth knowing before you spend a day looking.
 
 <Callout title="There is a dialog that lists every flag">
 
-`Ctrl+Shift+F`, for administrators only, opens a feature-flags dialog. It edits `general` **live in the
-store** — flags, feedback switches, logo URLs, converters — without a reload and without touching the
-JSON. Nothing is persisted to the server.
+`Ctrl+Shift+F` opens a feature-flags dialog. It edits `general` **live in the store** — flags, feedback
+switches, logo URLs, converters — without a reload and without touching the JSON. Nothing is persisted to
+the server.
+
+The shortcut itself is unconditional; it is the **dialog** that gates its content, so a non-administrator
+who presses it gets an "admin only" notice rather than nothing.
 
 It is the fastest way to find out what a flag does, and the best entry point into this section. With one
-caveat: **three of its twenty toggles control nothing at all.** `features.filters.homepage`,
+caveat: **three of its nineteen toggles control nothing at all.** `features.filters.homepage`,
 `features.allowChatDrawer` and `features.editablepartition` have no reader anywhere — the last one is
 especially misleading, because the gate that looks like its reader takes a similarly-named field from the
 *principal*, which is server state.
@@ -40,9 +43,9 @@ especially misleading, because the gate that looks like its reader takes a simil
 
 ## Where the files live
 
-Five of the six customisation files are resolved with a fallback — a side file of that name first, then
-the key of the same name inside the application's own blob. The `routes` file is a side file only, and it
-is matched **case-sensitively** while the others are not.
+All six customisation files resolve the same way — a side file of that name first, then the key of the
+same name inside the application's own blob. `routes` implements that rule in its own code rather than
+the shared resolver, which is why it is the one matched **case-sensitively**.
 
 The full inventory, key by key, with which ones have readers, is
 [Admin JSON files](../reference/admin-json-files.mdx). Read that before writing one.

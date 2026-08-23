@@ -12,9 +12,9 @@ running inside that iframe.
 <Callout title="The one fact that reframes everything else">
 
 The previewed document is a **separate document**, in a separate browsing context, served from a
-cached-content URL the query web service hands back. It is same-origin on purpose — the passage overlay
-has to read geometry out of it — and it is not sandboxed. So it shares the renderer's main thread, and a
-heavy document freezes the whole application.
+cached-content URL the query web service hands back. It is same-origin on purpose — Mint fetches that URL
+directly, both to validate it and to read a markdown conversion — and it is not sandboxed. So it shares
+the renderer's main thread, and a heavy document freezes the whole application.
 
 That boundary is where most of the surprises live, and it is why the protocol has a page of its own.
 

@@ -8,10 +8,10 @@ Mint's styling is CSS custom properties, in three layers. Only the middle one is
 
 <Callout type="warn" title="If you are looking for `src/themes/`, it does not exist">
 
-Neither does `src/theme.css`. Both were removed. A dead copy survives under `src/trash/` and is imported
-by nothing — editing it produces no effect at all, which is a confusing afternoon.
+Neither does `src/theme.css`. Both were removed, and any copy you find outside `src/styles/` is not
+imported — editing one produces no effect at all, which is a confusing afternoon.
 
-The live entry point is `src/styles.css`.
+The live entry point is `src/styles.css`, and the token sheets it imports from `src/styles/`.
 
 </Callout>
 
@@ -20,7 +20,7 @@ The live entry point is `src/styles.css`.
 | Layer | Where | What it holds | Yours? |
 | --- | --- | --- | --- |
 | **1 — design system mirror** | `src/styles/galactik-tokens.css`, and `…-dark.css` for the dark values | Primitives (twelve colour ramps), semantics (`--font-*`, `--bg-*`, `--stroke-*`, `--layer-*`), metrics (`--spacing-*`, `--radius-*`, `--size-*`, `--icon-*`, `--shadow-*`) | **No.** It is a faithful mirror of the design system. Rebrand by reassigning the semantics in layer 2. |
-| **2 — application layer** | the `:root` and `.dark` blocks of `src/styles.css` | Aliases every component actually uses — `--background`, `--foreground`, `--primary`, `--border`, `--card`, `--popover*`, `--sidebar*` (nine), `--tooltip*`, `--logo-*` (twelve), plus a few gap-fillers | **Yes. This is the override surface.** |
+| **2 — application layer** | the `:root` and `.dark` blocks of `src/styles.css` | Aliases every component actually uses — `--background`, `--foreground`, `--primary`, `--border`, `--card`, `--popover*`, `--sidebar*` (twelve), `--tooltip*`, `--logo-*` (eight names), plus a few gap-fillers | **Yes. This is the override surface.** |
 | **3 — library bridges** | `src/styles/agent-theme.css`, `src/styles/sonner-tokens.css`, `src/css-overrides/` | `--agt-*` gating for the agent, `--sonner-*` for the toasts, `--ast-*` for the assistant | Only when retheming that one library. |
 
 The reason layer 2 works is that every value in it points at a **semantic** token from layer 1 — which is

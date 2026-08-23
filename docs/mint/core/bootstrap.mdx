@@ -15,7 +15,7 @@ Mint uses both, and which side a provider is on decides what it can protect.
 
 ```mermaid
 flowchart TD
-  A["environment initialisers"] --> B["keyboard shortcuts, toasts, notifications"]
+  A["environment initialisers"] --> B["keyboard shortcuts, toasts, notifications, the agent renderer"]
   B --> C["application initialisers"]
   C --> D["bootstrapApp"]
   C --> E["callable, assistant"]
@@ -86,8 +86,9 @@ page.
       description: "Navigates to the error route with the message as a query parameter."
     },
     "signIn() fails": {
-      type: "no navigation",
-      description: "Returns false. The sign-in surface is expected to be showing already."
+      type: "it navigates itself",
+      description:
+        "The bootstrap's own catch does nothing here, but signIn does not need it: it redirects to /login with a return URL in credentials mode and on a 401, and to /error with the message for any other failure. An SSO re-authentication either reloads the page or goes to /error."
     },
     "initialize() fails": {
       type: "/error",
@@ -115,14 +116,22 @@ Not a bug, but it does mean branding cannot be verified from the login screen.
 
 </Accordion>
 
-<Accordion title="The application does not start and the error page says nothing useful">
+<Accordion title="The application lands on a bare static page that says nothing useful">
 
-The startup failure is written to `localStorage` under `errorMessage` — and **nothing reads it**. The only
-reader ever written lives in a static page that is no longer the redirect target, and the page that *is*
-the target ends with an empty `<script>` tag, the vestige of that removed reader.
+Distinguish two failures, because only one of them is silent.
 
-So the real cause is sitting in `localStorage`, never displayed and never cleared. Open the developer
-tools and read it there.
+**A failure inside the startup sequence** — including an empty `ROUTE_COMPONENTS` — is caught and routed
+to the application's own `/error` route **with the message as a query parameter**, and the error page
+displays it. Nothing is hidden.
+
+**A failure of `bootstrapApplication` itself** — an invalid provider configuration, before any of that
+runs — is the silent one. The entry point writes the diagnosis to `localStorage` under `errorMessage` and
+redirects to a static page. **Nothing reads that key.** The only reader ever written lives in a different
+static page that is no longer the redirect target, and the page that *is* the target ends with an empty
+`<script>` tag, the vestige of that reader.
+
+So on the static page, open the developer tools and read `localStorage` — it is never displayed and never
+cleared.
 
 </Accordion>
 

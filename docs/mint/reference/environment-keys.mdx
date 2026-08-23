@@ -53,7 +53,7 @@ Either the files are missing or the configuration should go.
     autoOAuthProvider: {
       type: "string",
       description:
-        "Omitted, it falls back to whatever the server's pre-login response names. Configuration wins over the server here — the opposite of authMode below."
+        "Omitted, it falls back to whatever the server's pre-login response names. Configuration wins over the server."
     },
     autoSAMLProvider: {
       type: "string",
@@ -62,33 +62,36 @@ Either the files are missing or the configuration should go.
     authMode: {
       type: "AuthMode",
       description:
-        "The server's value wins over yours, except for one case: an explicit credentials mode short-circuits pre-login entirely and clears both auto providers. Absent everywhere, the mode is unknown, which means try SSO then fall back to credentials."
+        "Your value wins, contrary to appearances: the write after pre-login is unconditional, but what it writes is a resolution that prefers an explicit authMode, then a bearer token, then your OAuth provider, then your SAML provider, and only then the server's. An explicit credentials mode also short-circuits pre-login entirely and clears both auto providers. Absent everywhere, the mode is unknown — try SSO, then fall back to credentials."
     },
     uiLanguage: {
       type: "string",
       description:
-        "Sent with every request. Leave it unset: the bootstrap binds it to Transloco's language changes, and that binding takes precedence over anything configured here. Setting it is a footgun, not a default."
+        "Sent in the BODY of requests that have one — the interceptor skips GET and HEAD. Leave it unset: the bootstrap binds it to Transloco's language changes, and that binding takes precedence over anything configured here. Setting it is a footgun, not a default."
     }
   }}
 />
 
-## Do not set these
+## Keys where the obvious reading is wrong
+
+Three of these are commonly written off as dead. Only one of them is.
 
 <TypeTable
   type={{
     loginPath: {
-      type: "read by nothing",
-      description: "Defaulted, and read by no code in the library — at the pinned version or the current one."
+      type: "live, despite its own deprecation tag",
+      description:
+        "@sinequa/atomic marks it read-by-nothing, and for itself that is true. But atomic-angular reads it in five places — the sign-in redirect, the auth guard, the navigation service. Setting it changes where an unauthenticated user lands and which URLs count as auth routes."
     },
     createRoutes: {
-      type: "already true",
+      type: "live, but redundant here",
       description:
-        "Marked as read-by-nothing in atomic, but atomic-angular does read it. Mint sets it through the bootstrap call, which is also the parameter's default — so setting it here is redundant."
+        "Same atomic-versus-atomic-angular split as above: atomic ignores it, atomic-angular reads it. Mint already sets it through the bootstrap call, which is also that parameter's default — so setting it in an environment file changes nothing."
     },
     logLevel: {
-      type: "inert at the pinned version",
+      type: "genuinely inert at the pinned version",
       description:
-        "At the version the lock pins, it is declared and forwarded nowhere. A newer atomic does wire it to the logger. Do not document it as working until the lock moves."
+        "At the version the lock pins it is declared and forwarded nowhere. A newer atomic does wire it to the logger — but the lock is what CI installs, so do not document it as working until the lock moves."
     },
     "bearerToken, userOverride, auth": {
       type: "runtime state",
@@ -124,7 +127,8 @@ that the property is actually filled in.
 getters on the live configuration object. Writing them through an environment file works only because the
 apply step intercepts and translates them into an `authMode`.
 
-Assigning one at runtime is silently a no-op. Set `authMode`.
+Assigning one at runtime is not silent either — they are getter-only, so in a module, which is always
+strict, the assignment **throws**. Set `authMode`.
 
 </Accordion>
 

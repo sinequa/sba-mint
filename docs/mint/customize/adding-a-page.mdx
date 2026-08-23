@@ -116,13 +116,17 @@ intended for `/widgets`, surprising anywhere else.
 
 </Accordion>
 
-<Accordion title="The whole application falls to the static 500 page">
+<Accordion title="The application lands on /error instead of your page">
 
-`bootstrapApplication` rejected. The most common cause when adding a page is an empty
-`ROUTE_COMPONENTS` — startup throws `No components registered`.
+The likely cause when adding a page is an empty `ROUTE_COMPONENTS`: startup throws
+`No components registered`.
 
-The real message is written to `localStorage` under `errorMessage` and displayed nowhere. Read it in the
-developer tools.
+The good news is that this one is **not** silent — the bootstrap catches it and navigates to `/error`
+with the message as a query parameter, which the error page displays. So read the URL.
+
+The genuinely silent failure is a different one: an invalid provider configuration, which makes
+`bootstrapApplication` itself reject and lands on a bare static page. See
+[Bootstrap](../core/bootstrap.mdx) for where that diagnosis hides.
 
 </Accordion>
 

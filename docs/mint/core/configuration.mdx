@@ -54,9 +54,9 @@ Inside the pre-login exchange, three different rules apply — and they are not 
       description: "Configuration first, then the server's pre-login response as a fallback."
     },
     authMode: {
-      type: "the server wins",
+      type: "the build wins here too",
       description:
-        "Overwritten unconditionally — with one exception: an explicit credentials mode short-circuits the exchange entirely and clears both auto providers and the bearer token."
+        "The write is unconditional, but the VALUE written is a resolution that prefers your configuration: an explicit authMode first, then a bearer token, then your OAuth provider, then your SAML provider, then the server's OAuth, then the server's SAML, then unknown. An explicit credentials mode is special only in that it short-circuits the pre-login request and clears both auto providers and the bearer token."
     }
   }}
 />
@@ -124,13 +124,18 @@ the app name is empty and pre-login fails.
 
 </Accordion>
 
-<Accordion title="`LOCALE_ID` is `fr-FR` and nothing is in French">
+<Accordion title="`LOCALE_ID` is `fr-FR`, and it is not the interface language">
 
-Structurally read, functionally inert. The only reader reached is a date pipe from the library, and that
-pipe passes Transloco's active language as a later argument — which overrides the injected locale. Mint
-uses no native `date`, `number` or `currency` pipe anywhere.
+It is hardcoded, and it does **not** set the interface language — that is Transloco's, and the two are
+independent. Mint uses no native `date`, `number` or `currency` pipe anywhere, so it changes no formatting
+either.
 
-So the value is not the application's locale. Do not treat it as one.
+But it is not inert, and this is the part worth knowing: **the agent and the assistant both send it to
+their backends**, as the `x-language` and `ui-language` headers of their connections. So `fr-FR` is
+announced for every user, whatever language they are reading the interface in.
+
+The one reader where it genuinely does nothing is a date pipe from the library, which passes Transloco's
+active language as a later argument and overrides it.
 
 </Accordion>
 
