@@ -120,7 +120,7 @@ run would win.
 
 The query string goes after the hash, and `f` is JSON that must be URL-encoded:
 
-```ts title="src/example.ts" partial
+```ts title="src/example.ts"
 const filters = [{ field: "docformat", operator: "in", values: ["pdf"] }];
 const url = `https://host/#/search?q=quarterly&t=documents&f=${encodeURIComponent(JSON.stringify(filters))}`;
 ```
