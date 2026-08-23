@@ -1,0 +1,142 @@
+---
+title: The home page and its widgets
+description: What the home page actually contains, the three surfaces a widget can appear on, the one flag that puts a facet there, and what an integrator can change without rebuilding.
+icon: House
+---
+
+The home page is short, and knowing exactly what is on it saves looking for things that are not.
+
+## What is actually on it
+
+In DOM order: a screen-reader-only heading; the logo, whose image **and** alt text both come from CSS
+custom properties; a search landmark with the search field; **conditionally** a filters bar; the widget
+tabs; and the preview sheet.
+
+That is all. There is no carousel, no "recent documents", no other widget.
+
+<Callout title="The home page issues a search you never asked for">
+
+After first render it runs a first-page query with no text, for one purpose: to populate the
+aggregations store so the facets have something to show. Without it there are no facets on the home
+page at all.
+
+</Callout>
+
+## The three surfaces
+
+The same four features appear in three places, and **which implementation renders them differs**.
+
+<TypeTable
+  type={{
+    "The home page tabs": {
+      type: "the library's widgets",
+      description:
+        "Four, hardcoded: recent searches, saved searches, bookmarks, collections. Order and composition are not configurable without a rebuild. A list panel, capped at five visible rows by a CSS ceiling on the host."
+    },
+    "The sidebar popovers": {
+      type: "the library's widgets",
+      description:
+        "Five — the same four plus alerts, which has no route and no configuration token, so it is reachable ONLY as a popover. And the whole group renders only under /search or /widgets: it is absent from the home page."
+    },
+    "The /widgets/* routes": {
+      type: "Mint's own components",
+      description:
+        "Four full pages, with the same class names as the library's. An ARIA grid, a real heading, day grouping for history, drag-and-drop reordering for collections. This is where creating and renaming happen."
+    }
+  }}
+/>
+
+## Putting a facet on the home page
+
+One flag, per filter, in the `filters` customisation JSON:
+
+```json title="filters customisation JSON"
+{
+  "filters": [{ "name": "Treepath", "column": "treepath", "display": "Sources", "homepage": true }]
+}
+```
+
+It is an **opt-in per facet**, not a global switch. With no entry carrying it, the home page's filters
+section does not exist — and the page checks that before rendering the section, deliberately, because
+the bar itself would otherwise render as soon as the store held any aggregation at all.
+
+<Callout type="warn" title="`features.filters.homepage` does nothing">
+
+There is a feature flag by that name, it appears in the flags dialog labelled "Filters on homepage", and
+**nothing reads it**. The home page hardcodes the attribute; the per-facet `homepage` key above is the
+real control.
+
+</Callout>
+
+## What an integrator can change
+
+| | Without a rebuild |
+| --- | --- |
+| Which facets appear on the home page | **yes** — `homepage: true` per filter |
+| The logo and its alt text | **yes** — the `general` JSON |
+| Autocomplete suggestion counts per category | **yes** — the `autocomplete` key |
+| Which tabs exist, and their order | no — hardcoded |
+| How many rows a widget shows | no — a token, plus a CSS ceiling |
+| The "See all" links | no — the four configuration tokens |
+
+## Pitfalls
+
+<Accordions>
+
+<Accordion title="The home page has no facets while /search has ten">
+
+No entry in the `filters` JSON carries `homepage: true`. And note the flag above is not it.
+
+</Accordion>
+
+<Accordion title="A red clear-all-filters button appears on the home page">
+
+The filters bar renders its clear button and basket chip whenever the query parameters store holds
+filters or a basket — state that survives navigating back from `/search`. Visible as soon as at least one
+facet is marked for the home page.
+
+</Accordion>
+
+<Accordion title="The widget panels opened from the sidebar have no title">
+
+The list panel's header renders its label only when it considers itself floating, and it decides that by
+injecting two popover components from `@sinequa/ui` that **Mint does not use at all** — Mint's popovers
+are galactik directives.
+
+So the injection never resolves, the panel is never "floating", and the title is never rendered.
+
+</Accordion>
+
+<Accordion title="The facet order never matches the current tab's query">
+
+The authorised-filters lookup sorts by the query name it reads from route data — but it reads it from a
+store provided at the **root**, so the route is the root route, whose data is empty. The query name
+therefore always falls back to the first query.
+
+Mechanism confirmed; the visible consequence was not run.
+
+</Accordion>
+
+<Accordion title="A widget's See-all link 404s">
+
+The four configuration tokens are what repoint those links under `/widgets/`. Their defaults point at
+top-level routes Mint does not declare, and the footer renders the button **unconditionally** — so
+without the overrides, every widget offers a broken link.
+
+</Accordion>
+
+</Accordions>
+
+## What's next
+
+<Cards>
+  <Card title="Bookmarks and collections" href="./bookmarks-and-collections.mdx">
+    Two of the four tabs, and where they can be managed rather than just listed.
+  </Card>
+  <Card title="Filters and facets" href="../search/filters-and-facets.mdx">
+    The `filters` JSON in full, including the whitelist rule.
+  </Card>
+  <Card title="Where user data lives" href="./storage.mdx">
+    What all four widgets read from.
+  </Card>
+</Cards>

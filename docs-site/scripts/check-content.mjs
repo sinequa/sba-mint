@@ -369,6 +369,70 @@ function checkDiagramLabels(source) {
   return problems;
 }
 
+/**
+ * Controle 10 — un guillemet double a l'interieur d'un attribut JSX entre guillemets doubles.
+ *
+ * `<Accordion title="A red "clear all" button">` ne compile pas : micromark s'arrete au
+ * troisieme guillemet et leve « Unexpected character `"` in attribute name ». Ce qui rend ce
+ * defaut couteux, c'est le MOMENT ou il se voit — la page entiere est remplacee par une
+ * frontiere d'erreur, en developpement comme au build, et le message ne nomme que la ligne
+ * et la colonne, jamais le fichier.
+ *
+ * Il echappe aux autres controles parce que la syntaxe est valide en Markdown : seul
+ * l'analyseur JSX s'en plaint. Et il est facile a produire, parce qu'un titre de piege cite
+ * volontiers un libelle de l'interface.
+ *
+ * La bonne reponse est de reformuler sans citation — un trait d'union, ou rien du tout.
+ * Doubler l'echappement fonctionnerait mais rend le titre illisible a la lecture du source.
+ */
+function checkJsxAttributeQuotes(source) {
+  const problems = [];
+  const lines = source.split(/\r?\n/);
+
+  let fence = null;
+  for (const [index, line] of lines.entries()) {
+    // Les fences sont exclus : un guillemet imbrique y est du code, pas du JSX.
+    const marker = /^[ \t]*(`{3,}|~{3,})/.exec(line);
+    if (marker) {
+      const char = marker[1][0];
+      if (fence === null) fence = char;
+      else if (fence === char) fence = null;
+      continue;
+    }
+    if (fence !== null) continue;
+
+    // Le code EN LIGNE est neutralise avant tout test : `role="grid" / "row"` est du
+    // Markdown, pas du JSX, et l'analyseur ne le lit jamais comme une balise. Sans cela
+    // le controle signale une page qui rend parfaitement.
+    const prose = line.replace(/`[^`]*`/g, "");
+
+    // Un attribut ouvert par `nom="`, son contenu, puis un guillemet de trop. On ne remonte
+    // pas jusqu'au guillemet fermant reel : c'est precisement ce qui est ambigu ici.
+    for (const match of prose.matchAll(/\b([A-Za-z_][\w-]*)="([^"]*)"([^"]*)"/g)) {
+      const [, name, value, tail] = match;
+      // `title="a" href="b"` est legitime : le troisieme guillemet ouvre un AUTRE attribut.
+      // On ne signale donc que si ce qui suit le guillemet fermant n'est pas un nom d'attribut.
+      if (/^\s*[A-Za-z_][\w-]*=$/.test(tail)) continue;
+      // Et si la balise s'est refermee entre les deux, le guillemet suivant appartient a une
+      // AUTRE balise : une ligne de tableau porte volontiers plusieurs elements JSX.
+      if (/[<>]/.test(tail)) continue;
+      problems.push({
+        line: index + 1,
+        message:
+          "guillemet double imbrique dans l'attribut `" +
+          name +
+          '` — « ' +
+          value +
+          '"' +
+          tail +
+          '" » ne compile pas, et la page entiere sera remplacee par une erreur. Reformuler sans citation.'
+      });
+    }
+  }
+
+  return problems;
+}
+
 /** Les marqueurs de code, cherches DANS les fences — l'inverse de `prose`. */
 function checkCodeMarkers(source) {
   const problems = [];
@@ -445,7 +509,7 @@ async function main() {
 
     checked++;
     const source = readFileSync(file, "utf8");
-    for (const problem of [...checkFrontmatter(source), ...checkBody(source), ...checkCodeMarkers(source), ...checkSequenceDiagrams(source), ...checkDiagramLabels(source), ...checkIcon(source, validIcons)]) {
+    for (const problem of [...checkFrontmatter(source), ...checkBody(source), ...checkCodeMarkers(source), ...checkSequenceDiagrams(source), ...checkDiagramLabels(source), ...checkJsxAttributeQuotes(source), ...checkIcon(source, validIcons)]) {
       problems.push({ page, ...problem });
     }
   }
