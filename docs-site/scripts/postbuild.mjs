@@ -301,7 +301,13 @@ const KNOWN_BROKEN = new Set([
   // que dans l'arbre fusionne. Les cibles actuelles seraient `/atomic/users/principal` et
   // `/atomic/integration/audit`.
   "/atomic/api/principal",
-  "/atomic/features/audit"
+  "/atomic/features/audit",
+  // Meme cas, dans l'autre sens : atomic-angular renvoie vers une page Mint que la
+  // reecriture a supprimee. Et le lien etait deja mort sur le fond — il pointe l'ancre
+  // d'une variable, `--agg-max-height`, qui n'existe plus nulle part : ni dans src/, ni
+  // dans le bundle d'atomic-angular. Le correctif est de RETIRER la phrase la-bas, pas de
+  // repointer le lien : la nouvelle page de tokens ne liste deliberement aucune variable.
+  "/mint/configurations/css-variables"
 ]);
 
 /** Un protocole (`http:`, `data:`, `mailto:`) ou un lien protocol-relative. */
