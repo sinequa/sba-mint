@@ -704,12 +704,12 @@ async function reflowCheck(cdp) {
 /**
  * Mint shows a modal "application under development" notice on every load: it lays an overlay
  * over the page and traps focus for 10 s, which makes every audited state look empty. The app
- * honours `?noDevNotice` to skip it (src/app2/app.component.ts) — always audit with it on.
+ * honours `?noDevNotice` to skip it (src/app/app.component.ts) — always audit with it on.
  */
 /**
  * The audited route, hash routing included.
  *
- * Mint routes on the fragment (`withHashLocation()`, app2/app.config.ts): `/search` really lives
+ * Mint routes on the fragment (`withHashLocation()`, app/app.config.ts): `/search` really lives
  * at `/#/search`, and such a URL has `/` for a pathname. Reading the pathname alone made the
  * harness look up the states of `/`, fall back to "default only", and — worse — consider any
  * rendered page as "on route", so a post-login redirect to `#/home` was audited as if it were the

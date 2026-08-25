@@ -237,7 +237,7 @@ entrée s'écrit `var(--agt-gate, <token galactik>)` :
   `unset` : `transparent` pour un fond, `currentColor` pour une bordure, la valeur héritée pour une
   couleur de texte — c'est-à-dire exactement ce que produit l'absence de règle aujourd'hui ;
 - sur `/chat`, `AgentLayoutComponent` pose la classe `agent-theme` sur `<html>`
-  (`app2/pages/agent/agent-theme.ts`), `--agt-gate` devient `initial` — garanti invalide — et chaque
+  (`app/pages/agent/agent-theme.ts`), `--agt-gate` devient `initial` — garanti invalide — et chaque
   `var()` se rabat sur son token galactik.
 
 Pour repasser en global, une ligne suffit : `--agt-gate: initial` sur `:root`. Les 9 fichiers du
@@ -272,7 +272,7 @@ tableau ci-dessous retrouveraient alors leurs couleurs d'un coup.
 
 | Fichier | Classes mortes |
 |---|---|
-| `app2/pages/assistant/assistant.layout.ts` | `text-muted-foreground` |
+| `app/pages/assistant/assistant.layout.ts` | `text-muted-foreground` |
 | `components/assistant/document-upload/assistant-upload.component.ts` | `text-muted-foreground` |
 | `components/cards/record/record-card.html` | `bg-muted` `text-card-foreground` |
 | `components/cards/slide/slide-card.html` | `bg-muted` `text-card-foreground` `text-primary` |
@@ -285,8 +285,8 @@ tableau ci-dessous retrouveraient alors leurs couleurs d'un coup.
 `components/preview/` a été traité entièrement (tokens **et** bascule des composants vers galactik),
 ce qui a retiré 4 fichiers et 5 classes de ce tableau. Le menu utilisateur de la sidebar l'a été
 ensuite (`sidebar-user-menu`, `-2` fichiers) : `components/user-menu/` a été **supprimé** au passage,
-ce composant n'étant plus monté nulle part depuis le passage à `app2`. Puis
-`app2/pages/agent/agent-page-layout.ts` (`-1` fichier, `-3` classes), en même temps que le thème de
+ce composant n'étant plus monté nulle part depuis le passage à la nouvelle application. Puis
+`app/pages/agent/agent-page-layout.ts` (`-1` fichier, `-3` classes), en même temps que le thème de
 l'agent. Les plus rentables ensuite : `text-muted-foreground` (4 fichiers), `text-destructive` (3),
 `text-primary` (2), `text-foreground` (2).
 
@@ -328,7 +328,7 @@ composant ne peut pas importer les deux — la bascule est donc atomique par fic
 ## Divers, même origine
 
 - `.scrollbar-stable` est mort (utilitaire maison de `theme.css`) mais encore utilisé dans
-  `app2/pages/assistant/assistant.layout.ts`. À remplacer par `scrollbar-gutter: stable`.
+  `app/pages/assistant/assistant.layout.ts`. À remplacer par `scrollbar-gutter: stable`.
 - Le style global des scrollbars a disparu (`scrollbar-color` sur `:root` + règles
   `::-webkit-scrollbar-thumb`). À rétablir dans `styles.css` avec les tokens si le rendu par défaut
   du navigateur ne convient pas.

@@ -18,7 +18,7 @@ type HomeTab = {
 /**
  * Toutes les entrées, et non une page de cinq.
  *
- * Le bouton « Load more » est désactivé pour ces widgets (app2/app.config.ts), donc une page de cinq
+ * Le bouton « Load more » est désactivé pour ces widgets (app/app.config.ts), donc une page de cinq
  * cachait le reste sans aucun moyen d'y accéder : ni à la souris, ni au clavier, où les flèches ne
  * parcouraient que les cinq premières lignes. La liste rend maintenant tout, et c'est le plafond de
  * hauteur posé sur l'hôte (plus bas) qui décide de ce qui est visible.

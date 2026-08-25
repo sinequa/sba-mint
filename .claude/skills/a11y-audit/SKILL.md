@@ -18,7 +18,7 @@ La route à auditer, `/home` par défaut. Si l'utilisateur n'en donne pas, deman
 ## Contexte fixe
 
 - **URL à auditer** : l'application route **sur le hash** (`withHashLocation()`,
-  `src/app2/app.config.ts`). Une page s'atteint par `https://localhost:4200/#/search?q=…`, jamais
+  `src/app/app.config.ts`). Une page s'atteint par `https://localhost:4200/#/search?q=…`, jamais
   par `/search`. Vérifier d'abord que le backend répond (`/api/v1/app` doit renvoyer 200 à travers
   le proxy) : sinon la page reste vide et **axe rapporte une page parfaitement propre**.
 - **Serveur de dev** : `npm start` → configuration `development`, **HTTPS** sur
@@ -32,7 +32,7 @@ La route à auditer, `/home` par défaut. Si l'utilisateur n'en donne pas, deman
 - **Certificat auto-signé** : Edge est lancé avec `--ignore-certificate-errors` sur un profil
   jetable — un Edge déjà ouvert sur le profil par défaut ignorerait le port de debug.
 - **Thème sombre** : classe `dark` sur `<html>`, synchronisée depuis les settings utilisateur
-  (`src/app2/app.component.ts:78`). Le script émule `prefers-color-scheme` **et** force la classe.
+  (`src/app/app.component.ts:78`). Le script émule `prefers-color-scheme` **et** force la classe.
 - **Sources des librairies en local** : `C:\dev\atomic-angular/projects/{galactik,atomic-ui,atomic-angular}`.
 
 ## Procédure
@@ -72,7 +72,7 @@ Chaque violation doit être reliée à **son** composant, puis rangée dans un d
 
 | Seau | Où corriger | Indices |
 |---|---|---|
-| **Mint** | `src/components/**`, `src/app2/**` | sélecteurs `app-*`, `widgets-*`, `search-*`, `sheet-previewer` |
+| **Mint** | `src/components/**`, `src/app/**` | sélecteurs `app-*`, `widgets-*`, `search-*`, `sheet-previewer` |
 | **Librairies** | `C:\dev\atomic-angular/projects/…` | `SearchBar`, `Tabs`, `Sidebar`, `Dialog` → galactik ; `filters-bar`, widgets métier → atomic-angular ; icônes, `TooltipDirective` → atomic-ui |
 | **Tiers** | contournement côté Mint uniquement | `@sinequa/assistant` (panneau de chat) |
 
@@ -93,7 +93,7 @@ toujours le dernier passage.
 
 - **La modale « application under development »** couvre la page et piège le focus 10 s à chaque
   chargement : tout état scanné pendant ce délai paraît vide et **axe rapporte une page propre**.
-  Le script ajoute `?noDevNotice=1` à l'URL, que l'app honore (`src/app2/app.component.ts`).
+  Le script ajoute `?noDevNotice=1` à l'URL, que l'app honore (`src/app/app.component.ts`).
 - **`app-root` existe avant que la route soit peinte** : chaque état attend le `readySelector`
   déclaré dans `states.mjs`, puis la stabilisation du DOM. Sans cela, seul le premier état est réel.
 - **Le thème peut être re-basculé par l'app** après la bascule forcée, ce qui produit un état

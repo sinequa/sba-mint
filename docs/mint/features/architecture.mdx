@@ -7,13 +7,7 @@ description: High-level overview of Mint's application architecture, technology 
 
 # Application Architecture
 
-This page describes the overall architecture of the Mint application located in `src/app2/`. It covers the technology stack, bootstrapping sequence, dependency injection model, and routing structure.
-
-<Callout type="info">
-
-All references in this page point to `src/app2/`, which is the current version of the application.
-
-</Callout>
+This page describes the overall architecture of the Mint application located in `src/app/`. It covers the technology stack, bootstrapping sequence, dependency injection model, and routing structure.
 
 ## Technology Stack
 
@@ -31,7 +25,7 @@ All references in this page point to `src/app2/`, which is the current version o
 
 ## Bootstrap Sequence
 
-The application entry-point is `src/app2/app.config.ts`. Two `provideAppInitializer` calls run sequentially at startup:
+The application entry-point is `src/app/app.config.ts`. Two `provideAppInitializer` calls run sequentially at startup:
 
 ```
 1. appInitializerFn          — configures the @sinequa/atomic layer
@@ -112,7 +106,7 @@ All routes except authentication require `AuthGuard`. Feature pages are **lazy-l
 
 ### Extended Route Data
 
-Routes can carry custom metadata via the `ExtendedData` type defined in `src/app2/routes.ts`:
+Routes can carry custom metadata via the `ExtendedData` type defined in `src/app/routes.ts`:
 
 ```typescript
 type ExtendedData = Data & {
@@ -125,7 +119,7 @@ type ExtendedData = Data & {
 
 ## Application Shell
 
-The `AppComponent` (`src/app2/app.component.ts`) renders:
+The `AppComponent` (`src/app/app.component.ts`) renders:
 
 - A `<sui-sidebar-provider>` wrapping the sidebar and the main content area
 - A `<router-outlet>` for page-level components

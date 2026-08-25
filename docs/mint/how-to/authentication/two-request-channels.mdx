@@ -148,7 +148,7 @@ cd node_modules && for p in @sinequa/*; do \
 Mint answers "yes" to the first two, which is why its `app.config.ts` keeps the interceptor chain and
 provides no client:
 
-```ts title="src/app2/app.config.ts"
+```ts title="src/app/app.config.ts"
 // The interceptor chain serves the HttpClient channel: @sinequa/agent and @sinequa/assistant
 // build their own requests and know nothing of the client.
 provideHttpClient(withInterceptors(appInterceptors)),

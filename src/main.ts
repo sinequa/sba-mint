@@ -14,8 +14,8 @@ import atomic from "../node_modules/@sinequa/atomic/package.json";
 import atomicAngular from "../node_modules/@sinequa/atomic-angular/package.json";
 import galactik from "../node_modules/@sinequa/galactik/package.json";
 import atomicUI from "../node_modules/@sinequa/ui/package.json";
-import { AppComponent } from "./app2/app.component";
-import { appConfig } from "./app2/app.config";
+import { AppComponent } from "./app/app.component";
+import { appConfig } from "./app/app.config";
 import { environment } from "./environments/environment";
 
 Object.assign(Datepicker.locales, fr, de);

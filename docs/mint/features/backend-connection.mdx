@@ -41,7 +41,7 @@ sequenceDiagram
 Every protected route uses `AuthGuard()` from `@sinequa/atomic-angular`. If the user is not authenticated when navigating to a guarded route, they are redirected to `#/login`.
 
 ```typescript
-// src/app2/routes.ts
+// src/app/routes.ts
 {
   path: "search",
   component: SearchLayoutComponent,
@@ -228,7 +228,7 @@ The chat feature (`/chat/**`) uses **Microsoft SignalR** for real-time bidirecti
 The connection lifecycle is handled in `AgentLayoutComponent`:
 
 ```typescript
-// src/app2/pages/agent/agent.layout.ts
+// src/app/pages/agent/agent.layout.ts
 this.signalRWebService.signalREvents$
   .pipe(takeUntilDestroyed(this.destroyRef))
   .subscribe(event => {
