@@ -48,10 +48,9 @@ async function run() {
     pageSize: 10,
   };
 
-  // The declared return type is Result, but the response also carries nextPage and
-  // previousPage, computed by the library. A cast is required, not an annotation:
-  // the promise resolves to Result.
-  const result = (await client.api.query.search(query)) as Result & ResultPages;
+  // nextPage and previousPage are computed by the library and declared in the
+  // return type, so an annotation is enough.
+  const result: Result & ResultPages = await client.api.query.search(query);
 
   if (result.$error) throw result.$error;
   return result;
@@ -68,7 +67,6 @@ async function run() {
 
 ```ts title="src/app/search.service.ts"
 import { Injectable, computed, inject, resource, signal } from "@angular/core";
-import type { Result, ResultPages } from "@sinequa/atomic";
 import { SINEQUA } from "./sinequa";
 
 @Injectable({ providedIn: "root" })
@@ -86,7 +84,7 @@ export class SearchService {
         text: params.text,
         page: params.page,
         pageSize: 10,
-      }) as Promise<Result & ResultPages>,
+      }),
   });
 
   readonly total = computed(() => this.results.value()?.rowCount ?? 0);
@@ -179,7 +177,7 @@ export function SearchUI() {
             text,
             page,
             pageSize: 10,
-          }) as Promise<Result & ResultPages>,
+          }),
       )
       .then((next) => active && setResult(next));
 
@@ -286,11 +284,14 @@ set.
 
 </Accordion>
 
-<Accordion title="TypeScript does not offer nextPage">
+<Accordion title="Where nextPage comes from">
 
-The declared return type is `Result`, which does not mention it, while the runtime value has it. An annotation
-is rejected — the promise resolves to `Result` — so it takes a cast, as the examples above do, or a call to
-`resultPages(result)`.
+It is not a server field: the library computes it from `page`, `pageSize` and `rowCount`, and declares it
+through `ResultPages` in the return type of `fetchQuery` — so `result.nextPage` type-checks as it stands.
+
+Before 2.5.0 the signature said `Result` alone and reaching it took a cast (`as Result & ResultPages`), which
+is why older code carries one. `resultPages(result)` computes the same fields from a bare `Result`, for a
+response that came from somewhere else.
 
 </Accordion>
 

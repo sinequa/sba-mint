@@ -11,7 +11,7 @@ Filters are a key part of the search experience, allowing users to refine result
 - [FiltersBarComponent](./filters-bar.md): Displays active filters as buttons, provides clear-all and basket management, and handles overflow.
 - [FilterButtonComponent](./filter-button.mdx): Represents an individual filter as a button, allowing removal or quick actions.
 - [MoreComponent](./more.md): Handles overflowed filters and provides access to additional filter controls.
-- [AggregationComponent](../aggregation.md): Renders a faceted filter (aggregation) with search, count, and tree/list support.
+- [AggregationComponent](../aggregation.mdx): Renders a faceted filter (aggregation) with search, count, and tree/list support.
 - [AdvancedFiltersComponent](./advanced-filters.md): Drawer-based UI for advanced filter management, including custom fields and suggestions.
 
 ## Usage Example
@@ -33,4 +33,4 @@ export class MyComponent {}
 
 - The filters system is highly modular; you can use only the components you need.
 - All filter state is managed via stores (`AggregationsStore`, `QueryParamsStore`, etc.), ensuring consistency across the UI.
-- For details on aggregation-specific features, see the [Aggregation documentation](../aggregation.md).
+- For details on aggregation-specific features, see the [Aggregation documentation](../aggregation.mdx).

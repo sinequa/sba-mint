@@ -303,12 +303,12 @@ Treat a falsy value as 1: `page: params.page || 1`, as every example above does.
 
 </Accordion>
 
-<Accordion title="getIdFromUrl returns the string &quot;undefined&quot;">
+<Accordion title="getIdFromUrl on a URL with no id">
 
-When `id` is absent it runs `decodeURIComponent(undefined)`, which yields the four-letter string
-`"undefined"` — a truthy value that then looks like a document id.
+It returns `undefined`, so `if (id)` behaves as you would expect.
 
-Check the parameter yourself before using it, or read it from `URLSearchParams`.
+Before 2.5.0 it ran `decodeURIComponent(undefined)` and returned the nine-character string `"undefined"` — a
+truthy value that read as a document id. Code that guarded against that string can drop the check.
 
 </Accordion>
 
@@ -317,6 +317,11 @@ Check the parameter yourself before using it, or read it from `URLSearchParams`.
 `QueryParams.filters` is `LegacyFilter[]`. A filter built with `filter.and(...)` and passed through
 `getUrlParamsFromQueryParams` comes back in the older shape, so it must go through `legacyFilterToFilter` before
 being assigned to `Query.filters`.
+
+That is deliberate, and it is why the conversion runs one way only. `LegacyFilter` carries `name` and
+`display` — the aggregation a filter came from and the label to show for it — which the structured `Filter`
+model has no room for. A filter panel needs both to render a chip and to know which filter to replace when the
+same field is filtered twice, so the URL shape keeps them. Going the other way would have to invent them.
 
 If that conversion is the only reason you are using the helpers, serialising your own state — as the Angular and
 React examples do — avoids a lossy hop.

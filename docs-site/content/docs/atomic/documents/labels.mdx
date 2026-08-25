@@ -232,24 +232,25 @@ To untag one document, use `remove`.
 
 </Accordion>
 
-<Accordion title="Audit records are inconsistent between the operations">
+<Accordion title="What the audit record of a label operation contains">
 
-`add` and `remove` send their audit event under `$auditRecord`, which is the key the library enriches with the
-session id and URL. `rename`, `delete`, `bulkAdd` and `bulkRemove` send it under a plain `auditEvents` key
-instead — so those events reach the server without that enrichment.
+Every mutation sends its event under `$auditRecord`, enriched with the audit `sessionid` and the current page
+URL, so label activity joins the same session as the searches around it.
 
-Nothing you can fix from the outside; it is listed as a defect. If your analytics depend on label operations,
-verify what actually arrives.
+Before 2.5.0, `rename`, `delete`, `bulkAdd` and `bulkRemove` sent theirs under a plain `auditEvents` key the
+server does not read as an audit record — those four were effectively not audited — and none of the six was
+enriched. If your analytics cover a period before that version, expect label events to be missing or
+session-less.
 
 </Accordion>
 
-<Accordion title="The `try`/`catch` inside the label calls catches nothing">
+<Accordion title="Errors surface at the call site">
 
-The label functions wrap their body construction in `try`/`catch`, but not the `await` — so those blocks catch
-nothing, and a rejected request propagates as expected. What they do hide is nothing at all; the point is that
-you should not *assume* they swallow errors either.
+A failing label call rejects, and the library logs it on the way through. Handle rejections at the call site as
+with any other call — nothing is swallowed.
 
-Handle rejections at the call site as with any other call.
+(Before 2.5.0 the `try`/`catch` in those functions wrapped the body construction rather than the `await`, so
+the logging never happened. The rejection always reached the caller.)
 
 </Accordion>
 
