@@ -1,4 +1,4 @@
-import { afterNextRender, Component, DestroyRef, computed, effect, inject } from "@angular/core";
+import { Component, computed, DestroyRef, effect, inject } from "@angular/core";
 import { toSignal } from "@angular/core/rxjs-interop";
 import { RouterOutlet } from "@angular/router";
 import { TranslocoPipe, TranslocoService } from "@jsverse/transloco";
@@ -13,9 +13,8 @@ import {
 } from "@sinequa/atomic-angular";
 import { SidebarInsetComponent, SidebarProviderComponent, SidebarTriggerComponent } from "@sinequa/ui";
 import { QueryClient } from "@tanstack/angular-query-experimental";
-import { MainSidebarComponent } from "./components/sidebar";
-import { UnderDevelopment } from "./components/under-development.dialog";
 import { injectCurrentUrl } from "../utils/routing";
+import { MainSidebarComponent } from "./components/sidebar";
 
 @Component({
   selector: "app-root",
@@ -63,14 +62,6 @@ export class AppComponent {
   constructor() {
     this.setupApplicationLanguage();
     this.applicationStore.updateReadyState(true);
-
-    // Avertissement « application en cours de développement » affiché une fois au démarrage.
-    // `?noDevNotice` le supprime : la modale pose un overlay et piège le focus pendant 10 s, ce qui
-    // rend la page inauditable par un outil automatisé (audit a11y, e2e). Le test porte sur `href`
-    // et non sur `search`, l'application pouvant être servie avec un routage à hash.
-    afterNextRender(() => {
-      if (!/[?&]noDevNotice\b/.test(location.href)) void UnderDevelopment.call();
-    });
 
     const controller = new AbortController();
 

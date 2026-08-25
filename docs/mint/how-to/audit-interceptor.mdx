@@ -29,7 +29,7 @@ This ensures no existing behaviour is broken.
 
 Add this line **before** any other code in `app.config.ts` (outside the `appConfig` object):
 
-```typescript title="src/app2/app.config.ts"
+```typescript title="src/app/app.config.ts"
 // Keep a reference to the original fetch before overriding it
 const { fetch: originalFetch } = window;
 ```
@@ -46,7 +46,7 @@ This line **must** come before `window.fetch = ...`. If you save the reference a
 
 Right after the line above, add:
 
-```typescript title="src/app2/app.config.ts"
+```typescript title="src/app/app.config.ts"
 window.fetch = async (...args) => {
   const [resource, config] = args;
 
@@ -72,7 +72,7 @@ At this point you have a working interceptor that does nothing extra. The follow
 
 You can inspect or log the outgoing request **before** calling `originalFetch`. The body of a `fetch` request is in `config.body`:
 
-```typescript title="src/app2/app.config.ts"
+```typescript title="src/app/app.config.ts"
 window.fetch = async (...args) => {
   const [resource, config] = args;
   const url = resource instanceof Request ? resource.url : String(resource);
@@ -104,7 +104,7 @@ window.fetch = async (...args) => {
 
 The `response` object from `fetch` can only be **read once**. If you want to inspect the body, you **must clone it** first — otherwise the caller will receive an already-consumed response and your app will break.
 
-```typescript title="src/app2/app.config.ts"
+```typescript title="src/app/app.config.ts"
 window.fetch = async (...args) => {
   const [resource, config] = args;
   const url = resource instanceof Request ? resource.url : String(resource);
@@ -138,7 +138,7 @@ Return `response`, not `responseClone`. The clone is only for reading. If you re
 
 Wrap the whole block in a `try/catch` to handle network failures gracefully:
 
-```typescript title="src/app2/app.config.ts"
+```typescript title="src/app/app.config.ts"
 window.fetch = async (...args) => {
   const [resource, config] = args;
   const url = resource instanceof Request ? resource.url : String(resource);
@@ -174,7 +174,7 @@ If you catch an error and don't re-throw it, Angular will think the request succ
 
 Here is the full interceptor combining all the steps above, ready to paste at the top of `app.config.ts`:
 
-```typescript title="src/app2/app.config.ts"
+```typescript title="src/app/app.config.ts"
 // Keep a reference to the original fetch before overriding it
 const { fetch: originalFetch } = window;
 
@@ -228,7 +228,7 @@ export const appConfig: ApplicationConfig = {
 
 Your `app.config.ts` file should look like this (only the relevant structure is shown):
 
-```typescript title="src/app2/app.config.ts"
+```typescript title="src/app/app.config.ts"
 // 1. Imports
 import { ... } from '...';
 
@@ -282,7 +282,7 @@ The following example is based on a real audit payload sent when a user closes a
 
 Extract the event type, document filename, and relevance score from each audit event:
 
-```typescript title="src/app2/app.config.ts"
+```typescript title="src/app/app.config.ts"
 const { fetch: originalFetch } = window;
 
 window.fetch = async (...args) => {
@@ -318,7 +318,7 @@ window.fetch = async (...args) => {
 
 Add a custom field to every audit event — for example a `customSource` property to tag where the event originated:
 
-```typescript title="src/app2/app.config.ts"
+```typescript title="src/app/app.config.ts"
 const { fetch: originalFetch } = window;
 
 window.fetch = async (...args) => {
@@ -366,7 +366,7 @@ The server will now receive each event with an extra `customSource` field inside
 
 Prevent `Preview_Close` events from being sent to the server entirely, by returning a fake successful response:
 
-```typescript title="src/app2/app.config.ts"
+```typescript title="src/app/app.config.ts"
 const { fetch: originalFetch } = window;
 
 window.fetch = async (...args) => {

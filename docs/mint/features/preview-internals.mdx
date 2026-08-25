@@ -38,7 +38,7 @@ There is no Drawer component. The `<preview>` element is rendered directly in th
 **Desktop (≥ 1024 px):**
 
 ```html
-<!-- src/app2/pages/search/search-all.html -->
+<!-- src/app/pages/search/search-all.html -->
 <preview
   [class]="cn(
     'absolute inset-0 size-full',
@@ -241,7 +241,7 @@ When the preview renders a document's content, named entities (companies, people
 The highlights are configured in `src/config/highlight.config.ts` and provided via the `HIGHLIGHTS` token:
 
 ```typescript
-// src/app2/app.config.ts
+// src/app/app.config.ts
 { provide: HIGHLIGHTS, useValue: PREVIEW_HIGHLIGHTS }
 ```
 

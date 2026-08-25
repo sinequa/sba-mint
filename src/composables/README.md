@@ -1,6 +1,6 @@
 # Composables
 
-Reusable Angular functions ("injectable function" pattern) shared between `src/app` and `src/app2`.
+Reusable Angular functions ("injectable function" pattern) shared between the application pages (`src/app`) and the components (`src/components`).
 
 ---
 

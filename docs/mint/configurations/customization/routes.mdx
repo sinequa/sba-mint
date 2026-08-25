@@ -42,12 +42,12 @@ We'll explore the routing configuration in detail, including how to define route
 
 ## The "routes.ts" file
 
-The core of our application's routing configuration resides in the `src/app2/routes.ts` file.
+The core of our application's routing configuration resides in the `src/app/routes.ts` file.
 This file defines an array of route objects that map URL paths to specific Angular components.
 
 The application uses Angular's standard `Route` type, but extends it with custom types `ExtendedRoute` and `ExtendedData` to include additional application-specific information.
 
-```typescript title="src/app2/routes.ts"
+```typescript title="src/app/routes.ts"
 import { Data, Route } from '@angular/router';
 // ...
 
@@ -150,13 +150,13 @@ The specifics of how this JSON file is used will be detailed in a separate secti
 
 ## Key Route Examples and Their Purpose
 
-Let's look at some important routes defined in `src/app2/routes.ts`:
+Let's look at some important routes defined in `src/app/routes.ts`:
 
 ### Authentication routes
 
 These handle user login, logout, and alternative authentication modes.
 
-```typescript title="src/app2/routes.ts"
+```typescript title="src/app/routes.ts"
 { path: 'login', component: AuthPageComponent },
 { path: 'logout', component: AuthPageComponent },
 { path: 'auth/:mode', component: AuthPageComponent },
@@ -169,7 +169,7 @@ The `auth/:mode` route accepts a dynamic `:mode` parameter to support different 
 This is typically the main landing page after a user logs in.
 It's protected by `AuthGuard` (user must be logged in) and the `queryNameResolver` pre-fetches the default query name before rendering.
 
-```typescript title="src/app2/routes.ts"
+```typescript title="src/app/routes.ts"
 {
   path: 'home',
   component: HomeComponent,
@@ -183,7 +183,7 @@ It's protected by `AuthGuard` (user must be logged in) and the `queryNameResolve
 This route loads the `AssistantLayoutComponent` on demand.
 The `data: { reuse: true }` property instructs the router to freeze the component state when navigating away and restore it when returning, so the assistant context is preserved without re-initialization.
 
-```typescript title="src/app2/routes.ts"
+```typescript title="src/app/routes.ts"
 {
   path: 'assistant',
   loadComponent: () => import('./pages/assistant/assistant.layout').then(m => m.AssistantLayoutComponent),
@@ -198,7 +198,7 @@ The `data: { reuse: true }` property instructs the router to freeze the componen
 The `/chat` path uses `AgentLayoutComponent` as a container and defines two lazy-loaded child routes: one to start a new chat session and one to resume an existing one by ID.
 Any unmatched sub-path redirects to `/chat/new`.
 
-```typescript title="src/app2/routes.ts"
+```typescript title="src/app/routes.ts"
 {
   path: 'chat',
   canActivate: [AuthGuard()],
@@ -222,7 +222,7 @@ Any unmatched sub-path redirects to `/chat/new`.
 The `/widgets` path uses a lazy-loaded layout component as a container.
 All child routes are also lazy-loaded, so each widget's code is only fetched when the user navigates to it.
 
-```typescript title="src/app2/routes.ts"
+```typescript title="src/app/routes.ts"
 {
   path: 'widgets',
   loadComponent: () => import('./pages/widgets/widgets.layout').then(m => m.WidgetsLayout2Component),
@@ -254,7 +254,7 @@ This handles the main search functionality.
 The `children` array with `path: '**'` acts as a wildcard, meaning any path under `/search/...` will render the `SearchAllComponent`.
 This is useful to keep the global layout for all search pages while using specific view for each search result types.
 
-```typescript title="src/app2/routes.ts"
+```typescript title="src/app/routes.ts"
 {
   path: 'search',
   component: SearchLayoutComponent,
@@ -269,7 +269,7 @@ This is useful to keep the global layout for all search pages while using specif
 
 These provide components for loading states, error display, and a general fallback mechanism.
 
-```typescript title="src/app2/routes.ts"
+```typescript title="src/app/routes.ts"
 { path: 'loading', component: LoadingComponent },
 { path: 'error', component: ErrorComponent },
 { path: '**', redirectTo: 'home', pathMatch: 'full' } // Wildcard: redirects any unmatched URL to 'home'
@@ -290,7 +290,7 @@ Here are a few focused examples to illustrate common routing patterns:
 
 This shows the simplest form of a route, mapping a path to a component.
 
-```typescript title="src/app2/routes.ts"
+```typescript title="src/app/routes.ts"
 // ...
 {
   path: 'some-feature', // The URL will be your-app.com/some-feature
@@ -303,7 +303,7 @@ This shows the simplest form of a route, mapping a path to a component.
 
 This route can only be accessed if the `AuthGuard` allows it (e.g., user is logged in).
 
-```typescript title="src/app2/routes.ts"
+```typescript title="src/app/routes.ts"
 // ...
 {
   path: 'profile',
@@ -319,7 +319,7 @@ This route can only be accessed if the `AuthGuard` allows it (e.g., user is logg
 
 This defines a main `/search` route with child routes for `/search/all` (generic search document) and `/search/slides` (slide focused result presentation).
 
-```typescript title="src/app2/routes.ts"
+```typescript title="src/app/routes.ts"
 // ...
 {
   path: 'search',

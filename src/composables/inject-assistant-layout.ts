@@ -24,8 +24,7 @@ import { injectUrlQueryParamsSync, UrlQueryParamInputs } from "./url-query-param
 type AssistantRef = Pick<AssistantComponent, "newChat" | "askAI" | "sqChat">;
 
 /**
- * Composable that encapsulates the shared logic of AssistantLayoutComponent
- * across app1 (legacy) and app2 (future).
+ * Composable that encapsulates the shared logic of AssistantLayoutComponent.
  *
  * Handles: query sync, chat state persistence (localStorage), saved chat restore,
  * principal-change recreation, and aggregation initialization.

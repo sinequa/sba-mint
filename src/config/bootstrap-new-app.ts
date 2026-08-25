@@ -3,8 +3,8 @@ import { bootstrapApplication } from "@angular/platform-browser";
 import { getState } from "@ngrx/signals";
 import { error } from "@sinequa/atomic";
 import { UserSettingsStore } from "@sinequa/atomic-angular";
-import { AppComponent } from "../app2/app.component";
-import { appConfig } from "../app2/app.config";
+import { AppComponent } from "../app/app.component";
+import { appConfig } from "../app/app.config";
 
 export function bootstrapNewApp() {
   bootstrapApplication(AppComponent, appConfig)
