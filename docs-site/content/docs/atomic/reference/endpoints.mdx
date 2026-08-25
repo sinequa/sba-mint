@@ -378,7 +378,7 @@ These are called for you by `login()` and `logout()`. Listed because their behav
       client: "password.sendResetEmail(userName)",
       free: "fetchSendPasswordResetEmail",
       returns: "PasswordResetEmailResponse",
-      note: "Throws in Node: reads window.location.origin unguarded.",
+      note: "Second argument is the redirect URL; required outside a browser.",
     },
   ]}
 />

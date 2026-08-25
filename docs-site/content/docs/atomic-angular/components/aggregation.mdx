@@ -71,6 +71,7 @@ import { AggregationComponent } from "@angular/atomic-angular";
 - Displays applied filter count
 - Supports clearing filters
 - Customizable item content via a projected `aggregationItem` template
+- Hides itself when there is nothing to display (see [Empty and missing aggregations](#empty-and-missing-aggregations))
 
 ### Methods
 
@@ -78,6 +79,46 @@ import { AggregationComponent } from "@angular/atomic-angular";
 - `apply()`: Applies the selected filters to the query
 - `loadMore()`: Loads additional aggregation items when available
 - `select()`: Sets the component in a state indicating it has a selection to be applied
+
+## Empty and missing aggregations
+
+A facet with nothing to display removes itself from the layout: the host element
+receives Tailwind's `hidden` class (`display: none`). The component is still
+instantiated — only its box disappears — so a parent laying its facets out with
+`gap` or `divide` utilities is left with no phantom slot.
+
+Two cases trigger it:
+
+| Case | Behaviour |
+|---|---|
+| The aggregation is **missing** — no entry in `AggregationsStore` matching `name` (then `column`), or an empty `[aggregation]` input in controlled mode | Hidden |
+| The aggregation resolves to **zero items** | Hidden, except for date aggregations and facets carrying an applied filter |
+
+Date aggregations are exempt from the zero-item rule: their custom range stays
+usable without a single bucket, which is why `<filter-button>` never disables a
+date filter either. A date facet is therefore only hidden when the aggregation
+cannot be resolved at all.
+
+The rule applies to `<Aggregation>` and to `<aggregation-list>`,
+`<aggregation-tree>` and `<aggregation-date>` used directly, so the behaviour is
+the same whichever entry point you use. Nothing to configure — no host-side
+`@if` is needed:
+
+```html
+<!-- renders nothing at all when the "Sources" aggregation is empty or absent -->
+<Aggregation name="Sources" column="sourcestr4" />
+```
+
+<Callout type="info">
+
+**An applied filter always keeps its facet visible.** For a list facet this is
+automatic — the current filter values are merged back into the item list, so a
+filtered list never resolves to zero items. A **tree** facet gets an explicit
+guard instead: applied paths are not merged back into its items, so a filtered
+tree can legitimately resolve to zero nodes, and hiding it would leave no way to
+clear the filter from the facet.
+
+</Callout>
 
 ## Controlled mode
 

@@ -253,10 +253,21 @@ sort by `start`.
 
 <Accordion title="Using fetchPreviewUrl">
 
-Do not. It bypasses the whole HTTP layer — no context, no headers, no error handling — and **returns nothing**
-whatever the server answered, so there is no way to get the URL back out of it.
+`fetchPreviewUrl(url)` fetches a cached rendition and resolves to it as text. Give it the
+`documentCachedContentUrl` of the preview data — an absolute URL is used as it stands, a relative one is
+resolved against `backendUrl`:
 
-The URL you need is `documentCachedContentUrl`, already in the preview data.
+```ts title="reading the rendition yourself" partial
+const preview = await client.api.preview.get(id, query);
+const html = await fetchPreviewUrl(preview.documentCachedContentUrl);
+```
+
+You rarely need it: an `<iframe>` pointed at that URL lets the browser fetch the rendition, with the session
+cookie, and renders it. Reach for `fetchPreviewUrl` when you want the markup itself — to post-process it, or
+to serve it from somewhere else.
+
+Before 2.5.0 it called the global `fetch` — no context, no headers, no error handling — and returned nothing
+whatever the server answered, so it was unusable.
 
 </Accordion>
 
