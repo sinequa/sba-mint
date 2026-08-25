@@ -1,0 +1,10 @@
+{
+  "title": "Assistant and agent",
+  "pages": [
+    "assistant-page",
+    "agent-page",
+    "attachments-and-upload"
+  ],
+  "defaultOpen": false,
+  "pagesIndex": "index"
+}

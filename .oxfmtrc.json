@@ -2,14 +2,8 @@
   "$schema": "./node_modules/oxfmt/configuration_schema.json",
   "embeddedLanguageFormatting": "off",
   "experimentalTailwindcss": {
-    "attributes": [
-      "class"
-    ],
-    "functions": [
-      "tv",
-      "cva",
-      "cn"
-    ],
+    "attributes": ["class"],
+    "functions": ["tv", "cva", "cn"],
     "preserveWhitespace": true
   },
   "tabWidth": 2,
@@ -29,6 +23,7 @@
     "**/package-lock.json",
     "docs/**/*",
     "docs-site/content/**/*",
-    "docs-site/build/**/*"
+    "docs-site/build/**/*",
+    "docs-site/app/components/docs/**/*"
   ]
 }

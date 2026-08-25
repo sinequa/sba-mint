@@ -51,7 +51,6 @@
 /* the Assistant markup uses plenty of plain Tailwind class names: scanning it lets Tailwind emit
    them, so css-overrides/bootstrap-to-tailwind.css only has to cover real Bootstrap classes */
 @source "../node_modules/@sinequa/assistant";
-@source not "../docusaurus/";
 
 :root {
   --mobile-header-height: 3.5rem;

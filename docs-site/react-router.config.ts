@@ -19,22 +19,23 @@ export default {
   async prerender({ getStaticPaths }) {
     const paths: string[] = [];
 
-    // Tous les chemins, `/api/search` compris — et cette route merite une note,
-    // parce qu'elle a un seuil de rupture.
+    // Tous les chemins, les trois routes `/api/search/*` comprises — et elles meritent
+    // une note, parce qu'elles ont un seuil de rupture qui explique leur nombre.
     //
     // React Router prerend une route ressource sous DEUX formes : le fichier servi,
     // et un `.data` destine a la navigation cliente. Ce `.data` n'est jamais lu — on
     // ne navigue pas *vers* une route ressource — et scripts/postbuild.mjs le
-    // supprime, avec les 8,68 Mo de ses semblables.
+    // supprime, avec ses semblables.
     //
     // Mais il est produit avant d'etre supprime, et au-dela d'environ 7 Mo sa
     // serialisation turbo-stream echoue : erreur au message vide, emise avant toute
-    // autre page, qui interrompt le prerender entier apres un seul fichier ecrit. Le
-    // loader repond 200 — rien ne pointe vers l'index de recherche — et augmenter
-    // --max-old-space-size n'y change rien.
+    // autre page, qui interrompt le prerender entier. Le loader repond 200 — rien ne
+    // pointe vers l'index de recherche — et augmenter --max-old-space-size n'y change
+    // rien.
     //
-    // L'index tient a 6,40 Mo grace a `sort: { enabled: false }` dans
-    // app/routes/search.ts. postbuild surveille ce seuil et le rappelle.
+    // Le plafond etant PAR ROUTE, l'index est decoupe par module. Voir l'en-tete de
+    // app/lib/search-index.ts pour la mesure et le cout assume ; postbuild surveille
+    // la taille de chacun des trois.
     for (const path of getStaticPaths()) paths.push(path);
 
     // Les DEUX extensions. Mint a 6 pages en .md et 32 en .mdx, et les copies des

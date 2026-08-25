@@ -40,6 +40,27 @@ const MD_EXT = new Set([".md", ".mdx"]);
 // `required` distingue une source dont l'absence est un defaut d'une source dont
 // l'absence est normale. `docs/` est dans ce depot. Les deux librairies sont dans
 // d'autres depots, absents d'un runner CI, et leur copie commitee prend le relais.
+//
+// `transform` dit si la source a besoin de la couche de compatibilite Docusaurus
+// (`:::`, useBaseUrl, titre a deviner, extension a promouvoir). Elle n'a plus qu'UN
+// consommateur, atomic-angular, et disparaitra avec la reecriture de sa documentation.
+//
+// `metas` dit d'ou vient la navigation, et c'est ce qui decide si la purge efface les
+// meta.json ou les epargne :
+//
+//   "source"     — ils viennent de la source et font autorite. La purge les efface avec
+//                  les pages, sinon le meta.json d'une section supprimee survit et
+//                  Fumadocs rend un dossier vide.
+//   "aggregator" — ils sont ecrits et maintenus ici, a la main, parce qu'on ne controle
+//                  pas le depot d'origine. La purge les epargne.
+//
+// `rootMeta` traite a part le meta.json de TETE, celui qui porte `root: true`, `icon` et
+// `description` : c'est lui qui fait l'onglet du selecteur de documentation et sa
+// couleur. Pour une librairie, ces trois valeurs sont une decision de ce site et pas de
+// la librairie — donc "aggregator", meme quand ses meta.json de section viennent de la
+// source. Sa liste `pages`, en revanche, doit etre reecrite a la main quand la librairie
+// reorganise ses sections. Une ligne par reecriture, et c'est le prix de ne pas laisser
+// une librairie decider de la presentation de cet onglet.
 const MODULES = [
   {
     name: "mint",
@@ -57,15 +78,31 @@ const MODULES = [
     into: "(mint)",
     transform: false,
     required: true,
+    metas: "source",
+    // Mint est dans ce depot : son meta.json de tete EST celui de l'agregateur.
+    rootMeta: "source",
     owns: rel => rel.startsWith("(mint)/")
   },
   {
     name: "atomic",
-    dir: path.join(siblings, "atomic", "docs"),
+    // Le CONTENU, pas la racine du paquet de documentation. Celle-ci porte aussi
+    // `README.md`, `DOCS-PLAYBOOK.md`, `scripts/` et `typecheck/` : viser la racine
+    // publierait le playbook comme une page et poserait l'arbre sous `atomic/content/`.
+    dir: path.join(siblings, "atomic", "docs", "content"),
     into: "atomic",
-    transform: true,
+    // Plus de transformation : ses pages sont du MDX natif Fumadocs, frontmatter complet
+    // et `<Callout>` ecrits a la source. Meme regime que Mint, `assertTitle` compris.
+    transform: false,
     required: false,
-    owns: rel => rel.startsWith("atomic/")
+    metas: "source",
+    rootMeta: "aggregator",
+    owns: rel => rel.startsWith("atomic/"),
+    // Les composants MDX voyagent avec le contenu — c'est le contrat de montage enonce
+    // dans docs/README.md du depot d'atomic. Sans eux ses pages ne rendent pas.
+    components: {
+      dir: path.join(siblings, "atomic", "docs", "components"),
+      into: path.join("app", "components", "docs", "atomic")
+    }
   },
   {
     name: "atomic-angular",
@@ -73,6 +110,8 @@ const MODULES = [
     into: "atomic-angular",
     transform: true,
     required: false,
+    metas: "aggregator",
+    rootMeta: "aggregator",
     owns: rel => rel.startsWith("atomic-angular/")
   }
 ];
@@ -386,6 +425,7 @@ async function normalizeLinks(report) {
       if (next === target) return match;
 
       report.rewrittenLinks.set(rel.split("/")[0], (report.rewrittenLinks.get(rel.split("/")[0]) ?? 0) + 1);
+      report.rewrittenDetails.push({ into: rel.split("/")[0], rel, from: target, to: next });
       return `](${next}${hash})`;
     });
 
@@ -406,6 +446,64 @@ async function walk(dir, base = dir) {
   return result;
 }
 
+const COMPONENT_EXT = new Set([".ts", ".tsx"]);
+
+/**
+ * Recopie les composants MDX qui voyagent avec le contenu d'un module.
+ *
+ * C'est la seconde moitie du contrat de montage d'une documentation portable : ses pages
+ * utilisent des composants qui lui appartiennent, et un hote qui ne les enregistre pas
+ * rend une page vide sans rien signaler. Les recopier plutot que les importer par-dessus
+ * la frontiere du projet evite d'etendre la racine de Vite au dossier voisin.
+ *
+ * Miroir, comme le contenu : on efface avant de remplir, sinon un composant supprime en
+ * amont survit ici. Mais SEULEMENT si la source est la — sur un runner CI qui ne clone que
+ * ce depot, effacer sans pouvoir remplir detruirait la copie commitee.
+ */
+async function syncComponents(mod) {
+  if (!mod.components || !existsSync(mod.components.dir)) return 0;
+
+  const dest = path.join(root, mod.components.into);
+  await rm(dest, { recursive: true, force: true });
+
+  let count = 0;
+  for (const rel of await walk(mod.components.dir)) {
+    if (!COMPONENT_EXT.has(path.extname(rel).toLowerCase())) continue;
+    const to = path.join(dest, rel);
+    await mkdir(path.dirname(to), { recursive: true });
+    await writeFile(to, await readFile(path.join(mod.components.dir, rel), "utf8"));
+    count++;
+  }
+  return count;
+}
+
+/**
+ * Supprime les dossiers devenus vides sous `dir`, en profondeur d'abord.
+ *
+ * La purge efface des fichiers, pas des dossiers : quand une librairie reorganise ses
+ * sections, les anciennes restent en dossiers vides. Sans consequence pour Fumadocs, qui
+ * n'y trouve aucune page — mais git a suivi leur contenu, et un `content/docs/atomic/api/`
+ * vide a cote d'un `start/` plein est exactement le genre de trace qu'on lit comme un
+ * oubli. Basculer atomic sur sa nouvelle arborescence en a laisse sept d'un coup.
+ *
+ * @returns Le nombre de dossiers supprimes.
+ */
+async function pruneEmptyDirs(dir) {
+  if (!existsSync(dir)) return 0;
+
+  let removed = 0;
+  for (const entry of await readdir(dir, { withFileTypes: true })) {
+    if (!entry.isDirectory()) continue;
+    const child = path.join(dir, entry.name);
+    removed += await pruneEmptyDirs(child);
+    if ((await readdir(child)).length === 0) {
+      await rm(child, { recursive: true, force: true });
+      removed++;
+    }
+  }
+  return removed;
+}
+
 async function run() {
   const report = {
     callouts: 0,
@@ -414,6 +512,7 @@ async function run() {
     unbalanced: [],
     currentFile: "",
     rewrittenLinks: new Map(),
+    rewrittenDetails: [],
     unresolvedLinks: []
   };
 
@@ -439,9 +538,27 @@ async function run() {
 
     // Purge par module, et seulement de ce que ce module possede. Une purge globale
     // effacerait les copies des modules absents.
+    //
+    // Les meta.json en font partie quand ils viennent de la source (`metas: "source"`),
+    // et c'est necessaire : sans cela le meta.json d'une section supprimee survit, et
+    // Fumadocs rend un dossier vide dans la navigation. C'est ce qui serait arrive en
+    // basculant atomic sur sa nouvelle arborescence, dont trois sections disparaissent.
     for (const rel of await walk(DEST)) {
-      if (!MD_EXT.has(path.extname(rel).toLowerCase())) continue;
-      if (mod.owns(rel.replaceAll("\\", "/"))) await rm(path.join(DEST, rel));
+      const posix = rel.replaceAll("\\", "/");
+      if (!mod.owns(posix)) continue;
+
+      if (MD_EXT.has(path.extname(rel).toLowerCase())) {
+        await rm(path.join(DEST, rel));
+        continue;
+      }
+
+      if (path.basename(rel) === "meta.json" && mod.metas === "source") {
+        // Celui de tete est epargne quand il appartient a l'agregateur : il n'est pas
+        // recopie ensuite, donc l'effacer le perdrait pour de bon.
+        const isRootMeta = posix === `${mod.into}/meta.json`;
+        if (isRootMeta && mod.rootMeta === "aggregator") continue;
+        await rm(path.join(DEST, rel));
+      }
     }
 
     let count = 0;
@@ -451,14 +568,16 @@ async function run() {
     for (const rel of await walk(mod.dir)) {
       const ext = path.extname(rel).toLowerCase();
 
-      // Les meta.json de Mint sont recopies, ceux des librairies non.
+      // Les meta.json suivent `metas` / `rootMeta` — voir le commentaire de MODULES.
       //
-      // La navigation vit a cote de la copie que git suit : dans `docs/` pour Mint,
-      // dont la source est dans ce depot, et directement dans content/docs/ pour
-      // les deux librairies, dont on ne controle pas les depots. C'est pour cela que
-      // l'effacement en tete de script epargne les meta.json.
+      // La navigation vit a cote de la copie que git suit. Pour Mint et pour atomic elle
+      // vient de la source, qui est ecrite pour Fumadocs. Pour atomic-angular elle est
+      // encore maintenue ici, a la main, en attendant sa reecriture.
       if (ext === ".json" && path.basename(rel) === "meta.json") {
-        if (mod.transform) continue;
+        if (mod.metas !== "source") continue;
+        // Le meta.json de tete de la source, quand l'agregateur possede le sien.
+        if (mod.rootMeta === "aggregator" && path.dirname(rel) === ".") continue;
+
         const to = path.join(DEST, mod.into, rel);
         await mkdir(path.dirname(to), { recursive: true });
         await writeFile(to, await readFile(path.join(mod.dir, rel), "utf8"));
@@ -510,10 +629,16 @@ async function run() {
       count++;
     }
 
+    const components = await syncComponents(mod);
+
     const suffix = mod.transform ? `, ${renamed} passe(s) en .mdx` : ` (copie telle quelle)${metas > 0 ? `, ${metas} meta.json` : ""}`;
-    console.log(`[sync-docs] ${mod.name}: ${count} fichier(s)${suffix}`);
+    const extra = components > 0 ? `, ${components} composant(s)` : "";
+    console.log(`[sync-docs] ${mod.name}: ${count} fichier(s)${suffix}${extra}`);
     total += count;
   }
+
+  const prunedDirs = await pruneEmptyDirs(DEST);
+  if (prunedDirs > 0) console.log(`[sync-docs] ${prunedDirs} dossier(s) vide(s) supprime(s)`);
 
   // 3. Les liens, une fois les trois modules en place : c'est le seul moment ou un
   //    lien inter-module resout.
@@ -527,8 +652,25 @@ async function run() {
     console.log(`[sync-docs] ${report.callouts} admonition(s) converties, dont ${report.titled} titree(s)`);
   }
   if (report.rewrittenLinks.size > 0) {
-    const parts = [...report.rewrittenLinks.entries()].map(([mod, n]) => `${mod || "mint"}: ${n}`);
+    const parts = [...report.rewrittenLinks.entries()].map(([into, n]) => `${into}: ${n}`);
     console.log(`[sync-docs] liens normalises — ${parts.join(", ")}`);
+  }
+
+  // Bloquant pour les modules dont la source est dans ce depot.
+  //
+  // Reparer un lien en silence le laisse faux a la source : la personne suivante qui le
+  // suit dans son editeur tombe sur un fichier inexistant, et le compteur affiche
+  // ci-dessus n'est lu par personne — c'est exactement comme cela qu'un `./flow.md`
+  // pointant vers `flow.mdx` a survecu. Pour les librairies la reparation reste un
+  // service rendu : on ne peut pas corriger leur depot depuis ici.
+  const owned = new Set(MODULES.filter(mod => mod.required).map(mod => mod.into));
+  const faulty = report.rewrittenDetails.filter(entry => owned.has(entry.into));
+  if (faulty.length > 0) {
+    const lines = faulty.map(entry => `  ${entry.rel} : ${entry.from} -> ${entry.to}`).join("\n");
+    throw new Error(
+      `${faulty.length} lien(s) a corriger DANS LA SOURCE :\n${lines}\n` +
+        `Les liens entre pages s'ecrivent en relatif AVEC l'extension reelle du fichier.`
+    );
   }
   if (report.unresolvedLinks.length > 0) {
     // Non bloquant : la sortie reelle est ce qui tranche, et postbuild la verifie.

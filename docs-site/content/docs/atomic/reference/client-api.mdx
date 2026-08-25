@@ -1,0 +1,259 @@
+---
+title: The client surface
+description: Every property and method of an AtomicClient, in one place — config, auth, http, api.
+icon: Boxes
+---
+
+A client is four things bolted onto one context: its configuration, its session, a raw HTTP layer, and the
+typed API. Nothing else.
+
+<Callout type="warn" title="@experimental">
+`createAtomicClient`, `getDefaultClient`, `AtomicApi` and `AtomicContext` carry the `@experimental` tag in the
+source. The shape may still change before it replaces the free functions. It is nonetheless the voice this
+documentation teaches, because it is the only one that supports more than one backend — see
+[The client](../core/client.mdx).
+</Callout>
+
+## Creating one
+
+```ts title="signature" partial
+function createAtomicClient(config: AtomicClientConfig): AtomicClient;
+function getDefaultClient(): AtomicClient; // the one the free functions use
+```
+
+`AtomicClientConfig` is `Partial<AppGlobalConfig>` — every configuration key, all optional — minus the three
+deprecated booleans (`useCredentials`, `useSSO`, `useSAML`, which are getters on `globalConfig` and have no
+client equivalent), plus two keys of its own:
+
+<TypeTable
+  type={{
+    httpAdapter: {
+      type: "HttpAdapter",
+      description: "Transport replacing fetch — e.g. createSpfxHttpAdapter(aadHttpClient).",
+    },
+    storagePrefix: {
+      type: "string",
+      default: '""',
+      description:
+        "Prefix on this client's Web Storage keys. Empty means it shares the session of the free functions. Two clients on different backends need distinct prefixes, or they overwrite each other's token.",
+    },
+  }}
+/>
+
+Every key is optional, `app` included: `initializeConfig()` derives `app` and `backendUrl` from the browser URL
+(`/app/<name>`) when they are missing. See [Configuration](../core/configuration.mdx) for the keys themselves.
+
+## Top level
+
+<TypeTable
+  type={{
+    config: {
+      type: "Readonly<Partial<AppGlobalConfig> & Record<string, unknown>>",
+      description: "Live view of the configuration. Mutated by configure(), so read it, do not snapshot it.",
+    },
+    storagePrefix: {
+      type: "string",
+      description:
+        "Read-only, and deliberately not inside config: it is fixed at creation and configure() cannot change it. Read it to tell two clients apart in a log.",
+    },
+    configure: {
+      type: "(config: Partial<AppGlobalConfig> & Record<string, unknown>) => void",
+      description: "Merges values in. Unknown keys are kept, which is how an application passes its own.",
+    },
+    initializeConfig: {
+      type: "() => Promise<CCAppPreLogin>",
+      description:
+        "Call once at start-up, before auth.login(). Resolves backendUrl and app, then settles the authentication mode from the server's pre-login response.",
+    },
+    context: {
+      type: "AtomicContext",
+      description: "@internal. The context every call runs on — present for the *WithContext functions, not for you.",
+    },
+  }}
+/>
+
+## `client.auth`
+
+<TypeTable
+  type={{
+    login: {
+      type: "(credentials?: Credentials) => Promise<boolean>",
+      description:
+        "Establishes a session by whatever mode is configured. May navigate away (oauth / saml). Concurrent calls await the first one.",
+    },
+    logout: {
+      type: "() => Promise<string | undefined>",
+      description:
+        "Deletes the cookie server-side and clears the local session. Returns the provider's logoutUrl when the server gave one — navigate to it yourself.",
+    },
+    isAuthenticated: {
+      type: "() => boolean",
+      description: "Synchronous, local only: is a token or a token-less session recorded for this client?",
+    },
+    hasSession: {
+      type: "() => Promise<boolean>",
+      description:
+        "Asks the server when nothing is stored, and never redirects. The one to call on a route guard.",
+    },
+    isRedirectPending: {
+      type: "() => boolean",
+      description:
+        "A provider redirect is in flight and has not produced a session yet. The guard is not consumed when it fires — see Handling a 401.",
+    },
+    clearSession: {
+      type: "() => void",
+      description: "Drops the local session and notifies subscribers. No round trip. logout() also deletes the cookie.",
+    },
+    getToken: { type: "() => string | null", description: "The stored CSRF token." },
+    setToken: {
+      type: "(token: string) => void",
+      description: "Stores a CSRF token and notifies tokenRefreshed subscribers. For a host that authenticates for you.",
+    },
+    on: {
+      type: "<K>(event: K, handler: (payload: AuthEventMap[K]) => void) => Unsubscribe",
+      description: "Per-client subscription to the five events below. Returns the unsubscribe — call it, or a component leak becomes a listener leak.",
+    },
+  }}
+/>
+
+### The five events
+
+`on` is the least discoverable part of the surface, so here is the whole of it:
+
+| Event | Payload | Fires when |
+|---|---|---|
+| `authenticated` | `{ authenticated: boolean }` | A sign-in completes — **or fails**. Read the payload |
+| `unauthorized` | `{ endpoint, error }` | A request came back `401`, just before it throws |
+| `requestFailed` | `{ endpoint, status, error }` | **Any** request ended on an error status, `401` included |
+| `tokenRefreshed` | `{ token }` | A token was stored, the sliding refresh included — so it is chatty |
+| `loggedOut` | `{}` | `logout()` completed its local cleanup |
+
+```ts title="subscribing, and stopping" partial
+// Returns the unsubscribe. Keep it: a component that forgets it leaks a listener.
+const stop = client.auth.on("requestFailed", ({ endpoint, status }) => {
+  console.warn(`${endpoint} answered ${status}`);
+});
+
+stop();
+```
+
+A handler that throws is swallowed on purpose: an observer must never break the flow it observes.
+
+Two things `on` is **not** for. Recovering a session on a `401` is `auth.recoverFromUnauthorized`, which also
+replays the request — `unauthorized` only lets you watch it happen
+([Handling a 401](../auth/handling-401.mdx)). And a per-request failure handler is `options`, not a global
+subscription.
+
+Worked examples in all three languages: [Session lifecycle](../auth/session.mdx) for the sign-in state,
+[Errors](../core/errors.mdx) for `requestFailed`. The free-function equivalent is `onAuthEvent(name, handler)`,
+subscribing on the default client.
+
+## `client.http`
+
+Five verbs, all generic in the response type, all going through the same authentication, retry and error
+handling as the typed API.
+
+```ts title="signatures" partial
+get<T>(endpoint, params?: URLSearchParams, options?: RequestOptions): Promise<T>;
+post<T>(endpoint, body: Record<string, unknown>, options?: RequestOptions): Promise<T>;
+put<T>(endpoint, body: Record<string, unknown>, options?: RequestOptions): Promise<T>;
+patch<T>(endpoint, body: Record<string, unknown>, options?: RequestOptions): Promise<T>;
+del<T>(endpoint, params?: URLSearchParams, options?: DeleteOptions): Promise<T>;
+```
+
+`del` takes `DeleteOptions`, which is `RequestOptions` plus a `body` — a few Sinequa delete endpoints expect
+one. Details and `RequestOptions` in [The HTTP layer](../integration/http-layer.mdx).
+
+## `client.api`
+
+Twelve namespaces. Each method is the free function of the same name with its trailing context parameter
+removed — so `client.api.query.search(query)` is `fetchQuery(query, ctx)`.
+
+<Files>
+  <Folder name="app" defaultOpen>
+    <File name="get(appName?) → CCApp" />
+    <File name="preLogin() → CCAppPreLogin" />
+  </Folder>
+  <Folder name="principal" defaultOpen>
+    <File name="get(options?) → Principal" />
+    <File name="list({ search?, isuser?, isgroup? }) → Principal[]" />
+    <File name="userid(id) → Principal" />
+    <File name="userids(ids) → Principal[]" />
+    <File name="search({ offset, limit, search }, signal?) → SecurityPrincipalSearchResponse" />
+  </Folder>
+  <Folder name="query" defaultOpen>
+    <File name="search(query, audit?, intent?) → Result" />
+    <File name="bulk(queries, mode?, audit?) → Result[]" />
+    <File name="intent(query) → QueryIntentMatch[]" />
+    <File name="export({ model, appName, query, article? }) → Response" />
+    <File name="aggregate(aggregation, query, audit?, count?) → Aggregation" />
+    <File name="sponsoredLinks(webservice, query) → LinkResult[]" />
+    <File name="similarDocuments(id, queryName, signal?) → Article[]" />
+  </Folder>
+  <Folder name="suggest">
+    <File name="get(name, text, filter?, kinds?, showSource?) → Suggestion[]" />
+    <File name="query(text, queryName) → Suggestion[]" />
+    <File name="field(text, fields, query?) → Suggestion[]" />
+  </Folder>
+  <Folder name="preview">
+    <File name="get(id, query) → PreviewData" />
+    <File name="textChunks(id, locations, highlights, query, left, right) → { chunks }" />
+  </Folder>
+  <Folder name="labels">
+    <File name="get · rights · add · remove · rename · delete · bulkAdd · bulkRemove" />
+  </Folder>
+  <Folder name="dataset">
+    <File name="get(ws, name, params?) → Result" />
+    <File name="getMany(ws, { datasets?, parameters? }) → DataSet<Result>" />
+    <File name="list(ws) → DatasetDescription[]" />
+  </Folder>
+  <Folder name="userSettings">
+    <File name="get · save · patch · reset" />
+  </Folder>
+  <Folder name="userProfile">
+    <File name="get · create · patch · deleteProperty" />
+  </Folder>
+  <Folder name="containers">
+    <File name="list · get · create · update · delete · listDocuments · deleteDocuments" />
+  </Folder>
+  <Folder name="password">
+    <File name="change(next, current?) → ChangePasswordResponse" />
+    <File name="sendResetEmail(userName) → PasswordResetEmailResponse" />
+  </Folder>
+  <Folder name="version">
+    <File name="version() → VersionResponse — a function, not a namespace" />
+  </Folder>
+</Files>
+
+`client.api.version` is the odd one: a function directly, where every sibling is an object.
+
+[Endpoints](./endpoints.mdx) has the same list with the REST path, the free function and the return type in one
+table.
+
+## Typing a wrapper
+
+`AtomicApi` and `AtomicClient` are both exported, so a service can be typed without repeating the shape:
+
+```ts title="src/search.ts" partial
+import type { AtomicApi, AtomicClient } from "@sinequa/atomic";
+
+// The whole client, when the wrapper needs auth or configuration too.
+export function createSearchService(client: AtomicClient) { /* … */ }
+
+// Just the API, when it does not — narrower, and untestable code cannot creep in.
+export function createQueries(api: AtomicApi) { /* … */ }
+```
+
+## What's next
+
+<Cards>
+  <Card title="Endpoints" href="./endpoints.mdx">
+    The same surface as a lookup table, with REST paths.
+  </Card>
+  <Card title="Configuration keys" href="./config-keys.mdx">
+    Every key of `AppGlobalConfig`, including the ones nothing reads.
+  </Card>
+  <Card title="The client" href="../core/client.mdx">
+    The guide: why a client rather than the free functions.
+  </Card>
+</Cards>

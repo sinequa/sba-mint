@@ -1,0 +1,169 @@
+---
+title: Theming
+description: How Mint supplies a theme to three libraries that do not ship one, why a single Tailwind pass is a constraint rather than a choice, and the gating mechanism that follows from it.
+icon: Paintbrush
+---
+
+The interesting problem here is not light and dark. It is that Mint consumes **three libraries with
+three different theming contracts**, has to satisfy all of them at once, and can only run **one** Tailwind
+pass to do it.
+
+<Callout title="Mint does not use the library's theme engine">
+
+`@sinequa/atomic-angular` ships a complete one — `THEMES`, `ThemeStore`, `ThemeProviderDirective`,
+`ThemeSelectorComponent`, `processCssVars`, and four more exports. **Mint references none of them.**
+
+Theming here is CSS custom properties plus a `.dark` class on `<html>`. Nothing else. Stated up front
+because the library's API is the first thing anyone finds.
+
+</Callout>
+
+## Why one Tailwind pass
+
+The obvious way to theme a library differently on one route is a second Tailwind bundle scoped to it.
+That was tried, and it does not work: **two bundles collide in `@layer utilities`.**
+
+The second bundle's `.hidden` outranked the first bundle's `.md:block`, and the sidebar disappeared. Layer
+order is global; two passes cannot both own `utilities`.
+
+So the constraint is: one pass, one set of utility classes, for everything.
+
+## The gate
+
+Which forces the per-route difference down to **values** rather than rules. Every token in the agent
+bridge is written as:
+
+```css title="src/styles/agent-theme.css"
+--color-background: var(--agt-gate, var(--bg-neutral-white));
+```
+
+`:root` sets `--agt-gate` to an **empty** value, so `var()` substitutes nothing, the declaration is
+invalid, and it is dropped. On the chat route a class on `<html>` sets it to `initial` — guaranteed
+invalid inside a `var()` — so the fallback applies.
+
+The rules exist everywhere; only their values are gated.
+
+<Callout type="warn" title="`@theme static` is load-bearing">
+
+The bridge declares its tokens in a `@theme static` block, not a plain one. The libraries read some
+variables as raw `var(--color-focus)` inside their own code, which Tailwind cannot detect — and would
+therefore tree-shake away.
+
+</Callout>
+
+## The three contracts
+
+<TypeTable
+  type={{
+    "@sinequa/agent": {
+      type: "--color-* through the gate",
+      description:
+        "Its own demo's theme.css is the reference shape. Mint reimplements it against galactik tokens, gated to the chat route, and imports the library's utilities.css for the handful of classes it defines itself."
+    },
+    "@sinequa/assistant": {
+      type: "--ast-* on :root",
+      description:
+        "About twenty-six tokens. The library ships its own dark block with an orange accent, duplicated across eighteen components, so it is injected at runtime — after the linked stylesheet. Which is why Mint's dark block uses :root.dark rather than a bare class: it needs the higher specificity to win."
+    },
+    "sonner-a11y": {
+      type: "--sonner-* on the toaster host",
+      description:
+        "The toasts render inside a shadow root, so no class from the page reaches them. Custom properties inherit through it; classes do not. Hence a token bridge and no dark block — every value already points at a semantic token."
+    }
+  }}
+/>
+
+The agent library also uses about twenty `light-dark()` functions, including on the host of its settings
+modal. Mint declares `color-scheme: light` on `:root` and `dark` on `.dark` purely so those resolve to
+the right branch — without it, every one falls back to light.
+
+## Where `.dark` comes from
+
+Four live writers: once after bootstrap, a reactive effect in the shell, a `prefers-color-scheme`
+listener that only acts in system mode, and the user's own choice in the account menu. Persisted through
+the user settings.
+
+The effect rather than the one-shot is deliberate: a sign-out followed by a sign-in never reloads the
+page, so a one-shot would leave the previous user's theme in place.
+
+## Pitfalls
+
+<Accordions>
+
+<Accordion title="Dark mode flashes white during startup">
+
+Nothing sets `.dark` before first paint, and the body's background token resolves to the light value. The
+class arrives only after `bootstrapApplication` resolves — which waits on the whole authenticated
+startup.
+
+So a dark-theme user sees a white page for the length of that round trip, then a hard switch. Fixing it
+means an inline script in `index.html`, before Angular.
+
+</Accordion>
+
+<Accordion title="A class works on the chat route and renders transparent everywhere else">
+
+The gate. `bg-background`, `text-foreground` and `text-muted-foreground` resolve to nothing off that
+route, because their tokens live only in the gated bridge.
+
+Observable and currently live in four places, including the mobile header — which is `fixed` and
+therefore lets page content scroll visibly underneath it. Use the application-layer token,
+`var(--background)`, not the agent's `--color-*` twin.
+
+</Accordion>
+
+<Accordion title="Two tokens in the application layer look like leftovers">
+
+`--sage-975` and `--bg-success-lighter` are referenced by the agent library and **absent from the design
+system**. They are declared to fill that gap. Removing them leaves the agent's settings modal with a
+transparent background.
+
+</Accordion>
+
+<Accordion title="Text renders in the system font, never in the intended one">
+
+There is no `@font-face` for the **text family** on the live path. The body rule and the design system's
+`--family-base` both name Hanken Grotesk, and galactik reads that token — but the only place it is
+actually declared is the stylesheet of the static error pages, which the application never loads.
+
+The font files themselves **are** in the repository and **are** shipped by the build. What is missing is
+only the rule that loads them. (FontAwesome, by contrast, brings its own `@font-face` rules through the
+vendor layer, which is why icons work and text does not.)
+
+</Accordion>
+
+<Accordion title="A label disappears into its own background in dark mode">
+
+A pair of semantic tokens that each lighten independently — a "black text" token and a "white surface"
+token both moving toward light. For an inverted surface, pair a light-on-dark font token with a white
+background token instead of relying on the default pair.
+
+</Accordion>
+
+<Accordion title="A second layer-order declaration is a latent trap">
+
+The entry point declares six layers before any import; the design-system sheet redeclares four, without
+`vendor` or `agent`. The first declaration wins, so it is a no-op today.
+
+The day import order changes and that sheet comes first, `vendor` would be appended **after**
+`utilities`, FontAwesome would outrank the utilities again, and a `sr-only @min-xl:not-sr-only` label
+would stay invisible at every width — which is exactly the bug the entry point's comment describes as
+solved.
+
+</Accordion>
+
+</Accordions>
+
+## What's next
+
+<Cards>
+  <Card title="CSS token layers" href="../reference/css-tokens.mdx">
+    The three layers, and which one you override.
+  </Card>
+  <Card title="Branding" href="../customize/branding.mdx">
+    What can be rebranded without a rebuild, and what cannot.
+  </Card>
+  <Card title="Errors" href="./errors.mdx">
+    The toasts whose colours depend on that token bridge.
+  </Card>
+</Cards>

@@ -1,5 +1,6 @@
 {
   "title": "Tutorial",
+  "icon": "GraduationCap",
   "pages": [
     "introduction",
     "updating",

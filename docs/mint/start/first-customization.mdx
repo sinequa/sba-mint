@@ -1,0 +1,172 @@
+---
+title: Your first change
+description: Replace Mint's logo, and learn the fallback layering that every other customisation in the application follows.
+icon: Palette
+---
+
+Replacing the logo is a small change on purpose. It is the shortest path through the layering
+Mint uses everywhere else: the server proposes, the application falls back, and the templates
+read a variable rather than a file.
+
+## Minimal example
+
+Three logo files live in `src/assets/logo/`. Point the fallbacks at your own and the interface
+changes on the next reload — no server, no administration, no rebuild of anything but the styles.
+
+```css title="src/styles.css"
+:root {
+  --logo-small-url: url("./assets/logo/my-mark.svg");
+  --logo-large-url: url("./assets/logo/my-logo.svg");
+  --logo-large-alt-url: url("./assets/logo/my-logo-on-dark.svg");
+  --logo-alt-text: "Contoso";
+}
+```
+
+Three files rather than one, because they are used at three sizes and on two backgrounds: a mark
+for the collapsed sidebar, a full logo for the home page, and a light-on-dark variant for the
+expanded sidebar, which is dark in both themes.
+
+## How it works
+
+The variable a template reads is never the one you set. Each is a fallback chain, and that is the
+whole mechanism.
+
+```mermaid
+flowchart TD
+  A["general JSON, in the administration"] --> B["ApplicationService.setGeneralApp() writes --logo-light-* and --logo-dark-* on html"]
+  C["src/styles.css — the --logo-*-url fallbacks"] --> D["--logo-small: var(--logo-light-small, var(--logo-small-url))"]
+  B --> D
+  D --> E["the template: bg-(image:--logo-small)"]
+```
+
+`ApplicationService.setGeneralApp()`, reached from `bootstrapApp()` through
+`applicationService.initialize()`, reads the app's `general` configuration and writes the CSS custom
+properties onto the `<html>` element: `--logo-light-small`, `--logo-light-large`,
+`--logo-light-sidebar`, their three `--logo-dark-*` counterparts, and `--logo-alt-text`. The
+declarations in `src/styles.css` are the second half of each chain — the value used when the server
+said nothing — and it consumes the dark trio as well as the light one.
+
+So the server wins when it speaks, and your files are what a fresh instance shows. Both are real
+answers — the first for a deployed customer instance, the second for the application you are
+building.
+
+<Callout title="Why not edit the token sheets">
+
+`src/styles/galactik-tokens.css` is a faithful mirror of the galactik design system, and
+`galactik-tokens-dark.css` its dark counterpart. Application values do not go there: an edit is
+lost the next time the mirror is refreshed, and the diff hides what you actually changed.
+Everything of yours belongs in `src/styles.css`, whose `:root` comes later and therefore wins.
+
+</Callout>
+
+## Recipes
+
+### Change the brand colour
+
+`--bg-primary-base` is the one to reach for: galactik's default scheme uses it for every filled
+surface — buttons, a checked switch, a checked checkbox — so a change shows up on every page.
+
+**Two blocks, not one**, and this is the part that catches everyone:
+
+```css title="src/styles.css"
+:root {
+  --bg-primary-base: var(--sage-600);
+}
+
+/* Required. Without it the change reverts in dark mode — see the pitfall below. */
+:root.dark {
+  --bg-primary-base: var(--sage-500);
+}
+```
+
+Two values because the dark theme is not a filter over the light one: it assigns each semantic
+token its own primitive. `--bg-primary-base` is `--sage-800` in light and `--sage-700` in dark, and
+a single override has to answer both questions.
+
+<Callout type="warn" title="Not --bg-accent-base">
+
+The obvious-looking accent token is a poor demonstration: its only real consumers are the date
+picker's "today" cell and some accents on the `/chat` page. `--accent`, which `src/styles.css`
+derives from it, is read by **nothing on the live path** — so changing it looks like a token that
+had no effect.
+
+</Callout>
+
+### Change the browser tab's title
+
+Two halves, and both are local.
+
+The **page** half comes from this repository: each route's `data.display` is a translation key, and
+the pages resolve it through transloco. The **static fallback** is `src/index.html`, whose `<title>`
+is what the tab shows before Angular has resolved anything.
+
+`general.name` from the customisation JSON is only a **prefix**: when the app declares one the title
+becomes `<name> - <page>`, and when it does not, the page title stands alone. So the server can brand
+the tab, and nothing breaks when it says nothing.
+
+## Pitfalls
+
+<Accordions>
+
+<Accordion title="The logo changed on the home page and not in the sidebar">
+
+Three variables, three places. The expanded sidebar uses `--logo-sidebar`, whose fallback is
+`--logo-large-alt-url` — the light-on-dark variant — because that sidebar is dark in both themes.
+Setting `--logo-large-url` alone therefore changes the home page and leaves the sidebar as it was.
+
+The collapsed sidebar is a fourth case: it shows `--logo-small`.
+
+</Accordion>
+
+<Accordion title="Nothing changes, and the file path is right">
+
+The value is a CSS `url()` resolved relative to `src/styles.css`, so `url("./assets/logo/x.svg")`
+means `src/assets/logo/x.svg`. A leading slash instead of `./` points at the served root, which is
+a different place and usually empty in development.
+
+The other half of this: an SVG that fails to load leaves the element blank rather than showing a
+broken-image marker, because these are `content:` and `background-image:` values, not `<img
+src>`. So a wrong path looks like a variable that had no effect.
+
+</Accordion>
+
+<Accordion title="A colour I set is right in light mode and reverts in dark">
+
+Not a primitive-versus-literal problem — a **specificity** one, and pointing at a primitive does
+not help.
+
+`galactik-tokens-dark.css` reassigns *semantic* tokens to other primitives and never touches the
+primitives themselves, and it does so under `:root.dark`. That selector is specificity (0,2,0),
+deliberately, so that it wins over the light values whatever the injection order. A `:root { … }`
+override in `src/styles.css` is (0,1,0), so in dark mode the dark sheet wins and your value
+disappears — whether you wrote `var(--sage-600)` or `#0f766e`.
+
+The fix is to write both blocks, `:root` and `:root.dark`, as the recipe above does. Preferring a
+primitive over a literal remains good practice for consistency with the palette, but it is not what
+makes an override survive the theme.
+
+</Accordion>
+
+<Accordion title="An inverted surface comes out light on light">
+
+A different trap, and a real one. `--font-neutral-black` and `--font-neutral-white` mean "the black
+text colour" and "the white text colour", and galactik lightens **both** in dark mode — so using
+them as a pair gives light text on a light ground.
+
+For a surface that has to invert, `--font-primary-dark` with `--bg-neutral-white` is the pair that
+actually does: roughly 11:1 in light and 10:1 in dark.
+
+</Accordion>
+
+</Accordions>
+
+## What's next
+
+<Cards>
+  <Card title="Filters and facets" href="../search/filters-and-facets.mdx">
+    The first customisation most integrations really need: which columns the user can narrow by.
+  </Card>
+  <Card title="Glossary" href="./glossary.mdx">
+    The terms this documentation uses that belong to Mint rather than to the platform.
+  </Card>
+</Cards>

@@ -86,12 +86,46 @@ function moduleOf(slugs: string[]): string {
 // La couleur vient d'une variable CSS nommee d'apres le module, definie dans app.css. Le
 // nom est derive de l'URL de l'onglet plutot que de son titre : l'URL est stable, le titre
 // est de la prose.
+/**
+ * Les URLs de chaque module, pour dire a fumadocs quel onglet est actif.
+ *
+ * Sans cela le selecteur de documentation se VIDE sur `/`, ce qui se lit comme une
+ * disparition. Reproduction : choisir « Atomic », puis « Mint ».
+ *
+ * `isLayoutTabActive` teste d'abord `tab.$folder`, et cherche alors une page correspondante
+ * dans `$folder.children`. Or `(mint)` declare `pagesIndex`, ce qui sort sa page d'index de
+ * `children` pour la porter dans `folder.index` — donc l'URL `/` ne s'y trouve JAMAIS, aucun
+ * onglet n'est actif, et `SidebarTabsDropdown` rend son `placeholder`… qu'aucun appelant ne
+ * fournit. D'ou un declencheur vide.
+ *
+ * Atomic n'a pas le probleme pour une seule raison : il liste `"index"` dans ses `pages`,
+ * donc son index EST un enfant. C'est cette asymetrie qui a livre la cause.
+ *
+ * `urls` est la voie prevue pour ce cas — « Detect from a list of urls (when not binded to
+ * page tree) » — et retirer `$folder` est sans risque : il n'est lu qu'ici, dans tout
+ * fumadocs-ui.
+ *
+ * Effet de bord souhaitable : l'onglet actif et sa COULEUR derivent desormais de la meme
+ * fonction, `moduleOf`. Les deux ne peuvent plus se contredire.
+ */
+const MODULE_URLS = new Map<string, Set<string>>();
+
+for (const page of source.getPages()) {
+  const module = moduleOf(page.slugs);
+  let urls = MODULE_URLS.get(module);
+  if (!urls) MODULE_URLS.set(module, (urls = new Set()));
+  urls.add(page.url);
+}
+
+
 function colorByModule(option: LayoutTab): LayoutTab {
   // "/" pour Mint (groupe de dossier invisible), "/atomic", "/atomic-angular".
   const slug = moduleOf(option.url.split("/").filter(Boolean));
 
   return {
     ...option,
+    $folder: undefined,
+    urls: MODULE_URLS.get(slug),
     icon: (
       <div
         className="rounded-lg border p-1.5 md:border-transparent md:bg-transparent md:p-0 [&_svg]:size-full"

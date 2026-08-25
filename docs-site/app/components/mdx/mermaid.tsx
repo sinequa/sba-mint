@@ -1,93 +1,20 @@
-import { useTheme } from "next-themes";
-import { use, useEffect, useId, useState } from "react";
-
-// Repris du site Fumadocs de sba-atomic-angular, ou il tourne deja sur 39 pages.
-// Deux differences avec l'original : pas de directive 'use client' (inutile hors
-// Next) et le commentaire biome-ignore, remplace par une explication.
+// Le diagramme est deja un SVG quand il arrive ici : lib/remark-mermaid-svg.ts l'a rendu
+// au build. Ce composant n'a donc plus qu'a le poser dans le document.
 //
-// `useTheme` vient de next-themes malgre l'absence de Next : c'est la
-// bibliotheque que le RootProvider de fumadocs-ui utilise pour le mode sombre,
-// dans toutes ses variantes de framework.
+// C'est tout l'interet de faire le rendu dans remark plutot que dans un composant : le
+// moteur ne part pas au navigateur, et ce fichier n'importe plus ni `mermaid`, ni
+// `next-themes`, ni `use`. Il ne reste aucun etat, donc aucune hydratation a rater.
 //
-// `mermaid` reste en import dynamique : la bibliotheque pese plus lourd que tout
-// le reste du bundle, et 94 des 233 pages seulement en ont besoin.
-export function Mermaid({ chart }: { chart: string }) {
-  const [mounted, setMounted] = useState(false);
-
-  // Le rendu de mermaid depend du DOM et du theme resolu : le faire au prerender
-  // produirait un SVG au mauvais theme, fige dans le HTML.
-  useEffect(() => {
-    setMounted(true);
-  }, []);
-
-  if (!mounted) return null;
-  return <MermaidContent chart={chart} />;
-}
-
-const cache = new Map<string, Promise<unknown>>();
-
-function cachePromise<T>(key: string, setPromise: () => Promise<T>): Promise<T> {
-  const cached = cache.get(key);
-  if (cached) return cached as Promise<T>;
-
-  const promise = setPromise();
-  cache.set(key, promise);
-  return promise;
-}
-
-function MermaidContent({ chart }: { chart: string }) {
-  const id = useId();
-  const { resolvedTheme } = useTheme();
-  const { default: mermaid } = use(cachePromise("mermaid", () => import("mermaid")));
-
-  mermaid.initialize({
-    startOnLoad: false,
-    securityLevel: "loose",
-    fontFamily: "inherit",
-    themeCSS: "margin: 1.5rem auto 0;",
-    theme: resolvedTheme === "dark" ? "dark" : "default"
-  });
-
-  // Le diagramme est passe a mermaid TEL QUEL, sans reecrire les `\n`.
-  //
-  // L'implementation de reference fait ici `chart.replaceAll("\\n", "\n")`, et c'est
-  // destructeur : `\n` est la syntaxe mermaid du retour a la ligne DANS une etiquette.
-  // `id1(("SelectionStore\n{article}"))` devenait un noeud coupe en deux. Les vrais
-  // retours a la ligne du diagramme, eux, arrivent deja comme tels.
-  //
-  // L'echec est RATTRAPE, et ce n'est pas de la prudence de principe : sans cela une
-  // erreur de mermaid remonte jusqu'a l'ErrorBoundary de root.tsx et remplace toute la
-  // page par « Oops! An unexpected error occurred. » — le lecteur perd le texte a cause
-  // d'un schema. Le diagramme degrade en sa propre source, qui reste lisible.
-  const result = use(
-    cachePromise(`${chart}-${resolvedTheme}`, () =>
-      mermaid.render(id, chart).then(
-        rendered => ({ ok: true as const, ...rendered }),
-        (error: unknown) => ({ ok: false as const, message: error instanceof Error ? error.message : String(error) })
-      )
-    )
-  );
-
-  if (!result.ok) {
-    return (
-      <figure className="fd-mermaid-failed my-6">
-        <figcaption className="text-fd-muted-foreground mb-2 text-sm">Diagram could not be rendered ({result.message}). Its source follows.</figcaption>
-        <pre className="overflow-x-auto">
-          <code>{chart}</code>
-        </pre>
-      </figure>
-    );
-  }
-
-  const { svg, bindFunctions } = result;
-
+// `chart` porte la source mermaid. Elle n'est pas rendue ici : elle existe pour la sortie
+// markdown de la page — celle du bouton « copier » et de l'alimentation LLM — ou
+// `getLLMText` la restitue en bloc de code. Declaree pour dire qu'elle est attendue, et
+// ignoree sciemment.
+export function Mermaid({ svg }: { svg: string; chart?: string }) {
   return (
     <div
-      ref={container => {
-        if (container) bindFunctions?.(container);
-      }}
-      // Le SVG vient de mermaid, a partir de diagrammes ecrits dans notre propre
-      // documentation : la source est de confiance.
+      // Un diagramme large defile dans sa propre boite plutot que d'elargir la page.
+      className="my-6 overflow-x-auto [&>svg]:mx-auto [&>svg]:h-auto [&>svg]:max-w-full"
+      // Le SVG vient de notre propre contenu, rendu par notre propre build.
       dangerouslySetInnerHTML={{ __html: svg }}
     />
   );

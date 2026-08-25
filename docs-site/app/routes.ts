@@ -11,7 +11,11 @@ import { index, route, type RouteConfig } from "@react-router/dev/routes";
 //
 // Les routes nommees sont declarees avant le splat, qui sinon avalerait tout.
 export default [
-  route("api/search", "routes/search.ts"),
+  // Un index de recherche PAR MODULE, et non un seul. La raison est un plafond dur par
+  // route ressource : voir l'en-tete de app/lib/search-index.ts.
+  route("api/search/mint", "routes/search.mint.ts"),
+  route("api/search/atomic", "routes/search.atomic.ts"),
+  route("api/search/atomic-angular", "routes/search.atomic-angular.ts"),
 
   // Integration LLM.
   route("llms.txt", "llms/index.ts"),

@@ -5,6 +5,12 @@
     "build": "ng build",
     "build:spfx": "npm run spfx:enable && ng build --configuration spfx-production",
     "docs:build": "cd docs-site && npm run build",
+    "docs:check": "node docs-site/scripts/check-content.mjs && node docs-site/scripts/check-links.mjs",
+    "docs:check:api": "node docs-site/scripts/check-imports.mjs && node docs-site/scripts/check-types.mjs",
+    "docs:check:content": "node docs-site/scripts/check-content.mjs",
+    "docs:check:links": "node docs-site/scripts/check-links.mjs",
+    "docs:check:imports": "node docs-site/scripts/check-imports.mjs",
+    "docs:check:types": "node docs-site/scripts/check-types.mjs",
     "docs:ci": "cd docs-site && npm ci",
     "docs:serve": "cd docs-site && npm start",
     "docs:start": "npm run start:docs",
@@ -31,7 +37,7 @@
     "watch": "ng build --watch --configuration development"
   },
   "lint-staged": {
-    "*.{js,ts}": "npm run lint",
+    "*.{js,ts}": "oxlint --no-error-on-unmatched-pattern",
     "*.{js,ts,scss,css,json}": "oxfmt --no-error-on-unmatched-pattern",
     "*.html": "prettier --write"
   },

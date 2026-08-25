@@ -1,0 +1,174 @@
+---
+title: Configuration keys
+description: Every key of AppGlobalConfig — what reads it, what it defaults to, and the three that nothing reads at all.
+icon: Settings2
+---
+
+The same object shape whether you pass it to `createAtomicClient()` or to `setGlobalConfig()`. Every key is
+optional. [Configuration](../core/configuration.mdx) is the guide; this is the list.
+
+## Identity of the backend
+
+<TypeTable
+  type={{
+    backendUrl: {
+      type: "string",
+      description:
+        "Origin of the Sinequa server, no trailing slash. Left empty, requests are relative — which is what you want behind a dev proxy. initializeConfig() derives it from the browser URL when absent.",
+    },
+    app: {
+      type: "string",
+      description:
+        "The Sinequa application name. initializeConfig() derives it from /app/<name> in the browser URL when absent, which is how an SPFx host that supplies it at start-up works.",
+    },
+    uiLanguage: {
+      type: "string",
+      description:
+        "Sent as ui-language in the body of every request that has one. Omitted entirely when unset, so the server keeps applying its own default.",
+    },
+  }}
+/>
+
+## Authentication
+
+<TypeTable
+  type={{
+    authMode: {
+      type: "AuthMode",
+      default: "AuthMode.unknown()",
+      description:
+        "The source of truth. A discriminated union: credentials | sso | oauth | saml | bearer | unknown. Build it with the AuthMode constructors.",
+    },
+    auth: {
+      type: "AuthOptions",
+      description: "The knobs below — timeout, storage, logger, fetch, recovery.",
+    },
+    userOverride: {
+      type: "{ username: string; domain: string }",
+      description: "Who to impersonate. Inert unless userOverrideActive is true.",
+    },
+    userOverrideActive: {
+      type: "boolean",
+      description: "Turns impersonation on. Requires the right server-side.",
+    },
+    bearerToken: {
+      type: "string",
+      description:
+        "Legacy. AuthMode.bearer(token) carries the token instead; this key is only read when the mode does not.",
+    },
+    autoOAuthProvider: {
+      type: "string",
+      description: "Legacy. Same relationship to AuthMode.oauth(provider).",
+    },
+    autoSAMLProvider: {
+      type: "string",
+      description: "Legacy. Same relationship to AuthMode.saml(provider).",
+    },
+    useCredentials: {
+      type: "boolean",
+      description:
+        "@deprecated. A read-only getter derived from authMode, non-enumerable so a spread does not copy it. Writing it through setGlobalConfig is translated into an authMode.",
+    },
+    useSSO: { type: "boolean", description: "@deprecated. See useCredentials." },
+    useSAML: { type: "boolean", description: "@deprecated. See useCredentials." },
+  }}
+/>
+
+<Callout title="These three are not settable on a client">
+`AtomicClientConfig` excludes `useCredentials`, `useSSO` and `useSAML` on purpose: they are getters defined on
+`globalConfig` alone, so a client has nowhere to put them. Pass an `AuthMode`.
+</Callout>
+
+## `auth` — the authentication knobs
+
+<TypeTable
+  type={{
+    timeoutMs: {
+      type: "number",
+      default: "10000",
+      description: "Applied to every authentication request. Not to ordinary API calls, which take their own signal.",
+    },
+    probeEndpoint: {
+      type: "string",
+      default: '"api/v1/principal"',
+      description: "The protected endpoint tryAutoAuthentication asks for to detect ambient SSO.",
+    },
+    storage: {
+      type: "{ session?: TokenStorage; local?: TokenStorage }",
+      description:
+        "Replaces Web Storage for tokens and auth markers. TokenStorage is three methods: get, set, remove. The seam that makes tests possible without mocking a module.",
+    },
+    logger: {
+      type: "AtomicLogger",
+      description:
+        "Four methods: debug, info, warn, error. Defaults to the library logger, which configureLogger drives.",
+    },
+    fetch: {
+      type: "typeof fetch",
+      description: "Transport override for instrumentation, proxying or tests.",
+    },
+    credentials: {
+      type: "RequestCredentials",
+      default: '"include"',
+      description: 'The credentials mode of every request. "include" is what carries the session cookie cross-origin.',
+    },
+    recoverFromUnauthorized: {
+      type: "(context: { endpoint, error }) => Promise<boolean>",
+      description:
+        "Called on a 401. Return true and the request is replayed once. Concurrent 401s share one call. Without it, a 401 simply surfaces as an UnauthorizedError.",
+    },
+  }}
+/>
+
+## Behaviour
+
+<TypeTable
+  type={{
+    aggregationCounts: {
+      type: "AggregationCounts",
+      description:
+        "Page size per aggregation name — the administrator's CCAggregation.count, which no query response repeats. Declare it once at start-up from api.app.get() so $hasMore is computed against the real page size. Names left out fall back to DEFAULT_AGGREGATION_COUNT (10).",
+    },
+  }}
+/>
+
+## Keys nothing reads
+
+Present in the type, accepted by `setGlobalConfig`, and never consulted by any code path in the library. Listed
+because their names suggest otherwise.
+
+| Key | What its name suggests | Reality |
+|---|---|---|
+| `loginPath` | Where to redirect an unauthenticated user | Defaults to `/login` and is read by nothing. Routing is yours; use `recoverFromUnauthorized` or the `unauthorized` event. |
+| `logLevel` | The logger's verbosity | Not read. Set the level with `configureLogger({ level })`. |
+| `createRoutes` | The library declares routes | Not read. Defaults to `false` and stays inert either way. |
+
+## Your own keys
+
+The type is generic, so application keys are first-class rather than tolerated:
+
+```ts title="src/config.ts" partial
+import { globalConfig } from "@sinequa/atomic";
+import type { AppGlobalConfig } from "@sinequa/atomic";
+
+type MyConfig = AppGlobalConfig<{ featureFlags: string[] }>;
+
+const flags = (globalConfig as Partial<MyConfig>).featureFlags ?? [];
+```
+
+Unknown keys read back as `unknown` rather than `any` — deliberately. They used to be `any`, which disabled type
+checking on the whole object, and that is how a key nobody ever read survived in there for years.
+
+## What's next
+
+<Cards>
+  <Card title="Configuration" href="../core/configuration.mdx">
+    The guide: what to set, when, and in which order.
+  </Card>
+  <Card title="Choosing an auth mode" href="../auth/index.mdx">
+    The decision tree behind `authMode`.
+  </Card>
+  <Card title="Testing" href="../integration/testing.mdx">
+    What `auth.storage`, `auth.fetch` and `auth.logger` are really for.
+  </Card>
+</Cards>

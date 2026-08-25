@@ -1,0 +1,336 @@
+---
+title: Text and paging
+description: The search box and the pager — with the pagination fields the library computes for you, and the arithmetic not to write.
+icon: TextSearch
+---
+
+A search box and a pager. The only thing that needs care is reading pagination back, because two of the useful
+fields are computed by the library rather than sent by the server.
+
+## A search box with a pager
+
+<CodeSample id="paging-complete" title="Search, page, and report the total">
+
+<Lang value="js">
+
+```ts title="src/search-ui.ts"
+import { createAtomicClient } from "@sinequa/atomic";
+import type { Query, Result, ResultPages } from "@sinequa/atomic";
+
+const client = createAtomicClient({
+  app: "<your-app>",
+  backendUrl: "https://<your-sinequa-server>",
+});
+
+await client.initializeConfig();
+await client.auth.login();
+
+const state = { text: "", page: 1 };
+
+export async function search(text: string) {
+  // A new search always starts at page 1: keeping the page would show an empty
+  // page 7 of a result set that now has two.
+  state.text = text;
+  state.page = 1;
+  return run();
+}
+
+export async function goToPage(page: number) {
+  state.page = page;
+  return run();
+}
+
+async function run() {
+  const query: Query = {
+    name: "<your-query>",
+    text: state.text,
+    page: state.page,
+    pageSize: 10,
+  };
+
+  // The declared return type is Result, but the response also carries nextPage and
+  // previousPage, computed by the library. A cast is required, not an annotation:
+  // the promise resolves to Result.
+  const result = (await client.api.query.search(query)) as Result & ResultPages;
+
+  if (result.$error) throw result.$error;
+  return result;
+}
+```
+
+</Lang>
+
+<Lang value="angular">
+
+<Tabs items={["search.service.ts", "search.component.ts"]}>
+
+<Tab value="search.service.ts">
+
+```ts title="src/app/search.service.ts"
+import { Injectable, computed, inject, resource, signal } from "@angular/core";
+import type { Result, ResultPages } from "@sinequa/atomic";
+import { SINEQUA } from "./sinequa";
+
+@Injectable({ providedIn: "root" })
+export class SearchService {
+  private readonly client = inject(SINEQUA);
+
+  readonly text = signal("");
+  readonly page = signal(1);
+
+  readonly results = resource({
+    params: () => ({ text: this.text(), page: this.page() }),
+    loader: ({ params }) =>
+      this.client.api.query.search({
+        name: "<your-query>",
+        text: params.text,
+        page: params.page,
+        pageSize: 10,
+      }) as Promise<Result & ResultPages>,
+  });
+
+  readonly total = computed(() => this.results.value()?.rowCount ?? 0);
+
+  /** A new search resets the page: page 7 of a two-page result set is empty. */
+  searchFor(text: string) {
+    this.page.set(1);
+    this.text.set(text);
+  }
+}
+```
+
+</Tab>
+
+<Tab value="search.component.ts">
+
+```ts title="src/app/search.component.ts"
+import { ChangeDetectionStrategy, Component, inject } from "@angular/core";
+import { SearchService } from "./search.service";
+
+@Component({
+  selector: "app-search",
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  template: `
+    <input
+      [value]="search.text()"
+      (change)="search.searchFor(value($event))"
+      placeholder="Search…"
+      aria-label="Search"
+    />
+
+    @if (search.results.isLoading()) {
+      <p>Searching…</p>
+    } @else if (search.results.value(); as result) {
+      <p>{{ search.total() }} document(s)</p>
+
+      <ol [attr.start]="(result.page - 1) * result.pageSize + 1">
+        @for (record of result.records; track record.id) {
+          <li>{{ record.title }}</li>
+        }
+      </ol>
+
+      <!-- undefined at the ends, so a falsy check is the whole guard -->
+      <button type="button" [disabled]="!result.previousPage" (click)="go(result.previousPage)">
+        Previous
+      </button>
+      <button type="button" [disabled]="!result.nextPage" (click)="go(result.nextPage)">Next</button>
+    }
+  `,
+})
+export class SearchComponent {
+  readonly search = inject(SearchService);
+
+  go(page: number | undefined) {
+    if (page) this.search.page.set(page);
+  }
+
+  value(event: Event) {
+    return (event.target as HTMLInputElement).value;
+  }
+}
+```
+
+</Tab>
+
+</Tabs>
+
+</Lang>
+
+<Lang value="react">
+
+```tsx title="src/SearchUI.tsx"
+import type { Result, ResultPages } from "@sinequa/atomic";
+import { useEffect, useState } from "react";
+import { ready, sinequa } from "./sinequa";
+
+export function SearchUI() {
+  const [text, setText] = useState("");
+  const [page, setPage] = useState(1);
+  const [result, setResult] = useState<Result & ResultPages>();
+
+  useEffect(() => {
+    let active = true;
+
+    ready
+      .then(
+        () =>
+          sinequa.api.query.search({
+            name: "<your-query>",
+            text,
+            page,
+            pageSize: 10,
+          }) as Promise<Result & ResultPages>,
+      )
+      .then((next) => active && setResult(next));
+
+    return () => {
+      active = false;
+    };
+  }, [text, page]);
+
+  /** A new search resets the page: page 7 of a two-page result set is empty. */
+  function searchFor(next: string) {
+    setPage(1);
+    setText(next);
+  }
+
+  if (!result) return <p>Searching…</p>;
+
+  return (
+    <>
+      <input
+        defaultValue={text}
+        onBlur={(event) => searchFor(event.target.value)}
+        placeholder="Search…"
+        aria-label="Search"
+      />
+
+      <p>{result.rowCount} document(s)</p>
+
+      <ol start={(result.page - 1) * result.pageSize + 1}>
+        {result.records.map((record) => (
+          <li key={record.id}>{record.title}</li>
+        ))}
+      </ol>
+
+      {/* undefined at the ends, so a falsy check is the whole guard */}
+      <button type="button" disabled={!result.previousPage} onClick={() => setPage(result.previousPage!)}>
+        Previous
+      </button>
+      <button type="button" disabled={!result.nextPage} onClick={() => setPage(result.nextPage!)}>
+        Next
+      </button>
+    </>
+  );
+}
+```
+
+</Lang>
+
+</CodeSample>
+
+## The pagination fields
+
+<TypeTable
+  type={{
+    page: { type: "number", description: "The page returned, one-based." },
+    pageSize: { type: "number", description: "As applied — the server's configured size when the query omits it." },
+    rowCount: { type: "number", description: "Documents matching the query. The number to display." },
+    nextPage: {
+      type: "number | undefined",
+      description:
+        "Computed by the library from page, pageSize and rowCount. Undefined on the last page — and undefined, not NaN, when the response carries no pagination at all.",
+    },
+    previousPage: { type: "number | undefined", description: "The same, for the other direction." },
+  }}
+/>
+
+`nextPage` and `previousPage` come from `resultPages()`, which the library applies to every search response. It
+is exported, so you can apply it yourself to a result you obtained another way:
+
+```ts title="computing them from any response" partial
+import { resultPages } from "@sinequa/atomic";
+
+const { nextPage, previousPage } = resultPages(result);
+```
+
+<Callout type="warn" title="Why this is not left to the caller">
+`Math.ceil(undefined / undefined)` is `NaN`, and every comparison against `NaN` is false — so a response with
+**no** pagination read exactly like one on its **last** page. Both are now reported as `undefined` explicitly,
+which a falsy check handles correctly.
+</Callout>
+
+## Accumulating pages instead of replacing them
+
+For an infinite scroll, keep the pages you already have. Each record carries `$page`, so you can tell where it
+came from:
+
+```ts title="appending, not replacing" partial
+const next = await client.api.query.search({ ...base, page });
+
+// $page is set by the library on every record.
+records.push(...next.records);
+```
+
+## Pitfalls
+
+<Accordions>
+
+<Accordion title="Keeping the page number across a new search">
+
+Change the text and stay on page 7, and a result set that now has two pages answers with nothing. It looks like
+"no results" for a query that has plenty.
+
+Reset the page whenever the text, the filters, the tab or the sort changes — anything that changes the result
+set.
+
+</Accordion>
+
+<Accordion title="TypeScript does not offer nextPage">
+
+The declared return type is `Result`, which does not mention it, while the runtime value has it. An annotation
+is rejected — the promise resolves to `Result` — so it takes a cast, as the examples above do, or a call to
+`resultPages(result)`.
+
+</Accordion>
+
+<Accordion title="Deriving the last page from rowCount">
+
+`Math.ceil(rowCount / pageSize)` is right often enough to be dangerous: `rowCount` may be capped by the engine,
+and an `aggregate` response has neither field. If you only need "is there a next page", read `nextPage`.
+
+</Accordion>
+
+<Accordion title="Searching on every keystroke">
+
+Each keystroke is a request, and the answers can arrive out of order — the user sees results for a prefix of
+what they typed. Debounce the input, and ignore a reply that is no longer current, as the React example does
+with its `active` flag.
+
+For suggestions rather than results, see [Autocomplete](./autocomplete.mdx), which also cancels in-flight requests.
+
+</Accordion>
+
+<Accordion title="pageSize: 0 to mean &quot;no limit&quot;">
+
+It is treated as "no pagination" rather than "everything", so `nextPage` and `previousPage` come back
+`undefined`. To fetch only facets and no documents, use `isFirstPage: true`; to read a large result set, page
+through it.
+
+</Accordion>
+
+</Accordions>
+
+## What's next
+
+<Cards>
+  <Card title="Query syntax" href="./query-syntax.mdx">
+    What the text field accepts beyond plain words.
+  </Card>
+  <Card title="Filtering results" href="./filters.mdx">
+    Narrowing the result set.
+  </Card>
+  <Card title="URL state" href="./url-state.mdx">
+    Putting the text and the page in the address bar.
+  </Card>
+</Cards>

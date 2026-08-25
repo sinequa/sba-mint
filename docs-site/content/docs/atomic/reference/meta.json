@@ -1,0 +1,13 @@
+{
+  "title": "Reference",
+  "pages": [
+    "endpoints",
+    "client-api",
+    "config-keys",
+    "types-map",
+    "helpers",
+    "migrating-from-1x"
+  ],
+  "defaultOpen": false,
+  "pagesIndex": "index"
+}

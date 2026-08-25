@@ -1,0 +1,352 @@
+---
+title: Result anatomy
+description: What a search returns — the documents, the facet counts, and the one field to check before trusting an empty result.
+icon: FileOutput
+---
+
+A search response carries the documents **and** the facet counts in one object. There is no second request for
+aggregations, and no assembling to do on your side.
+
+## Check `$error` first
+
+An empty result has two very different causes, and they arrive identically: no `records`, `rowCount: 0`.
+
+```ts title="the first thing to read" partial
+if (result.$error) {
+  // The request failed. Nothing else on this object was received.
+  showError(result.$error.message);
+} else if (result.rowCount === 0) {
+  // The corpus legitimately matched nothing.
+  showEmptyState();
+}
+```
+
+`$error` is set by the client and never by the server — it exists precisely so the two can be told apart. Code
+that reads only `records` reports "no results" for a backend answering `500` on a malformed filter, which is
+the hardest kind of bug to notice.
+
+## The response
+
+### Documents and counts
+
+<TypeTable
+  type={{
+    records: {
+      type: "Article[]",
+      description: "The documents of this page. See below for what an Article declares.",
+    },
+    rowCount: {
+      type: "number",
+      description: "Documents matching the query — the number to display, and the basis of pagination.",
+    },
+    totalRowCount: { type: "number", description: "Engine-level total, before some post-processing." },
+    cursorRowCount: { type: "number", description: "Rows the engine walked. A performance signal, not a count to show." },
+    page: { type: "number", description: "The page returned, one-based." },
+    pageSize: { type: "number", description: "Documents per page, as applied." },
+    "nextPage · previousPage": {
+      type: "number | undefined",
+      description:
+        "Added by this library, computed from the response. Undefined at the ends — and undefined, never NaN, when the response carries no pagination at all. Not declared on Result: type it as Result & ResultPages.",
+    },
+  }}
+/>
+
+### Facets, tabs and sorting
+
+<TypeTable
+  type={{
+    aggregations: {
+      type: "(Aggregation | TreeAggregation)[]",
+      description: "The facet counts, computed over the whole result set. Match them by `column` or `name`.",
+    },
+    tabs: {
+      type: "Tab[]",
+      description: "Each tab with its own count, from the query web service's tabSearch configuration.",
+    },
+    tab: { type: "string", description: "The tab actually applied." },
+    sort: { type: "string", description: "The sorting choice applied." },
+    hasRelevance: {
+      type: "boolean",
+      description:
+        "Whether the query had text to rank by. This is what decides which sorting choice is the default — a corpus listing has no relevance to sort on.",
+    },
+  }}
+/>
+
+### Language features
+
+Present only when the query web service is configured for them, which is why most are optional.
+
+<TypeTable
+  type={{
+    answers: {
+      type: "{ answers: Answer[] } | null",
+      description: "Short extracted spans that answer the question, each with a score and a source document.",
+    },
+    topPassages: {
+      type: "{ passages?: TopPassage[] } | null",
+      description: "Relevant passages found across the corpus rather than per document. Neural search.",
+    },
+    didYouMean: {
+      type: "DidYouMean",
+      description: "The spelling correction: what was typed, what it became, and which of the two was run.",
+    },
+    queryAnalysis: {
+      type: "QueryAnalysis",
+      description: "How the engine understood the query — lemmas, entities, synonyms, reformulations.",
+    },
+    queryIntents: {
+      type: "QueryIntent[] | undefined",
+      description:
+        "Optional, and the key is absent unless the query carries a query-intent configuration. Guard before iterating.",
+    },
+    attributes: {
+      type: "Attributes",
+      description: "Engine metadata: queryid (needed for strict refine), searchid, processing time.",
+    },
+  }}
+/>
+
+## `Article` — one document
+
+`Article` declares the columns every Sinequa index has:
+
+| Group | Fields |
+|---|---|
+| Identity | `id`, `rank`, `databasealias`, `containerid` |
+| Display | `title`, `displayTitle` (with highlight markup), `filename`, `fileext`, `docformat`, `doctype`, `size`, `modified`, `treepath`, `authors`, `collection`, `connector`, `flags` |
+| Links | `url1`, `url2`, `originalUrl`, `pdfUrl`, `thumbnailUrl` |
+| Relevance | `globalrelevance`, `documentweight`, `relevantExtracts` (HTML), `extracts`, `matchlocations`, `matchingpartnames`, `termspresence` |
+| Neural | `matchingpassages`, `$hasPassages` |
+| Security | `accesslists` |
+| Duplicates | `nearhash`, `exacthash`, `groupcount`, `$isDuplicate`, `$duplicateCount` |
+| Client-side | `$selected`, `$page` |
+
+**Everything else your index holds is not on the type.** Custom metadata — `sourcestr1`, a mapped
+`department` — exists on the object but is not declared, and its value may be a string, a comma-separated
+string, an array, or an array of `{ display, value }` objects depending on the column.
+
+`getMetadata` normalises all of those to `string[]`:
+
+<CodeSample id="result-render" title="Rendering a hit list, custom metadata included">
+
+<Lang value="js">
+
+```ts title="src/render.ts"
+import { createAtomicClient, getMetadata, getMetadataWithValues } from "@sinequa/atomic";
+import type { Article, Result } from "@sinequa/atomic";
+
+const client = createAtomicClient({
+  app: "<your-app>",
+  backendUrl: "https://<your-sinequa-server>",
+});
+
+await client.initializeConfig();
+await client.auth.login();
+
+const result: Result = await client.api.query.search({
+  name: "<your-query>",
+  text: "quarterly report",
+  pageSize: 10,
+});
+
+if (result.$error) throw result.$error;
+
+for (const record of result.records) {
+  console.log(describe(record));
+}
+
+function describe(record: Article) {
+  // Declared columns: read them directly.
+  const parts = [record.title, record.docformat, `${record.size} bytes`];
+
+  // Custom columns: always a string[], whatever shape the server sent.
+  const departments = getMetadata(record, "department");
+  if (departments.length) parts.push(departments.join(" / "));
+
+  // When you need the value behind the label — to filter on it, typically.
+  for (const { display, value } of getMetadataWithValues(record, "department")) {
+    console.log(`  facet on ${value}, shown as ${display}`);
+  }
+
+  // The highlighted snippet is HTML: render it as such, or strip it.
+  if (record.relevantExtracts) parts.push(record.relevantExtracts);
+
+  return parts.join(" — ");
+}
+```
+
+</Lang>
+
+<Lang value="angular">
+
+```ts title="src/app/hit.component.ts"
+import { ChangeDetectionStrategy, Component, computed, input } from "@angular/core";
+import { getMetadata } from "@sinequa/atomic";
+import type { Article } from "@sinequa/atomic";
+
+@Component({
+  selector: "app-hit",
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  template: `
+    <article>
+      <!-- displayTitle carries highlight markup; title is plain text. -->
+      <h3 [innerHTML]="record().displayTitle ?? record().title"></h3>
+
+      <p>
+        {{ record().docformat }} · {{ record().modified | date }}
+        @if (departments().length) {
+          · {{ departments().join(' / ') }}
+        }
+      </p>
+
+      @if (record().relevantExtracts) {
+        <p class="extract" [innerHTML]="record().relevantExtracts"></p>
+      }
+    </article>
+  `,
+})
+export class HitComponent {
+  readonly record = input.required<Article>();
+
+  /** Custom columns are not on Article, and their shape varies. */
+  readonly departments = computed(() => getMetadata(this.record(), "department"));
+}
+```
+
+</Lang>
+
+<Lang value="react">
+
+```tsx title="src/Hit.tsx"
+import { getMetadata } from "@sinequa/atomic";
+import type { Article } from "@sinequa/atomic";
+
+export function Hit({ record }: { record: Article }) {
+  // Custom columns are not on Article, and their shape varies.
+  const departments = getMetadata(record, "department");
+
+  return (
+    <article>
+      {/* displayTitle carries highlight markup; title is plain text. */}
+      <h3 dangerouslySetInnerHTML={{ __html: record.displayTitle ?? record.title }} />
+
+      <p>
+        {record.docformat} · {new Date(record.modified).toLocaleDateString()}
+        {departments.length > 0 && ` · ${departments.join(" / ")}`}
+      </p>
+
+      {record.relevantExtracts && (
+        <p className="extract" dangerouslySetInnerHTML={{ __html: record.relevantExtracts }} />
+      )}
+    </article>
+  );
+}
+```
+
+</Lang>
+
+</CodeSample>
+
+## `AggregateResult` — a different response
+
+A query sent with `action: "aggregate"` answers with four keys and nothing else:
+
+```ts title="the whole type" partial
+type AggregateResult = {
+  id: string;
+  queryName: string;
+  aggregations: (Aggregation | TreeAggregation)[];
+  attributes: Attributes;
+};
+```
+
+No `records`, no `rowCount`, no `page`, no `tab`. Casting one to `Result` makes twelve absent fields look
+present, and arithmetic on them yields `NaN` — where every comparison is false, so a response with *no*
+pagination reads exactly like one on its *last* page.
+
+## The `$` convention
+
+A `$`-prefixed field is added by the client, never sent by the server:
+
+| Field | On | Meaning |
+|---|---|---|
+| `$error` | `Result` | The request failed; nothing else was received. |
+| `$selected` | `Article`, `AggregationItem` | Your selection state, for you to maintain. |
+| `$page` | `Article` | Which page this document came from, when accumulating pages. |
+| `$hasMore` | `Aggregation` | More items are available than were returned. |
+| `$path`, `$level`, `$opened` | `TreeAggregationNode` | Computed when a tree is expanded. |
+| `$isDuplicate`, `$duplicateCount` | `Article` | Duplicate grouping. |
+| `$hasPassages` | `Article` | Whether neural passages were attached. |
+
+## Pitfalls
+
+<Accordions>
+
+<Accordion title="queryIntents is optional, and code assumed it was not">
+
+The server omits the key entirely unless the query carries a query-intent configuration. Iterating without a
+guard reads `undefined` while the type used to promise an array.
+
+```ts title="guard it" partial
+for (const intent of result.queryIntents ?? []) {
+  // …
+}
+```
+
+</Accordion>
+
+<Accordion title="records carry two fields Article does not declare">
+
+`fetchQuery` adds `value` (a copy of the title) and `type: "default"` to every record before returning it.
+Neither is on the `Article` type, and neither comes from the server.
+
+They exist for consumers that treat records and facet items uniformly. Do not rely on them: read `title`.
+
+</Accordion>
+
+<Accordion title="An extract is HTML, not text">
+
+`relevantExtracts`, `displayTitle` and a passage's `highlightedText` contain markup — `<b>` around the matched
+terms. Rendering them as text shows the tags; rendering them as HTML is what they are for, so sanitise if your
+framework does not.
+
+`extracts` is the structured form of the same thing, with locations and scores, when you need to place the
+highlights yourself.
+
+</Accordion>
+
+<Accordion title="Matching an aggregation by name when you meant column">
+
+`aggregations` entries have both. `name` is the aggregation's configured name; `column` is the index column it
+counts. A facet UI usually wants `column`, because that is what a filter needs:
+
+```ts title="find, then filter" partial
+const formats = result.aggregations.find((a) => a.column === "docformat");
+const applied = filter.eq(formats.column, item.value);
+```
+
+</Accordion>
+
+<Accordion title="Two users get different counts for the same query">
+
+That is correct behaviour. Security is applied in the index, per document, so results are already filtered by
+what the user may see. A document missing from your colleague's results is not a bug to chase client-side.
+
+</Accordion>
+
+</Accordions>
+
+## What's next
+
+<Cards>
+  <Card title="Aggregations" href="../search/aggregations.mdx">
+    Working with the facet counts that came back.
+  </Card>
+  <Card title="Language features" href="../search/nlp-features.mdx">
+    Answers, passages, spelling correction and query intents.
+  </Card>
+  <Card title="Errors" href="./errors.mdx">
+    What $error holds, and the exceptions the HTTP layer throws.
+  </Card>
+</Cards>
