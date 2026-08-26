@@ -140,7 +140,7 @@ import { filter } from "rxjs";
           </sidebar-menu-item>
 
           @if (isAdminOrDelegatedAdmin()) {
-            <sidebar-user-menu-content>
+            <sidebar-user-menu-content [aria-label]="fullname() || email()">
               <sidebar-menu-item>
                 <!-- group-data-[collapsible=icon]:size-9! — en mode réduit, la librairie force le bouton à 32px en
                      !important sur une boîte overflow-hidden, alors que l'avatar galactik medium mesure 36px

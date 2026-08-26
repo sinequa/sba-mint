@@ -1,4 +1,4 @@
-<button [menuTrigger]="userMenu">
+<button [menuTrigger]="userMenu" [attr.aria-label]="ariaLabel()">
   <ng-content />
 </button>
 <!-- La bordure ne vient pas de `dialogVariants` (contrairement au `select-menu` galactik, qui la pose) :

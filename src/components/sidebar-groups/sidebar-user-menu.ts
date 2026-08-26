@@ -1,5 +1,5 @@
 import { NgComponentOutlet } from "@angular/common";
-import { Component, computed, effect, inject, Injector, model, signal, Type, untracked } from "@angular/core";
+import { Component, computed, effect, inject, input, Injector, model, signal, Type, untracked } from "@angular/core";
 import { Router } from "@angular/router";
 import { Placement } from "@floating-ui/dom";
 import { provideTranslocoScope, TranslocoPipe, TranslocoService } from "@jsverse/transloco";
@@ -73,6 +73,10 @@ const isSupportedLanguage = (value: string): value is SupportedLanguage => SUPPO
   providers: [provideTranslocoScope("user-menu")]
 })
 export class SidebarUserMenuComponent {
+  // Nom accessible du bouton [menuTrigger] : le contenu projeté (avatar aria-hidden + bloc
+  // nom/e-mail) disparaît en sidebar réduite, laissant le bouton sans nom pour un lecteur d'écran.
+  readonly ariaLabel = input<string>(undefined, { alias: "aria-label" });
+
   AllThemes: { name: Theme; icon: Type<unknown> }[] = [
     { name: "light", icon: SunBrightIcon },
     { name: "dark", icon: MoonIcon },
