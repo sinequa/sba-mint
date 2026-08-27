@@ -1,18 +1,18 @@
 /*
-  Point d'extension officiel pour la personnalisation de marque d'un déploiement.
+  Official extension point for a deployment's brand customisation.
 
-  C'est le DERNIER import de styles.css : toute variable CSS que vous redéclarez ici gagne la
-  cascade sur galactik-tokens.css, galactik-tokens-dark.css et app-defaults.css, sans avoir besoin
-  de `!important`. C'est volontaire — ne réordonnez pas les imports dans styles.css.
+  This is the LAST import in styles.css: any CSS variable you redeclare here wins the cascade
+  over galactik-tokens.css, galactik-tokens-dark.css and app-defaults.css, with no need for
+  `!important`. That is deliberate — do not reorder the imports in styles.css.
 
-  Ce fichier n'est jamais modifié par Mint : c'est le seul endroit où écrire vos surcharges de
-  marque, pour que vos mises à jour depuis Mint (git pull / merge) ne touchent jamais vos couleurs,
-  et que vos couleurs ne créent jamais de conflit sur les fichiers que Mint fait évoluer.
+  Mint never edits this file: it is the one place to write your brand overrides, so a git
+  pull/merge from Mint never touches your colours, and your colours never conflict with the files
+  Mint evolves.
 
-  Deux méthodes possibles — voir MIGRATION-11.14.0.md §4.9 pour le détail complet :
+  Two supported recipes — see MIGRATION-11.14.0.md §4.9 for the full detail:
 
-  1. Redéfinir la rampe de primitives consommée par les composants "primary" (recommandé, cascade
-     automatiquement en clair ET en sombre) :
+  1. Redefine the primitive ramp consumed by the "primary" components (recommended, cascades
+     automatically in both light and dark):
 
      :root {
        --sage-50: #f4f7f6;
@@ -29,7 +29,7 @@
        --sage-975: #101c17;
      }
 
-  2. Personnaliser le logo (si non géré par la configuration admin JSON) :
+  2. Customise the logo (if not managed through the admin JSON configuration):
 
      :root {
        --logo-small-url: url("../assets/logo/my-mark.svg");
