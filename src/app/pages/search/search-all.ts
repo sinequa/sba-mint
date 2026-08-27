@@ -1,5 +1,5 @@
 import { NgComponentOutlet, NgTemplateOutlet } from "@angular/common";
-import { Component, computed, DestroyRef, effect, Injector, inject, input, signal, Type, untracked, viewChild } from "@angular/core";
+import { Component, computed, DestroyRef, effect, Injector, inject, input, signal, TemplateRef, Type, untracked, viewChild } from "@angular/core";
 import { SearchOverviewComponent } from "@components/assistant-overview";
 import { CardSkeleton } from "@components/cards/record/skeleton";
 import { PreviewComponent } from "@components/preview/preview";
@@ -30,9 +30,10 @@ import {
   SelectionStore,
   UserSettingsStore
 } from "@sinequa/atomic-angular";
-import { ButtonComponent, cn } from "@sinequa/galactik";
+import { BreakpointObserverService, ButtonComponent, cn } from "@sinequa/galactik";
 import { FilterIcon, FrownIcon, XMarkIcon } from "@sinequa/ui";
 import { injectInfiniteQuery } from "@tanstack/angular-query-experimental";
+import { HeaderExtrasService } from "@services/header-extras.service";
 import { EXTRACT_SHORTCUT_LABEL_KEY, RECORD_CARD_SELECTOR, TOGGLE_EXTRACT_EVENT } from "@components/cards/record/record-card";
 import { injectPageZones } from "../../../composables/page-zones";
 import { injectTabletBreakpoint } from "../../../composables/inject-tablet-breakpoint";
@@ -205,6 +206,10 @@ export class SearchAllComponent {
   // all injected services and stores
   protected readonly queryService = inject(QueryService);
   protected readonly selectionService = inject(SelectionService);
+  // true-mobile (768px) threshold: the global fixed header this component projects
+  // search-with-autocomplete into (via HeaderExtrasService) is itself md:hidden.
+  protected readonly breakpointService = inject(BreakpointObserverService);
+  private readonly headerExtras = inject(HeaderExtrasService);
 
   protected readonly appStore = inject(AppStore);
   protected readonly appFeatures = this.appStore.general()?.features;
@@ -230,6 +235,10 @@ export class SearchAllComponent {
   // all signals used in the component
   // breakpoint mobile set in the service is 768, but we want to use the sheet previewer for tablets as well
   isMobile = injectTabletBreakpoint().isTabletOrMobile;
+
+  // Projected into the global fixed mobile header (<768px) via HeaderExtrasService — experimental,
+  // rendered inline instead on the ipad range (768-1023px), where that header is itself hidden.
+  private readonly headerSearchTemplate = viewChild<TemplateRef<unknown>>("headerSearch");
 
   protected readonly result = signal<Result | undefined>(undefined);
   protected readonly queryText = signal<string>("");
@@ -535,6 +544,23 @@ export class SearchAllComponent {
     effect(() => {
       getState(this.queryParamsStore);
       this.hideFeedback.set(false);
+    });
+
+    // Project search-with-autocomplete into the global fixed mobile header (<768px) — see
+    // assistant.layout.ts for the same pattern. /search isn't route-reuse-cached, so
+    // destroyRef.onDestroy alone is enough cleanup (no detach-without-destroy case to handle).
+    effect(() => {
+      const template = this.headerSearchTemplate();
+      if (!template) return;
+      if (this.breakpointService.isMobile()) {
+        this.headerExtras.set(template);
+      } else {
+        this.headerExtras.clear(template);
+      }
+    });
+    destroyRef.onDestroy(() => {
+      const template = this.headerSearchTemplate();
+      if (template) this.headerExtras.clear(template);
     });
 
     // Update keys to retrigger the query when relevant parameters change

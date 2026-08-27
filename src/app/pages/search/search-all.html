@@ -5,6 +5,18 @@
   <page-zone-skip-links [zones]="zones.available()" (jump)="zones.focus($event.id, $event.event)" />
 </ng-template>
 
+<!-- <search> is the native landmark (role=search), carried by the page rather than by
+     search-with-autocomplete: that component also serves /home, and putting the landmark inside it
+     would leave two nested containers here — the landmark in the component, the jump target in the
+     page. One element owns the role, the id and the tabindex — wherever this template is outlet'd
+     to (inline, or projected into the global fixed mobile header via HeaderExtrasService, see
+     search-all.ts), it stays that single element. -->
+<ng-template #headerSearch>
+  <search id="search-zone-query" data-page-zone="query" tabindex="-1" class="block w-full" [attr.aria-label]="'searchZones.query' | transloco">
+    <search-with-autocomplete class="w-full" />
+  </search>
+</ng-template>
+
 <!-- Result categories, shared by both branches: same markup, and it is the target of Alt+2.
      <nav> is defensible rather than excessive — activating a tab is a real router.navigate, and the
      overflow menu holds routerLink anchors. A tablist inside a nav is legal: nav constrains no
@@ -151,26 +163,17 @@
       <ng-container *ngTemplateOutlet="zoneSkipLinks" />
       <h1 class="sr-only">{{ "searchResults" | transloco }}</h1>
 
-      <!-- <search> is the native landmark (role=search), carried by the page rather than by
-           search-with-autocomplete: that component also serves /home, and putting the landmark
-           inside it would leave two nested containers here — the landmark in the component, the jump
-           target in the page. One element owns the role, the id and the tabindex.
-           The padding moves onto the wrapper: a focus ring has to hug the search bar, not the bar
-           plus 32px of empty space.
-
-           `pb-4` matches the desktop branch's `py-4`. Without it this branch had NO bottom padding at
-           all: `pt-11 md:pt-0` only ever set the top, so between 768px and 1024px — still the mobile
-           branch, since the threshold is 1024 — the field sat flush against the tabs. `pt-11` clears
-           the fixed mobile header and is dropped from `md` up; the bottom gap is wanted at every
-           width. -->
-      <search
-        id="search-zone-query"
-        data-page-zone="query"
-        tabindex="-1"
-        class="block w-full pt-11 pb-4 md:pt-0"
-        [attr.aria-label]="'searchZones.query' | transloco">
-        <search-with-autocomplete class="w-full" />
-      </search>
+      <!-- Projected into the global fixed mobile header (<768px) via HeaderExtrasService, rendered
+           inline instead on the ipad range (768-1023px, where that header is itself md:hidden) —
+           see search-all.ts. The <search> landmark travels with it either way: wherever it renders,
+           it stays the one element owning the role, the zone id and the tabindex.
+           `pb-4` (inline only) matches the desktop branch's `py-4` — no top padding needed there,
+           since the fixed header that `pt-11` used to clear is hidden at this width already. -->
+      @if (!breakpointService.isMobile()) {
+        <div class="pb-4">
+          <ng-container *ngTemplateOutlet="headerSearch" />
+        </div>
+      }
 
       <ng-container *ngTemplateOutlet="categoriesZone" />
 
