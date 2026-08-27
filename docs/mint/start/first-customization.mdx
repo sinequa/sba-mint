@@ -111,9 +111,9 @@ See [CSS token layers](../reference/css-tokens.mdx).
 <Callout type="warn" title="Not --bg-accent-base">
 
 The obvious-looking accent token is a poor demonstration: its only real consumers are the date
-picker's "today" cell and some accents on the `/chat` page. `--accent`, which the application layer
-used to derive from it, is read by **nothing on the live path** — so changing it looks like a token
-that had no effect.
+picker's "today" cell and some accents on the `/chat` page — nothing open by default in a fresh
+checkout. Change it and nothing in view moves, which reads as a broken token rather than a
+badly-chosen demo.
 
 </Callout>
 
