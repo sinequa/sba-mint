@@ -40,6 +40,15 @@
 /* third-party component overrides — angular cdk, and the Assistant chat (bootstrap classes,
    --ast-* theming). Was imported by theme.css, which is gone. */
 @import "./css-overrides/styles.css";
+/* App-owned defaults (sidebar, tooltip, logo fallbacks, agent gap-fillers) — see the file itself. */
+@import "./styles/app-defaults.css";
+/* Brand customization entry point. MUST stay the last import: whatever a deployment redeclares
+   here wins the cascade over every sheet above without needing !important, since @import order
+   is source order and this file has none of its own :root/.dark rules to be overridden by later
+   in styles.css. Ships empty — see the file itself for the two supported recipes. Never edit
+   styles.css or app-defaults.css for a brand override: it belongs here, so a `git pull` from Mint
+   never conflicts with it. */
+@import "./styles/brand.css";
 
 @plugin "@tailwindcss/typography";
 
@@ -51,103 +60,6 @@
 /* the Assistant markup uses plenty of plain Tailwind class names: scanning it lets Tailwind emit
    them, so css-overrides/bootstrap-to-tailwind.css only has to cover real Bootstrap classes */
 @source "../node_modules/@sinequa/assistant";
-
-:root {
-  --mobile-header-height: 3.5rem;
-
-  /* consumed by css-overrides/angular-cdk.css — CDK overlays have no z-index without it */
-  --cdk-z-index-overlay: 5000;
-
-  /* --family-base */
-
-  /* Tokens référencés par @sinequa/agent 4.1.0 mais absents du design system galactik :
-   * `bg-(--bg-success-lighter)` dans ses templates, `--sage-975` dans le bloc `:host` de son
-   * SettingsModal. Ce sont des défauts de la lib, d'où leur place ici et non dans
-   * styles/galactik-tokens.css, qui reste le miroir fidèle du DS. À retirer si galactik les publie. */
-  --sage-975: #222d30;
-  --bg-success-lighter: var(--green-100);
-
-  /* Consommées par la règle `.tooltip` plus bas, qui n'avait que des valeurs de repli en dur.
-   * Un tooltip est une surface *inversée* par rapport à la page, donc la paire doit s'inverser
-   * ensemble. Piège à éviter : `--font-neutral-black` / `--font-neutral-white` désignent « la
-   * couleur de texte noire / blanche », que galactik inverse chacune de son côté en sombre — les
-   * utiliser en paire donne du clair sur clair, illisible. `--font-primary-dark` (sage-950 en clair,
-   * grey-200 en sombre) et `--bg-neutral-white` (blanc en clair, grey-950 en sombre) s'inversent
-   * bien comme couple : ~11:1 de contraste en clair, ~10:1 en sombre. */
-  --tooltip: var(--font-primary-dark);
-  --tooltip-foreground: var(--bg-neutral-white);
-
-  /* Sidebar : seul bloc où une paire `:root` / `.dark` explicite est justifiée. Elle est déjà
-   * sombre en thème clair, donc elle doit s'ajuster et non s'inverser — un token sémantique
-   * l'aurait retournée. Valeurs transposées des paires `light-dark()` du theme.css de l'app démo
-   * de l'agent, qui sert de référence pour le mode sombre. */
-  --sidebar: var(--sage-950);
-  --sidebar-foreground: var(--sage-200);
-  --sidebar-accent: oklch(from var(--sage-800) l c h / 30%);
-  --sidebar-accent-foreground: var(--sage-50);
-  --sidebar-active: var(--sage-700);
-  /* était `var(--white)`, qui n'existe nulle part : Tailwind expose `--color-white`, pas `--white`.
-     La déclaration était donc invalide et le libellé actif héritait sa couleur. */
-  --sidebar-active-foreground: var(--absolute-pure-white);
-  --sidebar-border: var(--sage-900);
-  --sidebar-ring: var(--stroke-focus);
-
-  /* Scrollbars of the sidebar's two scroll regions: the navigation column (`sidebar-content`) and,
-   * on /chat, the saved-chats history. Consumed by the `sidebar-scrollbar` utility further down.
-   * They belong to this block because the colour is only readable against `--sidebar`, and for the
-   * very reason stated above they are primitives and not semantic tokens: a semantic token would
-   * invert in dark mode and paint a near-black thumb onto the near-black sidebar. One single pair
-   * covers both themes — the sidebar only shifts by one step (sage-950 -> sage-900), so the same
-   * light thumb keeps its contrast. Values taken from the agent demo, whose saved-chats scrollbar
-   * is the treatment being matched. */
-  --sidebar-scrollbar-thumb: var(--color-gray-200);
-  --sidebar-scrollbar-thumb-hover: var(--color-gray-300);
-
-  /* Avatar utilisateur, en pied de sidebar. L'Avatar de galactik peint par défaut des tokens
-   * sémantiques, qui s'inversent en sombre : `--bg-primary-light` y vaut `--sage-900`, la valeur
-   * même de `--sidebar`, et la pastille disparaît dans son fond. Comme le reste de ce bloc, la
-   * paire s'ajuste d'un cran entre les thèmes au lieu de s'inverser : pastille claire, initiales
-   * sombres, dans les deux thèmes. Pastille sur sidebar ~12,9:1 en clair et ~8,5:1 en sombre ;
-   * initiales sur pastille ~5,8:1 en clair et ~8,5:1 en sombre. */
-  --sidebar-avatar: var(--sage-200);
-  --sidebar-avatar-foreground: var(--sage-800);
-
-  /* Logos
-   * `bootstrapApp()` (@sinequa/atomic-angular) sets --logo-{light,dark}-{small,large,sidebar}
-   * and --logo-alt-text on <html> from the `general` JSON config. The *-url values below are
-   * the built-in fallbacks used when that config is absent or incomplete.
-   * Consumed as `content-(--logo-large)` / `bg-(image:--logo-small)` in the templates. */
-  --logo-small-url: url("./assets/logo/logo-small-white.svg");
-  --logo-large-url: url("./assets/logo/logo-sinequa.svg");
-  --logo-large-alt-url: url("./assets/logo/logo-sinequa-white.svg");
-
-  --logo-small: var(--logo-light-small, var(--logo-small-url));
-  --logo-large: var(--logo-light-large, var(--logo-large-url));
-  --logo-sidebar: var(--logo-light-sidebar, var(--logo-large-alt-url));
-  --logo-large-alt: var(--logo-large-alt-url);
-  --logo-alt-text: "Sinequa logo";
-}
-
-/* Dark theme — the class is toggled on <html> in app.component.ts.
-   Everything else flips through styles/galactik-tokens-dark.css: only the sidebar needs an explicit
-   pair (see the comment above), plus the logos. */
-.dark {
-  --sidebar: var(--sage-900);
-  --sidebar-foreground: var(--sage-100);
-  --sidebar-accent: oklch(from var(--sage-975) l c h / 30%);
-  --sidebar-accent-foreground: var(--sage-50);
-  --sidebar-active: var(--sage-975);
-  --sidebar-active-foreground: var(--absolute-pure-white);
-  --sidebar-border: oklch(1 0 0 / 10%);
-  --sidebar-avatar: var(--sage-100);
-  --sidebar-avatar-foreground: var(--sage-900);
-
-  --logo-large-url: url("./assets/logo/logo-sinequa-white.svg");
-
-  --logo-small: var(--logo-dark-small, var(--logo-small-url));
-  --logo-large: var(--logo-dark-large, var(--logo-large-url));
-  --logo-sidebar: var(--logo-dark-sidebar, var(--logo-large-alt-url));
-}
 
 *,
 *::before,

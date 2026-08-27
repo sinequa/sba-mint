@@ -1,0 +1,40 @@
+/*
+  Point d'extension officiel pour la personnalisation de marque d'un déploiement.
+
+  C'est le DERNIER import de styles.css : toute variable CSS que vous redéclarez ici gagne la
+  cascade sur galactik-tokens.css, galactik-tokens-dark.css et app-defaults.css, sans avoir besoin
+  de `!important`. C'est volontaire — ne réordonnez pas les imports dans styles.css.
+
+  Ce fichier n'est jamais modifié par Mint : c'est le seul endroit où écrire vos surcharges de
+  marque, pour que vos mises à jour depuis Mint (git pull / merge) ne touchent jamais vos couleurs,
+  et que vos couleurs ne créent jamais de conflit sur les fichiers que Mint fait évoluer.
+
+  Deux méthodes possibles — voir MIGRATION-11.14.0.md §4.9 pour le détail complet :
+
+  1. Redéfinir la rampe de primitives consommée par les composants "primary" (recommandé, cascade
+     automatiquement en clair ET en sombre) :
+
+     :root {
+       --sage-50: #f4f7f6;
+       --sage-100: #e6ede9;
+       --sage-200: #c9dbd2;
+       --sage-300: #a3c2b3;
+       --sage-400: #78a690;
+       --sage-500: #558a72;
+       --sage-600: #3f6f5a;
+       --sage-700: #345a49;
+       --sage-800: #2b483c;
+       --sage-900: #223a30;
+       --sage-950: #182821;
+       --sage-975: #101c17;
+     }
+
+  2. Personnaliser le logo (si non géré par la configuration admin JSON) :
+
+     :root {
+       --logo-small-url: url("../assets/logo/my-mark.svg");
+       --logo-large-url: url("../assets/logo/my-logo.svg");
+       --logo-large-alt-url: url("../assets/logo/my-logo-on-dark.svg");
+       --logo-alt-text: "Contoso";
+     }
+*/
