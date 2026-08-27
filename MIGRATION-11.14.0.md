@@ -101,7 +101,8 @@ La documentation officielle (`docs/mint/reference/css-tokens.mdx`) formalise le 
 | Couche | Emplacement | Contenu | Modifiable côté client ? |
 |---|---|---|---|
 | **1 — Mirror du design system** | `src/styles/galactik-tokens.css` (+ `-dark.css`) | Primitives de palette (12 rampes de couleurs), tokens sémantiques (`--font-*`, `--bg-*`, `--stroke-*`, `--layer-*`), tokens métriques (`--spacing-*`, `--radius-*`, `--size-*`, `--icon-*`, `--shadow-*`) | **Non.** C'est un reflet fidèle du design system Sinequa — un edit y est silencieusement écrasé/perdu au prochain rafraîchissement, et masque ce qui a réellement été personnalisé. |
-| **2 — Couche applicative** | Blocs `:root` / `.dark` de `src/styles.css` | Overrides ponctuels pour les composants qui doivent s'écarter du token sémantique global (`--sidebar*`, `--tooltip*`, `--logo-*`), plus quelques tokens de compatibilité pour des librairies tierces qui référencent des tokens absents du design system (ex. `--sage-975`, `--bg-success-lighter` pour `@sinequa/agent`) | **Oui — c'est ici, et uniquement ici, que se fait la personnalisation de marque.** Il n'existe **pas** de couche d'alias générique type `--primary`/`--background`/`--card` : les composants consomment directement les tokens sémantiques galactik (`--bg-primary-base`, etc.), donc c'est ces tokens qu'il faut réassigner (voir [§4.9](#49-personnaliser-les-couleurs-et-le-logo-de-sa-marque)). |
+| **2a — Valeurs par défaut de Mint** | `src/styles/app-defaults.css` (§4.6) | Overrides ponctuels pour les composants qui doivent s'écarter du token sémantique global (`--sidebar*`, `--tooltip*`, `--logo-*`), plus quelques tokens de compatibilité pour des librairies tierces qui référencent des tokens absents du design system (ex. `--sage-975`, `--bg-success-lighter` pour `@sinequa/agent`) | **Non.** Maintenu par Mint — vos surcharges vont en couche 2b. |
+| **2b — Surcharges de marque** | `src/styles/brand.css` (§4.9) | Vide par défaut. Le **dernier** `@import` de `src/styles.css` — tout ce que vous y redéclarez gagne la cascade sur toutes les couches précédentes, sans `!important` | **Oui — c'est ici, et uniquement ici, que se fait la personnalisation de marque.** Il n'existe **pas** de couche d'alias générique type `--primary`/`--background`/`--card` : les composants consomment directement les tokens sémantiques galactik (`--bg-primary-base`, etc.), donc c'est ces tokens (ou leur rampe de primitives) qu'il faut réassigner. |
 | **3 — Ponts de librairies** | `src/styles/agent-theme.css`, `src/styles/sonner-tokens.css`, `src/css-overrides/` | Variables spécifiques à une librairie tierce non alignée sur le design system (`--agt-*` pour `@sinequa/agent`, `--sonner-*` pour les toasts) | Seulement si vous voulez rethémer spécifiquement cette librairie |
 
 ### 4.3 Ancien système (Mint 11.14.0) — comment la marque était personnalisée
@@ -438,7 +439,7 @@ Si votre organisation gère sa marque via la configuration admin JSON (`general.
 | `text-primary` | `text-(--font-primary-base)` |
 | `text-secondary` | `text-(--font-secondary-base)` |
 | `text-destructive` | `text-(--font-error-base)` |
-| `bg-background` | `bg-(--background)` (couche 2) |
+| `bg-background` | `bg-(--bg-neutral-white)` |
 | `bg-primary` / `text-primary-foreground` | `bg-(--bg-primary-base)` / `text-(--font-neutral-white)` |
 | `bg-secondary` | `bg-(--bg-secondary-base)` |
 | `bg-muted` | `bg-(--bg-neutral-base)` |
@@ -448,7 +449,7 @@ Si votre organisation gère sa marque via la configuration admin JSON (`general.
 | `bg-warning` / `text-warning-foreground` | `bg-(--bg-warning-base)` / `text-(--font-warning-base)` |
 | `bg-info` / `text-info-foreground` | `bg-(--bg-info-base)` / `text-(--font-info-base)` |
 | `bg-error` / `text-error-foreground` | `bg-(--bg-error-base)` / `text-(--font-error-base)` |
-| `bg-menu` / `bg-menu-bg` | `bg-(--background)` |
+| `bg-menu` / `bg-menu-bg` | `bg-(--bg-neutral-white)` |
 | `border-menu-border` | `border-(--stroke-neutral-disabled)` |
 | `text-card-foreground` | `text-(--font-primary-base)` |
 | `bg-tool-card-widget` / `border-tool-card-border` | `bg-(--bg-primary-lightest)` / `border-(--stroke-neutral-disabled)` |
@@ -456,7 +457,7 @@ Si votre organisation gère sa marque via la configuration admin JSON (`general.
 | `border-input-border` | `border-(--stroke-primary-lighter)` |
 | `ring-ring` | `ring-(--stroke-focus)` |
 | `bg-disabled` | `bg-(--bg-neutral-disabled)` |
-| `bg-sidebar` / `text-sidebar-foreground` | `bg-(--sidebar)` / `text-(--sidebar-foreground)` (couche 2 uniquement) |
+| `bg-sidebar` / `text-sidebar-foreground` | `bg-(--sidebar)` / `text-(--sidebar-foreground)` (couche 2a, `app-defaults.css`) |
 | `bg-sidebar-accent` / `text-sidebar-accent-foreground` | `bg-(--sidebar-accent)` / `text-(--sidebar-accent-foreground)` |
 | `bg-tooltip` / `text-tooltip-foreground` | `bg-(--tooltip)` / `text-(--tooltip-foreground)` |
 | `from-ai-from via-ai-via to-ai-to` | `from-(--bg-accent-base-alt)/40 to-(--bg-accent-hover)/40` |
@@ -671,7 +672,7 @@ declare class DialogService {
 }
 ```
 
-<Callout>Détail à connaître, pas à utiliser : `@sinequa/ui` a lui aussi, séparément, fait évoluer sa propre classe `DialogService` pour y ajouter `call()`/`closeAll()`/`openCount` — un code quasi identique à celui de galactik, mais une classe distincte. Ce n'est pas ce que Mint importe : ignorez-le, sauf si votre propre code injecte encore `DialogService` depuis `@sinequa/ui` directement (voir plus bas).</Callout>
+> **Détail à connaître, pas à utiliser** : `@sinequa/ui` a lui aussi, séparément, fait évoluer sa propre classe `DialogService` pour y ajouter `call()`/`closeAll()`/`openCount` — un code quasi identique à celui de galactik, mais une classe distincte. Ce n'est pas ce que Mint importe : ignorez-le, sauf si votre propre code injecte encore `DialogService` depuis `@sinequa/ui` directement (voir plus bas).
 
 Concrètement, `DialogService` (désormais celui de galactik) sait faire deux choses en plus de l'historique `open()` : empiler plusieurs instances indépendantes via `call()`, et les fermer toutes ensemble via `closeAll()`. Le signal public `openCount` est utile pour, par exemple, savoir si "un dialog quelconque" est ouvert sans avoir à suivre chaque instance individuellement (désactiver un raccourci clavier global tant qu'un dialog est affiché, par exemple).
 
