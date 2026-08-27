@@ -27,7 +27,7 @@
     <div role="separator" aria-orientation="vertical" class="my-(--spacing-3xs) w-px shrink-0 bg-(--stroke-neutral-disabled)"></div>
   }
 
-  @if (expandPreview()) {
+  @if (navConfig.showExpandButton !== false && expandPreview()) {
     <!-- title on previewDialog.expand, not the bare `expand` key: that one does not exist in any
          i18n file, so transloco was echoing the key itself as the tooltip. -->
     <button variant="tertiary" size="md" [iconOnly]="true" [attr.title]="'previewDialog.expand' | transloco" (click)="onExpand()">

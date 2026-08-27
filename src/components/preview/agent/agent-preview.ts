@@ -5,6 +5,7 @@ import { PreviewHeaderComponent } from "@components/preview/preview-header/previ
 import { PreviewNavbarComponent } from "@components/preview/preview-navbar/preview-navbar";
 import { Article as A, PreviewData } from "@sinequa/atomic";
 import { CConverter, PreviewService, SelectionStore } from "@sinequa/atomic-angular";
+import { injectTabletBreakpoint } from "../../../composables/inject-tablet-breakpoint";
 
 type Article = A & {
   [key: string]: string[] | undefined;
@@ -18,7 +19,7 @@ type Article = A & {
       <preview-navbar
         class="block border-b border-(--stroke-neutral-disabled)"
         [isPrimary]="!conversion() || conversion()!.primary === true || conversion()!.conversion?.isPrimary === true"
-        [config]="{ showSearchButton: false }"
+        [config]="{ showSearchButton: false, showExpandButton: !tabletBreakpoint.isTabletOrMobile() }"
         [article]="article()"
         (onClose)="onClose.emit()" />
 
@@ -45,6 +46,7 @@ type Article = A & {
 export class AgentPreview {
   previewService = inject(PreviewService);
   private readonly selectionStore = inject(SelectionStore);
+  protected readonly tabletBreakpoint = injectTabletBreakpoint();
 
   onClose = output();
 

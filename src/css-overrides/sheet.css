@@ -38,6 +38,20 @@
   box-shadow: var(--shadow-3);
 }
 
+/* The sidebar's own mobile drawer (`Sidebar.sheetClass()` in @sinequa/ui) forwards its own class
+   list — including `bg-(--sidebar) text-(--sidebar-foreground)` — straight onto this same
+   `<sheet-content>` via `[class]="class()"` (SheetComponent's template). Those are Tailwind
+   utility classes though, so they live in `@layer utilities` and lose to the unlayered generic
+   rule above regardless of which token they reference — same mechanism the file-level comment
+   already explains for `shadow-lg`. `app-sidebar-sheet` is a plain marker class, not a Tailwind
+   utility (see components/sidebar.ts), added purely so this rule can target the sidebar's sheet
+   specifically without depending on matching (and escaping) whatever class name Tailwind happens
+   to generate for the arbitrary-value utilities. */
+.sheet-portal sheet-content.app-sidebar-sheet {
+  background-color: var(--sidebar);
+  color: var(--sidebar-foreground);
+}
+
 /* One border and the rounded corners on the edge the panel slides in from, as the component
    intended — the two corners flush against the viewport edge stay square, there is no surface next
    to them to round away from. `--radius-lg` is the radius every floating surface of the application

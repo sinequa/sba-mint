@@ -12,6 +12,9 @@ import { PreviewDialogComponent } from "../dialog/preview-dialog";
 export type PreviewNavbarConfig = {
   showOpenButton?: boolean;
   showSearchButton?: boolean;
+  /** Set to `false` where "expand" would open `PreviewDialogComponent` too cramped to be usable —
+   * e.g. /chat's agent-preview at ipad width, whose ResizablePanel is a narrow ~40% split there. */
+  showExpandButton?: boolean;
 };
 
 const DEFAULT_CONFIG: PreviewNavbarConfig = {

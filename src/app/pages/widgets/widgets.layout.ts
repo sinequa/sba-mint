@@ -2,6 +2,7 @@ import { Component } from "@angular/core";
 import { RouterOutlet } from "@angular/router";
 import { provideTranslocoScope } from "@jsverse/transloco";
 import { SheetPreviewerComponent } from "@components/preview/sheet-previewer";
+import { injectTabletBreakpoint } from "../../../composables/inject-tablet-breakpoint";
 
 @Component({
   selector: "widgets-layout",
@@ -17,8 +18,12 @@ import { SheetPreviewerComponent } from "@components/preview/sheet-previewer";
         <router-outlet />
       </div>
     </div>
-    <sheet-previewer />
+    <!-- compact on the ipad range too (1024px), not just true mobile (768px): the full <preview>
+         and its "expand" button opening a desktop dialog is too cramped there (ES-30542). -->
+    <sheet-previewer [compact]="tabletBreakpoint.isTabletOrMobile()" />
   `,
   providers: [provideTranslocoScope("bookmarks", "searches", "collections", "alerts", "sort-selector", "article")]
 })
-export class WidgetsLayout2Component {}
+export class WidgetsLayout2Component {
+  protected readonly tabletBreakpoint = injectTabletBreakpoint();
+}
