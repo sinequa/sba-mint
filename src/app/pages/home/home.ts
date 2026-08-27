@@ -17,6 +17,7 @@ import {
   signIn
 } from "@sinequa/atomic-angular";
 import { injectPageZones } from "../../../composables/page-zones";
+import { injectTabletBreakpoint } from "../../../composables/inject-tablet-breakpoint";
 
 @Component({
   selector: "app-home",
@@ -66,7 +67,9 @@ import { injectPageZones } from "../../../composables/page-zones";
         </div>
       </div>
     </div>
-    <sheet-previewer />
+    <!-- compact on the ipad range too (1024px), not just true mobile (768px): the full <preview>
+         and its "expand" button opening a desktop dialog is too cramped there (ES-30542). -->
+    <sheet-previewer [compact]="tabletBreakpoint.isTabletOrMobile()" />
   `,
   imports: [SearchWithAutocompleteComponent, WidgetsTabsComponent, SheetPreviewerComponent, FiltersBarComponent, PageZoneSkipLinksComponent, TranslocoPipe],
   providers: [provideTranslocoScope("bookmarks", "searches", "collections")],
@@ -75,6 +78,7 @@ import { injectPageZones } from "../../../composables/page-zones";
   }
 })
 export class HomeComponent {
+  protected readonly tabletBreakpoint = injectTabletBreakpoint();
   readonly injector = inject(Injector);
   private readonly client = injectAtomicClient();
   readonly appStore = inject(AppStore);

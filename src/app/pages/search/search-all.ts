@@ -30,16 +30,16 @@ import {
   SelectionStore,
   UserSettingsStore
 } from "@sinequa/atomic-angular";
-import { BreakpointObserverService, ButtonComponent, cn } from "@sinequa/galactik";
+import { ButtonComponent, cn } from "@sinequa/galactik";
 import { FilterIcon, FrownIcon, XMarkIcon } from "@sinequa/ui";
 import { injectInfiniteQuery } from "@tanstack/angular-query-experimental";
 import { EXTRACT_SHORTCUT_LABEL_KEY, RECORD_CARD_SELECTOR, TOGGLE_EXTRACT_EVENT } from "@components/cards/record/record-card";
 import { injectPageZones } from "../../../composables/page-zones";
+import { injectTabletBreakpoint } from "../../../composables/inject-tablet-breakpoint";
 import { injectUrlQueryParamsSync } from "../../../composables/url-query-params-sync";
 import { PageZoneSkipLinksComponent } from "@components/page-zone-skip-links";
 import { SearchActionsComponent } from "./search-actions";
 
-const MOBILE_BREAKPOINT = 1024; // px
 type Result = R & { nextPage?: number; previousPage?: number };
 
 /**
@@ -193,8 +193,7 @@ const RESULT_ROW_SELECTORS = ["[role='gridcell'][tabindex='0']", "[role='gridcel
     `
   ],
   host: {
-    "(keydown.enter)": "handleKeydownEnter($event)",
-    "(window:resize)": "onResize($event)"
+    "(keydown.enter)": "handleKeydownEnter($event)"
   }
 })
 export class SearchAllComponent {
@@ -206,7 +205,6 @@ export class SearchAllComponent {
   // all injected services and stores
   protected readonly queryService = inject(QueryService);
   protected readonly selectionService = inject(SelectionService);
-  protected readonly breakpointService = inject(BreakpointObserverService);
 
   protected readonly appStore = inject(AppStore);
   protected readonly appFeatures = this.appStore.general()?.features;
@@ -230,9 +228,8 @@ export class SearchAllComponent {
   protected readonly p = input<number>(); // page number
 
   // all signals used in the component
-  currentInnerWidth = signal(window.innerWidth);
-  // breakpoin mobile set in the service is 768, but we want to use the sheet previewer for tablets as well, so we set the breakpoint to 1024
-  isMobile = computed(() => this.breakpointService.isMobile() || this.currentInnerWidth() < MOBILE_BREAKPOINT);
+  // breakpoint mobile set in the service is 768, but we want to use the sheet previewer for tablets as well
+  isMobile = injectTabletBreakpoint().isTabletOrMobile;
 
   protected readonly result = signal<Result | undefined>(undefined);
   protected readonly queryText = signal<string>("");
@@ -770,9 +767,5 @@ export class SearchAllComponent {
 
   onFeedbackClose() {
     this.hideFeedback.set(true);
-  }
-
-  onResize(event: Event) {
-    this.currentInnerWidth.set((event.target as Window).innerWidth);
   }
 }

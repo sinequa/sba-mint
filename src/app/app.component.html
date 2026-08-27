@@ -39,10 +39,15 @@
              l'entrée dans @sinequa/ui, et il reste anglais quelle que soit la langue de l'interface.
              Nom stable et non « ouvrir »/« fermer » : l'état est déjà porté par aria-expanded. -->
         <sidebar-trigger class="rounded-full" [label]="'toggleSidebar' | transloco" />
+        <!-- Lets a page project its own content into this header (e.g. /assistant's panel toggle),
+             since this header has no other extension point. See HeaderExtrasService. -->
+        <ng-container *ngTemplateOutlet="headerExtras.template()" />
       </header>
       <!-- `tabindex="-1"` : cible du lien d'évitement, focalisable par script sans entrer dans
-           l'ordre de tabulation. -->
-      <main id="main-content" tabindex="-1" class="outline-none">
+           l'ordre de tabulation. `pt-(--mobile-header-height)` : le header ci-dessus est `fixed`
+           (hors flux), donc sans cette compensation le contenu démarre sous lui au lieu d'en
+           dessous. -->
+      <main id="main-content" tabindex="-1" class="pt-(--mobile-header-height) outline-none md:pt-0">
         <router-outlet></router-outlet>
       </main>
     </div>

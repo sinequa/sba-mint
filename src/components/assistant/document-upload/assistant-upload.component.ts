@@ -1,4 +1,4 @@
-import { Component, input } from "@angular/core";
+import { Component, input, output } from "@angular/core";
 import { TranslocoPipe } from "@jsverse/transloco";
 
 import { DocumentOverviewComponent } from "@sinequa/assistant/chat";
@@ -25,7 +25,12 @@ import { UploadDialog } from "./upload.dialog";
 export class AssistantUploadComponent {
   instanceId = input.required<string>();
 
+  /** Emitted right before the upload dialog opens — lets a host in a floating panel (e.g. the
+   * /assistant ipad drawer) close itself first, since the dialog would otherwise render underneath it. */
+  onUploadDialogOpen = output<void>();
+
   async openUploadDialog() {
+    this.onUploadDialogOpen.emit();
     await UploadDialog.call();
   }
 }

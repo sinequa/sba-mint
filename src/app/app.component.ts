@@ -1,3 +1,4 @@
+import { NgTemplateOutlet } from "@angular/common";
 import { Component, computed, DestroyRef, effect, inject } from "@angular/core";
 import { toSignal } from "@angular/core/rxjs-interop";
 import { RouterOutlet } from "@angular/router";
@@ -13,6 +14,7 @@ import {
 } from "@sinequa/atomic-angular";
 import { SidebarInsetComponent, SidebarProviderComponent, SidebarTriggerComponent } from "@sinequa/ui";
 import { QueryClient } from "@tanstack/angular-query-experimental";
+import { HeaderExtrasService } from "@services/header-extras.service";
 import { injectCurrentUrl } from "../utils/routing";
 import { MainSidebarComponent } from "./components/sidebar";
 
@@ -25,7 +27,8 @@ import { MainSidebarComponent } from "./components/sidebar";
     SidebarProviderComponent,
     SidebarInsetComponent,
     SidebarTriggerComponent,
-    TranslocoPipe
+    TranslocoPipe,
+    NgTemplateOutlet
   ],
   providers: [LoggerService],
   templateUrl: "./app.component.html"
@@ -37,6 +40,7 @@ export class AppComponent {
   private readonly destroyRef = inject(DestroyRef);
   private readonly queryClient = inject(QueryClient);
   private readonly shortcuts = inject(KeyboardShortcutsService);
+  protected readonly headerExtras = inject(HeaderExtrasService);
 
   private readonly currentUrl = injectCurrentUrl();
   // Active interface language. Every entry point that changes it (the two user menus and the
