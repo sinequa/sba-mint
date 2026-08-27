@@ -107,16 +107,16 @@ The gate. `bg-background`, `text-foreground` and `text-muted-foreground` resolve
 route, because their tokens live only in the gated bridge.
 
 Observable and currently live in four places, including the mobile header — which is `fixed` and
-therefore lets page content scroll visibly underneath it. Use the application-layer token,
-`var(--background)`, not the agent's `--color-*` twin.
+therefore lets page content scroll visibly underneath it. Use the design-system semantic token,
+`var(--bg-neutral-white)`, not the agent's `--color-*` twin.
 
 </Accordion>
 
 <Accordion title="Two tokens in the application layer look like leftovers">
 
 `--sage-975` and `--bg-success-lighter` are referenced by the agent library and **absent from the design
-system**. They are declared to fill that gap. Removing them leaves the agent's settings modal with a
-transparent background.
+system**. They are declared in `src/styles/app-defaults.css` to fill that gap. Removing them leaves the
+agent's settings modal with a transparent background.
 
 </Accordion>
 
@@ -158,7 +158,7 @@ solved.
 
 <Cards>
   <Card title="CSS token layers" href="../reference/css-tokens.mdx">
-    The three layers, and which one you override.
+    The layered sheets, and which one you override.
   </Card>
   <Card title="Branding" href="../customize/branding.mdx">
     What can be rebranded without a rebuild, and what cannot.

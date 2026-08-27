@@ -138,7 +138,7 @@
     (mouseleave)="closeFilters(filtersDrawerPanel)">
     <!-- --radius-lg, like the dialog surfaces and the preview box: rounded-3xl resolved to 28px,
          a different corner from every other panel of the page. -->
-    <div class="flex h-full w-full flex-col gap-2 rounded-(--radius-lg) border border-(--popover-border) bg-(--popover) px-4 py-3 shadow-lg">
+    <div class="flex h-full w-full flex-col gap-2 rounded-(--radius-lg) border border-(--stroke-neutral-disabled) bg-(--bg-neutral-white) px-4 py-3 shadow-lg">
       <div class="flex items-center justify-between">
         <span class="font-semibold">{{ "filters" | transloco }}</span>
         <button variant="tertiary" [iconOnly]="true" (click)="toggleFilters()" [attr.aria-label]="'close' | transloco">

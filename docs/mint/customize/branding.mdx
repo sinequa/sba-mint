@@ -52,11 +52,11 @@ the built-in defaults. Branding cannot be verified from the login screen.
     "Palette, radii, spacing, shadows": {
       type: "the token sheets",
       description:
-        "src/styles/galactik-tokens.css for the light values and its dark twin for the rest. They mirror the design system — rebrand by reassigning the semantic tokens in the application layer rather than editing the mirror."
+        "src/styles/galactik-tokens.css for the light values and its dark twin for the rest. They mirror the design system — rebrand in src/styles/brand.css, by reassigning the primitives or the semantic tokens, rather than editing the mirror."
     },
     "The sidebar": {
-      type: "the application layer",
-      description: "It is dark in both themes, by design. Its twelve tokens are declared separately in the entry stylesheet, nine of them restated in the dark block."
+      type: "src/styles/app-defaults.css",
+      description: "It is dark in both themes, by design. Its twelve tokens are declared there, nine of them restated in the dark block — override the same shape in src/styles/brand.css to rebrand it."
     },
     Fonts: {
       type: "the files are shipped, the rule is missing",
@@ -121,7 +121,7 @@ with a white background token explicitly.
 
 <Cards>
   <Card title="CSS token layers" href="../reference/css-tokens.mdx">
-    The three layers, and which one is yours.
+    The layered sheets, and which one is yours.
   </Card>
   <Card title="Theming" href="../core/theming.mdx">
     Why there is only one Tailwind pass, and what that forces.

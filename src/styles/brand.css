@@ -1,0 +1,40 @@
+/*
+  Official extension point for a deployment's brand customisation.
+
+  This is the LAST import in styles.css: any CSS variable you redeclare here wins the cascade
+  over galactik-tokens.css, galactik-tokens-dark.css and app-defaults.css, with no need for
+  `!important`. That is deliberate — do not reorder the imports in styles.css.
+
+  Mint never edits this file: it is the one place to write your brand overrides, so a git
+  pull/merge from Mint never touches your colours, and your colours never conflict with the files
+  Mint evolves.
+
+  Two supported recipes — see MIGRATION-11.14.0.md §4.9 for the full detail:
+
+  1. Redefine the primitive ramp consumed by the "primary" components (recommended, cascades
+     automatically in both light and dark):
+
+     :root {
+       --sage-50: #f4f7f6;
+       --sage-100: #e6ede9;
+       --sage-200: #c9dbd2;
+       --sage-300: #a3c2b3;
+       --sage-400: #78a690;
+       --sage-500: #558a72;
+       --sage-600: #3f6f5a;
+       --sage-700: #345a49;
+       --sage-800: #2b483c;
+       --sage-900: #223a30;
+       --sage-950: #182821;
+       --sage-975: #101c17;
+     }
+
+  2. Customise the logo (if not managed through the admin JSON configuration):
+
+     :root {
+       --logo-small-url: url("../assets/logo/my-mark.svg");
+       --logo-large-url: url("../assets/logo/my-logo.svg");
+       --logo-large-alt-url: url("../assets/logo/my-logo-on-dark.svg");
+       --logo-alt-text: "Contoso";
+     }
+*/

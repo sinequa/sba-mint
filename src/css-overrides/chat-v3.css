@@ -31,14 +31,14 @@
   --ast-action-buttons-color: var(--font-primary-base);
   --ast-action-buttons-hover-color: var(--bg-primary-base);
 
-  --ast-input-bg: var(--background);
+  --ast-input-bg: var(--bg-neutral-white);
   --ast-input-color: var(--font-primary-base);
-  --ast-muted-color: var(--muted-foreground);
+  --ast-muted-color: var(--font-neutral-muted);
 
   /* list hovers use the same token as galactik's own ListItem and MenuItem, so hovering an
      uploaded document or a saved chat looks like hovering any other list in the app */
   --ast-uploaded-doc-hover-background: var(--bg-primary-lighter);
-  --ast-reference-expanded-hover-bg: var(--background);
+  --ast-reference-expanded-hover-bg: var(--bg-neutral-white);
   --ast-reference-passages-color: var(--font-primary-base);
   --ast-reference-icon-color: var(--font-primary-base);
   --ast-reference-icon-active-color: var(--bg-primary-base);
@@ -47,7 +47,7 @@
   --ast-saved-chat-hover-background: var(--bg-primary-lighter);
 
   --ast-message-table-border-color: var(--stroke-neutral-disabled);
-  --ast-message-table-tr-bg: var(--background);
+  --ast-message-table-tr-bg: var(--bg-neutral-white);
   --ast-message-table-tr-border-color: var(--stroke-neutral-disabled);
 
   /* the library falls back to raw yellow/red for these */
@@ -55,7 +55,7 @@
   --ast-warning-color: var(--font-warning-base);
   --ast-error-bg: var(--bg-error-lightest);
   --ast-error-color: var(--font-error-base);
-  --ast-report-bg: var(--background);
+  --ast-report-bg: var(--bg-neutral-white);
 
   /* 24px action buttons (--ast-size-5 is the library's own scale). Not part of the library's own
      `.dark` block, so it needs no dark counterpart. */
@@ -74,12 +74,12 @@
   --ast-action-buttons-color: var(--font-primary-base);
   --ast-action-buttons-hover-color: var(--bg-primary-base);
 
-  --ast-input-bg: var(--background);
+  --ast-input-bg: var(--bg-neutral-white);
   --ast-input-color: var(--font-primary-base);
-  --ast-muted-color: var(--muted-foreground);
+  --ast-muted-color: var(--font-neutral-muted);
 
   --ast-uploaded-doc-hover-background: var(--bg-primary-lighter);
-  --ast-reference-expanded-hover-bg: var(--background);
+  --ast-reference-expanded-hover-bg: var(--bg-neutral-white);
   --ast-reference-passages-color: var(--font-primary-base);
   --ast-reference-icon-color: var(--font-primary-base);
   --ast-reference-icon-active-color: var(--bg-primary-base);
@@ -88,14 +88,14 @@
   --ast-saved-chat-hover-background: var(--bg-primary-lighter);
 
   --ast-message-table-border-color: var(--stroke-neutral-disabled);
-  --ast-message-table-tr-bg: var(--background);
+  --ast-message-table-tr-bg: var(--bg-neutral-white);
   --ast-message-table-tr-border-color: var(--stroke-neutral-disabled);
 
   --ast-warning-bg: var(--bg-warning-lightest);
   --ast-warning-color: var(--font-warning-base);
   --ast-error-bg: var(--bg-error-lightest);
   --ast-error-color: var(--font-error-base);
-  --ast-report-bg: var(--background);
+  --ast-report-bg: var(--bg-neutral-white);
 }
 
 /* The loading spinner's own selector, restated outside sq-chat-v3 because @keyframes cannot nest
@@ -306,8 +306,8 @@ input.form-check-input {
     right: 50%;
     text-align: center;
     bottom: 75px;
-    background-color: var(--muted) !important;
-    color: var(--muted-foreground) !important;
+    background-color: var(--bg-neutral-base) !important;
+    color: var(--font-neutral-muted) !important;
   }
 }
 

@@ -175,7 +175,7 @@ import { injectTabletBreakpoint } from "../../../composables/inject-tablet-break
               [class.-translate-x-full]="sidebarCollapsed()"
               [inert]="sidebarCollapsed()">
               <!-- --radius-lg, like the dialog surfaces and the /search filters drawer this panel mirrors. -->
-              <div class="flex h-full w-full flex-col gap-2 rounded-(--radius-lg) border border-(--popover-border) bg-(--popover) px-4 py-3 shadow-lg">
+              <div class="flex h-full w-full flex-col gap-2 rounded-(--radius-lg) border border-(--stroke-neutral-disabled) bg-(--bg-neutral-white) px-4 py-3 shadow-lg">
                 <div class="flex items-center justify-between">
                   <span class="font-semibold">{{ 'assistant.workspace' | transloco }}</span>
                   <button variant="tertiary" [iconOnly]="true" size="sm" (click)="closeSidebarColumn()" [attr.aria-label]="'close' | transloco">
