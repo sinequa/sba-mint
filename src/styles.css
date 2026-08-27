@@ -67,40 +67,6 @@
   --sage-975: #222d30;
   --bg-success-lighter: var(--green-100);
 
-  /* Éléments de structure (Layout).
-   * Ces variables applicatives sont branchées sur des tokens galactik *sémantiques* et non sur des
-   * primitives ni des valeurs en dur : c'est ce qui leur fait suivre galactik-tokens-dark.css sans
-   * qu'on écrive un second bloc. Une valeur en dur ici resterait claire en thème sombre — c'est
-   * précisément ce qui rendait blancs les dialogs de css-overrides/saved-chat-v3.css. */
-  --background: var(--bg-neutral-white);
-  --foreground: var(--font-primary-base); /* Texte principal */
-
-  --primary: var(--bg-primary-base);
-  --primary-foreground: var(--font-primary-base);
-
-  /* États / Feedback */
-
-  --accent: var(--bg-accent-base);
-  --accent-foreground: var(--font-accent-base);
-
-  /* Textes secondaires et raccourcis clavier */
-  --muted: var(--bg-neutral-base);
-  --muted-foreground: var(--font-neutral-muted);
-
-  /* Conteneur du Menu */
-  --popover: var(--bg-neutral-white); /* Fond du menu */
-  --popover-foreground: var(--font-primary-base); /* Texte par défaut dans le menu */
-  --popover-border: var(--stroke-neutral-disabled); /* Bordure du menu */
-
-  --border: var(--stroke-neutral-disabled); /* Couleur de bordure générique */
-
-  --card: var(--bg-primary-lightest); /* Fond des cartes et conteneurs */
-
-  /* Arrondi partagé */
-  --radius-popover: 0.5rem;
-
-  --ring: var(--stroke-focus);
-
   /* Consommées par la règle `.tooltip` plus bas, qui n'avait que des valeurs de repli en dur.
    * Un tooltip est une surface *inversée* par rapport à la page, donc la paire doit s'inverser
    * ensemble. Piège à éviter : `--font-neutral-black` / `--font-neutral-white` désignent « la

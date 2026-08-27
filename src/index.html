@@ -20,9 +20,9 @@
     `bg-background` and `text-foreground` resolved to nothing: their tokens live only in the
     `@theme` of styles/agent-theme.css, behind `var(--agt-gate, …)`, which is empty outside the
     agent route. The page was therefore painted with the browser's own white and black, and did not
-    follow the dark theme at all. The application variables of styles.css are read directly instead.
+    follow the dark theme at all. The galactik semantic tokens are read directly instead.
   -->
-  <body class="bg-(--background) text-base text-(--foreground)">
+  <body class="bg-(--bg-neutral-white) text-base text-(--font-primary-base)">
     <app-root></app-root>
   </body>
 </html>

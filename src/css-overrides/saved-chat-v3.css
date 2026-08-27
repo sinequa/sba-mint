@@ -21,15 +21,15 @@ sq-saved-chats-v3 {
   }
 }
 
-/* Not scoped to `.dark` any more: `--background` and `--foreground` are now bound to galactik
-   semantic tokens (src/styles.css), so the same two declarations are correct in both themes. While
-   they were hardcoded to #ffffff / #0f172a, these rules — which only ran under `.dark` — painted
-   the dialogs white on a dark page, the most visible dark-mode defect of this component. */
+/* Not scoped to `.dark` any more: `--bg-neutral-white` and `--font-primary-base` are galactik
+   semantic tokens, so the same two declarations are correct in both themes. While these were
+   hardcoded to #ffffff / #0f172a, these rules — which only ran under `.dark` — painted the dialogs
+   white on a dark page, the most visible dark-mode defect of this component. */
 sq-saved-chats-v3 {
   dialog {
     border: none;
-    background-color: var(--background);
-    color: var(--foreground);
+    background-color: var(--bg-neutral-white);
+    color: var(--font-primary-base);
   }
 }
 
@@ -37,6 +37,6 @@ sq-saved-chats-v3 {
    they used to be nested in it and were dead. */
 sq-dialog-delete-saved-chat > dialog,
 sq-dialog-rename-saved-chat > dialog {
-  background: var(--background);
-  color: var(--foreground);
+  background: var(--bg-neutral-white);
+  color: var(--font-primary-base);
 }

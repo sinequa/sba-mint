@@ -36,7 +36,7 @@ type HistoryRow = { kind: "day"; date: string } | { kind: "search"; search: Sear
           (rowActivate)="openRow($event)">
           <ng-template let-row>
             @if (row.kind === "day") {
-              <h2 class="sticky top-0 my-(--spacing-xs) bg-(--background) text-(length:--size-xl) font-semibold capitalize">
+              <h2 class="sticky top-0 my-(--spacing-xs) bg-(--bg-neutral-white) text-(length:--size-xl) font-semibold capitalize">
                 {{ getDate(row.date) }}
               </h2>
             } @else {
