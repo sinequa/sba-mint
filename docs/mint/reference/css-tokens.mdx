@@ -1,10 +1,10 @@
 ---
 title: CSS token layers
-description: Three concentric layers of CSS custom properties, which one is yours to override, and the theme engine the library ships that Mint does not use.
+description: Layered CSS custom properties — the design-system mirror, Mint's defaults, your brand overrides, and library bridges — which one is yours, and the theme engine the library ships that Mint does not use.
 icon: Palette
 ---
 
-Mint's styling is CSS custom properties, in three layers. Only the middle one is yours.
+Mint's styling is CSS custom properties, in layered sheets. Only one of them is yours.
 
 <Callout type="warn" title="If you are looking for `src/themes/`, it does not exist">
 
@@ -92,7 +92,7 @@ inside the agent bridge, behind a gate that is opened by a class added to `<html
 that route the declaration is invalid and resolves to nothing.
 
 Observable: a `bg-background` element renders transparent, with page content scrolling visibly
-underneath it. Use a layer-2 token — `var(--background)` — not the agent's `--color-*` twin.
+underneath it. Use a layer-1 semantic token — `var(--bg-neutral-white)` — not the agent's `--color-*` twin.
 
 </Accordion>
 
