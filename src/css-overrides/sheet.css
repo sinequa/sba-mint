@@ -38,6 +38,19 @@
   box-shadow: var(--shadow-3);
 }
 
+/* The sidebar's own mobile drawer (galactik Sidebar, `sheetClass()`) forwards `bg-sidebar
+   text-sidebar-foreground` straight onto this same `<sheet-content>` via `[class]="class()"`
+   (SheetComponent's template). Those Tailwind utilities emit nothing though: `--color-sidebar` /
+   `--color-sidebar-foreground` are only registered under `@theme` inside styles/agent-theme.css,
+   gated behind `--agt-gate` (i.e. only on /chat) — everywhere else the class names are present on
+   the element but produce no declaration at all, so the generic rule above (a plain neutral
+   surface) silently won instead of the sidebar's own colour. Restated directly from the same
+   `--sidebar` tokens the desktop sidebar uses (styles.css), not through the gated alias. */
+.sheet-portal sheet-content.bg-sidebar {
+  background-color: var(--sidebar);
+  color: var(--sidebar-foreground);
+}
+
 /* One border and the rounded corners on the edge the panel slides in from, as the component
    intended — the two corners flush against the viewport edge stay square, there is no surface next
    to them to round away from. `--radius-lg` is the radius every floating surface of the application
