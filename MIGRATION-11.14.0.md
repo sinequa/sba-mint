@@ -94,9 +94,9 @@ C'est la section la plus impactante de cette migration : le mécanisme de person
 
 Les deux versions sont déjà en **Tailwind CSS v4** (déclaration `@theme` en CSS, pas de `tailwind.config.js`). La différence n'est donc **pas** un passage de Tailwind v3 à v4, mais la suppression d'un fichier de compatibilité : `src/theme.css`, qui en 11.14.0 déclarait un bloc `@theme` complet regénérant tous les anciens utilitaires (`bg-primary`, `text-foreground`, `bg-menu`, `from-ai-from`, etc.). En Tailwind v4, **un utilitaire `bg-<nom>` n'existe que si le token correspondant est déclaré dans un bloc `@theme`** — une simple variable `:root` ne suffit pas à faire exister la classe. Ce fichier a été supprimé : **toute classe Tailwind legacy utilisée dans du code applicatif custom cesse silencieusement d'émettre du CSS.** Pas d'erreur de build, juste un rendu cassé.
 
-### 4.2 Le nouveau modèle en 3 couches
+### 4.2 Le nouveau modèle en couches
 
-La documentation officielle (`docs/mint/reference/css-tokens.mdx`) formalise le nouveau système en trois couches concentriques :
+La documentation officielle (`docs/mint/reference/css-tokens.mdx`) formalise le nouveau système en couches concentriques :
 
 | Couche | Emplacement | Contenu | Modifiable côté client ? |
 |---|---|---|---|
