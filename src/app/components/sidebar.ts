@@ -57,7 +57,10 @@ import { filter } from "rxjs";
     SidebarUserMenuComponent
   ],
   template: `
-    <sidebar collapsible="icon" class="h-full border-none">
+    <!-- app-sidebar-sheet: plain marker class (not a Tailwind utility, so tailwind-merge never
+         touches it), forwarded through Sidebar's sheetClass() onto the mobile drawer's
+         <sheet-content> — lets css-overrides/sheet.css target that one sheet specifically. -->
+    <sidebar collapsible="icon" class="app-sidebar-sheet h-full border-none">
       <sidebar-header class="px-3 pt-6">
         <div class="flex items-center justify-between group-data-[collapsible=icon]:justify-center">
           <img class="h-8 w-32 object-contain object-left group-data-[collapsible=icon]:hidden content-[var(--logo-sidebar)/var(--logo-alt-text)]" alt="Logo Sinequa by ChapsVision" />

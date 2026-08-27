@@ -38,15 +38,16 @@
   box-shadow: var(--shadow-3);
 }
 
-/* The sidebar's own mobile drawer (galactik Sidebar, `sheetClass()`) forwards `bg-sidebar
-   text-sidebar-foreground` straight onto this same `<sheet-content>` via `[class]="class()"`
-   (SheetComponent's template). Those Tailwind utilities emit nothing though: `--color-sidebar` /
-   `--color-sidebar-foreground` are only registered under `@theme` inside styles/agent-theme.css,
-   gated behind `--agt-gate` (i.e. only on /chat) — everywhere else the class names are present on
-   the element but produce no declaration at all, so the generic rule above (a plain neutral
-   surface) silently won instead of the sidebar's own colour. Restated directly from the same
-   `--sidebar` tokens the desktop sidebar uses (styles.css), not through the gated alias. */
-.sheet-portal sheet-content.bg-sidebar {
+/* The sidebar's own mobile drawer (`Sidebar.sheetClass()` in @sinequa/ui) forwards its own class
+   list — including `bg-(--sidebar) text-(--sidebar-foreground)` — straight onto this same
+   `<sheet-content>` via `[class]="class()"` (SheetComponent's template). Those are Tailwind
+   utility classes though, so they live in `@layer utilities` and lose to the unlayered generic
+   rule above regardless of which token they reference — same mechanism the file-level comment
+   already explains for `shadow-lg`. `app-sidebar-sheet` is a plain marker class, not a Tailwind
+   utility (see components/sidebar.ts), added purely so this rule can target the sidebar's sheet
+   specifically without depending on matching (and escaping) whatever class name Tailwind happens
+   to generate for the arbitrary-value utilities. */
+.sheet-portal sheet-content.app-sidebar-sheet {
   background-color: var(--sidebar);
   color: var(--sidebar-foreground);
 }
