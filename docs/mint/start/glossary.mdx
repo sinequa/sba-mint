@@ -74,7 +74,9 @@ one in an application takes two blocks, `:root` and `:root.dark`, because the da
 specificity (0,2,0) beats a plain `:root` whatever the injection order.
 
 **Token mirror** — `src/styles/galactik-tokens.css` and its dark counterpart, faithful copies of
-the galactik design system. Not a place for application values: those go in `src/styles.css`.
+the galactik design system. Not a place for application values: Mint's own defaults go in
+`src/styles/app-defaults.css`, and a deployment's brand overrides go in `src/styles/brand.css` —
+the last import in `src/styles.css`, so it always wins the cascade.
 
 **Gate** — a variable that scopes a whole theme to one route, as `--agt-gate` does for the agent
 page. It exists because a second Tailwind pass cannot work here: a separate bundle overrides the

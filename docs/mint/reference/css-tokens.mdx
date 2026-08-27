@@ -15,16 +15,29 @@ The live entry point is `src/styles.css`, and the token sheets it imports from `
 
 </Callout>
 
-## The three layers
+## The layers
 
 | Layer | Where | What it holds | Yours? |
 | --- | --- | --- | --- |
-| **1 — design system mirror** | `src/styles/galactik-tokens.css`, and `…-dark.css` for the dark values | Primitives (twelve colour ramps), semantics (`--font-*`, `--bg-*`, `--stroke-*`, `--layer-*`), metrics (`--spacing-*`, `--radius-*`, `--size-*`, `--icon-*`, `--shadow-*`) | **No.** It is a faithful mirror of the design system. Rebrand by reassigning the semantics in layer 2. |
-| **2 — application layer** | the `:root` and `.dark` blocks of `src/styles.css` | Aliases every component actually uses — `--background`, `--foreground`, `--primary`, `--border`, `--card`, `--popover*`, `--sidebar*` (twelve), `--tooltip*`, `--logo-*` (eight names), plus a few gap-fillers | **Yes. This is the override surface.** |
+| **1 — design system mirror** | `src/styles/galactik-tokens.css`, and `…-dark.css` for the dark values | Primitives (twelve colour ramps), semantics (`--font-*`, `--bg-*`, `--stroke-*`, `--layer-*`), metrics (`--spacing-*`, `--radius-*`, `--size-*`, `--icon-*`, `--shadow-*`) | **No.** It is a faithful mirror of the design system. Rebrand by reassigning the primitives or the semantics in layer 2b. |
+| **2a — application defaults** | `src/styles/app-defaults.css` | Mint's own answers to what layer 1 does not cover: the sidebar and tooltip pairs, which must adjust rather than invert in dark mode; the logo fallback chain; and two gap-filler tokens the agent library expects but the design system does not publish (`--sage-975`, `--bg-success-lighter`) | **No.** Maintained by Mint. Your overrides go in 2b. |
+| **2b — brand overrides** | `src/styles/brand.css` | Empty by default. The **last** `@import` in `src/styles.css` — whatever you redeclare here wins the cascade over every sheet above it, without needing `!important` | **Yes. This is the override surface.** |
 | **3 — library bridges** | `src/styles/agent-theme.css`, `src/styles/sonner-tokens.css`, `src/css-overrides/` | `--agt-*` gating for the agent, `--sonner-*` for the toasts, `--ast-*` for the assistant | Only when retheming that one library. |
 
-The reason layer 2 works is that every value in it points at a **semantic** token from layer 1 — which is
-what makes it follow dark mode with no second block to maintain.
+<Callout type="warn" title="No alias layer — you override semantic tokens directly">
+
+There is no third alias like `--primary` or `--background` sitting between layer 1's `--bg-primary-base`
+and your brand. Components read the design-system tokens straight, so that is what layer 2b redeclares —
+usually the whole primitive ramp a semantic family derives from (`--sage-*` for "primary"), rather than one
+semantic token at a time.
+
+</Callout>
+
+Redeclaring a **primitive ramp** in layer 2b needs no second `.dark` block: the dark sheet only reassigns
+*semantic* tokens to other primitives, never the primitives themselves, so both themes read your new ramp
+with a single declaration. The sidebar and tooltip in layer 2a are the exception — they intentionally break
+from the semantic pattern, so they declare an explicit `:root`/`.dark` pair each. Reproduce that same shape
+in layer 2b if you need to override them.
 
 ## Dark mode
 
@@ -49,7 +62,8 @@ to light.
 
 The logo tokens are not in any stylesheet. `--logo-alt-text` and `--logo-{light,dark}-{small,large,sidebar}`
 are written onto `<html>` from the `general` admin JSON, after a successful authenticated
-initialisation. `src/styles.css` declares the built-in fallbacks they are read through.
+initialisation. `src/styles/app-defaults.css` declares the built-in fallbacks they are read through, and
+`src/styles/brand.css` is where a deployment overrides them.
 
 Two consequences: the client's logos **never appear on the login page or the error page**, because
 initialisation has not completed there; and `--logo-alt-text` is written unconditionally, so with a
@@ -93,11 +107,12 @@ Fixing it means an inline script in `index.html`, before Angular.
 
 </Accordion>
 
-<Accordion title="Two tokens in layer 2 look like leftovers and are not">
+<Accordion title="Two tokens in layer 2a look like leftovers and are not">
 
 `--sage-975` and `--bg-success-lighter` are referenced by the agent library and **absent from the design
-system**. They are declared in `src/styles.css` to fill that gap. Removing them leaves the agent's
-settings modal with a transparent background.
+system**. They are declared in `src/styles/app-defaults.css` to fill that gap. Removing them leaves the
+agent's settings modal with a transparent background. If you redefine the `--sage-*` ramp in `brand.css`,
+include a `--sage-975` of your own — `galactik-tokens-dark.css` also reads it, for `--bg-primary-lightest`.
 
 </Accordion>
 

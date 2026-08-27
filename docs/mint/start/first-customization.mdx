@@ -13,11 +13,11 @@ read a variable rather than a file.
 Three logo files live in `src/assets/logo/`. Point the fallbacks at your own and the interface
 changes on the next reload — no server, no administration, no rebuild of anything but the styles.
 
-```css title="src/styles.css"
+```css title="src/styles/brand.css"
 :root {
-  --logo-small-url: url("./assets/logo/my-mark.svg");
-  --logo-large-url: url("./assets/logo/my-logo.svg");
-  --logo-large-alt-url: url("./assets/logo/my-logo-on-dark.svg");
+  --logo-small-url: url("../assets/logo/my-mark.svg");
+  --logo-large-url: url("../assets/logo/my-logo.svg");
+  --logo-large-alt-url: url("../assets/logo/my-logo-on-dark.svg");
   --logo-alt-text: "Contoso";
 }
 ```
@@ -25,6 +25,16 @@ changes on the next reload — no server, no administration, no rebuild of anyth
 Three files rather than one, because they are used at three sizes and on two backgrounds: a mark
 for the collapsed sidebar, a full logo for the home page, and a light-on-dark variant for the
 expanded sidebar, which is dark in both themes.
+
+<Callout title="Why src/styles/brand.css">
+
+It is the **last** `@import` in `src/styles.css` — shipped empty, on purpose, as the one file meant
+to be edited for a deployment's own branding. Whatever you declare here wins the cascade over
+Mint's own defaults without needing `!important`, and because Mint never writes to this file, a
+`git pull` from Mint never conflicts with your changes to it. Everything in this guide is written
+into that file, not into `styles.css` itself.
+
+</Callout>
 
 ## How it works
 
@@ -34,7 +44,8 @@ whole mechanism.
 ```mermaid
 flowchart TD
   A["general JSON, in the administration"] --> B["ApplicationService.setGeneralApp() writes --logo-light-* and --logo-dark-* on html"]
-  C["src/styles.css — the --logo-*-url fallbacks"] --> D["--logo-small: var(--logo-light-small, var(--logo-small-url))"]
+  C["src/styles/app-defaults.css — Mint's own --logo-*-url fallbacks"] --> D["--logo-small: var(--logo-light-small, var(--logo-small-url))"]
+  Z["src/styles/brand.css — your --logo-*-url, if you set one"] -.overrides.-> C
   B --> D
   D --> E["the template: bg-(image:--logo-small)"]
 ```
@@ -43,19 +54,22 @@ flowchart TD
 `applicationService.initialize()`, reads the app's `general` configuration and writes the CSS custom
 properties onto the `<html>` element: `--logo-light-small`, `--logo-light-large`,
 `--logo-light-sidebar`, their three `--logo-dark-*` counterparts, and `--logo-alt-text`. The
-declarations in `src/styles.css` are the second half of each chain — the value used when the server
-said nothing — and it consumes the dark trio as well as the light one.
+declarations in `src/styles/app-defaults.css` are the second half of each chain — Mint's built-in
+value, used when the server said nothing — and `src/styles/brand.css`, imported after it, is where
+a deployment supplies its own.
 
-So the server wins when it speaks, and your files are what a fresh instance shows. Both are real
-answers — the first for a deployed customer instance, the second for the application you are
-building.
+So the server wins when it speaks, your `brand.css` is what a fresh instance shows if you set one,
+and Mint's own defaults are the last resort. All three are real answers — the first for a deployed
+customer instance, the second for the application you are building, the third for a completely
+untouched checkout.
 
 <Callout title="Why not edit the token sheets">
 
 `src/styles/galactik-tokens.css` is a faithful mirror of the galactik design system, and
 `galactik-tokens-dark.css` its dark counterpart. Application values do not go there: an edit is
 lost the next time the mirror is refreshed, and the diff hides what you actually changed.
-Everything of yours belongs in `src/styles.css`, whose `:root` comes later and therefore wins.
+Don't edit `src/styles/app-defaults.css` either — it is Mint's own file, not yours, and it changes
+with every release. Everything of yours belongs in `src/styles/brand.css`.
 
 </Callout>
 
@@ -68,7 +82,7 @@ surface — buttons, a checked switch, a checked checkbox — so a change shows 
 
 **Two blocks, not one**, and this is the part that catches everyone:
 
-```css title="src/styles.css"
+```css title="src/styles/brand.css"
 :root {
   --bg-primary-base: var(--sage-600);
 }
@@ -83,12 +97,23 @@ Two values because the dark theme is not a filter over the light one: it assigns
 token its own primitive. `--bg-primary-base` is `--sage-800` in light and `--sage-700` in dark, and
 a single override has to answer both questions.
 
+<Callout type="warn" title="A single token only recolours that one state">
+
+`--bg-primary-base` alone leaves `--bg-primary-hovered`, `-pressed` and every `--font-primary-*` /
+`--stroke-primary-*` pointing at the original sage ramp: hover and pressed states stay teal. For a
+full rebrand, redeclare the whole `--sage-*` ramp (`--sage-50` through `--sage-975`) in
+`brand.css` instead of one semantic token — every state follows in both themes, with no
+`:root.dark` block needed, since the dark sheet only reassigns semantics and never the primitives.
+See [CSS token layers](../reference/css-tokens.mdx).
+
+</Callout>
+
 <Callout type="warn" title="Not --bg-accent-base">
 
 The obvious-looking accent token is a poor demonstration: its only real consumers are the date
-picker's "today" cell and some accents on the `/chat` page. `--accent`, which `src/styles.css`
-derives from it, is read by **nothing on the live path** — so changing it looks like a token that
-had no effect.
+picker's "today" cell and some accents on the `/chat` page. `--accent`, which the application layer
+used to derive from it, is read by **nothing on the live path** — so changing it looks like a token
+that had no effect.
 
 </Callout>
 
@@ -120,9 +145,11 @@ The collapsed sidebar is a fourth case: it shows `--logo-small`.
 
 <Accordion title="Nothing changes, and the file path is right">
 
-The value is a CSS `url()` resolved relative to `src/styles.css`, so `url("./assets/logo/x.svg")`
-means `src/assets/logo/x.svg`. A leading slash instead of `./` points at the served root, which is
-a different place and usually empty in development.
+The value is a CSS `url()` resolved relative to the stylesheet that declares it. `brand.css` lives
+in `src/styles/`, so `url("../assets/logo/x.svg")` is what reaches `src/assets/logo/x.svg` — a bare
+`./assets/...`, copied from a rule that used to live in `styles.css` itself, resolves one directory
+too shallow. A leading slash instead points at the served root, which is a different place again and
+usually empty in development.
 
 The other half of this: an SVG that fails to load leaves the element blank rather than showing a
 broken-image marker, because these are `content:` and `background-image:` values, not `<img
@@ -137,9 +164,10 @@ not help.
 
 `galactik-tokens-dark.css` reassigns *semantic* tokens to other primitives and never touches the
 primitives themselves, and it does so under `:root.dark`. That selector is specificity (0,2,0),
-deliberately, so that it wins over the light values whatever the injection order. A `:root { … }`
-override in `src/styles.css` is (0,1,0), so in dark mode the dark sheet wins and your value
-disappears — whether you wrote `var(--sage-600)` or `#0f766e`.
+deliberately, so that it wins over the light values whatever the injection order — including over
+`brand.css`, even though it is imported later. A `:root { … }` override in `brand.css` is (0,1,0),
+so in dark mode the dark sheet still wins and your value disappears — whether you wrote
+`var(--sage-600)` or `#0f766e`.
 
 The fix is to write both blocks, `:root` and `:root.dark`, as the recipe above does. Preferring a
 primitive over a literal remains good practice for consistency with the palette, but it is not what

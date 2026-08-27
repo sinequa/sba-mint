@@ -73,7 +73,7 @@ the application layer or for `composables`**, which is why pages reach sideways 
     },
     "styles vs css-overrides": {
       type: "both live",
-      description: "styles/ holds the token sheets and library bridges; css-overrides/ holds per-library patches. Both are imported by src/styles.css."
+      description: "styles/ holds the token sheets, library bridges, Mint's own defaults (app-defaults.css) and the brand override entry point (brand.css, always the last import); css-overrides/ holds per-library patches. Both are imported by src/styles.css, which has no CSS rules of its own beyond those imports."
     }
   }}
 />
