@@ -1,9 +1,6 @@
-import { NgComponentOutlet, NgTemplateOutlet } from "@angular/common";
+import { NgComponentOutlet } from "@angular/common";
 import { Component, computed, DestroyRef, effect, Injector, inject, input, signal, TemplateRef, Type, untracked, viewChild } from "@angular/core";
-import { SearchOverviewComponent } from "@components/assistant-overview";
 import { CardSkeleton } from "@components/cards/record/skeleton";
-import { PreviewComponent } from "@components/preview/preview";
-import { SheetPreviewerComponent } from "@components/preview/sheet-previewer";
 import { SearchWithAutocompleteComponent } from "@components/search/search-with-autocomplete";
 import { canRunQuery, fetchServerPage, notifyEmptySearchNotAllowed } from "@config/fetch-server-page";
 import { RowGridComponent } from "@components/row-grid/row-grid";
@@ -16,7 +13,6 @@ import {
   AggregationsStore,
   AppStore,
   AsideFiltersComponent,
-  FiltersBarComponent,
   focusWhenReady,
   InfinityScrollDirective,
   KeyboardShortcutsService,
@@ -31,7 +27,7 @@ import {
   UserSettingsStore
 } from "@sinequa/atomic-angular";
 import { BreakpointObserverService, ButtonComponent, cn } from "@sinequa/galactik";
-import { FilterIcon, FrownIcon, XMarkIcon } from "@sinequa/ui";
+import { FrownIcon, XMarkIcon } from "@sinequa/ui";
 import { injectInfiniteQuery } from "@tanstack/angular-query-experimental";
 import { HeaderExtrasService } from "@services/header-extras.service";
 import { EXTRACT_SHORTCUT_LABEL_KEY, RECORD_CARD_SELECTOR, TOGGLE_EXTRACT_EVENT } from "@components/cards/record/record-card";
@@ -39,9 +35,11 @@ import { injectPageZones } from "../../../composables/page-zones";
 import { injectTabletBreakpoint } from "../../../composables/inject-tablet-breakpoint";
 import { injectUrlQueryParamsSync } from "../../../composables/url-query-params-sync";
 import { PageZoneSkipLinksComponent } from "@components/page-zone-skip-links";
-import { SearchActionsComponent } from "./search-actions";
+import { SearchDesktopLayoutComponent } from "./search-desktop-layout";
+import { SearchMobileLayoutComponent } from "./search-mobile-layout";
+import { SearchLayoutState } from "./search-layout-state";
 
-type Result = R & { nextPage?: number; previousPage?: number };
+export type Result = R & { nextPage?: number; previousPage?: number };
 
 /**
  * Ways to reach the search field.
@@ -82,29 +80,25 @@ const RESULT_ROW_SELECTORS = ["[role='gridcell'][tabindex='0']", "[role='gridcel
   selector: "app-search-all",
   imports: [
     NgComponentOutlet,
-    NgTemplateOutlet,
     InfinityScrollDirective,
     NoResultComponent,
     SearchFeedbackComponent,
-    FiltersBarComponent,
     AsideFiltersComponent,
     NavbarTabsComponent,
     CardSkeleton,
     SearchFeedbackComponent,
-    SearchOverviewComponent,
-    PreviewComponent,
-    SheetPreviewerComponent,
-    SearchActionsComponent,
     SearchWithAutocompleteComponent,
     ButtonComponent,
     RowGridComponent,
     PageZoneSkipLinksComponent,
-    FilterIcon,
-    FrownIcon,
     XMarkIcon,
-    TranslocoPipe
+    FrownIcon,
+    TranslocoPipe,
+    SearchMobileLayoutComponent,
+    SearchDesktopLayoutComponent
   ],
   templateUrl: "./search-all.html",
+  providers: [SearchLayoutState],
   styles: [
     `
       :host {
@@ -120,76 +114,6 @@ const RESULT_ROW_SELECTORS = ["[role='gridcell'][tabindex='0']", "[role='gridcel
         transition:
           bottom 300ms ease-in-out,
           transform 300ms ease-in-out;
-      }
-
-      /* Main column width. Animating the old class swap was impossible: it went from
-         "mx-auto max-w-5xl" to "grow w-[30%]", and max-width none/auto is not interpolable. A
-         single max-width, always a length or a percentage, is — so the column slides instead of
-         snapping. Only the >=64rem breakpoints matter here: below 1024px the template takes the
-         isMobile() branch. */
-      .main-column {
-        --main-column-max-width: 56rem;
-
-        max-width: var(--main-column-max-width);
-        transition: max-width 300ms ease-out;
-      }
-
-      @media (min-width: 80rem) {
-        .main-column {
-          --main-column-max-width: 64rem;
-        }
-      }
-
-      /* two classes, so it outranks the breakpoint rule above whatever the source order */
-      .main-column.with-preview {
-        --main-column-max-width: 50%;
-      }
-
-      @media (prefers-reduced-motion: reduce) {
-        .main-column {
-          transition-duration: 1ms;
-        }
-      }
-
-      /* Preview enter/leave, driven by Angular's animate.enter / animate.leave: the leave
-         animation is awaited before the element is removed from the DOM, which a bare @if
-         could not do. The emulated encapsulation namespaces both the @keyframes and the
-         animation-name that references them, so these names stay component-local. */
-      @keyframes search-preview-in {
-        from {
-          opacity: 0;
-          transform: translateX(1.5rem);
-        }
-        to {
-          opacity: 1;
-          transform: none;
-        }
-      }
-
-      @keyframes search-preview-out {
-        from {
-          opacity: 1;
-          transform: none;
-        }
-        to {
-          opacity: 0;
-          transform: translateX(1.5rem);
-        }
-      }
-
-      .preview-enter {
-        animation: search-preview-in 250ms ease-out;
-      }
-
-      .preview-leave {
-        animation: search-preview-out 200ms ease-in forwards;
-      }
-
-      @media (prefers-reduced-motion: reduce) {
-        .preview-enter,
-        .preview-leave {
-          animation-duration: 1ms;
-        }
       }
     `
   ],
@@ -220,6 +144,8 @@ export class SearchAllComponent {
   protected readonly selectionStore = inject(SelectionStore);
   private readonly transloco = inject(TranslocoService);
   private readonly shortcuts = inject(KeyboardShortcutsService);
+  // Bridges the mobile/desktop layout children to this component's state — see search-layout-state.ts.
+  private readonly layoutState = inject(SearchLayoutState);
 
   // input url bindings
   protected readonly q = input<string>(); // text
@@ -457,8 +383,15 @@ export class SearchAllComponent {
    * render condition and says so ("admittedly fragile", with a TODO to have the library expose it):
    * this component is ours, so the condition exists once, where it belongs. Only one of the two
    * responsive branches is ever instantiated, so the query resolves to a single instance.
+   *
+   * `viewChild(SearchOverviewComponent)` cannot reach across the layout components' boundary — a
+   * by-type query never traverses into a child component's own template — so it is resolved through
+   * each layout instead, bridged here. Only one of `mobileLayout`/`desktopLayout` is ever
+   * instantiated at a time, so there is no ambiguity.
    */
-  private readonly overview = viewChild(SearchOverviewComponent);
+  private readonly mobileLayout = viewChild(SearchMobileLayoutComponent);
+  private readonly desktopLayout = viewChild(SearchDesktopLayoutComponent);
+  private readonly overview = computed(() => this.mobileLayout()?.overview() ?? this.desktopLayout()?.overview());
 
   /**
    * The six zones of the page, in DOM order.
@@ -527,6 +460,20 @@ export class SearchAllComponent {
 
   constructor(destroyRef: DestroyRef) {
     this.registerExtractShortcut();
+
+    // Publish the state the mobile/desktop layout children need — see search-layout-state.ts.
+    // A plain, one-time handoff: none of these signals/methods change identity or logic here.
+    Object.assign(this.layoutState, {
+      canSearch: this.canSearch,
+      hasAsideFilters: this.hasAsideFilters,
+      hasFiltersZone: this.hasFiltersZone,
+      hasPreview: this.hasPreview,
+      result: this.result,
+      selectedAll: this.selectedAll,
+      allowAI: this.allowAI,
+      toggleFilters: () => this.toggleFilters(),
+      selectAll: () => this.selectAll()
+    } satisfies Partial<SearchLayoutState>);
 
     // Synchronize URL query params ↔ QueryParamsStore (bidirectional)
     injectUrlQueryParamsSync({

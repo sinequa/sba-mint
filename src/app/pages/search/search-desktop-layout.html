@@ -1,0 +1,108 @@
+<div class="relative flex h-(--search-content-height) gap-2">
+  @if (state.hasAsideFilters()) {
+    <ng-container *ngTemplateOutlet="filtersDrawerTemplate()" />
+  }
+  <!-- column 2 — main results. Centered by default; only the preview pushes it left, so it can
+       claim the room it needs to stay usable. `mx-auto` stays on in both states: the auto margins
+       only have slack to center it while there is no preview claiming the rest of the row. Width
+       is driven by a single animatable max-width (see the styles block), not by swapping classes.
+
+       `min-w-0` is load-bearing beside that max-width: as a flex item the column's `min-width: auto`
+       resolves to its min-content size, and a min-width WINS over a max-width. Without it the column
+       simply grew past the 50% cap, and the options bar — whose labels could not truncate on their
+       own — painted over the preview panel instead of squeezing. -->
+  <div class="main-column relative mx-auto flex w-full min-w-0 flex-col px-2.5" [class.with-preview]="state.hasPreview()">
+    <!-- See the mobile branch: the page needs one level-one heading, and the search bar already
+         carries the same information on screen. -->
+    <ng-container *ngTemplateOutlet="zoneSkipLinksTemplate()" />
+    <h1 class="sr-only">{{ "searchResults" | transloco }}</h1>
+
+    <!-- See the mobile branch for why <search> is carried by the page and holds the padding. -->
+    <search id="search-zone-query" data-page-zone="query" tabindex="-1" class="block w-full py-4" [attr.aria-label]="'searchZones.query' | transloco">
+      <search-with-autocomplete class="w-full" />
+    </search>
+
+    <ng-container *ngTemplateOutlet="categoriesZoneTemplate()" />
+
+    <!-- This row already wrapped the drawer toggle and the filter bar, so it is the zone. It is now
+         conditioned as well: an empty region announced as "Filters" is worse than none, and this
+         also drops the vertical spacing the row used to keep when there was nothing to filter.
+
+         `my-4` and not `pt-4 pb-4`: the spacing must sit OUTSIDE the zone. Padding belongs to the
+         box, so the focus ring — offset 2px outwards — enclosed the 16px of empty space above the
+         filter bar and reached up under the search field. Same reasoning as the search wrapper: a
+         ring has to hug what it marks. Margins render identically in a flex column. -->
+    @if (state.hasFiltersZone()) {
+      <section
+        id="search-zone-filters"
+        data-page-zone="filters"
+        tabindex="-1"
+        class="my-4 flex items-center gap-2"
+        [attr.aria-label]="'searchZones.filters' | transloco">
+        @if (state.hasAsideFilters()) {
+          <button
+            variant="tertiary"
+            [iconOnly]="true"
+            (click)="state.toggleFilters()"
+            [title]="'filters' | transloco"
+            [attr.aria-label]="'filters' | transloco">
+            <filter-icon />
+          </button>
+        }
+        <filters-bar class="min-w-0 flex-1" />
+      </section>
+    }
+
+    <!-- `has-[+ul>li.no-records]:hidden` was dropped from the class list: it hid the actions when
+         the next sibling was a list whose only item carried `no-records`. There is no sibling
+         `<ul>` any more since the results became a `row-grid`, so it could not match anything. -->
+    @if (state.canSearch()) {
+      <app-search-actions
+        [class]="cn('z-1 flex flex-col gap-1 bg-background')"
+        [result]="state.result()"
+        [selectedAll]="state.selectedAll()"
+        [allowAI]="state.allowAI()"
+        (selectAll)="state.selectAll()" />
+    }
+
+    <!-- `px-1`: see the mobile branch — the vertical scroll clips the horizontal axis, and the
+         focused card's ring was cut off on both sides.
+
+         `relative`, and it is load-bearing: a scroll container only clips the descendants it is a
+         containing block for. Every `sr-only` in the results list is `position: absolute`, and
+         with this div left `static` their containing block was `.main-column` — outside the
+         scroller — so they escaped the clip and sat at their flow position, up to 3300px down.
+         They painted nothing (1px, clipped), but they extended the column's scrollable overflow,
+         and the application scroller then offered a second scrollbar over ~2700px of emptiness.
+         Measured: 3452px of scroll height before, 711px (exactly the viewport) after. -->
+    <!-- `pb-3`: matches `row-grid`'s own `scroll-my-3` (0.75rem). That scroll-margin only shapes
+         WHERE the browser scrolls a focused row to, it cannot manufacture scrollable range that
+         isn't there — so without real trailing space, the very last row (nothing below it, no
+         infinite-scroll sentinel once `hasNextPage()` is false) has nowhere left to scroll to and
+         its ring stays clipped at the bottom edge. This padding is that room, unconditionally. -->
+    <div class="relative scrollbar-thin overflow-y-auto px-1 pb-3">
+      <!-- always instantiated: the component gates itself on `allowAI` and hides itself when the
+           switch is off, so toggling never tears the chat session down. No `block` class here —
+           its :host owns `display`, which the collapse transition animates as a discrete
+           property. -->
+      <app-search-overview class="mt-2 w-full" />
+      <ng-container *ngTemplateOutlet="resultsListTemplate()" />
+    </div>
+  </div>
+
+  <!-- column 3 — preview only. The overview no longer trades places with it (it now sits above
+       the results list), so the slide-out/relay classes are gone. -->
+  @if (state.hasPreview()) {
+    <!-- no explicit width: `grow` claims whatever the main column's max-width leaves, so the two
+         can never add up past the row and fight over the gap and margins -->
+    <!-- Same corner radius as a dialog surface (--radius-lg, what galactik's modal uses): a bare
+         `rounded` resolved to Tailwind's own --radius, 4px, which read as a different kind of
+         surface from the preview shown in the dialog. -->
+    <div
+      class="m-4 hidden h-full grow rounded-(--radius-lg) border border-(--stroke-neutral-disabled) lg:block"
+      animate.enter="preview-enter"
+      animate.leave="preview-leave">
+      <preview class="size-full" />
+    </div>
+  }
+</div>
