@@ -17,8 +17,13 @@
     `--stroke-neutral-base`, `--scrim-strong`, `--effect-*`, `--gradient-*`, `--stroke-*-rgb`) ne
     sont pas repris : ce fichier reste le miroir exact de la version claire.
 
-  Non couvert : les tokens contextuels `--layer-*`, que la référence ne traite pas non plus.
-  À reprendre le jour où un composant galactik les consomme visiblement en sombre.
+  Tokens contextuels `--layer-*` : la référence ne les traite pas, ils sont donc dérivés à la main
+  ci-dessous plutôt que transposés. Méthode : chaque niveau d'élévation devient plus clair que le
+  précédent (jamais plus sombre que la page, sens standard d'une élévation en thème sombre), et la
+  relation interne propre à chaque groupe clair (`on-layer` plus clair ou plus sombre que `layer`)
+  est préservée telle quelle — `layer-contour` et `layer-brand-accent` ont des directions opposées
+  en clair, elles le restent en sombre. Les `--layer-*-font` ne sont pas réassignés ici : ce sont
+  des références à `--font-neutral-base`, déjà redéfini plus bas, donc déjà correctes en cascade.
 
   `:root.dark` et non `.dark` : la classe est posée sur <html> par app.component.ts, et la
   spécificité (0,2,0) garantit que ces valeurs battent celles de la version claire quel que soit
@@ -178,4 +183,30 @@
 
   --scrim-base: rgba(0, 0, 0, 0.62);
   --scrim-stronger: rgba(0, 0, 0, 0.82);
+
+  /* ── Contextual layer tokens (dark mode) ─────────────────────────────────── */
+  --layer-page-layer: var(--grey-950);
+  --layer-page-on-layer: var(--grey-900);
+  --layer-page-edge: var(--grey-800);
+  --layer-page-separator: var(--grey-800);
+
+  --layer-100-layer: var(--grey-900);
+  --layer-100-on-layer: var(--grey-800);
+  --layer-100-edge: var(--grey-700);
+  --layer-100-separator: var(--grey-700);
+
+  --layer-200-layer: var(--grey-800);
+  --layer-200-on-layer: var(--grey-700);
+  --layer-200-edge: var(--grey-600);
+  --layer-200-separator: var(--grey-600);
+
+  --layer-contour-layer: var(--sage-900);
+  --layer-contour-on-layer: var(--sage-950);
+  --layer-contour-edge: var(--sage-800);
+  --layer-contour-separator: var(--sage-700);
+
+  --layer-brand-accent-layer: var(--sage-950);
+  --layer-brand-accent-on-layer: var(--sage-900);
+  --layer-brand-accent-edge: var(--sage-800);
+  --layer-brand-accent-separator: var(--sage-800);
 }

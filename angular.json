@@ -4,7 +4,10 @@
   "newProjectRoot": "projects",
   "cli": {
     "schematicCollections": ["@angular-eslint/schematics"],
-    "analytics": false
+    "analytics": false,
+    "cache": {
+      "enabled": false
+    }
   },
   "projects": {
     "sinequa-mint": {
