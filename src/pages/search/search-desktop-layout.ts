@@ -1,6 +1,6 @@
 import { NgTemplateOutlet } from "@angular/common";
 import { Component, input, TemplateRef, viewChild } from "@angular/core";
-import { SearchOverviewComponent } from "@components/assistant-overview";
+import { SearchOverviewComponent } from "@pages/assistant";
 import { PreviewComponent } from "@shared/preview/preview";
 import { SearchWithAutocompleteComponent } from "./search-with-autocomplete";
 import { TranslocoPipe } from "@jsverse/transloco";

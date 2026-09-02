@@ -7,7 +7,7 @@ import { provideRouter, RouteReuseStrategy, withComponentInputBinding, withHashL
 import { CustomReuseStrategy } from "@core/bootstrap/custom-reuse-strategy";
 import { appInterceptors } from "@core/http/http-interceptors";
 import { provideAgent } from "@core/providers/agent.providers";
-import { provideAssistant } from "@core/providers/assistant.providers";
+import { provideAssistant } from "@pages/assistant/assistant.providers";
 import { provideToasts } from "@core/providers/toast.providers";
 import { provideTranslocoProviders } from "@core/i18n/transloco-providers";
 import { getComponentsForDocumentType } from "@core/registry/document-type-registry";

@@ -1,5 +1,5 @@
 import { Component, computed, effect, inject, signal, untracked } from "@angular/core";
-import { AssistantComponent } from "@components/assistant/assistant";
+import { AssistantComponent } from "./assistant";
 import { TranslocoPipe } from "@jsverse/transloco";
 import { getState } from "@ngrx/signals";
 import { CCApp, debug } from "@sinequa/atomic";

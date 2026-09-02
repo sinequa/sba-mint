@@ -1,6 +1,6 @@
 import { ChangeDetectorRef, computed, DestroyRef, effect, inject, Signal, signal } from "@angular/core";
 import { takeUntilDestroyed, toSignal } from "@angular/core/rxjs-interop";
-import type { AssistantComponent } from "@components/assistant/assistant";
+import type { AssistantComponent } from "./assistant";
 import { TranslocoService } from "@jsverse/transloco";
 import { HubConnection } from "@microsoft/signalr";
 import { getState } from "@ngrx/signals";

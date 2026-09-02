@@ -1,7 +1,7 @@
 import { NgTemplateOutlet } from "@angular/common";
 import { ChangeDetectionStrategy, Component, DestroyRef, effect, inject, input, signal, TemplateRef, viewChild } from "@angular/core";
-import { AssistantComponent } from "@components/assistant/assistant";
-import { AssistantUploadComponent } from "@components/assistant/document-upload/assistant-upload";
+import { AssistantComponent } from "./assistant";
+import { AssistantUploadComponent } from "./document-upload/assistant-upload";
 import { SheetPreviewerComponent } from "@shared/preview/sheet-previewer";
 import { OnRouteAttached, OnRouteDetached } from "@core/bootstrap/custom-reuse-strategy";
 import { provideTranslocoScope, TranslocoPipe } from "@jsverse/transloco";
@@ -11,8 +11,8 @@ import { SpellingCorrectionMode } from "@sinequa/atomic";
 import { AggregationComponent } from "@sinequa/atomic-angular";
 import { BreakpointObserverService, ButtonComponent, cn } from "@sinequa/galactik";
 import { BarsIcon, ChevronDownIconComponent, ChevronUpIcon, CommentsIcon, PlusIcon, XMarkIcon } from "@sinequa/ui";
-import { injectAssistantLayout } from "../../../composables/inject-assistant-layout";
-import { injectTabletBreakpoint } from "../../../core/composables/inject-tablet-breakpoint";
+import { injectAssistantLayout } from "./inject-assistant-layout";
+import { injectTabletBreakpoint } from "@core/composables/inject-tablet-breakpoint";
 
 @Component({
   selector: "assistant-layout, AssistantLayout",

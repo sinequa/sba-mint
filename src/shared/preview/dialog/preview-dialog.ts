@@ -17,7 +17,7 @@ import {
 // icons only — galactik does not export them yet. `Separator` has no galactik equivalent either:
 // replaced by native markup + tokens in the template (see GALACTIK_TOKENS_MIGRATION.md).
 import { ChevronsLeftIcon, ChevronsRightIcon, CommentsIcon, MagnifyingGlassIcon, SparklesIcon } from "@sinequa/ui";
-import { AssistantComponent } from "../../../components/assistant/assistant";
+import { AssistantComponent } from "@pages/assistant";
 import { PreviewContentComponent } from "../preview-content/preview-content";
 
 /**

@@ -1,6 +1,6 @@
 import { NgTemplateOutlet } from "@angular/common";
 import { Component, inject, input, TemplateRef, viewChild } from "@angular/core";
-import { SearchOverviewComponent } from "@components/assistant-overview";
+import { SearchOverviewComponent } from "@pages/assistant";
 import { SheetPreviewerComponent } from "@shared/preview/sheet-previewer";
 import { TranslocoPipe } from "@jsverse/transloco";
 import { BreakpointObserverService, cn } from "@sinequa/galactik";
