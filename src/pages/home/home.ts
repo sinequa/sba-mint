@@ -1,7 +1,7 @@
 import { afterNextRender, Component, computed, effect, Injector, inject, runInInjectionContext } from "@angular/core";
 import { toSignal } from "@angular/core/rxjs-interop";
 import { SheetPreviewerComponent } from "@shared/preview/sheet-previewer";
-import { SearchWithAutocompleteComponent } from "@components/search/search-with-autocomplete";
+import { SearchWithAutocompleteComponent } from "@pages/search";
 import { PageZoneSkipLinksComponent } from "@shared/page-zone-skip-links";
 import { WidgetsTabsComponent } from "@pages/widgets";
 import { provideTranslocoScope, TranslocoPipe, TranslocoService } from "@jsverse/transloco";

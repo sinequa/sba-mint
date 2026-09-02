@@ -32,8 +32,7 @@ import {
 import { provideCallable } from "@sinequa/galactik";
 import { provideTanStackQuery, QueryClient } from "@tanstack/angular-query-experimental";
 import { PREVIEW_HIGHLIGHTS } from "../core/highlight.config";
-import { SearchLayoutComponent } from "./pages/search/search.layout";
-import { SearchAllComponent } from "./pages/search/search-all";
+import { SearchLayoutComponent, SearchAllComponent } from "@pages/search";
 import { routes } from "./routes";
 
 registerLocaleData(localeFr);

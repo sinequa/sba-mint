@@ -3,8 +3,7 @@ import { Data, Route } from "@angular/router";
 import { AuthGuard, AuthPageComponent, ErrorComponent, queryNameResolver } from "@sinequa/atomic-angular";
 import { AgentLayoutComponent } from "./pages/agent/agent.layout";
 import { HomeComponent } from "@pages/home";
-import { SearchLayoutComponent } from "./pages/search/search.layout";
-import { SearchAllComponent } from "./pages/search/search-all";
+import { SearchLayoutComponent, SearchAllComponent } from "@pages/search";
 
 // Extended types to add custom properties to routes
 type ExtendedData = Data & {
