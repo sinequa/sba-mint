@@ -16,8 +16,8 @@ import {
   SelectionStore,
   signIn
 } from "@sinequa/atomic-angular";
-import { injectPageZones } from "../../../core/composables/page-zones";
-import { injectTabletBreakpoint } from "../../../core/composables/inject-tablet-breakpoint";
+import { injectPageZones } from "@core/composables/page-zones";
+import { injectTabletBreakpoint } from "@core/composables/inject-tablet-breakpoint";
 
 @Component({
   selector: "app-home",

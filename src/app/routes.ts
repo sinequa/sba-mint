@@ -2,7 +2,7 @@ import { Data, Route } from "@angular/router";
 
 import { AuthGuard, AuthPageComponent, ErrorComponent, queryNameResolver } from "@sinequa/atomic-angular";
 import { AgentLayoutComponent } from "./pages/agent/agent.layout";
-import { HomeComponent } from "./pages/home/home";
+import { HomeComponent } from "@pages/home";
 import { SearchLayoutComponent } from "./pages/search/search.layout";
 import { SearchAllComponent } from "./pages/search/search-all";
 
