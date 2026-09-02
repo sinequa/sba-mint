@@ -16,7 +16,7 @@ import { SidebarInsetComponent, SidebarProviderComponent, SidebarTriggerComponen
 import { QueryClient } from "@tanstack/angular-query-experimental";
 import { HeaderExtrasService } from "@services/header-extras.service";
 import { injectCurrentUrl } from "../utils/routing";
-import { MainSidebarComponent } from "./components/sidebar";
+import { MainSidebarComponent } from "./shell/sidebar";
 
 @Component({
   selector: "app-root",

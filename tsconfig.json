@@ -23,6 +23,7 @@
     "lib": ["esnext", "dom"],
     "preserveSymlinks": true,
     "paths": {
+      "@app/*": ["./src/app/*"],
       "@components/*": ["./src/components/*"],
       "@config/*": ["./src/config/*"],
       "@pipes/*": ["./src/pipes/*"],
