@@ -42,7 +42,7 @@
   qu'il manque un token sémantique — le régler là-bas, pas ici.
 */
 
-/* L'app bascule une classe `.dark` sur <html> (app.component.ts) et non `prefers-color-scheme`.
+/* L'app bascule une classe `.dark` sur <html> (app.ts) et non `prefers-color-scheme`.
    Sans cette variante, les 63 `dark:` de la lib ne s'appliqueraient jamais — dont le
    `shadow-menu dark:shadow-menu-dark` que son utilities.css livre par paire. Sans effet sur les
    templates de Mint, qui n'utilisent aucun `dark:`. */

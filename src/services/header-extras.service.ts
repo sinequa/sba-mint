@@ -2,7 +2,7 @@ import { Injectable, signal, TemplateRef } from "@angular/core";
 
 /**
  * Lets a route component project page-specific content into the global fixed mobile header
- * (`app.component.html`, `<768px only`), which has no other extension point of its own.
+ * (`app.html`, `<768px only`), which has no other extension point of its own.
  * `providedIn: 'root'` so every page shares the same slot regardless of where it's set from.
  */
 @Injectable({ providedIn: "root" })

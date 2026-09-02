@@ -2,8 +2,8 @@ import { Component, inject, signal } from "@angular/core";
 import { Router } from "@angular/router";
 import { getState } from "@ngrx/signals";
 import { QueryParamsStore } from "@sinequa/atomic-angular";
-import { AutocompleteComponent } from "./autocomplete/autocomplete.component";
-import { SearchComponent } from "./search.component";
+import { AutocompleteComponent } from "./autocomplete/autocomplete";
+import { SearchComponent } from "./search";
 
 /**
  * Search component with autocomplete functionality.

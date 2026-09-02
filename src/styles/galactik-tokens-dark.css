@@ -25,7 +25,7 @@
   en clair, elles le restent en sombre. Les `--layer-*-font` ne sont pas réassignés ici : ce sont
   des références à `--font-neutral-base`, déjà redéfini plus bas, donc déjà correctes en cascade.
 
-  `:root.dark` et non `.dark` : la classe est posée sur <html> par app.component.ts, et la
+  `:root.dark` et non `.dark` : la classe est posée sur <html> par app.ts, et la
   spécificité (0,2,0) garantit que ces valeurs battent celles de la version claire quel que soit
   l'ordre d'injection.
 */

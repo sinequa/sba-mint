@@ -31,7 +31,7 @@ import { MainSidebarComponent } from "./shell/sidebar";
     NgTemplateOutlet
   ],
   providers: [LoggerService],
-  templateUrl: "./app.component.html"
+  templateUrl: "./app.html"
 })
 export class AppComponent {
   private readonly transloco = inject(TranslocoService);

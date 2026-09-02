@@ -1,7 +1,7 @@
 import { NgTemplateOutlet } from "@angular/common";
 import { ChangeDetectionStrategy, Component, DestroyRef, effect, inject, input, signal, TemplateRef, viewChild } from "@angular/core";
 import { AssistantComponent } from "@components/assistant/assistant";
-import { AssistantUploadComponent } from "@components/assistant/document-upload/assistant-upload.component";
+import { AssistantUploadComponent } from "@components/assistant/document-upload/assistant-upload";
 import { SheetPreviewerComponent } from "@components/preview/sheet-previewer";
 import { OnRouteAttached, OnRouteDetached } from "@config/custom-reuse-strategy";
 import { provideTranslocoScope, TranslocoPipe } from "@jsverse/transloco";
@@ -131,7 +131,7 @@ import { injectTabletBreakpoint } from "../../../composables/inject-tablet-break
           </div>
         </ng-template>
 
-        <!-- max-md: the global fixed mobile header (app.component.html) reserves --mobile-header-height
+        <!-- max-md: the global fixed mobile header (app.html) reserves --mobile-header-height
              via padding-top on its wrapper; this height calc must subtract it too, or the page
              overflows by that much and becomes scrollable, pushing the chat input out of view. -->
         <div class="relative flex h-[calc(100vh-1rem)] overflow-hidden max-md:h-[calc(100vh-1rem-var(--mobile-header-height))]">

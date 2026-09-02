@@ -87,7 +87,7 @@
   --logo-alt-text: "Sinequa logo";
 }
 
-/* Dark theme — the class is toggled on <html> in app.component.ts.
+/* Dark theme — the class is toggled on <html> in app.ts.
    Everything else flips through styles/galactik-tokens-dark.css: only the sidebar needs an explicit
    pair (see the comment above), plus the logos. */
 .dark {

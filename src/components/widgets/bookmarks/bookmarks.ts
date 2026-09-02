@@ -16,7 +16,7 @@ interface BookmarkArticle {
 @Component({
   selector: "Bookmarks",
   imports: [TranslocoPipe, NgComponentOutlet, RowGridComponent, BookmarkIcon, TrashCanIcon],
-  templateUrl: "./bookmarks.component.html",
+  templateUrl: "./bookmarks.html",
   providers: [provideTranslocoScope("bookmarks")]
 })
 export class BookmarksComponent {

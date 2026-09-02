@@ -52,7 +52,7 @@ import {
 // @sinequa/ui, and both match the `button` selector.
 import { SheetComponent } from "@sinequa/galactik";
 
-import { SearchComponent } from "../search.component";
+import { SearchComponent } from "../search";
 
 const AUTOCOMPLETE_CATEGORIES_SORT_PREFERENCES = new InjectionToken("Order by preference for suggestion's categories", {
   factory: () => ["full-text", "recent-search", "saved-search", "bookmark", "title", "concepts", "people"]
@@ -81,7 +81,7 @@ export type ActiveSuggestion = { id: string; item: S } | undefined;
 
 @Component({
   selector: "app-autocomplete",
-  templateUrl: "./autocomplete.component.html",
+  templateUrl: "./autocomplete.html",
   imports: [
     NgComponentOutlet,
     ComboboxPopup,

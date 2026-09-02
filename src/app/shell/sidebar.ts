@@ -148,7 +148,7 @@ import { filter } from "rxjs";
                 <!-- group-data-[collapsible=icon]:size-9! — en mode réduit, la librairie force le bouton à 32px en
                      !important sur une boîte overflow-hidden, alors que l'avatar galactik medium mesure 36px
                      (--row-height-md) et refuse de rétrécir (shrink-0). Les 4px de débord étaient donc rognés, et le
-                     rond apparaissait coupé. Le rail réduit vaut 4rem (voir app.component.html) moins le px-3 du
+                     rond apparaissait coupé. Le rail réduit vaut 4rem (voir app.html) moins le px-3 du
                      pied, soit 40px utiles : les 36px y tiennent, on élargit la boîte au lieu de rapetisser l'avatar.
                      Le ! est indispensable pour battre le size-8! de la librairie ; tailwind-merge déduplique les deux
                      (même groupe, même modificateur) et la classe de l'application est passée en dernier à son cn().
@@ -183,7 +183,7 @@ import { filter } from "rxjs";
               <!-- group-data-[collapsible=icon]:size-9! — en mode réduit, la librairie force le bouton à 32px en
                    !important sur une boîte overflow-hidden, alors que l'avatar galactik medium mesure 36px
                    (--row-height-md) et refuse de rétrécir (shrink-0). Les 4px de débord étaient donc rognés, et le
-                   rond apparaissait coupé. Le rail réduit vaut 4rem (voir app.component.html) moins le px-3 du
+                   rond apparaissait coupé. Le rail réduit vaut 4rem (voir app.html) moins le px-3 du
                    pied, soit 40px utiles : les 36px y tiennent, on élargit la boîte au lieu de rapetisser l'avatar.
                    Le ! est indispensable pour battre le size-8! de la librairie ; tailwind-merge déduplique les deux
                    (même groupe, même modificateur) et la classe de l'application est passée en dernier à son cn().

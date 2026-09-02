@@ -11,7 +11,7 @@ import { StarIcon, TrashIcon } from "@sinequa/ui";
 @Component({
   selector: "SavedSearches",
   imports: [RouterModule, TranslocoPipe, ButtonComponent, RowGridComponent, TrashIcon, StarIcon],
-  templateUrl: "./saved-searches.component.html",
+  templateUrl: "./saved-searches.html",
   providers: [provideTranslocoScope("searches")]
 })
 export class SavedSearchesComponent {

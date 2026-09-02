@@ -11,7 +11,7 @@
  * `aria-keyshortcuts` of the link that announces it. Splitting those two would let an attribute claim
  * a combination nothing executes, and would make a digit collision invisible in review.
  *
- * `Alt+0` is taken by the shortcut help dialog (see `app.component.ts`) and is not a destination.
+ * `Alt+0` is taken by the shortcut help dialog (see `app.ts`) and is not a destination.
  */
 export const NAV_SHORTCUTS = {
   /** Home — always available. */

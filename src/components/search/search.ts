@@ -17,7 +17,7 @@ import { SavedSearchPopover } from "./saved-search-popover/saved-search-popover"
 @Component({
   selector: "app-search",
   imports: [ReactiveFormsModule, TranslocoPipe, ButtonComponent, SparklesIcon, SearchBarComponent, SavedSearchPopover],
-  templateUrl: "./search.component.html",
+  templateUrl: "./search.html",
   host: {
     "(keydown.enter)": "emitText($event)",
     "(focusout)": "collapseOnFocusLeave($event)"

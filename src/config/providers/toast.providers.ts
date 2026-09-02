@@ -77,7 +77,7 @@ function applyLabels(transloco: TranslocoService): void {
 /**
  * The toasts live in a shadow root, so the `dark` class on `<html>` cannot reach them — the theme is
  * an option, not a class. We mirror the class rather than recomputing the preference: it is the
- * applied truth, maintained by `app.component.ts` for the persisted `userTheme` AND by its
+ * applied truth, maintained by `app.ts` for the persisted `userTheme` AND by its
  * `prefers-color-scheme` listener for "system" mode. `UserSettingsStore.isDarkMode()` is a computed
  * that reads `matchMedia` non-reactively, so an effect on it alone would miss an OS-level change.
  */

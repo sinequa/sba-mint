@@ -59,22 +59,22 @@ export const routes: ExtendedRoutes = [
     children: [
       {
         path: "recent-searches",
-        loadComponent: () => import("../components/widgets/recent-searches/recent-searches.component").then(m => m.RecentSearchesComponent),
+        loadComponent: () => import("../components/widgets/recent-searches/recent-searches").then(m => m.RecentSearchesComponent),
         data: { display: "history" }
       },
       {
         path: "bookmarks",
-        loadComponent: () => import("../components/widgets/bookmarks/bookmarks.component").then(m => m.BookmarksComponent),
+        loadComponent: () => import("../components/widgets/bookmarks/bookmarks").then(m => m.BookmarksComponent),
         data: { display: "myBookmarks" }
       },
       {
         path: "saved-searches",
-        loadComponent: () => import("../components/widgets/saved-searches/saved-searches.component").then(m => m.SavedSearchesComponent),
+        loadComponent: () => import("../components/widgets/saved-searches/saved-searches").then(m => m.SavedSearchesComponent),
         data: { display: "mySavedSearches" }
       },
       {
         path: "collections",
-        loadComponent: () => import("../components/widgets/collections/collections.component").then(m => m.CollectionsComponent),
+        loadComponent: () => import("../components/widgets/collections/collections").then(m => m.CollectionsComponent),
         data: { display: "myCollections" }
       }
     ]
