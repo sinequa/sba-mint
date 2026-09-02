@@ -1,6 +1,6 @@
 import { afterNextRender, ChangeDetectorRef, Component, effect, inject, signal } from "@angular/core";
 import { Router, RouterModule } from "@angular/router";
-import { RowGridComponent } from "@components/row-grid/row-grid";
+import { RowGridComponent } from "@shared/row-grid/row-grid";
 import { provideTranslocoScope, TranslocoPipe, TranslocoService } from "@jsverse/transloco";
 
 import { getQueryParamsFromUrl, notify } from "@sinequa/atomic";

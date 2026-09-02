@@ -6,7 +6,7 @@ import { AppStore, CConverter, SelectionStore } from "@sinequa/atomic-angular";
 import { TabComponent, TabListComponent, TabPanelComponent, TabsComponent } from "@sinequa/galactik";
 // icons only — galactik does not export them yet (see GALACTIK_TOKENS_MIGRATION.md)
 import { CommentsIcon, SparklesIcon, SpinnerIcon } from "@sinequa/ui";
-import { AssistantComponent } from "../../assistant/assistant";
+import { AssistantComponent } from "../../../components/assistant/assistant";
 import { ConverterSelectComponent } from "../converter-select/converter-select";
 import { PreviewContentComponent } from "../preview-content/preview-content";
 

@@ -1,9 +1,9 @@
 import { NgComponentOutlet } from "@angular/common";
 import { Component, computed, DestroyRef, effect, Injector, inject, input, signal, TemplateRef, Type, untracked, viewChild } from "@angular/core";
-import { CardSkeleton } from "@components/cards/record/skeleton";
+import { CardSkeleton } from "@shared/cards/record/skeleton";
 import { SearchWithAutocompleteComponent } from "@components/search/search-with-autocomplete";
 import { canRunQuery, fetchServerPage, notifyEmptySearchNotAllowed } from "@core/bootstrap/fetch-server-page";
-import { RowGridComponent } from "@components/row-grid/row-grid";
+import { RowGridComponent } from "@shared/row-grid/row-grid";
 import { TranslocoPipe, TranslocoService } from "@jsverse/transloco";
 import { getState } from "@ngrx/signals";
 import { getComponentsForDocumentType } from "@core/registry/document-type-registry";
@@ -30,11 +30,11 @@ import { BreakpointObserverService, ButtonComponent, cn } from "@sinequa/galacti
 import { FrownIcon, XMarkIcon } from "@sinequa/ui";
 import { injectInfiniteQuery } from "@tanstack/angular-query-experimental";
 import { HeaderExtrasService } from "@core/services/header-extras.service";
-import { EXTRACT_SHORTCUT_LABEL_KEY, RECORD_CARD_SELECTOR, TOGGLE_EXTRACT_EVENT } from "@components/cards/record/record-card";
+import { EXTRACT_SHORTCUT_LABEL_KEY, RECORD_CARD_SELECTOR, TOGGLE_EXTRACT_EVENT } from "@shared/cards/record/record-card";
 import { injectPageZones } from "../../../core/composables/page-zones";
 import { injectTabletBreakpoint } from "../../../core/composables/inject-tablet-breakpoint";
 import { injectUrlQueryParamsSync } from "../../../core/composables/url-query-params-sync";
-import { PageZoneSkipLinksComponent } from "@components/page-zone-skip-links";
+import { PageZoneSkipLinksComponent } from "@shared/page-zone-skip-links";
 import { SearchDesktopLayoutComponent } from "./search-desktop-layout";
 import { SearchMobileLayoutComponent } from "./search-mobile-layout";
 import { SearchLayoutState } from "./search-layout-state";

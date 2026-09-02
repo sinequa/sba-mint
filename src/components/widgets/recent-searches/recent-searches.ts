@@ -1,6 +1,6 @@
 import { afterNextRender, Component, computed, effect, inject, signal, untracked } from "@angular/core";
 import { Router, RouterModule } from "@angular/router";
-import { RowGridComponent } from "@components/row-grid/row-grid";
+import { RowGridComponent } from "@shared/row-grid/row-grid";
 import { provideTranslocoScope, TranslocoPipe, TranslocoService } from "@jsverse/transloco";
 import { getRelativeDate, notify } from "@sinequa/atomic";
 import { ApplicationService, SearchItem, TranslocoDateImpurePipe, UserSettingsStore } from "@sinequa/atomic-angular";

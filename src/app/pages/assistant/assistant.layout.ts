@@ -2,7 +2,7 @@ import { NgTemplateOutlet } from "@angular/common";
 import { ChangeDetectionStrategy, Component, DestroyRef, effect, inject, input, signal, TemplateRef, viewChild } from "@angular/core";
 import { AssistantComponent } from "@components/assistant/assistant";
 import { AssistantUploadComponent } from "@components/assistant/document-upload/assistant-upload";
-import { SheetPreviewerComponent } from "@components/preview/sheet-previewer";
+import { SheetPreviewerComponent } from "@shared/preview/sheet-previewer";
 import { OnRouteAttached, OnRouteDetached } from "@core/bootstrap/custom-reuse-strategy";
 import { provideTranslocoScope, TranslocoPipe } from "@jsverse/transloco";
 import { HeaderExtrasService } from "@core/services/header-extras.service";

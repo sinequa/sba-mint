@@ -1,5 +1,5 @@
 import { Component, computed, DestroyRef, effect, inject, signal, viewChild } from "@angular/core";
-import { ConverterSelectComponent } from "@components/preview/converter-select/converter-select";
+import { ConverterSelectComponent } from "@shared/preview/converter-select/converter-select";
 import { TranslocoPipe } from "@jsverse/transloco";
 import { getState } from "@ngrx/signals";
 import { Article, CCApp, PreviewData, Query } from "@sinequa/atomic";
@@ -17,7 +17,7 @@ import {
 // icons only — galactik does not export them yet. `Separator` has no galactik equivalent either:
 // replaced by native markup + tokens in the template (see GALACTIK_TOKENS_MIGRATION.md).
 import { ChevronsLeftIcon, ChevronsRightIcon, CommentsIcon, MagnifyingGlassIcon, SparklesIcon } from "@sinequa/ui";
-import { AssistantComponent } from "../../assistant/assistant";
+import { AssistantComponent } from "../../../components/assistant/assistant";
 import { PreviewContentComponent } from "../preview-content/preview-content";
 
 /**

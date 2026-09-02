@@ -61,7 +61,7 @@
    offsets.
    No `overflow: hidden` to go with it, deliberately: an overflow anywhere above the preview iframe
    turns that element into a scroll container, and the converter's fragment navigation then scrolls
-   it out of the iframe up to the host window (ES-31592, see components/preview/preview.html).
+   it out of the iframe up to the host window (ES-31592, see shared/preview/preview.html).
 
    The border is restated as a shorthand, per side, rather than as a `border-color` on the rule
    above: the shorthand of the component is invalid at computed-value time, and such a declaration

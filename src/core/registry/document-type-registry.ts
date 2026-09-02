@@ -1,9 +1,9 @@
 import { Type } from "@angular/core";
 
 import { Article } from "@sinequa/atomic";
-import { PreviewComponent } from "../../components/preview/preview";
-import { SlideCard } from "../../components/cards/slide/slide-card";
-import { RecordCard } from "../../components/cards/record/record-card";
+import { PreviewComponent } from "../../shared/preview/preview";
+import { SlideCard } from "../../shared/cards/slide/slide-card";
+import { RecordCard } from "../../shared/cards/record/record-card";
 
 // Define the default document type, should be linked to default article and preview components
 // This document type is used when the document type is not recognized

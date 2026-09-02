@@ -5,7 +5,7 @@ import { Article, error, LegacyFilter, notify, Query } from "@sinequa/atomic";
 import { ApplicationService, AppStore, Bookmark, QueryService, SelectionService, UserSettingsStore } from "@sinequa/atomic-angular";
 import { BookmarkIcon, TrashCanIcon } from "@sinequa/ui";
 import { firstValueFrom } from "rxjs";
-import { RowGridComponent } from "@components/row-grid/row-grid";
+import { RowGridComponent } from "@shared/row-grid/row-grid";
 import { getComponentsForDocumentType } from "../../../core/registry/document-type-registry";
 
 interface BookmarkArticle {

@@ -1,8 +1,8 @@
 import { afterNextRender, Component, computed, effect, Injector, inject, runInInjectionContext } from "@angular/core";
 import { toSignal } from "@angular/core/rxjs-interop";
-import { SheetPreviewerComponent } from "@components/preview/sheet-previewer";
+import { SheetPreviewerComponent } from "@shared/preview/sheet-previewer";
 import { SearchWithAutocompleteComponent } from "@components/search/search-with-autocomplete";
-import { PageZoneSkipLinksComponent } from "@components/page-zone-skip-links";
+import { PageZoneSkipLinksComponent } from "@shared/page-zone-skip-links";
 import { WidgetsTabsComponent } from "@components/widgets/widgets-tabs";
 import { provideTranslocoScope, TranslocoPipe, TranslocoService } from "@jsverse/transloco";
 import { error } from "@sinequa/atomic";

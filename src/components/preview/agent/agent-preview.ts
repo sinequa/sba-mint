@@ -1,8 +1,8 @@
 import { Component, computed, effect, inject, output, signal } from "@angular/core";
-import { ConverterSelectComponent } from "@components/preview/converter-select/converter-select";
-import { PreviewContentComponent } from "@components/preview/preview-content/preview-content";
-import { PreviewHeaderComponent } from "@components/preview/preview-header/preview-header";
-import { PreviewNavbarComponent } from "@components/preview/preview-navbar/preview-navbar";
+import { ConverterSelectComponent } from "@shared/preview/converter-select/converter-select";
+import { PreviewContentComponent } from "@shared/preview/preview-content/preview-content";
+import { PreviewHeaderComponent } from "@shared/preview/preview-header/preview-header";
+import { PreviewNavbarComponent } from "@shared/preview/preview-navbar/preview-navbar";
 import { Article as A, PreviewData } from "@sinequa/atomic";
 import { CConverter, PreviewService, SelectionStore } from "@sinequa/atomic-angular";
 import { injectTabletBreakpoint } from "../../../core/composables/inject-tablet-breakpoint";
