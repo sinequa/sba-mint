@@ -96,7 +96,7 @@ export const routes: ExtendedRoutes = [
     // RGAA 12.1's second navigation system. It lists whatever carries a `display` label above, so it
     // never has to be edited when a route is added.
     path: "sitemap",
-    loadComponent: () => import("./pages/sitemap/sitemap").then(m => m.SitemapComponent),
+    loadComponent: () => import("@pages/sitemap").then(m => m.SitemapComponent),
     canActivate: [AuthGuard()],
     data: { display: "pageTitle.sitemap" }
   },

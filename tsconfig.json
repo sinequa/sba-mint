@@ -26,6 +26,7 @@
       "@app/*": ["./src/app/*"],
       "@components/*": ["./src/components/*"],
       "@core/*": ["./src/core/*"],
+      "@pages/*": ["./src/pages/*"],
       "@shared/*": ["./src/shared/*"]
     }
   },
