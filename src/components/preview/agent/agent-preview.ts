@@ -5,7 +5,7 @@ import { PreviewHeaderComponent } from "@components/preview/preview-header/previ
 import { PreviewNavbarComponent } from "@components/preview/preview-navbar/preview-navbar";
 import { Article as A, PreviewData } from "@sinequa/atomic";
 import { CConverter, PreviewService, SelectionStore } from "@sinequa/atomic-angular";
-import { injectTabletBreakpoint } from "../../../composables/inject-tablet-breakpoint";
+import { injectTabletBreakpoint } from "../../../core/composables/inject-tablet-breakpoint";
 
 type Article = A & {
   [key: string]: string[] | undefined;

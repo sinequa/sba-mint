@@ -14,8 +14,8 @@ import {
 } from "@sinequa/atomic-angular";
 import { SidebarInsetComponent, SidebarProviderComponent, SidebarTriggerComponent } from "@sinequa/ui";
 import { QueryClient } from "@tanstack/angular-query-experimental";
-import { HeaderExtrasService } from "@services/header-extras.service";
-import { injectCurrentUrl } from "../utils/routing";
+import { HeaderExtrasService } from "@core/services/header-extras.service";
+import { injectCurrentUrl } from "../core/utils/routing";
 import { MainSidebarComponent } from "./shell/sidebar";
 
 @Component({

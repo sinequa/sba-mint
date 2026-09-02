@@ -18,7 +18,7 @@ import { BreakpointObserverService, cn } from "@sinequa/galactik";
 // icons have no galactik equivalent yet (see GALACTIK_TOKENS_MIGRATION.md)
 import { ImageIcon, SpinnerIcon } from "@sinequa/ui";
 import { catchError, of } from "rxjs";
-import { MarkdownPipe } from "@pipes/markdown.pipe";
+import { MarkdownPipe } from "@core/pipes/markdown.pipe";
 import { PreviewActionsComponent } from "./preview-actions";
 
 // Delay before revealing the iframe once a scroll has been requested: lets the iframe apply and

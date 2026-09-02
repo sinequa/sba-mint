@@ -3,7 +3,7 @@ import { Router } from "@angular/router";
 import { AGENT_INSTANCE_ID, AgentsStore, checkUUID, type SavedChat, SavedChatComponent } from "@sinequa/agent";
 import { error } from "@sinequa/atomic";
 import { SidebarGroupComponent } from "@sinequa/ui";
-import { injectCurrentUrl } from "../../utils/routing";
+import { injectCurrentUrl } from "../../core/utils/routing";
 
 /**
  * Saved-chats history rendered directly under `<sidebar-content>` (a sibling of the navigation

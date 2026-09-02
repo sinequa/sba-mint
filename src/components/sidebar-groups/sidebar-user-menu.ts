@@ -36,7 +36,7 @@ import {
   UserIcon,
   UserSecretIcon
 } from "@sinequa/ui";
-import { injectCurrentUrl } from "../../utils/routing";
+import { injectCurrentUrl } from "../../core/utils/routing";
 
 const THEME = ["light", "dark", "system"] as const;
 type Theme = (typeof THEME)[number];

@@ -14,7 +14,7 @@ import {
   TooltipDirective,
   useSidebar
 } from "@sinequa/ui";
-import { injectCurrentUrl } from "../../utils/routing";
+import { injectCurrentUrl } from "../../core/utils/routing";
 import { NAV_SHORTCUTS } from "./navigation-shortcuts";
 
 @Component({

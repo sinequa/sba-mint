@@ -6,7 +6,7 @@ import { ApplicationService, AppStore, Bookmark, QueryService, SelectionService,
 import { BookmarkIcon, TrashCanIcon } from "@sinequa/ui";
 import { firstValueFrom } from "rxjs";
 import { RowGridComponent } from "@components/row-grid/row-grid";
-import { getComponentsForDocumentType } from "../../../registry/document-type-registry";
+import { getComponentsForDocumentType } from "../../../core/registry/document-type-registry";
 
 interface BookmarkArticle {
   bookmark: Bookmark;

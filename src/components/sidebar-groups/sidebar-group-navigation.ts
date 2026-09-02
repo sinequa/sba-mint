@@ -14,7 +14,7 @@ import {
   useSidebar
 } from "@sinequa/ui";
 import { KeyboardShortcutsService } from "@sinequa/atomic-angular";
-import { injectCurrentUrl } from "../../utils/routing";
+import { injectCurrentUrl } from "../../core/utils/routing";
 import { NAV_SHORTCUTS } from "./navigation-shortcuts";
 import { WidgetsSidebarGroupComponent } from "./sidebar-group-widgets";
 

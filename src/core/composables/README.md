@@ -1,6 +1,6 @@
 # Composables
 
-Reusable Angular functions ("injectable function" pattern) shared between the application pages (`src/app`) and the components (`src/components`).
+Reusable Angular functions ("injectable function" pattern), generic across pages and components. Page-specific composables (e.g. `inject-assistant-layout.ts`) colocate with their page instead of living here.
 
 ---
 

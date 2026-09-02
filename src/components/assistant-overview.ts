@@ -15,7 +15,7 @@ import { SparklesIcon, SpinnerIcon } from "@sinequa/ui";
         <!-- former Card/CardHeader/CardContent (@sinequa/ui): galactik dropped the component, and
              its "ai" variant only pulled the removed --ai-from/--ai-via/--ai-to tokens. Plain markup
              plus accent tokens instead — the slots carried almost no classes of their own. -->
-        <!-- This section IS the page zone of the AI overview (F6 cycle — see composables/page-zones.ts).
+        <!-- This section IS the page zone of the AI overview (F6 cycle — see core/composables/page-zones.ts).
              The container lives here rather than around <app-search-overview> in search-all.html:
              that template writes the component twice, once per responsive branch, so a wrapper would
              mean two elements to keep in step for one id. Same arrangement as the "options" zone,

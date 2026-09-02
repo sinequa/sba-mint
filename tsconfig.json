@@ -25,11 +25,7 @@
     "paths": {
       "@app/*": ["./src/app/*"],
       "@components/*": ["./src/components/*"],
-      "@config/*": ["./src/config/*"],
-      "@pipes/*": ["./src/pipes/*"],
-      "@registry/*": ["./src/registry/*"],
-      "@services/*": ["./src/services/*"],
-      "@utils/*": ["./src/utils/*"]
+      "@core/*": ["./src/core/*"]
     }
   },
   "angularCompilerOptions": {

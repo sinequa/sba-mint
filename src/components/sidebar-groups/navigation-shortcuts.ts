@@ -4,7 +4,7 @@
  * `Alt+<digit>` is the family where a combination means the same destination on every page — that is
  * what makes one worth memorising. Page zones deliberately do NOT claim it: they cycle with F6, so no
  * digit is reserved per page and no meaning drifts from one route to the next (see
- * `composables/page-zones.ts`).
+ * `core/composables/page-zones.ts`).
  *
  * The table lives on its own because its three consumers are in three files: each entry is read both
  * by the `KeyboardShortcutsService` registration that performs the navigation, and by the

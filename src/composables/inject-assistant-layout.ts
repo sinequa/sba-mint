@@ -16,9 +16,9 @@ import {
   QueryParamsStore,
   SelectionStore
 } from "@sinequa/atomic-angular";
-import { injectCurrentUrl } from "@utils/routing";
+import { injectCurrentUrl } from "@core/utils/routing";
 import { filter, firstValueFrom, skip, take } from "rxjs";
-import { injectUrlQueryParamsSync, UrlQueryParamInputs } from "./url-query-params-sync";
+import { injectUrlQueryParamsSync, UrlQueryParamInputs } from "@core/composables/url-query-params-sync";
 
 // Minimal public API required from the assistant component
 type AssistantRef = Pick<AssistantComponent, "newChat" | "askAI" | "sqChat">;

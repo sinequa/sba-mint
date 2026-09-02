@@ -1,7 +1,7 @@
 import { Component, input, output } from "@angular/core";
 import { TranslocoPipe } from "@jsverse/transloco";
 import { ShortcutDirective } from "@sinequa/atomic-angular";
-import type { PageZone } from "../composables/page-zones";
+import type { PageZone } from "../core/composables/page-zones";
 
 /**
  * Skip-link bar for the zones of a page (WCAG 2.4.1).

@@ -3,16 +3,16 @@ import { ChangeDetectionStrategy, Component, DestroyRef, effect, inject, input, 
 import { AssistantComponent } from "@components/assistant/assistant";
 import { AssistantUploadComponent } from "@components/assistant/document-upload/assistant-upload";
 import { SheetPreviewerComponent } from "@components/preview/sheet-previewer";
-import { OnRouteAttached, OnRouteDetached } from "@config/custom-reuse-strategy";
+import { OnRouteAttached, OnRouteDetached } from "@core/bootstrap/custom-reuse-strategy";
 import { provideTranslocoScope, TranslocoPipe } from "@jsverse/transloco";
-import { HeaderExtrasService } from "@services/header-extras.service";
+import { HeaderExtrasService } from "@core/services/header-extras.service";
 import { SavedChatsComponent } from "@sinequa/assistant/chat";
 import { SpellingCorrectionMode } from "@sinequa/atomic";
 import { AggregationComponent } from "@sinequa/atomic-angular";
 import { BreakpointObserverService, ButtonComponent, cn } from "@sinequa/galactik";
 import { BarsIcon, ChevronDownIconComponent, ChevronUpIcon, CommentsIcon, PlusIcon, XMarkIcon } from "@sinequa/ui";
 import { injectAssistantLayout } from "../../../composables/inject-assistant-layout";
-import { injectTabletBreakpoint } from "../../../composables/inject-tablet-breakpoint";
+import { injectTabletBreakpoint } from "../../../core/composables/inject-tablet-breakpoint";
 
 @Component({
   selector: "assistant-layout, AssistantLayout",
