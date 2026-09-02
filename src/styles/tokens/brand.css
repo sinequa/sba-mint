@@ -32,9 +32,9 @@
   2. Customise the logo (if not managed through the admin JSON configuration):
 
      :root {
-       --logo-small-url: url("../assets/logo/my-mark.svg");
-       --logo-large-url: url("../assets/logo/my-logo.svg");
-       --logo-large-alt-url: url("../assets/logo/my-logo-on-dark.svg");
+       --logo-small-url: url("../../assets/logo/my-mark.svg");
+       --logo-large-url: url("../../assets/logo/my-logo.svg");
+       --logo-large-alt-url: url("../../assets/logo/my-logo-on-dark.svg");
        --logo-alt-text: "Contoso";
      }
 */

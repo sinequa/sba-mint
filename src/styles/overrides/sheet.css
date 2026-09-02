@@ -3,7 +3,7 @@
  * The component paints itself with `bg-background` and, in its own component styles,
  * `border-left: 1px solid hsl(var(--border))`. Both come from the theme.css that was removed:
  *   - `bg-background` only emits a colour on /chat, where `--agt-gate` unlocks the `@theme` of
- *     styles/agent-theme.css. Everywhere else the declaration is invalid at computed-value time,
+ *     styles/tokens/agent-theme.css. Everywhere else the declaration is invalid at computed-value time,
  *     so the panel is *transparent* — measured `rgba(0, 0, 0, 0)`, with the page showing straight
  *     through the document preview;
  *   - `hsl(var(--border))` is invalid whatever the route, `--border` holding a colour and not a

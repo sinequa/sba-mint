@@ -5,7 +5,7 @@
   tooltip).
 
   This file stays maintained by Mint. To customise the brand (colours, logos), edit
-  src/styles/brand.css — the last import in styles.css, it always wins the cascade over this file
+  src/styles/tokens/brand.css — the last import in styles.css, it always wins the cascade over this file
   with no need for `!important`. Never edit this file for a brand override: it evolves with Mint,
   and an edit here would be a source of Git conflicts on every update.
 */
@@ -13,13 +13,13 @@
 :root {
   --mobile-header-height: 3.5rem;
 
-  /* consumed by css-overrides/angular-cdk.css — CDK overlays have no z-index without it */
+  /* consumed by styles/overrides/angular-cdk.css — CDK overlays have no z-index without it */
   --cdk-z-index-overlay: 5000;
 
   /* Tokens referenced by @sinequa/agent 4.1.0 but absent from the galactik design system:
    * `bg-(--bg-success-lighter)` in its templates, `--sage-975` in the `:host` block of its
    * SettingsModal. These are gaps in the library, hence their place here rather than in
-   * styles/galactik-tokens.css, which stays a faithful mirror of the DS. Remove if galactik ever
+   * styles/tokens/galactik-tokens.css, which stays a faithful mirror of the DS. Remove if galactik ever
    * publishes them. */
   --sage-975: #222d30;
   --bg-success-lighter: var(--green-100);
@@ -75,10 +75,10 @@
    * and --logo-alt-text on <html> from the `general` JSON config. The *-url values below are
    * the built-in fallbacks used when that config is absent or incomplete.
    * Consumed as `content-(--logo-large)` / `bg-(image:--logo-small)` in the templates.
-   * Paths relative to THIS file (src/styles/), hence the `../assets/...` prefix. */
-  --logo-small-url: url("../assets/logo/logo-small-white.svg");
-  --logo-large-url: url("../assets/logo/logo-sinequa.svg");
-  --logo-large-alt-url: url("../assets/logo/logo-sinequa-white.svg");
+   * Paths relative to THIS file (src/styles/tokens/), hence the `../../assets/...` prefix. */
+  --logo-small-url: url("../../assets/logo/logo-small-white.svg");
+  --logo-large-url: url("../../assets/logo/logo-sinequa.svg");
+  --logo-large-alt-url: url("../../assets/logo/logo-sinequa-white.svg");
 
   --logo-small: var(--logo-light-small, var(--logo-small-url));
   --logo-large: var(--logo-light-large, var(--logo-large-url));
@@ -88,7 +88,7 @@
 }
 
 /* Dark theme — the class is toggled on <html> in app.ts.
-   Everything else flips through styles/galactik-tokens-dark.css: only the sidebar needs an explicit
+   Everything else flips through styles/tokens/galactik-tokens-dark.css: only the sidebar needs an explicit
    pair (see the comment above), plus the logos. */
 .dark {
   --sidebar: var(--sage-900);
@@ -101,7 +101,7 @@
   --sidebar-avatar: var(--sage-100);
   --sidebar-avatar-foreground: var(--sage-900);
 
-  --logo-large-url: url("../assets/logo/logo-sinequa-white.svg");
+  --logo-large-url: url("../../assets/logo/logo-sinequa-white.svg");
 
   --logo-small: var(--logo-dark-small, var(--logo-small-url));
   --logo-large: var(--logo-dark-large, var(--logo-large-url));

@@ -38,7 +38,7 @@
   retrouveraient leurs couleurs d'un coup), il suffit de mettre `--agt-gate: initial` sur `:root`.
 
   Le mode sombre ne vit pas ici : tout pointe vers des tokens galactik sémantiques, qui basculent
-  via styles/galactik-tokens-dark.css. Si une entrée devait viser une primitive, c'est le signe
+  via styles/tokens/galactik-tokens-dark.css. Si une entrée devait viser une primitive, c'est le signe
   qu'il manque un token sémantique — le régler là-bas, pas ici.
 */
 

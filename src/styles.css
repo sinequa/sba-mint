@@ -4,7 +4,7 @@
    live here rather than in the sheet that uses it, since layer order is fixed by the first
    declaration the browser meets and this file loads first.
    `vendor` sits between the base reset and the components: see the FontAwesome import below.
-   `agent` is claimed by `styles/agent-theme.css`: it sits after `theme` so the variables the agent
+   `agent` is claimed by `styles/tokens/agent-theme.css`: it sits after `theme` so the variables the agent
    library reads raw outrank the `@theme` defaults, and before `components` so it never fights the
    app's own rules. */
 @layer theme, base, vendor, agent, components, utilities;
@@ -20,35 +20,35 @@
    The minified build is used since this is now inlined into styles.css rather than fetched. */
 @import "./assets/vendors/fontawesome-pro-6.5.1-web/css/all.min.css" layer(vendor);
 /* Application specific styles */
-@import "./styles/galactik-tokens.css";
+@import "./styles/tokens/galactik-tokens.css";
 /* Dark variant of the same tokens: it only reassigns the semantic ones, so every galactik consumer
    flips at once — atomic-angular components, the agent component (through styles/agent.css) and
    Mint's own templates. */
-@import "./styles/galactik-tokens-dark.css";
+@import "./styles/tokens/galactik-tokens-dark.css";
 /* Theme contract of @sinequa/agent, mapped onto galactik and gated on the /chat route. Has to be
    part of THIS Tailwind pass — see the long comment at the top of the file for why a separate
    bundle cannot work. */
-@import "./styles/agent-theme.css";
+@import "./styles/tokens/agent-theme.css";
 /* Galactik colours for the toasts, which live in a shadow root: inherited custom properties are the
    only way in, so they are declared rather than applied as classes. Has to sit after the two token
    sheets above, whose variables it reads. */
-@import "./styles/sonner-tokens.css";
+@import "./styles/tokens/sonner-tokens.css";
 /* Utilities shipped by the agent library itself: backdrop-glass, shadow-menu(-dark),
    animate-thinking-dot (its thinking dots), pmenu-scrollbar, plus two .sheet-portal rules. */
 @import "../node_modules/@sinequa/agent/css/utilities.css";
-@import "./styles/datepicker/styles.css";
+@import "./styles/overrides/datepicker/styles.css";
 /* third-party component overrides — angular cdk, and the Assistant chat (bootstrap classes,
    --ast-* theming). Was imported by theme.css, which is gone. */
-@import "./css-overrides/styles.css";
+@import "./styles/overrides/styles.css";
 /* App-owned defaults (sidebar, tooltip, logo fallbacks, agent gap-fillers) — see the file itself. */
-@import "./styles/app-defaults.css";
+@import "./styles/tokens/app-defaults.css";
 /* Brand customization entry point. MUST stay the last import: whatever a deployment redeclares
    here wins the cascade over every sheet above without needing !important, since @import order
    is source order and this file has none of its own :root/.dark rules to be overridden by later
    in styles.css. Ships empty — see the file itself for the two supported recipes. Never edit
    styles.css or app-defaults.css for a brand override: it belongs here, so a `git pull` from Mint
    never conflicts with it. */
-@import "./styles/brand.css";
+@import "./styles/tokens/brand.css";
 
 @plugin "@tailwindcss/typography";
 
@@ -58,7 +58,7 @@
 @source "../node_modules/@sinequa/atomic-angular";
 @source "../node_modules/@sinequa/agent";
 /* the Assistant markup uses plenty of plain Tailwind class names: scanning it lets Tailwind emit
-   them, so css-overrides/bootstrap-to-tailwind.css only has to cover real Bootstrap classes */
+   them, so styles/overrides/bootstrap-to-tailwind.css only has to cover real Bootstrap classes */
 @source "../node_modules/@sinequa/assistant";
 
 *,
@@ -97,7 +97,7 @@ body {
  *
  * `sidebar-content` (@sinequa/ui) is `overflow-auto` and styles nothing else, so it fell back to
  * the browser's default bar. That default is derived from `color-scheme`, which is `light` for the
- * whole document in light theme (styles/agent-theme.css) — while the sidebar is dark in BOTH
+ * whole document in light theme (styles/tokens/agent-theme.css) — while the sidebar is dark in BOTH
  * themes: a chunky near-white track and a grey thumb sat on a near-black column. The saved-chats
  * history, the other scroller of the same sidebar, already carried this treatment inline; it now
  * shares this utility so the two cannot drift apart.

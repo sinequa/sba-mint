@@ -25,7 +25,7 @@ type NotificationCustomEvent = CustomEvent<NotificationEvent>;
  * Transposed from the `<ngx-sonner-toaster>` this replaces. Two things moved: `position`,
  * `closeButton`, `richColors` and `duration` live inside `toastOptions` rather than at the root, and
  * `richColors` is now required — without it every toast paints with the neutral palette whatever its
- * type, and the severity tokens of `src/styles/sonner-tokens.css` stay inert.
+ * type, and the severity tokens of `src/styles/tokens/sonner-tokens.css` stay inert.
  *
  * `duration` is stated rather than left to the library's 3000: `ngx-sonner` defaulted to 4000 and
  * nothing in Mint overrode it, so this keeps the timings users are used to.

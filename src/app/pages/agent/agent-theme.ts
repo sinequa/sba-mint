@@ -1,5 +1,5 @@
 /**
- * Turns the theme of `@sinequa/agent` on and off (`src/styles/agent-theme.css`).
+ * Turns the theme of `@sinequa/agent` on and off (`src/styles/tokens/agent-theme.css`).
  *
  * The library's colours live in its compiled `cva()`s and templates, so the only way to bring them
  * back is to restore the Tailwind theme it expects. That theme has to be part of the app's single

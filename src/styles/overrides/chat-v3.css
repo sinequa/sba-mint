@@ -18,7 +18,7 @@
   here falls back to that orange. `:root.dark` (0,2,0) outranks `.dark` (0,1,0) whatever the order.
 
   Most entries below point at a *semantic* galactik token, which flips on its own through
-  styles/galactik-tokens-dark.css — those are copied verbatim into the dark block. Only the handful
+  styles/tokens/galactik-tokens-dark.css — those are copied verbatim into the dark block. Only the handful
   aimed at a raw primitive need a real dark value.
 */
 :root {
@@ -312,7 +312,7 @@ input.form-check-input {
 }
 
 /* The chat's dark text colours used to be restated here, because galactik had no dark tokens. It has
-   now (styles/galactik-tokens-dark.css) and every colour above goes through a semantic token, so
+   now (styles/tokens/galactik-tokens-dark.css) and every colour above goes through a semantic token, so
    those overrides are gone — one of them was even inverted, repainting the collapsed "sources"
    summary in sage-700 on a dark background. Only this one remains, since it is a layout decision
    and not a colour: the library paints an opaque upload panel that clashes with a dark page. */
