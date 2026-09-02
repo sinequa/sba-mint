@@ -1,7 +1,7 @@
 import { Data, Route } from "@angular/router";
 
 import { AuthGuard, AuthPageComponent, ErrorComponent, queryNameResolver } from "@sinequa/atomic-angular";
-import { AgentLayoutComponent } from "./pages/agent/agent.layout";
+import { AgentLayoutComponent } from "@pages/agent";
 import { HomeComponent } from "@pages/home";
 import { SearchLayoutComponent, SearchAllComponent } from "@pages/search";
 
@@ -38,12 +38,12 @@ export const routes: ExtendedRoutes = [
     children: [
       {
         path: "new",
-        loadComponent: () => import("./pages/agent/new.page").then(m => m.ChatNewPage),
+        loadComponent: () => import("@pages/agent/new.page").then(m => m.ChatNewPage),
         data: { display: "pageTitle.agent" }
       },
       {
         path: ":id",
-        loadComponent: () => import("./pages/agent/id.page").then(m => m.ChatIdPage)
+        loadComponent: () => import("@pages/agent/id.page").then(m => m.ChatIdPage)
       },
       { path: "**", redirectTo: "new", pathMatch: "full" }
     ]

@@ -1,8 +1,7 @@
 import { Component, computed, effect, inject, linkedSignal, signal } from "@angular/core";
 import { toSignal } from "@angular/core/rxjs-interop";
 import { NavigationEnd, Router, RouterLink, RouterLinkActive } from "@angular/router";
-import { SidebarGroupAgentComponent } from "@components/sidebar-groups/sidebar-group-agent";
-import { SidebarGroupAgentHistoryComponent } from "@components/sidebar-groups/sidebar-group-agent-history";
+import { SidebarGroupAgentComponent, SidebarGroupAgentHistoryComponent } from "@pages/agent";
 import { SidebarGroupAssistantComponent } from "@pages/assistant/sidebar-group-assistant";
 import { SidebarGroupNavigationComponent } from "@components/sidebar-groups/sidebar-group-navigation";
 import { SidebarUserMenuComponent } from "@components/sidebar-groups/sidebar-user-menu";

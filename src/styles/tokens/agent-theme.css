@@ -31,7 +31,7 @@
     devient `background-color: ;` — invalide, donc ignorée. C'est exactement l'état actuel de ces
     classes (aucune règle), donc aucune régression possible ailleurs dans l'application ;
   - sur /chat, `AgentLayoutComponent` pose la classe `agent-theme` sur <html> (voir
-    app/pages/agent/agent-theme.ts), `--agt-gate` devient `initial` — garanti invalide — et `var()`
+    pages/agent/agent-theme.ts), `--agt-gate` devient `initial` — garanti invalide — et `var()`
     se rabat sur son fallback, le token galactik.
 
   Pour repasser en global (les 10 fichiers Mint encore listés dans GALACTIK_TOKENS_MIGRATION.md
