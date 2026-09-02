@@ -51,7 +51,7 @@ export const routes: ExtendedRoutes = [
   },
   {
     path: "widgets",
-    loadComponent: () => import("./pages/widgets/widgets.layout").then(m => m.WidgetsLayout2Component),
+    loadComponent: () => import("@pages/widgets/widgets.layout").then(m => m.WidgetsLayout2Component),
     canActivate: [AuthGuard()],
     // Named but not a destination: this layout renders an empty outlet on its own, so the site map
     // turns it into a heading over its children rather than a link that promises a page.
@@ -59,22 +59,22 @@ export const routes: ExtendedRoutes = [
     children: [
       {
         path: "recent-searches",
-        loadComponent: () => import("../components/widgets/recent-searches/recent-searches").then(m => m.RecentSearchesComponent),
+        loadComponent: () => import("@pages/widgets/recent-searches/recent-searches").then(m => m.RecentSearchesComponent),
         data: { display: "history" }
       },
       {
         path: "bookmarks",
-        loadComponent: () => import("../components/widgets/bookmarks/bookmarks").then(m => m.BookmarksComponent),
+        loadComponent: () => import("@pages/widgets/bookmarks/bookmarks").then(m => m.BookmarksComponent),
         data: { display: "myBookmarks" }
       },
       {
         path: "saved-searches",
-        loadComponent: () => import("../components/widgets/saved-searches/saved-searches").then(m => m.SavedSearchesComponent),
+        loadComponent: () => import("@pages/widgets/saved-searches/saved-searches").then(m => m.SavedSearchesComponent),
         data: { display: "mySavedSearches" }
       },
       {
         path: "collections",
-        loadComponent: () => import("../components/widgets/collections/collections").then(m => m.CollectionsComponent),
+        loadComponent: () => import("@pages/widgets/collections/collections").then(m => m.CollectionsComponent),
         data: { display: "myCollections" }
       }
     ]

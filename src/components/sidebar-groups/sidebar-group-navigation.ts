@@ -16,7 +16,7 @@ import {
 import { KeyboardShortcutsService } from "@sinequa/atomic-angular";
 import { injectCurrentUrl } from "../../core/utils/routing";
 import { NAV_SHORTCUTS } from "./navigation-shortcuts";
-import { WidgetsSidebarGroupComponent } from "./sidebar-group-widgets";
+import { WidgetsSidebarGroupComponent } from "@pages/widgets";
 
 @Component({
   selector: "app-sidebar-group-navigation",

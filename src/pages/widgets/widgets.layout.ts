@@ -2,7 +2,7 @@ import { Component } from "@angular/core";
 import { RouterOutlet } from "@angular/router";
 import { provideTranslocoScope } from "@jsverse/transloco";
 import { SheetPreviewerComponent } from "@shared/preview/sheet-previewer";
-import { injectTabletBreakpoint } from "../../../core/composables/inject-tablet-breakpoint";
+import { injectTabletBreakpoint } from "@core/composables/inject-tablet-breakpoint";
 
 @Component({
   selector: "widgets-layout",
