@@ -3,7 +3,7 @@ import { Router, RouterLink, RouterLinkActive } from "@angular/router";
 import { TranslocoPipe } from "@jsverse/transloco";
 import { AppStore, KeyboardShortcutsService } from "@sinequa/atomic-angular";
 import { CommentIcon, SidebarMenuButtonComponent, SidebarMenuComponent, SidebarMenuItemComponent, TooltipDirective, useSidebar } from "@sinequa/ui";
-import { NAV_SHORTCUTS } from "../../components/sidebar-groups/navigation-shortcuts";
+import { NAV_SHORTCUTS } from "@core/navigation-shortcuts";
 
 @Component({
   selector: "app-sidebar-group-assistant",

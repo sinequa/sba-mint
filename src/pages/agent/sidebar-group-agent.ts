@@ -15,7 +15,7 @@ import {
   useSidebar
 } from "@sinequa/ui";
 import { injectCurrentUrl } from "../../core/utils/routing";
-import { NAV_SHORTCUTS } from "../../components/sidebar-groups/navigation-shortcuts";
+import { NAV_SHORTCUTS } from "@core/navigation-shortcuts";
 
 @Component({
   selector: "app-sidebar-group-agent",
