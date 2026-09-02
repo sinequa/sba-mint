@@ -154,179 +154,22 @@
   </aside>
 </ng-template>
 
-<!-- on mobile devices use sheet previewer -->
+<!-- Mobile and desktop are two distinct layouts (component composition, not `@if` in one huge
+     template): see `search-mobile-layout` / `search-desktop-layout`. Both receive the 5
+     `ng-template` above as `TemplateRef` inputs — a template ref can only be obtained by lexical
+     declaration, never by dependency injection, so those stay declared here. Everything else
+     (state, handlers) flows through `injectSearchLayoutState()` instead of one `@Input`/`@Output`
+     per value — see `search-layout-state.ts`. -->
 @if (isMobile()) {
-  <!-- max-md: h-dvh is the full device viewport, but the global fixed mobile header (below 768px
-       only — see app.component.html) reserves --mobile-header-height above this via padding-top on
-       <main>. Without subtracting it here too, this div overflows its ancestor by that much, which
-       the outer overflow-y-auto wrapper (added for the home page) turns into a second, whole-page
-       scrollbar on top of the results list's own internal one. The ipad range (768-1023px, still
-       inside isMobile()) needs no compensation: that header is itself md:hidden there. -->
-  <div class="relative flex h-dvh gap-2 max-md:h-[calc(100dvh-var(--mobile-header-height))]">
-    <div class="relative z-5 flex w-full flex-col bg-background p-4">
-      <!-- The page had no heading at any level, so navigating by headings — the first move with a
-           screen reader — landed nowhere. Visually hidden: the search bar already says it on screen. -->
-      <ng-container *ngTemplateOutlet="zoneSkipLinks" />
-      <h1 class="sr-only">{{ "searchResults" | transloco }}</h1>
-
-      <!-- Projected into the global fixed mobile header (<768px) via HeaderExtrasService, rendered
-           inline instead on the ipad range (768-1023px, where that header is itself md:hidden) —
-           see search-all.ts. The <search> landmark travels with it either way: wherever it renders,
-           it stays the one element owning the role, the zone id and the tabindex.
-           `pb-4` (inline only) matches the desktop branch's `py-4` — no top padding needed there,
-           since the fixed header that `pt-11` used to clear is hidden at this width already. -->
-      @if (!breakpointService.isMobile()) {
-        <div class="pb-4">
-          <ng-container *ngTemplateOutlet="headerSearch" />
-        </div>
-      }
-
-      <ng-container *ngTemplateOutlet="categoriesZone" />
-
-      <!-- `has-[+ul>li.no-records]:hidden` was dropped from the class list: it hid the actions when
-           the next sibling was a list whose only item carried `no-records`. There is no sibling
-           `<ul>` any more since the results became a `row-grid`, so it could not match anything. -->
-      @if (canSearch()) {
-        <app-search-actions
-          [class]="cn('z-1 flex flex-col gap-1 bg-background')"
-          [result]="result()"
-          [selectedAll]="selectedAll()"
-          [allowAI]="allowAI()"
-          (selectAll)="selectAll()" />
-      }
-
-      <!-- `px-1`: `overflow-y-auto` also clips the horizontal axis, and the focused card's ring —
-           2px wide, offset by 2px — was cut off on both sides. -->
-      <!-- `relative`: see the desktop branch below — without it the `sr-only` labels of the results
-           escape this scroller's clipping and give the whole page a second scrollbar. -->
-      <div class="relative min-h-0 flex-1 scrollbar-thin overflow-y-auto px-1">
-        <!-- always instantiated: the component gates itself on `allowAI` and hides itself when the
-             switch is off, so toggling never tears the chat session down. No `block` class here —
-             its :host owns `display`, which the collapse transition animates as a discrete
-             property. -->
-        <app-search-overview class="mt-2 w-full" />
-        <ng-container *ngTemplateOutlet="resultsList" />
-      </div>
-    </div>
-  </div>
-
-  <!-- column 1 — main results -->
-  <!-- <div class="mb-8 flex gap-2">
-    <div class="relative flex w-full grow flex-col px-2.5 sm:w-[30%]">
-      <ng-container *ngTemplateOutlet="resultsList" />
-    </div>
-  </div> -->
-
-  <!-- No visibility class on the host. Galactik's Sheet renders its <dialog> in place -- its own
-       host is display:contents and there is no portal any more -- so a display:none anywhere above
-       it keeps the dialog from generating a box at all, top layer included. That is what a
-       leftover `hidden md:block` did here: below 768px the preview never opened. It went unnoticed
-       for as long as the old @sinequa/ui sheet moved its content into document.body, out of reach
-       of the hidden host.
-
-       `compact` is hardcoded because this block only exists inside `@if (isMobile())`, and that
-       threshold is the page's (1024px), not the service's (768px). Left to the service, the panel
-       rendered its desktop variant between 768 and 1023px -- inside the mobile branch. -->
-  <sheet-previewer [compact]="true" />
-}
-<!-- on desktop devices -->
-@else {
-  <div class="relative flex h-(--search-content-height) gap-2">
-    @if (hasAsideFilters()) {
-      <ng-container *ngTemplateOutlet="filtersDrawer" />
-    }
-    <!-- column 2 — main results. Centered by default; only the preview pushes it left, so it can
-         claim the room it needs to stay usable. `mx-auto` stays on in both states: the auto margins
-         only have slack to center it while there is no preview claiming the rest of the row. Width
-         is driven by a single animatable max-width (see the styles block), not by swapping classes.
-
-         `min-w-0` is load-bearing beside that max-width: as a flex item the column's `min-width: auto`
-         resolves to its min-content size, and a min-width WINS over a max-width. Without it the column
-         simply grew past the 50% cap, and the options bar — whose labels could not truncate on their
-         own — painted over the preview panel instead of squeezing. -->
-    <div class="main-column relative mx-auto flex w-full min-w-0 flex-col px-2.5" [class.with-preview]="hasPreview()">
-      <!-- See the mobile branch: the page needs one level-one heading, and the search bar already
-           carries the same information on screen. -->
-      <ng-container *ngTemplateOutlet="zoneSkipLinks" />
-      <h1 class="sr-only">{{ "searchResults" | transloco }}</h1>
-
-      <!-- See the mobile branch for why <search> is carried by the page and holds the padding. -->
-      <search id="search-zone-query" data-page-zone="query" tabindex="-1" class="block w-full py-4" [attr.aria-label]="'searchZones.query' | transloco">
-        <search-with-autocomplete class="w-full" />
-      </search>
-
-      <ng-container *ngTemplateOutlet="categoriesZone" />
-
-      <!-- This row already wrapped the drawer toggle and the filter bar, so it is the zone. It is now
-           conditioned as well: an empty region announced as "Filters" is worse than none, and this
-           also drops the vertical spacing the row used to keep when there was nothing to filter.
-
-           `my-4` and not `pt-4 pb-4`: the spacing must sit OUTSIDE the zone. Padding belongs to the
-           box, so the focus ring — offset 2px outwards — enclosed the 16px of empty space above the
-           filter bar and reached up under the search field. Same reasoning as the search wrapper: a
-           ring has to hug what it marks. Margins render identically in a flex column. -->
-      @if (hasFiltersZone()) {
-        <section
-          id="search-zone-filters"
-          data-page-zone="filters"
-          tabindex="-1"
-          class="my-4 flex items-center gap-2"
-          [attr.aria-label]="'searchZones.filters' | transloco">
-          @if (hasAsideFilters()) {
-            <button variant="tertiary" [iconOnly]="true" (click)="toggleFilters()" [title]="'filters' | transloco" [attr.aria-label]="'filters' | transloco">
-              <filter-icon />
-            </button>
-          }
-          <filters-bar class="min-w-0 flex-1" />
-        </section>
-      }
-
-      <!-- `has-[+ul>li.no-records]:hidden` was dropped from the class list: it hid the actions when
-           the next sibling was a list whose only item carried `no-records`. There is no sibling
-           `<ul>` any more since the results became a `row-grid`, so it could not match anything. -->
-      @if (canSearch()) {
-        <app-search-actions
-          [class]="cn('z-1 flex flex-col gap-1 bg-background')"
-          [result]="result()"
-          [selectedAll]="selectedAll()"
-          [allowAI]="allowAI()"
-          (selectAll)="selectAll()" />
-      }
-
-      <!-- `px-1`: see the mobile branch — the vertical scroll clips the horizontal axis, and the
-           focused card's ring was cut off on both sides.
-
-           `relative`, and it is load-bearing: a scroll container only clips the descendants it is a
-           containing block for. Every `sr-only` in the results list is `position: absolute`, and
-           with this div left `static` their containing block was `.main-column` — outside the
-           scroller — so they escaped the clip and sat at their flow position, up to 3300px down.
-           They painted nothing (1px, clipped), but they extended the column's scrollable overflow,
-           and the application scroller then offered a second scrollbar over ~2700px of emptiness.
-           Measured: 3452px of scroll height before, 711px (exactly the viewport) after. -->
-      <div class="relative scrollbar-thin overflow-y-auto px-1">
-        <!-- always instantiated: the component gates itself on `allowAI` and hides itself when the
-             switch is off, so toggling never tears the chat session down. No `block` class here —
-             its :host owns `display`, which the collapse transition animates as a discrete
-             property. -->
-        <app-search-overview class="mt-2 w-full" />
-        <ng-container *ngTemplateOutlet="resultsList" />
-      </div>
-    </div>
-
-    <!-- column 3 — preview only. The overview no longer trades places with it (it now sits above
-         the results list), so the slide-out/relay classes are gone. -->
-    @if (hasPreview()) {
-      <!-- no explicit width: `grow` claims whatever the main column's max-width leaves, so the two
-           can never add up past the row and fight over the gap and margins -->
-      <!-- Same corner radius as a dialog surface (--radius-lg, what galactik's modal uses): a bare
-           `rounded` resolved to Tailwind's own --radius, 4px, which read as a different kind of
-           surface from the preview shown in the dialog. -->
-      <div
-        class="m-4 hidden h-full grow rounded-(--radius-lg) border border-(--stroke-neutral-disabled) lg:block"
-        animate.enter="preview-enter"
-        animate.leave="preview-leave">
-        <preview class="size-full" />
-      </div>
-    }
-  </div>
+  <app-search-mobile-layout
+    [zoneSkipLinksTemplate]="zoneSkipLinks"
+    [headerSearchTemplate]="headerSearch"
+    [categoriesZoneTemplate]="categoriesZone"
+    [resultsListTemplate]="resultsList" />
+} @else {
+  <app-search-desktop-layout
+    [zoneSkipLinksTemplate]="zoneSkipLinks"
+    [categoriesZoneTemplate]="categoriesZone"
+    [filtersDrawerTemplate]="filtersDrawer"
+    [resultsListTemplate]="resultsList" />
 }
