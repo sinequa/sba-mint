@@ -88,17 +88,25 @@ jira-check:
 # Equivalent: .github/workflows/pull-request.yml
 # `npm ci` runs the postinstall, which pulls @sinequa/assistant (and @sinequa/agent
 # on 11.14.0) from npm.sinequa.com — reachable through the proxy above.
+#
+# PAUSED (manual) as of 2026-09-03: the runner is too small for this build (1.9GB RAM, no cgroup
+# limit) and now OOM-kills or hangs on nearly every run (see the `script:` comment below) — escalated
+# to the runner's owner (cited in this file's header). Manual rather than removed so a merge request
+# can still opt to run it (press the play button) while this is unresolved, without every MR being
+# blocked by a job that fails on its own. `allow_failure: true` is load-bearing here, the same way it
+# is on `docs-validate` below: `when: manual` inside `rules` defaults it to false, and without it the
+# pipeline would sit blocked on a job nobody started. Revert this whole block (rules + allow_failure)
+# once the runner has more memory or the shiki chunk-bloat fix lands and lowers the build's footprint.
 build:
   extends: .npm
   stage: build
+  allow_failure: true
   rules:
     - if: $CI_PIPELINE_SOURCE == "merge_request_event" &&
           $CI_MERGE_REQUEST_TARGET_BRANCH_NAME =~ /^(release\/.*|dev\/.*|develop)$/
+      when: manual
   variables:
     CI: "true"
-  # Retries on ANY failure, not just OOM — cheap and directly answers "je relance le job et il
-  # passe": let GitLab do that automatically instead of a human. Does not fix the underlying cause.
-  retry: 2
   cache:
     # Two independent caches, both spelled out here rather than split between this job and the
     # `.npm` template: `extends` REPLACES a hash-typed `cache:` with an array-typed one instead of
