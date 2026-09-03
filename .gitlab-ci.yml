@@ -96,6 +96,18 @@ build:
           $CI_MERGE_REQUEST_TARGET_BRANCH_NAME =~ /^(release\/.*|dev\/.*|develop)$/
   variables:
     CI: "true"
+    # Measured on this runner (job 2755197's diagnostics, added below then kept for the record):
+    # `free -h` reports 1.9GB total RAM, ~1.5GB available at job start, cgroup v2 memory.max is
+    # "max" (no cgroup limit at all — this is a small container/VM, not a misconfigured limit), and
+    # Node's own os.totalmem() correctly reports the same ~1.9GB. So the OOM/exit-137 failures
+    # (~65% of recent build failures, see git history) aren't V8 misjudging a cgroup limit — the
+    # machine genuinely has very little RAM for a production Angular build with this many lazy
+    # chunks. A first, unmeasured guess of 3072 (more than the box's total RAM) turned a fast
+    # (~1-2min) kill into a ~77-minute GC-thrashing hang instead — worse than the crash it tried to
+    # fix. 1024 is a deliberately conservative fraction of the measured ~1.5GB available, leaving
+    # headroom for esbuild's own native memory (NOT constrained by this flag) and the OS. Re-check
+    # the diagnostics below if this still thrashes rather than raising it blindly.
+    NODE_OPTIONS: "--max-old-space-size=1024"
   cache:
     # Two independent caches, both spelled out here rather than split between this job and the
     # `.npm` template: `extends` REPLACES a hash-typed `cache:` with an array-typed one instead of
@@ -114,14 +126,9 @@ build:
       paths:
         - .angular/cache/
   script:
-    # Informational only — never fails the job. A first attempt at fixing the OOM/exit-137 failures
-    # this job has been having (~65% of recent failures, see the `build` job's git history) added
-    # `NODE_OPTIONS=--max-old-space-size=3072`, guessed with no visibility into the runner's actual
-    # cgroup memory limit. On its first real run that guess turned a fast (~1-2min) kill into a
-    # ~77-minute hang before it had to be cancelled by hand — almost certainly V8 thrashing on GC
-    # against a limit set below what the build's working set actually needs, which can be far worse
-    # than an outright crash. Reverted for now. These three lines cost a few milliseconds and
-    # replace guessing with the real numbers, so a future attempt can pick an informed value instead.
+    # Informational only — never fails the job. Kept after sizing NODE_OPTIONS above (see its
+    # comment) so any future change to this runner's resources shows up here before it shows up as
+    # a mysterious change in failure rate.
     - echo "--- container memory diagnostics ---"
     - free -h || true
     - echo "cgroup v2 memory.max:"; cat /sys/fs/cgroup/memory.max 2>/dev/null || echo "n/a"
