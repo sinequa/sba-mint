@@ -96,6 +96,35 @@ build:
           $CI_MERGE_REQUEST_TARGET_BRANCH_NAME =~ /^(release\/.*|dev\/.*|develop)$/
   variables:
     CI: "true"
+    # Constrains V8's heap well below the runner's actual container memory limit. Without this,
+    # Node/V8 sizes its heap off the HOST's total memory rather than the cgroup limit on this
+    # runner, so its GC never kicks in early enough — the kernel/Docker SIGKILLs the process
+    # instead (exit 137, a bare "Killed" in the log, no JS stack trace to point at). Measured:
+    # ~65% of build failures over three weeks (12 Aug - 2 Sep) carried exactly this signature, at
+    # wildly different elapsed times (52s to 2m32s into the build) — a resource race against
+    # whatever else the shared runner is doing, not a deterministic compile error. 3072 (3GB) is a
+    # conservative estimate, not a measured limit (no access to the runner's own config) — esbuild's
+    # native binary itself is NOT constrained by this flag, hence the headroom. Adjust down if a
+    # `JavaScript heap out of memory` (an honest OOM, not a silent kill) still appears — that would
+    # mean the container's real limit is lower than this.
+    NODE_OPTIONS: "--max-old-space-size=3072"
+  cache:
+    # Two independent caches, both spelled out here rather than split between this job and the
+    # `.npm` template: `extends` REPLACES a hash-typed `cache:` with an array-typed one instead of
+    # merging them, so the npm entry has to be repeated alongside the new Angular one.
+    - key:
+        files:
+          - package-lock.json
+      paths:
+        - .npm/
+    # Angular's own persistent build cache (`.angular/cache/`, on by default, gitignored) was never
+    # cached by CI before this — every job started from a stone-cold cache. Keyed by branch rather
+    # than the lockfile, so it carries over between pushes on the same MR. Pure compilation cache,
+    # never a source of truth: a stale or corrupted entry can only slow a build down, never break
+    # it silently.
+    - key: "angular-cache-$CI_COMMIT_REF_SLUG"
+      paths:
+        - .angular/cache/
   script:
     - npm ci
     - npm run build
