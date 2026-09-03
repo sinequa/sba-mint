@@ -96,17 +96,6 @@ build:
           $CI_MERGE_REQUEST_TARGET_BRANCH_NAME =~ /^(release\/.*|dev\/.*|develop)$/
   variables:
     CI: "true"
-    # Confirmed via this job's own diagnostics (see the script comment below): this runner has
-    # 1.9GB total RAM, no cgroup limit, and is already under memory pressure before the build even
-    # starts. `@angular/build:application` (esbuild) spawns its own worker pool for parallel
-    # compilation — up to `Math.min(4, availableParallelism() - 1)` processes by default (see
-    # node_modules/@angular/build/src/utils/environment-options.js), each with its own V8 heap.
-    # That's a plausible source of the OOM peak, and — unlike NODE_OPTIONS below — reducing worker
-    # COUNT lowers total memory demand at the root instead of forcing one process to GC-thrash
-    # under an undersized heap ceiling. Starting at 1 (no parallelism) rather than guessing an
-    # intermediate value, for the same reason the NODE_OPTIONS guesses didn't work out: raise to 2
-    # only after confirming 1 is stable across several runs.
-    NG_BUILD_MAX_WORKERS: "1"
   # Retries on ANY failure, not just OOM — cheap and directly answers "je relance le job et il
   # passe": let GitLab do that automatically instead of a human. Does not fix the underlying cause.
   retry: 2
@@ -128,21 +117,21 @@ build:
       paths:
         - .angular/cache/
   script:
-    # NODE_OPTIONS=--max-old-space-size was tried twice here (3072, then a measured 1024 — see this
-    # job's git history) to fix the OOM/exit-137 failures below. Both attempts reliably turned a
-    # fast (~1-2min) kill into a long GC-thrashing hang instead (77 minutes, then still climbing
-    # past 200s+ with the same "stuck at Building..." signature before being cancelled) — the value
-    # didn't matter, setting the flag AT ALL was the problem, so it's abandoned rather than
-    # re-guessed a third time. See NG_BUILD_MAX_WORKERS above for the replacement approach: it
-    # reduces the number of concurrent build processes instead of capping one process's heap, which
-    # doesn't carry the same GC-thrashing risk.
+    # Two independent attempts to cap the build's resource usage from inside this job were tried
+    # and abandoned, both for the same reason: NODE_OPTIONS=--max-old-space-size (3072, then a
+    # measured 1024 — see this job's git history) and, separately, NG_BUILD_MAX_WORKERS=1 (capping
+    # Angular's own esbuild worker pool instead of one process's heap) EACH reliably turned a fast
+    # (~1-2min) OOM-kill into a multi-minute-to-77-minute hang instead ("stuck at Building..." with
+    # no further output) — different mechanisms, same failure mode. That rules out "which knob" as
+    # the fix: this runner (1.9GB RAM, no cgroup limit, already under memory pressure before the
+    # build even starts — see the diagnostics below) is simply too small for this build, and no
+    # in-job tuning has changed that outcome. `retry:` above is the practical mitigation until
+    # either the runner gets more memory (escalate to the runner's owner, cited in this file's
+    # header) or the separate shiki chunk-bloat fix (github.sinequa.com/Product/assistant#1958)
+    # lowers the actual memory the build needs. Do not re-attempt another resource-limiting env var
+    # here without new evidence — the pattern has repeated across two unrelated mechanisms.
     #
-    # These diagnostics stay: informational only, never fail the job. `free -h` / cgroup v1&v2 /
-    # Node's os.totalmem() confirmed this runner has ~1.9GB total RAM and no cgroup limit at all,
-    # and that it's already under memory pressure before the build even starts — useful if this is
-    # ever escalated as a runner-resourcing question, or revisited once the separate shiki
-    # chunk-bloat fix (github.sinequa.com/Product/assistant#1958) lowers the actual memory the
-    # build needs.
+    # These diagnostics stay: informational only, never fail the job.
     - echo "--- container memory diagnostics ---"
     - free -h || true
     - echo "cgroup v2 memory.max:"; cat /sys/fs/cgroup/memory.max 2>/dev/null || echo "n/a"
