@@ -1,10 +1,9 @@
 import { Data, Route } from "@angular/router";
 
 import { AuthGuard, AuthPageComponent, ErrorComponent, queryNameResolver } from "@sinequa/atomic-angular";
-import { AgentLayoutComponent } from "./pages/agent/agent.layout";
-import { HomeComponent } from "./pages/home/home";
-import { SearchLayoutComponent } from "./pages/search/search.layout";
-import { SearchAllComponent } from "./pages/search/search-all";
+import { AgentLayoutComponent } from "@pages/agent";
+import { HomeComponent } from "@pages/home";
+import { SearchLayoutComponent, SearchAllComponent } from "@pages/search";
 
 // Extended types to add custom properties to routes
 type ExtendedData = Data & {
@@ -27,7 +26,7 @@ export const routes: ExtendedRoutes = [
   { path: "home", component: HomeComponent, canActivate: [AuthGuard()], resolve: { queryName: queryNameResolver }, data: { display: "pageTitle.home" } },
   {
     path: "assistant",
-    loadComponent: () => import("./pages/assistant/assistant.layout").then(m => m.AssistantLayoutComponent),
+    loadComponent: () => import("@pages/assistant/assistant.layout").then(m => m.AssistantLayoutComponent),
     canActivate: [AuthGuard()],
     resolve: { queryName: queryNameResolver },
     data: { display: "pageTitle.assistant", reuse: true } // This route will be "frozen" when we navigate away from it, and "thawed" when we come back to it
@@ -39,19 +38,19 @@ export const routes: ExtendedRoutes = [
     children: [
       {
         path: "new",
-        loadComponent: () => import("./pages/agent/new.page").then(m => m.ChatNewPage),
+        loadComponent: () => import("@pages/agent/new.page").then(m => m.ChatNewPage),
         data: { display: "pageTitle.agent" }
       },
       {
         path: ":id",
-        loadComponent: () => import("./pages/agent/id.page").then(m => m.ChatIdPage)
+        loadComponent: () => import("@pages/agent/id.page").then(m => m.ChatIdPage)
       },
       { path: "**", redirectTo: "new", pathMatch: "full" }
     ]
   },
   {
     path: "widgets",
-    loadComponent: () => import("./pages/widgets/widgets.layout").then(m => m.WidgetsLayout2Component),
+    loadComponent: () => import("@pages/widgets/widgets.layout").then(m => m.WidgetsLayout2Component),
     canActivate: [AuthGuard()],
     // Named but not a destination: this layout renders an empty outlet on its own, so the site map
     // turns it into a heading over its children rather than a link that promises a page.
@@ -59,22 +58,22 @@ export const routes: ExtendedRoutes = [
     children: [
       {
         path: "recent-searches",
-        loadComponent: () => import("../components/widgets/recent-searches/recent-searches.component").then(m => m.RecentSearchesComponent),
+        loadComponent: () => import("@pages/widgets/recent-searches/recent-searches").then(m => m.RecentSearchesComponent),
         data: { display: "history" }
       },
       {
         path: "bookmarks",
-        loadComponent: () => import("../components/widgets/bookmarks/bookmarks.component").then(m => m.BookmarksComponent),
+        loadComponent: () => import("@pages/widgets/bookmarks/bookmarks").then(m => m.BookmarksComponent),
         data: { display: "myBookmarks" }
       },
       {
         path: "saved-searches",
-        loadComponent: () => import("../components/widgets/saved-searches/saved-searches.component").then(m => m.SavedSearchesComponent),
+        loadComponent: () => import("@pages/widgets/saved-searches/saved-searches").then(m => m.SavedSearchesComponent),
         data: { display: "mySavedSearches" }
       },
       {
         path: "collections",
-        loadComponent: () => import("../components/widgets/collections/collections.component").then(m => m.CollectionsComponent),
+        loadComponent: () => import("@pages/widgets/collections/collections").then(m => m.CollectionsComponent),
         data: { display: "myCollections" }
       }
     ]
@@ -96,7 +95,7 @@ export const routes: ExtendedRoutes = [
     // RGAA 12.1's second navigation system. It lists whatever carries a `display` label above, so it
     // never has to be edited when a route is added.
     path: "sitemap",
-    loadComponent: () => import("./pages/sitemap/sitemap").then(m => m.SitemapComponent),
+    loadComponent: () => import("@pages/sitemap").then(m => m.SitemapComponent),
     canActivate: [AuthGuard()],
     data: { display: "pageTitle.sitemap" }
   },

@@ -4,13 +4,13 @@ import localeDe from "@angular/common/locales/de";
 import localeFr from "@angular/common/locales/fr";
 import { ApplicationConfig, LOCALE_ID, provideAppInitializer, provideZonelessChangeDetection } from "@angular/core";
 import { provideRouter, RouteReuseStrategy, withComponentInputBinding, withHashLocation } from "@angular/router";
-import { CustomReuseStrategy } from "@config/custom-reuse-strategy";
-import { appInterceptors } from "@config/interceptors/http-interceptors";
-import { provideAgent } from "@config/providers/agent.providers";
-import { provideAssistant } from "@config/providers/assistant.providers";
-import { provideToasts } from "@config/providers/toast.providers";
-import { provideTranslocoProviders } from "@config/transloco/transloco-providers";
-import { getComponentsForDocumentType } from "@registry/document-type-registry";
+import { CustomReuseStrategy } from "@core/bootstrap/custom-reuse-strategy";
+import { appInterceptors } from "@core/http/http-interceptors";
+import { provideAgent } from "@pages/agent";
+import { provideAssistant } from "@pages/assistant/assistant.providers";
+import { provideToasts } from "@core/providers/toast.providers";
+import { provideTranslocoProviders } from "@core/i18n/transloco-providers";
+import { getComponentsForDocumentType } from "@core/registry/document-type-registry";
 import {
   BOOKMARKS_CONFIG,
   BOOKMARKS_OPTIONS,
@@ -31,9 +31,8 @@ import {
 } from "@sinequa/atomic-angular";
 import { provideCallable } from "@sinequa/galactik";
 import { provideTanStackQuery, QueryClient } from "@tanstack/angular-query-experimental";
-import { PREVIEW_HIGHLIGHTS } from "../config/highlight.config";
-import { SearchLayoutComponent } from "./pages/search/search.layout";
-import { SearchAllComponent } from "./pages/search/search-all";
+import { PREVIEW_HIGHLIGHTS } from "../core/highlight.config";
+import { SearchLayoutComponent, SearchAllComponent } from "@pages/search";
 import { routes } from "./routes";
 
 registerLocaleData(localeFr);

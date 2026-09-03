@@ -22,17 +22,18 @@
 | # | Sujet | Niveau de risque | Détail |
 |---|---|---|---|
 | 1 | Angular 20 → 22, TypeScript 5.8 → 6.0 | 🔴 Bloquant | [§2](#2-dépendances-majeures) — montée majeure ×2, à valider intégralement |
-| 2 | Fusion `src/app2/` → `src/app/`, suppression de l'ancien `src/app/` | 🔴 Bloquant | [§3](#3-architecture-applicative) — toute personnalisation de l'ancien `app/` est perdue |
-| 3 | Suppression de `src/themes/` et `theme.css` (classes Tailwind legacy mortes) | 🔴 Bloquant, silencieux | [§4](#4-theming--migrer-sa-personnalisation-de-marque) — aucune erreur de build, régression visuelle pure |
-| 4 | `DialogService.open(X)` → pattern callable `X.call(props)` | 🔴 Bloquant | [§5.1](#51-pattern-callable--providecallable--createcallable--injectcallref) |
-| 5 | `app-search` / `SearchComponent` : inputs et méthodes renommés | 🔴 Bloquant | [§6](#6-breaking-changes-api-sur-les-composants-partagés) |
-| 6 | `keyux` supprimé → `provideKeyboardShortcuts()` | 🟠 À vérifier | [§5.3](#53-providekeyboardshortcuts--keyboardshortcutsservice) |
-| 7 | `ngx-sonner` → shim local vers `sonner-a11y` | 🟠 À vérifier (conditionnel) | [§2](#2-dépendances-majeures) — peut disparaître d'ici la release |
-| 8 | `@sinequa/ui` en coexistence transitoire avec `@sinequa/galactik` | 🟠 À vérifier (transitoire) | [§2](#2-dépendances-majeures), [§6](#6-breaking-changes-api-sur-les-composants-partagés) |
-| 9 | `AvatarComponent` déplacé `@sinequa/ui` → `@sinequa/galactik` | 🟡 Cosmétique | [§6](#6-breaking-changes-api-sur-les-composants-partagés) |
-| 10 | `src/highlights.css` retiré du build global | 🟡 Cosmétique | [§7](#7-configuration-build) |
-| 11 | Nouvelles pages `/chat`, `/sitemap`, navigation clavier par zones (F6) | ℹ️ Fonctionnalité | [§5.4](#54-navigation-par-zones-au-clavier-f6--shiftf6), [§9](#9-accessibilité-rgaawcag) |
-| 12 | Docusaurus → Fumadocs (`docs-site/`) | 🟡 Cosmétique (si doc forkée) | [§8](#8-documentation-docusaurus--fumadocs) |
+| 2 | `src/app/` (11.14.0) est du code mort, non exécuté — votre base réelle est `src/app2/` | ℹ️ À lire avant tout | [§3](#3-architecture-applicative) — si vous avez personnalisé `src/app/`, ces changements n'ont jamais été actifs en production ; ceux sur `src/app2/` sont, eux, préservés (renommé `src/app/` dans la version cible) |
+| 3 | Réorganisation `src/` en `core/`/`pages/`/`shared/` (nouveaux alias tsconfig) | 🔴 Bloquant | [§3](#3-architecture-applicative) — quasiment tous les chemins internes de l'application changent |
+| 4 | Suppression de `src/themes/` et `theme.css` (classes Tailwind legacy mortes) | 🔴 Bloquant, silencieux | [§4](#4-theming--migrer-sa-personnalisation-de-marque) — aucune erreur de build, régression visuelle pure |
+| 5 | `DialogService.open(X)` → pattern callable `X.call(props)` | 🔴 Bloquant | [§5.1](#51-pattern-callable--providecallable--createcallable--injectcallref) |
+| 6 | `app-search` / `SearchComponent` : inputs et méthodes renommés | 🔴 Bloquant | [§6](#6-breaking-changes-api-sur-les-composants-partagés) |
+| 7 | `keyux` supprimé → `provideKeyboardShortcuts()` | 🟠 À vérifier | [§5.3](#53-providekeyboardshortcuts--keyboardshortcutsservice) |
+| 8 | `ngx-sonner` → shim local vers `sonner-a11y` | 🟠 À vérifier (conditionnel) | [§2](#2-dépendances-majeures) — peut disparaître d'ici la release |
+| 9 | `@sinequa/ui` en coexistence transitoire avec `@sinequa/galactik` | 🟠 À vérifier (transitoire) | [§2](#2-dépendances-majeures), [§6](#6-breaking-changes-api-sur-les-composants-partagés) |
+| 10 | `AvatarComponent` déplacé `@sinequa/ui` → `@sinequa/galactik` | 🟡 Cosmétique | [§6](#6-breaking-changes-api-sur-les-composants-partagés) |
+| 11 | `src/highlights.css` retiré du build global | 🟡 Cosmétique | [§7](#7-configuration-build) |
+| 12 | Nouvelle page `/sitemap`, navigation clavier par zones (F6) — `/chat` existe déjà en 11.14.0 (`src/app2/pages/agent/`) | ℹ️ Fonctionnalité | [§5.4](#54-navigation-par-zones-au-clavier-f6--shiftf6), [§9](#9-accessibilité-rgaawcag) |
+| 13 | Docusaurus → Fumadocs (`docs-site/`) | 🟡 Cosmétique (si doc forkée) | [§8](#8-documentation-docusaurus--fumadocs) |
 
 ---
 
@@ -57,32 +58,96 @@ Le registre npm privé actuellement épinglé dans `.npmrc` (scope `@sinequa` su
 
 ## 3. Architecture applicative
 
-Mint 11.14.0 contenait deux arborescences applicatives en parallèle :
+### 3.1 Avertissement préalable : `src/app/` (11.14.0) est du code mort
+
+Mint 11.14.0 contient deux arborescences applicatives, mais **une seule tourne réellement en production** :
+
 - `src/app/` — l'ancienne UI (navbar/sidebar/user-menu "classiques", `DrawerStackService`, `ListItemComponent`, ancien `ngx-sonner`) ;
-- `src/app2/` — une préversion de la nouvelle UI, déjà partiellement basée sur galactik.
+- `src/app2/` — la nouvelle UI, déjà basée sur les mêmes fondations qu'aujourd'hui (galactik pour partie, alias `@config`/`@registry`/`@components`/etc.).
 
-Dans Mint, **`src/app2/` a été généralisé et renommé `src/app/`, et l'ancienne `src/app/` de 11.14.0 a été entièrement supprimée**. Toute personnalisation appliquée à l'ancienne `src/app/` (11.14.0) doit être réappliquée sur la nouvelle base. Le fichier `src/composables/README.md` documente ce changement :
+`src/main.ts` (le seul fichier listé dans `tsconfig.app.json`) bootstrap **`./app2/app.component` et `./app2/app.config`** — jamais `./app/...`. Ce switch date du commit `433e8556` ("fix(agent): navigate to selected saved chat from history"), dont le message est explicite : *"Also bootstrap the app from app2 (app.component/app.config) instead of the legacy app entrypoint, so the app2 implementation — including this agent page — is actually used."* Aucun fichier hors de `src/app/` lui-même n'importe quoi que ce soit depuis `src/app/`.
 
-```diff
--Reusable Angular functions ("injectable function" pattern) shared between `src/app` and `src/app2`.
-+Reusable Angular functions ("injectable function" pattern) shared between the application pages (`src/app`) and the components (`src/components`).
+**Conséquence concrète pour vous** : si vous avez personnalisé `src/app/`, ces modifications n'ont jamais été actives dans votre application en production — elles ne sont donc "perdues" par rien, puisqu'elles n'agissaient déjà pas. Votre base de départ réelle, celle qu'il faut comparer à la version cible, est **`src/app2/`** (et les dossiers plats consommés par ses alias : `src/config/`, `src/registry/`, `src/services/`, `src/utils/`, `src/pipes/`, `src/composables/`, `src/components/`). Toute la suite de cette section compare donc la version cible à `src/app2/`, pas à `src/app/`.
+
+### 3.2 Ce qui a réellement changé depuis votre `src/app2/`
+
+Bonne nouvelle : `src/app2/` en 11.14.0 est déjà, pour la quasi-totalité des fichiers, identique à ce que documentait la version précédente de ce guide comme "l'état après fusion app2→app" — ce renommage en lui-même ne bouge donc presque rien pour vous. `src/composables/README.md` (11.14.0) le formulait déjà ainsi, en anticipant la coexistence :
+
+```
+Reusable Angular functions ("injectable function" pattern) shared between `src/app` and `src/app2`.
 ```
 
-### Table de correspondance des fichiers renommés/déplacés
+Ce fichier vit aujourd'hui à `core/composables/README.md` (voir [§3.3](#33-la-réorganisation-corepagesshared)) et sa phrase d'intro a été mise à jour en conséquence — plus de mention de `src/app`/`src/app2`, qui n'ont plus cours.
 
-| Mint 11.14.0 (`app/` ou `app2/`) | Mint (`app/`) |
+Les seuls changements de fond entre votre `src/app2/` (11.14.0) et la version juste avant la réorganisation `core/pages/shared` (voir [§3.3](#33-la-réorganisation-corepagesshared)) sont :
+
+| Élément | `src/app2/` (11.14.0) | Juste avant `core/pages/shared` |
+|---|---|---|
+| `components/cards/menu.ts` | `menu.ts` | renommé `card-menu.ts` |
+| Page `/sitemap` | **absente** | ajoutée (RGAA 12.1, seconde navigation) |
+
+Tout le reste — `pages/home/home.ts`, la structure plate de `pages/search/` (`search.layout.ts`, `search-all.ts`, `search-actions.ts`), `pages/widgets/widgets.layout.ts` et sa classe `WidgetsLayout2Component`, le fichier unique `components/sidebar.ts` (déjà distinct du dossier `components/sidebar/sidebar.component.ts` de l'ancien `app/` mort), l'éclatement en `components/sidebar-groups/*`, l'alias `@registry` pointant vers `src/registry/document-type-registry.ts`, et même **la route `/chat` avec `pages/agent/{agent.layout.ts,new.page.ts,id.page.ts}`** — existe **déjà tel quel dans votre `src/app2/`** actuel. `/chat` n'est donc pas une nouveauté de la version cible : vous l'avez déjà.
+
+Le pattern `config/providers/*.providers.ts` (fonction `provideXxx()` retournant des `EnvironmentProviders`, ex. `provideAgent()`, `provideAssistant()`) existe lui aussi déjà : `src/app2/app.config.ts` importe déjà `@config/providers/agent.providers` et `@config/providers/assistant.providers`. Seul l'emplacement de ces fichiers change (voir [§5.8](#58-convention-des-fichiers-providersts)).
+
+Fichiers supprimés à noter (ni dans `src/app2/`, ni dans la version cible) : `src/composables/focus-when-ready.ts`, `src/components/preview/preview-display-mode.service.ts`, `src/components/preview/simple-preview-content/simple-preview-content.ts`, `src/components/search-input.ts`.
+
+### 3.3 La réorganisation `core`/`pages`/`shared`
+
+C'est ici que se trouve le vrai volume de changement. Après le renommage `app2` → `app` ([§3.2](#32-ce-qui-a-réellement-changé-depuis-votre-srcapp2), presque neutre pour vous), le contenu métier de `src/app/` et les dossiers plats à la racine de `src/` (`components/`, `config/`, `composables/`, `pipes/`, `registry/`, `services/`, `utils/`, `styles/`, `css-overrides/`) ont été réorganisés en trois dossiers de premier niveau sous `src/` :
+
+- **`src/core/`** — technique transverse, agnostique de toute page : fusion de `config/` (sauf providers spécifiques), `pipes/`, `registry/`, `services/`, `utils/`, et des composables génériques. Sous-dossiers : `bootstrap/`, `http/`, `i18n/`, `spfx/`, `providers/` (uniquement le générique, ex. `toast.providers.ts`), `composables/`, `pipes/`, `registry/`, `services/`, `utils/`.
+- **`src/pages/`** — un dossier par page/domaine métier (`home/`, `sitemap/`, `search/`, `widgets/`, `assistant/`, `agent/`), remonté au niveau racine de `src/` (il n'est plus sous `src/app/`). Chaque page est autonome et expose sa surface publique via un `index.ts` : ce qu'un autre module a le droit de consommer (composant de route, `provideXxx()`, groupe de sidebar). Les providers spécifiques à une page vivent avec elle (`pages/agent/agent.providers.ts`, `pages/assistant/assistant.providers.ts`) plutôt que dans `core/providers/`, pour rester colocalisés avec le reste du code de la page qu'ils configurent (voir [§5.8](#58-convention-des-fichiers-providersts)).
+- **`src/shared/`** — UI pure réutilisable par plusieurs pages, sans logique métier propre : `preview/` (sauf la variante spécifique à l'agent), `cards/`, `row-grid/`, `page-zone-skip-links.ts`.
+
+`src/app/` ne garde que la coquille applicative : bootstrap, routing racine, chrome visuel. Son sous-dossier `components/` est renommé `shell/` (lève l'ambiguïté avec l'ancien `src/components/`), et `src/components/sidebar.ts` (votre 11.14.0) atterrit dans `src/app/shell/sidebar/sidebar.ts` (dossier), regroupé avec les entrées génériques du menu de navigation.
+
+**`src/components/` n'existe plus du tout** — entièrement réparti entre `pages/`, `shared/` et `app/shell/`.
+
+### Table de correspondance des fichiers (11.14.0 `src/app2/` → chemin actuel)
+
+| 11.14.0 (`src/app2/` ou dossier plat racine) | Chemin actuel |
 |---|---|
-| `pages/home/home.component.ts` | `pages/home/home.ts` |
-| `pages/search/all/search-all.component.ts` | `pages/search/search-all.ts` |
-| `pages/search/layout.ts` | `pages/search/search.layout.ts` |
-| `pages/widgets/layout.ts` (`WidgetsLayoutComponent`) | `pages/widgets/widgets.layout.ts` (**classe renommée** `WidgetsLayout2Component`) |
-| `components/cards/menu.ts` | `components/cards/card-menu.ts` |
-| `components/sidebar/sidebar.component.ts` (ancien `app/`) | `components/sidebar.ts` |
-| `registry/document-type-registry.ts` (sous `app/`) | `@registry/document-type-registry` (alias racine) |
-| — | `pages/agent/*` (nouvelle route `/chat`) |
-| — | `pages/sitemap/sitemap.ts` (nouvelle route `/sitemap`) |
+| `pages/home/home.ts` | `pages/home/home.ts` |
+| `pages/search/{search.layout,search-all,search-actions}.ts` | `pages/search/{search.layout,search-all,search-actions}.ts` (fusionné avec l'ex-`src/components/search/*` : `search.ts`, `search-with-autocomplete.ts`, `autocomplete/`, `saved-search-popover/`) |
+| `pages/widgets/widgets.layout.ts` (`WidgetsLayout2Component`) | `pages/widgets/widgets.layout.ts` (fusionné avec l'ex-`src/components/widgets/*` : `bookmarks/`, `collections/`, `recent-searches/`, `saved-searches/`, `widgets-tabs.ts`) |
+| `pages/agent/{agent.layout,new.page,id.page}.ts` | `pages/agent/*` (+ `src/components/preview/agent/agent-preview.ts` → `pages/agent/preview/agent-preview.ts`) |
+| `src/components/assistant/*`, `src/components/assistant-overview.ts`, `src/composables/inject-assistant-layout.ts` | `pages/assistant/*` |
+| `src/components/cards/menu.ts` | `shared/cards/card-menu.ts` |
+| `src/components/cards/{record,slide}/`, `src/components/row-grid/`, `src/components/page-zone-skip-links.ts` | `shared/{cards/{record,slide},row-grid,page-zone-skip-links.ts}` |
+| `src/components/preview/` (hors `preview/agent/`) | `shared/preview/` |
+| `src/components/sidebar.ts` | `app/shell/sidebar/sidebar.ts` |
+| `src/components/sidebar-groups/*` | éclaté : `sidebar-group-{agent,agent-history}.ts` → `pages/agent/`, `sidebar-group-assistant.ts` → `pages/assistant/`, `sidebar-group-widgets.ts` → `pages/widgets/`, `sidebar-group-navigation.ts`/`sidebar-user-menu.ts` → `app/shell/sidebar/`, `navigation-shortcuts.ts` → `core/` (partagé par le shell et deux pages) |
+| `src/registry/document-type-registry.ts` (alias `@registry`) | `core/registry/document-type-registry.ts` (alias `@core/registry`) |
+| `src/config/{bootstrap-new-app,custom-reuse-strategy,fetch-server-page}.ts` | `core/bootstrap/` |
+| `src/config/interceptors/` | `core/http/` |
+| `src/config/providers/{agent,assistant}.providers.ts` | `pages/{agent,assistant}/{agent,assistant}.providers.ts` (colocalisés, voir [§3.3](#33-la-réorganisation-corepagesshared)) |
+| — (11.14.0 : inline dans `AppComponent`)\* | `core/providers/toast.providers.ts` |
+| `src/config/spfx/` | `core/spfx/` |
+| `src/config/transloco/` | `core/i18n/` |
+| `src/composables/{page-zones,inject-tablet-breakpoint,url-query-params-sync}.ts` | `core/composables/` |
+| `src/pipes/`, `src/services/`, `src/utils/` | `core/{pipes,services,utils}/` |
+| `src/css-overrides/` | `styles/overrides/` |
+| `src/styles/` | `styles/tokens/` (+ `styles/{datepicker→overrides/datepicker}/`) |
+| — (n'existait pas) | `pages/sitemap/sitemap.ts` (route `/sitemap`, voir [§3.2](#32-ce-qui-a-réellement-changé-depuis-votre-srcapp2)) |
 
-Autres fichiers supprimés à noter : `src/composables/focus-when-ready.ts`, `src/components/preview/preview-display-mode.service.ts`, `src/components/preview/simple-preview-content/simple-preview-content.ts`, `src/components/search-input.ts`.
+\* Aucun fichier `toast.providers.ts` dédié n'existe en 11.14.0 : la logique de notification y est codée directement dans `AppComponent` (voir [§5.5](#55-providetoasts)).
+
+### Alias tsconfig
+
+Les alias de 11.14.0 (`@components`, `@config`, `@pipes`, `@registry`, `@services`, `@utils`) sont **tous retirés**. La version cible en expose cinq nouveaux :
+
+```jsonc
+"paths": {
+  "@app/*": ["./src/app/*"],
+  "@core/*": ["./src/core/*"],
+  "@pages/*": ["./src/pages/*"],
+  "@shared/*": ["./src/shared/*"],
+  "@styles/*": ["./src/styles/*"]
+}
+```
+
+Un import `@registry/document-type-registry` (11.14.0) devient `@core/registry/document-type-registry` ; un import `@components/preview/preview` devient `@shared/preview/preview` ou `@pages/agent/preview/agent-preview` selon le fichier (voir la table ci-dessus).
 
 ---
 
@@ -100,10 +165,10 @@ La documentation officielle (`docs/mint/reference/css-tokens.mdx`) formalise le 
 
 | Couche | Emplacement | Contenu | Modifiable côté client ? |
 |---|---|---|---|
-| **1 — Mirror du design system** | `src/styles/galactik-tokens.css` (+ `-dark.css`) | Primitives de palette (12 rampes de couleurs), tokens sémantiques (`--font-*`, `--bg-*`, `--stroke-*`, `--layer-*`), tokens métriques (`--spacing-*`, `--radius-*`, `--size-*`, `--icon-*`, `--shadow-*`) | **Non.** C'est un reflet fidèle du design system Sinequa — un edit y est silencieusement écrasé/perdu au prochain rafraîchissement, et masque ce qui a réellement été personnalisé. |
-| **2a — Valeurs par défaut de Mint** | `src/styles/app-defaults.css` (§4.6) | Overrides ponctuels pour les composants qui doivent s'écarter du token sémantique global (`--sidebar*`, `--tooltip*`, `--logo-*`), plus quelques tokens de compatibilité pour des librairies tierces qui référencent des tokens absents du design system (ex. `--sage-975`, `--bg-success-lighter` pour `@sinequa/agent`) | **Non.** Maintenu par Mint — vos surcharges vont en couche 2b. |
-| **2b — Surcharges de marque** | `src/styles/brand.css` (§4.9) | Vide par défaut. Le **dernier** `@import` de `src/styles.css` — tout ce que vous y redéclarez gagne la cascade sur toutes les couches précédentes, sans `!important` | **Oui — c'est ici, et uniquement ici, que se fait la personnalisation de marque.** Il n'existe **pas** de couche d'alias générique type `--primary`/`--background`/`--card` : les composants consomment directement les tokens sémantiques galactik (`--bg-primary-base`, etc.), donc c'est ces tokens (ou leur rampe de primitives) qu'il faut réassigner. |
-| **3 — Ponts de librairies** | `src/styles/agent-theme.css`, `src/styles/sonner-tokens.css`, `src/css-overrides/` | Variables spécifiques à une librairie tierce non alignée sur le design system (`--agt-*` pour `@sinequa/agent`, `--sonner-*` pour les toasts) | Seulement si vous voulez rethémer spécifiquement cette librairie |
+| **1 — Mirror du design system** | `src/styles/tokens/galactik-tokens.css` (+ `-dark.css`) | Primitives de palette (12 rampes de couleurs), tokens sémantiques (`--font-*`, `--bg-*`, `--stroke-*`, `--layer-*`), tokens métriques (`--spacing-*`, `--radius-*`, `--size-*`, `--icon-*`, `--shadow-*`) | **Non.** C'est un reflet fidèle du design system Sinequa — un edit y est silencieusement écrasé/perdu au prochain rafraîchissement, et masque ce qui a réellement été personnalisé. |
+| **2a — Valeurs par défaut de Mint** | `src/styles/tokens/app-defaults.css` (§4.6) | Overrides ponctuels pour les composants qui doivent s'écarter du token sémantique global (`--sidebar*`, `--tooltip*`, `--logo-*`), plus quelques tokens de compatibilité pour des librairies tierces qui référencent des tokens absents du design system (ex. `--sage-975`, `--bg-success-lighter` pour `@sinequa/agent`) | **Non.** Maintenu par Mint — vos surcharges vont en couche 2b. |
+| **2b — Surcharges de marque** | `src/styles/tokens/brand.css` (§4.9) | Vide par défaut. Le **dernier** `@import` de `src/styles.css` — tout ce que vous y redéclarez gagne la cascade sur toutes les couches précédentes, sans `!important` | **Oui — c'est ici, et uniquement ici, que se fait la personnalisation de marque.** Il n'existe **pas** de couche d'alias générique type `--primary`/`--background`/`--card` : les composants consomment directement les tokens sémantiques galactik (`--bg-primary-base`, etc.), donc c'est ces tokens (ou leur rampe de primitives) qu'il faut réassigner. |
+| **3 — Ponts de librairies** | `src/styles/tokens/agent-theme.css`, `src/styles/tokens/sonner-tokens.css`, `src/styles/overrides/` | Variables spécifiques à une librairie tierce non alignée sur le design system (`--agt-*` pour `@sinequa/agent`, `--sonner-*` pour les toasts) | Seulement si vous voulez rethémer spécifiquement cette librairie |
 
 ### 4.3 Ancien système (Mint 11.14.0) — comment la marque était personnalisée
 
@@ -159,18 +224,18 @@ Le pattern de personnalisation (informel, par convention de code, jamais documen
 @import "tailwindcss";
 @import "./assets/vendors/fontawesome-pro-6.5.1-web/css/all.min.css" layer(vendor);
 
-@import "./styles/galactik-tokens.css";
-@import "./styles/galactik-tokens-dark.css";
-@import "./styles/agent-theme.css";
-@import "./styles/sonner-tokens.css";
+@import "./styles/tokens/galactik-tokens.css";
+@import "./styles/tokens/galactik-tokens-dark.css";
+@import "./styles/tokens/agent-theme.css";
+@import "./styles/tokens/sonner-tokens.css";
 @import "../node_modules/@sinequa/agent/css/utilities.css";
-@import "./styles/datepicker/styles.css";
-@import "./css-overrides/styles.css";
-@import "./styles/app-defaults.css";  /* valeurs par défaut de Mint — voir §4.6 */
-@import "./styles/brand.css";         /* point d'extension pour votre marque — voir §4.9 */
+@import "./styles/overrides/datepicker/styles.css";
+@import "./styles/overrides/styles.css";
+@import "./styles/tokens/app-defaults.css";  /* valeurs par défaut de Mint — voir §4.6 */
+@import "./styles/tokens/brand.css";         /* point d'extension pour votre marque — voir §4.9 */
 ```
 
-`styles.css` lui-même ne contient plus aucun bloc `:root`/`.dark` : les valeurs applicatives par défaut (sidebar, tooltip, logos, tokens de compatibilité) vivent dans `src/styles/app-defaults.css`, et `src/styles/brand.css` — livré vide — est le dernier import, donc le point d'extension officiel pour toute personnalisation de marque, sans jamais éditer `styles.css` (§4.9).
+`styles.css` lui-même ne contient plus aucun bloc `:root`/`.dark` : les valeurs applicatives par défaut (sidebar, tooltip, logos, tokens de compatibilité) vivent dans `src/styles/tokens/app-defaults.css`, et `src/styles/tokens/brand.css` — livré vide — est le dernier import, donc le point d'extension officiel pour toute personnalisation de marque, sans jamais éditer `styles.css` (§4.9).
 
 ⚠️ **Piège documenté** : `galactik-tokens.css` redéclare *aussi* `@layer theme, base, components, utilities;` (sans `vendor` ni `agent`), sans effet aujourd'hui car `styles.css` est importé en premier et fait foi — mais latent : si l'ordre d'import change un jour, le layer `vendor` (FontAwesome) serait réinjecté après `utilities` et casserait `.sr-only`/`.not-sr-only`.
 
@@ -180,7 +245,7 @@ Le pattern de personnalisation (informel, par convention de code, jamais documen
 
 ### 4.5 Nomenclature des tokens `galactik-tokens.css` (couche 1)
 
-`src/styles/galactik-tokens.css` contient **367 custom properties**, organisées par catégorie :
+`src/styles/tokens/galactik-tokens.css` contient **367 custom properties**, organisées par catégorie :
 
 | Catégorie | Préfixe | Nombre | Exemples de variantes |
 |---|---|---|---|
@@ -202,7 +267,7 @@ Convention de nommage : `--<catégorie>-<intention/scheme>-<variante>`. Ces toke
 
 ### 4.6 Couche 2 — les valeurs par défaut de Mint
 
-Contrairement à ce qu'on pourrait attendre d'un fichier qui remplace fonctionnellement `chapsvision.css`, **cette couche ne contient pas d'alias génériques type `--primary`/`--background`/`--card`/`--popover`/`--border`/`--muted`/`--accent`.** Les composants consomment directement les tokens sémantiques galactik (`bg-(--bg-primary-base)`, etc., voir [§4.5](#45-nomenclature-des-tokens-galactik-tokenscss-couche-1)). Ces valeurs par défaut vivent dans `src/styles/app-defaults.css` — importé par `styles.css` — et non plus dans `styles.css` lui-même : **ce n'est pas le fichier où personnaliser votre marque** (voir [§4.9](#49-personnaliser-les-couleurs-et-le-logo-de-sa-marque) pour le point d'extension prévu à cet effet, `src/styles/brand.css`). Son contenu se limite à trois catégories :
+Contrairement à ce qu'on pourrait attendre d'un fichier qui remplace fonctionnellement `chapsvision.css`, **cette couche ne contient pas d'alias génériques type `--primary`/`--background`/`--card`/`--popover`/`--border`/`--muted`/`--accent`.** Les composants consomment directement les tokens sémantiques galactik (`bg-(--bg-primary-base)`, etc., voir [§4.5](#45-nomenclature-des-tokens-galactik-tokenscss-couche-1)). Ces valeurs par défaut vivent dans `src/styles/tokens/app-defaults.css` — importé par `styles.css` — et non plus dans `styles.css` lui-même : **ce n'est pas le fichier où personnaliser votre marque** (voir [§4.9](#49-personnaliser-les-couleurs-et-le-logo-de-sa-marque) pour le point d'extension prévu à cet effet, `src/styles/tokens/brand.css`). Son contenu se limite à trois catégories :
 
 1. des **tokens de compatibilité** pour des librairies tierces qui référencent des variables absentes du design system (ex. `@sinequa/agent` attend `--bg-success-lighter` et `--sage-975`, qui n'existent pas dans `galactik-tokens.css`) ;
 2. des **surfaces qui doivent s'ajuster plutôt que s'inverser** en mode sombre — la sidebar (déjà sombre en thème clair) et le tooltip — pour lesquelles un token sémantique standard produirait l'effet inverse de celui voulu ;
@@ -211,7 +276,7 @@ Contrairement à ce qu'on pourrait attendre d'un fichier qui remplace fonctionne
 ```css
 :root {
   --mobile-header-height: 3.5rem;
-  --cdk-z-index-overlay: 5000; /* consommé par css-overrides/angular-cdk.css */
+  --cdk-z-index-overlay: 5000; /* consommé par styles/overrides/angular-cdk.css */
 
   /* Tokens référencés par @sinequa/agent mais absents du design system galactik — défauts de la
      lib, à retirer si galactik les publie un jour. Ne PAS les mettre dans galactik-tokens.css,
@@ -243,10 +308,10 @@ Contrairement à ce qu'on pourrait attendre d'un fichier qui remplace fonctionne
 
   /* Logos — fallbacks, écrasés au runtime par bootstrapApp() (@sinequa/atomic-angular) depuis la
      configuration admin JSON, qui pose --logo-{light,dark}-{small,large,sidebar} sur <html>.
-     Chemins relatifs à src/styles/, d'où le préfixe ../assets/. */
-  --logo-small-url: url("../assets/logo/logo-small-white.svg");
-  --logo-large-url: url("../assets/logo/logo-sinequa.svg");
-  --logo-large-alt-url: url("../assets/logo/logo-sinequa-white.svg");
+     Chemins relatifs à src/styles/tokens/, d'où le préfixe ../../assets/. */
+  --logo-small-url: url("../../assets/logo/logo-small-white.svg");
+  --logo-large-url: url("../../assets/logo/logo-sinequa.svg");
+  --logo-large-alt-url: url("../../assets/logo/logo-sinequa-white.svg");
   --logo-small: var(--logo-light-small, var(--logo-small-url));
   --logo-large: var(--logo-light-large, var(--logo-large-url));
   --logo-sidebar: var(--logo-light-sidebar, var(--logo-large-alt-url));
@@ -254,8 +319,8 @@ Contrairement à ce qu'on pourrait attendre d'un fichier qui remplace fonctionne
   --logo-alt-text: "Sinequa logo";
 }
 
-/* Classe togglée sur <html> dans app.component.ts. Tout le reste bascule via
-   styles/galactik-tokens-dark.css : seuls la sidebar et les logos ont besoin d'une paire explicite. */
+/* Classe togglée sur <html> dans app.ts. Tout le reste bascule via
+   styles/tokens/galactik-tokens-dark.css : seuls la sidebar et les logos ont besoin d'une paire explicite. */
 .dark {
   --sidebar: var(--sage-900);
   --sidebar-foreground: var(--sage-100);
@@ -267,18 +332,18 @@ Contrairement à ce qu'on pourrait attendre d'un fichier qui remplace fonctionne
   --sidebar-avatar: var(--sage-100);
   --sidebar-avatar-foreground: var(--sage-900);
 
-  --logo-large-url: url("../assets/logo/logo-sinequa-white.svg");
+  --logo-large-url: url("../../assets/logo/logo-sinequa-white.svg");
   --logo-small: var(--logo-dark-small, var(--logo-small-url));
   --logo-large: var(--logo-dark-large, var(--logo-large-url));
   --logo-sidebar: var(--logo-dark-sidebar, var(--logo-large-alt-url));
 }
 ```
 
-**Conséquence directe pour votre personnalisation de marque** : n'attendez pas de trouver un `--primary` ou un `--background` à réassigner dans ce fichier, ni de trouver la moindre variable dans `styles.css` lui-même (qui n'en contient plus aucune) — la couleur de marque se règle dans `src/styles/brand.css`, en réassignant le token sémantique galactik lui-même (`--bg-primary-base`) ou, mieux, sa rampe de primitives, comme décrit en [§4.9](#49-personnaliser-les-couleurs-et-le-logo-de-sa-marque).
+**Conséquence directe pour votre personnalisation de marque** : n'attendez pas de trouver un `--primary` ou un `--background` à réassigner dans ce fichier, ni de trouver la moindre variable dans `styles.css` lui-même (qui n'en contient plus aucune) — la couleur de marque se règle dans `src/styles/tokens/brand.css`, en réassignant le token sémantique galactik lui-même (`--bg-primary-base`) ou, mieux, sa rampe de primitives, comme décrit en [§4.9](#49-personnaliser-les-couleurs-et-le-logo-de-sa-marque).
 
 ### 4.7 Mécanisme du dark mode
 
-`src/styles/galactik-tokens-dark.css` réassigne les tokens sémantiques sous le sélecteur **`:root.dark`** (et non `.dark` seul) :
+`src/styles/tokens/galactik-tokens-dark.css` réassigne les tokens sémantiques sous le sélecteur **`:root.dark`** (et non `.dark` seul) :
 
 ```css
 :root.dark {
@@ -291,7 +356,7 @@ Contrairement à ce qu'on pourrait attendre d'un fichier qui remplace fonctionne
 
 Le choix de `:root.dark` (spécificité `(0,2,0)`) plutôt que `.dark` seul `(0,1,0)` est volontaire : il garantit que ces réassignations gagnent systématiquement, quel que soit l'ordre d'injection dans la cascade — important car plusieurs librairies posent leur propre `.dark`.
 
-**Activation** : classe `dark` posée sur `<html>`, pilotée par un `effect()` réactif (pas un script one-shot) dans `app.component.ts` :
+**Activation** : classe `dark` posée sur `<html>`, pilotée par un `effect()` réactif (pas un script one-shot) dans `app.ts` :
 
 ```ts
 effect(() => {
@@ -343,31 +408,31 @@ constructor() {
 
 ### 4.9 Personnaliser les couleurs et le logo de sa marque
 
-> **Ce qui change concrètement pour vous, next release vs 11.14.0** : en 11.14.0, personnaliser la marque consistait à dupliquer `src/themes/chapsvision.css` et y redéfinir ~90 variables applicatives nommées (`--primary`, `--sidebar`, etc.), puis changer l'import dans `styles.css`. Dans Mint, il n'y a plus ni fichier dédié ni variables `--primary`/`--accent` à chercher (§4.6) : `src/styles.css` expose un **point d'extension officiel dédié**, `src/styles/brand.css` — un fichier livré vide, importé en tout dernier, où vous redéfinissez la **rampe de couleurs primitives** consommée par les composants. Le détail et la méthode complète suivent.
+> **Ce qui change concrètement pour vous, next release vs 11.14.0** : en 11.14.0, personnaliser la marque consistait à dupliquer `src/themes/chapsvision.css` et y redéfinir ~90 variables applicatives nommées (`--primary`, `--sidebar`, etc.), puis changer l'import dans `styles.css`. Dans Mint, il n'y a plus ni fichier dédié ni variables `--primary`/`--accent` à chercher (§4.6) : `src/styles.css` expose un **point d'extension officiel dédié**, `src/styles/tokens/brand.css` — un fichier livré vide, importé en tout dernier, où vous redéfinissez la **rampe de couleurs primitives** consommée par les composants. Le détail et la méthode complète suivent.
 
-#### Le point d'extension officiel — `src/styles/brand.css`
+#### Le point d'extension officiel — `src/styles/tokens/brand.css`
 
 `src/styles.css` est un fichier **maintenu par Sinequa**, amené à évoluer à chaque nouvelle release. Pour qu'aucune surcharge de marque n'ait jamais à y être écrite directement — et donc qu'aucun `git pull`/mise à jour depuis Mint ne puisse jamais entrer en conflit avec elle — Mint réserve un fichier dédié, importé **en tout dernier** dans `src/styles.css` :
 
 ```css
 /* extrait de src/styles.css */
-@import "./styles/app-defaults.css";  /* valeurs par défaut de Mint : sidebar, tooltip, logos, etc. */
-@import "./styles/brand.css";         /* VOTRE point d'extension — dernier import, gagne toujours */
+@import "./styles/tokens/app-defaults.css";  /* valeurs par défaut de Mint : sidebar, tooltip, logos, etc. */
+@import "./styles/tokens/brand.css";         /* VOTRE point d'extension — dernier import, gagne toujours */
 ```
 
-`src/styles/brand.css` est livré **vide** (avec des exemples en commentaire) : c'est le seul fichier destiné à être édité pour une surcharge de marque. Comme c'est le tout dernier `@import`, toute variable que vous y redéclarez gagne automatiquement la cascade sur `galactik-tokens.css`, `galactik-tokens-dark.css` et `app-defaults.css` — **sans avoir besoin de `!important`**, et sans jamais toucher `styles.css` lui-même. Committez ce fichier dans **votre** fork/dépôt (il ne doit pas être ignoré par git, sinon il disparaît au premier clone frais ou pipeline CI) : le principe n'est pas de le cacher à git, mais de le garder hors du périmètre que Mint fait évoluer, pour que vos couleurs ne se mélangent jamais aux lignes que Sinequa modifie dans ses propres fichiers.
+`src/styles/tokens/brand.css` est livré **vide** (avec des exemples en commentaire) : c'est le seul fichier destiné à être édité pour une surcharge de marque. Comme c'est le tout dernier `@import`, toute variable que vous y redéclarez gagne automatiquement la cascade sur `galactik-tokens.css`, `galactik-tokens-dark.css` et `app-defaults.css` — **sans avoir besoin de `!important`**, et sans jamais toucher `styles.css` lui-même. Committez ce fichier dans **votre** fork/dépôt (il ne doit pas être ignoré par git, sinon il disparaît au premier clone frais ou pipeline CI) : le principe n'est pas de le cacher à git, mais de le garder hors du périmètre que Mint fait évoluer, pour que vos couleurs ne se mélangent jamais aux lignes que Sinequa modifie dans ses propres fichiers.
 
-Les exemples de code qui suivent sont à écrire dans `src/styles/brand.css`, pas dans `styles.css`.
+Les exemples de code qui suivent sont à écrire dans `src/styles/tokens/brand.css`, pas dans `styles.css`.
 
 #### Comprendre d'où vient la couleur "primary"
 
-Dans `src/styles/galactik-tokens.css` (couche 1, lu en [§4.5](#45-nomenclature-des-tokens-galactik-tokenscss-couche-1)), la quasi-totalité des tokens `--bg-primary-*`, `--font-primary-*` et `--stroke-primary-*` — donc les boutons, les surfaces "brand" (`--layer-contour-*`, `--layer-brand-accent-*`) et la plupart des textes/bordures "primary" — sont des **alias vers une seule rampe de primitives, `--sage-*`** (nuances `50` à `950`). L'anneau de focus clavier (`--stroke-focus`) et les tokens "accent" (`--bg-accent-*`, `--font-accent-*`) suivent une rampe différente, `--pink-*`. Rebrander "primary" = rebrander la rampe `--sage-*` ; rebrander l'accent/focus = rebrander la rampe `--pink-*`.
+Dans `src/styles/tokens/galactik-tokens.css` (couche 1, lu en [§4.5](#45-nomenclature-des-tokens-galactik-tokenscss-couche-1)), la quasi-totalité des tokens `--bg-primary-*`, `--font-primary-*` et `--stroke-primary-*` — donc les boutons, les surfaces "brand" (`--layer-contour-*`, `--layer-brand-accent-*`) et la plupart des textes/bordures "primary" — sont des **alias vers une seule rampe de primitives, `--sage-*`** (nuances `50` à `950`). L'anneau de focus clavier (`--stroke-focus`) et les tokens "accent" (`--bg-accent-*`, `--font-accent-*`) suivent une rampe différente, `--pink-*`. Rebrander "primary" = rebrander la rampe `--sage-*` ; rebrander l'accent/focus = rebrander la rampe `--pink-*`.
 
 #### Méthode rapide (documentée officiellement) — un seul token
 
 Pour un test visuel ponctuel, la documentation officielle (`docs/mint/start/first-customization.mdx`) montre :
 
-```css title="src/styles/brand.css"
+```css title="src/styles/tokens/brand.css"
 :root {
   --bg-primary-base: var(--sage-600);
 }
@@ -380,9 +445,9 @@ Pour un test visuel ponctuel, la documentation officielle (`docs/mint/start/firs
 
 #### Méthode complète (recommandée pour une vraie compatibilité de marque) — redéfinir la rampe de primitives
 
-Puisque tous les états dérivent de `--sage-*`, il suffit de redéfinir les nuances de cette rampe une seule fois, dans `src/styles/brand.css` — **sans bloc `.dark` séparé pour les couleurs elles-mêmes** :
+Puisque tous les états dérivent de `--sage-*`, il suffit de redéfinir les nuances de cette rampe une seule fois, dans `src/styles/tokens/brand.css` — **sans bloc `.dark` séparé pour les couleurs elles-mêmes** :
 
-```css title="src/styles/brand.css"
+```css title="src/styles/tokens/brand.css"
 :root {
   --sage-50: #f4f7f6;
   --sage-100: #e6ede9;
@@ -401,7 +466,7 @@ Puisque tous les états dérivent de `--sage-*`, il suffit de redéfinir les nua
 
 Vous ne modifiez jamais `galactik-tokens.css` lui-même (couche 1, interdit — voir plus bas) : vous redéclarez ces mêmes noms de variables dans `brand.css`, qui gagne car c'est le dernier fichier importé. Tout ce qui consomme `--sage-*` bascule alors automatiquement, **dans les deux thèmes, sans rien dupliquer en `.dark`** : `galactik-tokens-dark.css` ne réassigne que des tokens *sémantiques* vers d'autres nuances de la même rampe (ex. `--bg-primary-base: var(--sage-700)` en sombre contre `var(--sage-800)` en clair) — puisque vous redéfinissez la rampe elle-même plutôt que les alias sémantiques, les deux thèmes lisent vos nouvelles couleurs sans intervention supplémentaire.
 
-⚠️ **Piège spécifique à Mint, vérifié dans le code** : `galactik-tokens.css` ne définit que 11 nuances (`50` → `950`). Mais `src/styles/app-defaults.css` ajoute une 12ᵉ nuance, `--sage-975`, à l'origine pour combler un token manquant côté `@sinequa/agent` — et `galactik-tokens-dark.css` s'en sert *aussi* pour `--bg-primary-lightest` en mode sombre. Comme `brand.css` est importé *après* `app-defaults.css`, redéfinir `--sage-975` dans `brand.css` fonctionne normalement — mais si vous oubliez cette 12ᵉ nuance, ce token précis reste à l'ancienne teinte teal en sombre. **Fournissez donc 12 nuances, pas 11.**
+⚠️ **Piège spécifique à Mint, vérifié dans le code** : `galactik-tokens.css` ne définit que 11 nuances (`50` → `950`). Mais `src/styles/tokens/app-defaults.css` ajoute une 12ᵉ nuance, `--sage-975`, à l'origine pour combler un token manquant côté `@sinequa/agent` — et `galactik-tokens-dark.css` s'en sert *aussi* pour `--bg-primary-lightest` en mode sombre. Comme `brand.css` est importé *après* `app-defaults.css`, redéfinir `--sage-975` dans `brand.css` fonctionne normalement — mais si vous oubliez cette 12ᵉ nuance, ce token précis reste à l'ancienne teinte teal en sombre. **Fournissez donc 12 nuances, pas 11.**
 
 ⚠️ **Exceptions qui ne suivent pas la rampe `--sage-*`**, à vérifier si votre marque doit être cohérente à 100 % :
 - En sombre, `--font-primary-base` et `--font-primary-dark` pointent vers la rampe neutre **grey**, pas sage — comportement volontaire (texte lisible plutôt que teinté), généralement à conserver tel quel.
@@ -413,13 +478,13 @@ Vous ne modifiez jamais `galactik-tokens.css` lui-même (couche 1, interdit — 
 
 #### Le logo
 
-Pour le logo (sans passer par la configuration admin), dans `brand.css` — les chemins sont relatifs à `src/styles/`, donc préfixés `../assets/...` :
+Pour le logo (sans passer par la configuration admin), dans `brand.css` — les chemins sont relatifs à `src/styles/tokens/`, donc préfixés `../../assets/...` :
 
-```css title="src/styles/brand.css"
+```css title="src/styles/tokens/brand.css"
 :root {
-  --logo-small-url: url("../assets/logo/my-mark.svg");
-  --logo-large-url: url("../assets/logo/my-logo.svg");
-  --logo-large-alt-url: url("../assets/logo/my-logo-on-dark.svg");
+  --logo-small-url: url("../../assets/logo/my-mark.svg");
+  --logo-large-url: url("../../assets/logo/my-logo.svg");
+  --logo-large-alt-url: url("../../assets/logo/my-logo-on-dark.svg");
   --logo-alt-text: "Contoso";
 }
 ```
@@ -547,13 +612,13 @@ Cette procédure s'adresse à un client qui, sur Mint 11.14.0, avait dupliqué/�
 diff src/themes/sinequa.css src/themes/chapsvision.css
 ```
 
-**Étape 2 — Traduire la couleur de marque : redéfinir la rampe `--sage-*` dans `src/styles/brand.css` (méthode complète, §4.9).** Il n'y a plus de fichier `themes/<marque>.css` séparé à créer, et il n'y a **pas d'alias `--primary`/`--accent`/`--background`** à chercher (voir [§4.6](#46-couche-2--les-valeurs-par-défaut-de-mint)) : toute surcharge de marque va dans `src/styles/brand.css`, le point d'extension officiel — jamais dans `styles.css`. Pour porter votre couleur de marque, ajoutez-y les 12 nuances de la rampe `--sage-*` (`50` → `975`, voir la méthode complète en [§4.9](#49-personnaliser-les-couleurs-et-le-logo-de-sa-marque)) avec les couleurs de votre marque, en conservant une luminosité relative proche de l'original pour préserver les contrastes déjà validés. Cette redéfinition s'applique automatiquement en clair **et** en sombre, sans duplication. Les logos (§4.9) et, si besoin, la sidebar (étape 4 ci-dessous) se personnalisent dans ce même fichier.
+**Étape 2 — Traduire la couleur de marque : redéfinir la rampe `--sage-*` dans `src/styles/tokens/brand.css` (méthode complète, §4.9).** Il n'y a plus de fichier `themes/<marque>.css` séparé à créer, et il n'y a **pas d'alias `--primary`/`--accent`/`--background`** à chercher (voir [§4.6](#46-couche-2--les-valeurs-par-défaut-de-mint)) : toute surcharge de marque va dans `src/styles/tokens/brand.css`, le point d'extension officiel — jamais dans `styles.css`. Pour porter votre couleur de marque, ajoutez-y les 12 nuances de la rampe `--sage-*` (`50` → `975`, voir la méthode complète en [§4.9](#49-personnaliser-les-couleurs-et-le-logo-de-sa-marque)) avec les couleurs de votre marque, en conservant une luminosité relative proche de l'original pour préserver les contrastes déjà validés. Cette redéfinition s'applique automatiquement en clair **et** en sombre, sans duplication. Les logos (§4.9) et, si besoin, la sidebar (étape 4 ci-dessous) se personnalisent dans ce même fichier.
 
 **Étape 3 — Alternative rapide pour un test ponctuel.** Si vous voulez seulement tester rapidement une teinte sans construire une rampe complète, la méthode rapide de [§4.9](#49-personnaliser-les-couleurs-et-le-logo-de-sa-marque) (réassigner uniquement `--bg-primary-base`) fonctionne, mais ne recolore que l'état "base" — hover/pressed/light restent teal/sage. Avec cette méthode, contrairement à la précédente, il faut dupliquer la valeur en `:root.dark` (piège de spécificité expliqué en §4.9), sans quoi la couleur revient silencieusement à la teinte par défaut en mode sombre.
 
-**Étape 4 — Surfaces déjà inversées (sidebar, tooltip).** N'utilisez pas un token sémantique standard (qui s'inverse en sombre) : suivez le pattern déjà en place dans `src/styles/app-defaults.css` (§4.6) — une paire `:root`/`.dark` explicite avec des **primitives** — et reproduisez-le dans `brand.css` si vous devez personnaliser ces couleurs, en vérifiant le contraste manuellement dans les deux thèmes.
+**Étape 4 — Surfaces déjà inversées (sidebar, tooltip).** N'utilisez pas un token sémantique standard (qui s'inverse en sombre) : suivez le pattern déjà en place dans `src/styles/tokens/app-defaults.css` (§4.6) — une paire `:root`/`.dark` explicite avec des **primitives** — et reproduisez-le dans `brand.css` si vous devez personnaliser ces couleurs, en vérifiant le contraste manuellement dans les deux thèmes.
 
-**Étape 5 — Logo.** Mêmes noms de variables qu'en 11.14.0 (`--logo-small-url`, `--logo-large-url`, `--logo-large-alt-url`, `--logo-alt-text`), à surcharger dans `src/styles/brand.css`. Utilisez des chemins relatifs (`../assets/logo/...`, pas `/assets/...`) résolus depuis `src/styles/`. Si la marque est gérée via la configuration admin JSON, ces variables ne sont que des fallbacks.
+**Étape 5 — Logo.** Mêmes noms de variables qu'en 11.14.0 (`--logo-small-url`, `--logo-large-url`, `--logo-large-alt-url`, `--logo-alt-text`), à surcharger dans `src/styles/tokens/brand.css`. Utilisez des chemins relatifs (`../../assets/logo/...`, pas `/assets/...`) résolus depuis `src/styles/tokens/`. Si la marque est gérée via la configuration admin JSON, ces variables ne sont que des fallbacks.
 
 **Étape 6 — Rechercher les classes Tailwind legacy mortes dans votre code custom.** Méthode la plus fiable : inspecter le CSS réellement compilé plutôt que les sources.
 
@@ -563,14 +628,14 @@ npx ng build --configuration development --output-path=/tmp/build-check
 grep -nE "^\s*\.text-muted-foreground \{" /tmp/build-check/browser/styles.css   # rien = morte
 
 # recherche des classes candidates dans vos templates custom (hors node_modules)
-grep -RnoE '\b(bg|text|border|from|via|to|ring|shadow)-(primary|secondary|accent|destructive|muted|menu|menu-bg|card|foreground|tooltip|sidebar|ai-from|ai-via|ai-to|header|aside|backdrop)(-[a-z-]+)?\b' src/app src/components
+grep -RnoE '\b(bg|text|border|from|via|to|ring|shadow)-(primary|secondary|accent|destructive|muted|menu|menu-bg|card|foreground|tooltip|sidebar|ai-from|ai-via|ai-to|header|aside|backdrop)(-[a-z-]+)?\b' src/app src/pages src/shared
 ```
 
 Nuance : si le grep trouve la règle dans le CSS compilé avec une valeur `var(--agt-gate, …)`, la classe n'est "vivante" que sur `/chat`.
 
 **Étape 7 — Tester en clair et en sombre.** Basculez le thème via le menu compte (persiste dans les paramètres utilisateur) et vérifiez que la couleur de marque reste cohérente dans les deux modes. Points à risque : sidebar (dépliée + repliée), tooltip, boutons/switch primaires, page `/chat` (seule route où le gate agent s'active). Le flash blanc au démarrage en mode sombre est une limitation connue du socle (§4.7), pas une régression de votre personnalisation.
 
-**Étape 8 — Un seul fichier à éditer pour la marque.** Rappel final : `src/styles/galactik-tokens.css` et `galactik-tokens-dark.css` (couche 1) ne doivent jamais être édités — la personnalisation, même de la rampe `--sage-*`, se fait toujours en redéclarant les mêmes noms de variables dans `src/styles/brand.css`, jamais en éditant le fichier miroir. N'éditez pas non plus `styles.css` ni `app-defaults.css` (§4.9), et n'essayez pas de recréer un dossier `src/themes/` — ce dossier n'existe plus dans Mint. Le seul fichier à éditer pour la marque est `src/styles/brand.css`, et éventuellement les ponts de couche 3 si vous voulez rethémer une librairie précise.
+**Étape 8 — Un seul fichier à éditer pour la marque.** Rappel final : `src/styles/tokens/galactik-tokens.css` et `galactik-tokens-dark.css` (couche 1) ne doivent jamais être édités — la personnalisation, même de la rampe `--sage-*`, se fait toujours en redéclarant les mêmes noms de variables dans `src/styles/tokens/brand.css`, jamais en éditant le fichier miroir. N'éditez pas non plus `styles.css` ni `app-defaults.css` (§4.9), et n'essayez pas de recréer un dossier `src/themes/` — ce dossier n'existe plus dans Mint. Le seul fichier à éditer pour la marque est `src/styles/tokens/brand.css`, et éventuellement les ponts de couche 3 si vous voulez rethémer une librairie précise.
 
 ---
 
@@ -630,9 +695,9 @@ export class UnderDevelopmentDialogComponent {
 export const UnderDevelopment = createCallable<void, DialogResult>(UnderDevelopmentDialogComponent);
 ```
 
-**3. Utilisation ailleurs dans l'application** (ex. `app.component.ts`) — on importe la constante `UnderDevelopment` exportée à l'étape 2, sans jamais injecter de service :
+**3. Utilisation ailleurs dans l'application** (ex. `app.ts`) — on importe la constante `UnderDevelopment` exportée à l'étape 2, sans jamais injecter de service :
 ```ts
-import { UnderDevelopment } from "./components/under-development.dialog";
+import { UnderDevelopment } from "./shell/under-development.dialog";
 
 // …
 run: () => void UnderDevelopment.call()
@@ -904,9 +969,11 @@ Mint 11.14.0 était déjà en Angular 20 : `signal`, `input`, `model`, `viewChil
 
 À noter pour éviter une fausse piste : les stores (`AppStore`, `UserSettingsStore`, etc.) sont définis dans `@sinequa/atomic-angular`, pas dans le code applicatif. Vous ne définissez jamais de `signalStore(...)` vous-même dans l'application — seulement `inject(XxxStore)` pour lire des signaux.
 
-### 5.8 Convention `config/providers/*.providers.ts`
+### 5.8 Convention des fichiers `*.providers.ts`
 
-La logique de bootstrap transverse migre systématiquement d'un constructeur de composant racine vers un provider déclaratif dédié, appelé une fois dans `app.config.ts`. Illustration avec `toast.providers.ts` (celui-là même qui expose `provideToasts()`, §5.5) :
+La logique de bootstrap transverse migre systématiquement d'un constructeur de composant racine vers un provider déclaratif dédié, appelé une fois dans `app.config.ts`. Ce pattern (une fonction `provideXxx()` retournant des `EnvironmentProviders`) n'est pas nouveau — `src/app2/app.config.ts` importe déjà `@config/providers/agent.providers` et `@config/providers/assistant.providers` en 11.14.0. Ce qui change, c'est l'emplacement du fichier (voir [§3.3](#33-la-réorganisation-corepagesshared)) :
+
+- **Provider générique**, utile à toute l'application indépendamment de la page active → `core/providers/<nom>.providers.ts`. Illustration avec `toast.providers.ts` (celui-là même qui expose `provideToasts()`, §5.5) :
 
 ```ts
 export function provideToasts(): EnvironmentProviders {
@@ -917,6 +984,24 @@ export function provideToasts(): EnvironmentProviders {
     })
   ]);
 }
+```
+
+- **Provider spécifique à une page** (agent, assistant) → colocalisé dans le dossier de la page elle-même, `pages/<nom-page>/<nom-page>.providers.ts` (ex. `pages/agent/agent.providers.ts`, `pages/assistant/assistant.providers.ts`), plutôt que dans `core/providers/`. Ces providers configurent des détails internes à une seule page (icônes, plugins markdown-it, tool cards) ; les colocaliser garde tout le code d'une page — layout, thème, preview, DI — au même endroit, et évite que `core/` ne redevienne le fourre-tout que cette restructuration cherche à éviter. `app.config.ts`, en tant que racine de composition DI, agrège les `provideXxx()` de chaque page — ce n'est pas différent du fait qu'il agrège déjà, ailleurs, les `index.ts` de chaque page pour le routing :
+
+```ts
+// app.config.ts
+import { provideAgent } from "@pages/agent/agent.providers";
+import { provideAssistant } from "@pages/assistant/assistant.providers";
+import { provideToasts } from "@core/providers/toast.providers";
+
+export const appConfig: ApplicationConfig = {
+  providers: [
+    provideAgent(),
+    provideAssistant(),
+    provideToasts()
+    // …
+  ]
+};
 ```
 
 ---
@@ -967,17 +1052,19 @@ La documentation du projet passe de Docusaurus (`docusaurus/`) à Fumadocs sur R
 
 ## 9. Accessibilité (RGAA/WCAG)
 
-Le template `app.component.html` intègre désormais : un lien d'évitement (skip-to-content), un `<nav aria-label>`, un `<main id="main-content" tabindex="-1">`, et exige un `[label]` explicite sur `sidebar-trigger` (sinon annoncé "Toggle Sidebar" en anglais quel que soit le thème). La navigation par zones au clavier (F6/Shift+F6, §5.4) est également nouvelle. `src/styles.css` applique désormais aussi une règle `prefers-reduced-motion: reduce` globale (durées d'animation/transition collapsées à 1 ms plutôt que supprimées, pour que tout code attendant un événement `transitionend`/`animationend` continue de le recevoir). Si votre `app.component.html` est personnalisé, réintégrez ces correctifs pour éviter une régression d'accessibilité.
+Le template `app.html` (`src/app/app.html`) intègre désormais : un lien d'évitement (skip-to-content), un `<nav aria-label>`, un `<main id="main-content" tabindex="-1">`, et exige un `[label]` explicite sur `sidebar-trigger` (sinon annoncé "Toggle Sidebar" en anglais quel que soit le thème). La navigation par zones au clavier (F6/Shift+F6, §5.4) est également nouvelle. `src/styles.css` applique désormais aussi une règle `prefers-reduced-motion: reduce` globale (durées d'animation/transition collapsées à 1 ms plutôt que supprimées, pour que tout code attendant un événement `transitionend`/`animationend` continue de le recevoir). Si votre `app.component.html` (11.14.0) est personnalisé, réintégrez ces correctifs dans le nouveau `app.html` pour éviter une régression d'accessibilité.
 
 ---
 
 ## 10. Checklist de migration récapitulative
 
-1. **Bump des dépendances** — vérifiez l'état réel de `@sinequa/ui` et du shim `ngx-sonner` sur votre version cible plutôt que de vous fier à l'instantané documenté ici ([§2](#2-dépendances-majeures)).
-2. **Adapter `app.config.ts`** — intégrer `provideCallable()`, `provideKeyboardShortcuts()`, `provideToasts()`, `provideAtomicNotifications()`.
-3. **Migrer le theming** — suivre la procédure step-by-step ([§4.11](#411-procédure-step-by-step--migrer-une-personnalisation-chapsvisioncss)) : porter la personnalisation de marque vers `src/styles/brand.css` (jamais `styles.css`), en redéfinissant la rampe `--sage-*`.
-4. **Auditer les classes Tailwind legacy** dans votre code custom (méthode de build + grep fournie en [§4.11 étape 6](#411-procédure-step-by-step--migrer-une-personnalisation-chapsvisioncss)).
-5. **Remplacer les appels** `toast.*` → `notify.*`, `DialogService.open()` → pattern callable, raccourcis clavier manuels → `KeyboardShortcutsService`.
-6. **Vérifier les imports ambigus** entre `@sinequa/galactik` et `@sinequa/ui` ([§6](#6-breaking-changes-api-sur-les-composants-partagés)).
-7. **Relire l'accessibilité** de tout template personnalisé ([§9](#9-accessibilité-rgaawcag)).
-8. **Adapter les liens de documentation** si vous avez forké ou référencé `docusaurus/*` ([§8](#8-documentation-docusaurus--fumadocs)).
+1. **Repérer votre vraie base de départ** — `src/app2/`, pas `src/app/` (mort depuis le commit `433e8556`, voir [§3.1](#31-avertissement-préalable--srcapp-11140-est-du-code-mort)). Toute personnalisation sur `src/app/` n'était de toute façon pas active.
+2. **Bump des dépendances** — vérifiez l'état réel de `@sinequa/ui` et du shim `ngx-sonner` sur votre version cible plutôt que de vous fier à l'instantané documenté ici ([§2](#2-dépendances-majeures)).
+3. **Mettre à jour tous les imports internes** vers la nouvelle arborescence `core/`/`pages/`/`shared/` et les alias tsconfig `@app/@core/@pages/@shared/@styles` ([§3.3](#33-la-réorganisation-corepagesshared)) — c'est le plus gros volume de chemins à corriger, y compris dans tout code custom qui importait depuis `@components/@config/@pipes/@registry/@services/@utils` (supprimés).
+4. **Adapter `app.config.ts`** — intégrer `provideCallable()`, `provideKeyboardShortcuts()`, `provideToasts()`, `provideAtomicNotifications()`.
+5. **Migrer le theming** — suivre la procédure step-by-step ([§4.11](#411-procédure-step-by-step--migrer-une-personnalisation-chapsvisioncss)) : porter la personnalisation de marque vers `src/styles/tokens/brand.css` (jamais `styles.css`), en redéfinissant la rampe `--sage-*`.
+6. **Auditer les classes Tailwind legacy** dans votre code custom (méthode de build + grep fournie en [§4.11 étape 6](#411-procédure-step-by-step--migrer-une-personnalisation-chapsvisioncss)).
+7. **Remplacer les appels** `toast.*` → `notify.*`, `DialogService.open()` → pattern callable, raccourcis clavier manuels → `KeyboardShortcutsService`.
+8. **Vérifier les imports ambigus** entre `@sinequa/galactik` et `@sinequa/ui` ([§6](#6-breaking-changes-api-sur-les-composants-partagés)).
+9. **Relire l'accessibilité** de tout template personnalisé ([§9](#9-accessibilité-rgaawcag)).
+10. **Adapter les liens de documentation** si vous avez forké ou référencé `docusaurus/*` ([§8](#8-documentation-docusaurus--fumadocs)).

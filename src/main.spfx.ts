@@ -15,10 +15,10 @@ import atomic from "../node_modules/@sinequa/atomic/package.json";
 import atomicAngular from "../node_modules/@sinequa/atomic-angular/package.json";
 import galactik from "../node_modules/@sinequa/galactik/package.json";
 import atomicUI from "../node_modules/@sinequa/ui/package.json";
-import { AppComponent } from "./app/app.component";
+import { AppComponent } from "./app/app";
 import { appConfig } from "./app/app.config";
-import { AAD_RESOURCE_URI, AAD_TOKEN_PROVIDER, type MintSpfxContext } from "./config/spfx/spfx-context";
-import { createMockSpfxContext } from "./config/spfx/spfx-context.mock";
+import { AAD_RESOURCE_URI, AAD_TOKEN_PROVIDER, type MintSpfxContext } from "./core/spfx/spfx-context";
+import { createMockSpfxContext } from "./core/spfx/spfx-context.mock";
 import { environment } from "./environments/environment";
 
 Object.assign(Datepicker.locales, fr, de);
