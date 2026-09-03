@@ -1,13 +1,24 @@
 import { afterNextRender, Component, computed, DestroyRef, DOCUMENT, ElementRef, effect, inject, Injector, output, signal, viewChild } from "@angular/core";
 import { EventManager } from "@angular/platform-browser";
 import { provideTranslocoScope, TranslocoPipe, TranslocoService } from "@jsverse/transloco";
-import { Article as A } from "@sinequa/atomic";
-import { AdvancedSearch, ApplicationService, CConverter, PreviewService, SelectionStore } from "@sinequa/atomic-angular";
+import { Article as A, LegacyFilter } from "@sinequa/atomic";
+import {
+  AdvancedSearch,
+  ApplicationService,
+  AppStore,
+  CConverter,
+  DocumentLocatorComponent,
+  MetadataComponent,
+  PreviewContentComponent,
+  PreviewHeaderComponent,
+  PreviewService,
+  QueryParamsStore,
+  SelectionStore,
+  TranslocoDateImpurePipe
+} from "@sinequa/atomic-angular";
 import { ButtonComponent } from "@sinequa/galactik";
 // icons have no galactik equivalent yet — see GALACTIK_TOKENS_MIGRATION.md
 import { XMarkIcon } from "@sinequa/ui";
-import { PreviewContentComponent } from "./preview-content/preview-content";
-import { PreviewHeaderComponent } from "./preview-header/preview-header";
 import { PreviewNavbarComponent } from "./preview-navbar/preview-navbar";
 import { PreviewTabsComponent } from "./preview-tabs/preview-tabs";
 
@@ -37,14 +48,17 @@ type Article = A & {
     PreviewContentComponent,
     ButtonComponent,
     XMarkIcon,
-    TranslocoPipe
+    TranslocoPipe,
+    TranslocoDateImpurePipe,
+    DocumentLocatorComponent,
+    MetadataComponent
   ],
   templateUrl: "./preview.html",
   host: {
-    // a single-column grid, so the root div keeps the `align-self: stretch` height it had when the
-    // panel was a second column — a plain block would need an `h-full` that changes how the
+    // a single-column grid, so the root div keeps the 'align-self: stretch' height it had when the
+    // panel was a second column — a plain block would need an h-full that changes how the
     // document's ancestors resolve their height (and with it, how a scroll walks out of the iframe)
-    // The radius matches the surface the panel fills (`--radius-lg` on its container in
+    // The radius matches the surface the panel fills (--radius-lg on its container in
     // search-all.html): the host is what takes the focus, so without it the focus ring drew a
     // rectangle around a rounded panel. Same fix as the filter button's pill in atomic-angular.
     // The ring is drawn *inside* the panel. The host takes the focus as soon as a document opens
@@ -71,6 +85,8 @@ export class PreviewComponent {
   protected readonly previewservice = inject(PreviewService);
   protected readonly applicationService = inject(ApplicationService);
   private readonly transloco = inject(TranslocoService);
+  protected readonly queryParamsStore = inject(QueryParamsStore);
+  protected readonly labels = inject(AppStore).getLabels();
 
   onClose = output();
 
@@ -93,6 +109,23 @@ export class PreviewComponent {
 
   /** Names the panel's region — the open document, or the generic preview title when untitled. */
   protected readonly regionLabel = computed(() => this.selectionStore.article?.()?.title || this.transloco.translate("pageTitle.preview"));
+
+  protected readonly hasLabels = computed(() => {
+    const article = this.article();
+    const publicLabels = article[this.labels.public];
+    const privateLabels = article[this.labels.private];
+    return (publicLabels && publicLabels.length > 0) || (privateLabels && privateLabels.length > 0);
+  });
+
+  /**
+   * Apply filter from the metadata click
+   * @param field field to filter on
+   * @param value value from the filter
+   */
+  protected onMetadataClick({ filter, event }: { filter: LegacyFilter; event: Event }): void {
+    event.stopImmediatePropagation();
+    this.queryParamsStore.updateFilter(filter);
+  }
 
   /**
    * Whether the panel is being shown inside a modal `<dialog>` — which is what the sheet previewer
@@ -154,11 +187,6 @@ export class PreviewComponent {
     // if the scrollTo event is emitted, set the active tab to preview if the active tab is not already preview
     effect(() => {
       const event = this.previewservice.events();
-
-      // // If the event is scrollTo, set the active tab to preview if it's not already
-      // if (event === "scrollTo" && this.previewTabs()?.activeTabValue() !== "preview") {
-      //   this.previewTabs()?.setActiveTab("preview");
-      // }
 
       // If the event is scrollTo, set the events to idle to avoid multiple triggers
       if (event === "scrollTo") {

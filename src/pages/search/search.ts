@@ -8,11 +8,9 @@ import { getState } from "@ngrx/signals";
 import { debounceTime, Subject } from "rxjs";
 
 import { CCApp, notify, warn } from "@sinequa/atomic";
-import { AppStore, QueryParamsStore, SearchItem } from "@sinequa/atomic-angular";
+import { AppStore, QueryParamsStore, SavedSearchPopover, SearchItem } from "@sinequa/atomic-angular";
 import { ButtonComponent, cn, SearchBarComponent, type SearchBarVariants } from "@sinequa/galactik";
 import { SparklesIcon } from "@sinequa/ui";
-
-import { SavedSearchPopover } from "./saved-search-popover/saved-search-popover";
 
 @Component({
   selector: "app-search",

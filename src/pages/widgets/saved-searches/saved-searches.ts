@@ -1,11 +1,10 @@
 import { afterNextRender, ChangeDetectorRef, Component, effect, inject, signal } from "@angular/core";
 import { Router, RouterModule } from "@angular/router";
-import { RowGridComponent } from "@shared/row-grid/row-grid";
 import { provideTranslocoScope, TranslocoPipe, TranslocoService } from "@jsverse/transloco";
 
 import { getQueryParamsFromUrl, notify } from "@sinequa/atomic";
 import { ApplicationService, SavedSearchesService, SearchItem } from "@sinequa/atomic-angular";
-import { ButtonComponent } from "@sinequa/galactik";
+import { ButtonComponent, RowGridComponent } from "@sinequa/galactik";
 import { StarIcon, TrashIcon } from "@sinequa/ui";
 
 @Component({

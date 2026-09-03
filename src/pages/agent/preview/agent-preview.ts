@@ -1,10 +1,20 @@
 import { Component, computed, effect, inject, output, signal } from "@angular/core";
-import { ConverterSelectComponent } from "@shared/preview/converter-select/converter-select";
-import { PreviewContentComponent } from "@shared/preview/preview-content/preview-content";
-import { PreviewHeaderComponent } from "@shared/preview/preview-header/preview-header";
 import { PreviewNavbarComponent } from "@shared/preview/preview-navbar/preview-navbar";
-import { Article as A, PreviewData } from "@sinequa/atomic";
-import { CConverter, PreviewService, SelectionStore } from "@sinequa/atomic-angular";
+import { TranslocoPipe } from "@jsverse/transloco";
+import { Article as A, LegacyFilter, PreviewData } from "@sinequa/atomic";
+import {
+  AppStore,
+  CConverter,
+  ConverterSelectComponent,
+  DocumentLocatorComponent,
+  MetadataComponent,
+  PreviewContentComponent,
+  PreviewHeaderComponent,
+  PreviewService,
+  QueryParamsStore,
+  SelectionStore,
+  TranslocoDateImpurePipe
+} from "@sinequa/atomic-angular";
 import { injectTabletBreakpoint } from "../../../core/composables/inject-tablet-breakpoint";
 
 type Article = A & {
@@ -13,7 +23,16 @@ type Article = A & {
 
 @Component({
   selector: "agent-preview",
-  imports: [PreviewNavbarComponent, PreviewHeaderComponent, ConverterSelectComponent, PreviewContentComponent],
+  imports: [
+    PreviewNavbarComponent,
+    PreviewHeaderComponent,
+    ConverterSelectComponent,
+    PreviewContentComponent,
+    TranslocoPipe,
+    TranslocoDateImpurePipe,
+    DocumentLocatorComponent,
+    MetadataComponent
+  ],
   template: `
     <div class="flex size-full max-w-[inherit] flex-col">
       <preview-navbar
@@ -27,7 +46,51 @@ type Article = A & {
         @if (id()) {
           @if (article()) {
             <section class="relative hidden border-b border-(--stroke-neutral-disabled) py-(--spacing-3xs) pe-(--spacing-3xs) ps-(--spacing-xl) @min-md:block">
-              <preview-header [article]="article()!" />
+              <preview-header [title]="article()!.title!">
+                <tr>
+                  <th>{{ "location" | transloco }}</th>
+                  <td class="flex items-center gap-(--spacing-2xs) overflow-hidden">
+                    <DocumentLocator [article]="article()!" aggregation="Sources" />
+                  </td>
+                </tr>
+
+                @if ((article()!.authors || []).length > 0) {
+                  <tr>
+                    <th>{{ "lastUpdatedBy" | transloco }}</th>
+                    <td class="flex flex-wrap gap-(--spacing-2xs)">
+                      <Metadata variant="secondary" [article]="article()!" metadata="authors" />
+                    </td>
+                  </tr>
+                }
+
+                @if (article()!.modified) {
+                  <tr>
+                    <th>{{ "lastUpdatedOn" | transloco }}</th>
+                    <td class="flex gap-(--spacing-2xs)">
+                      <p>{{ article()!.modified | translocoDate: "mediumDate" }}</p>
+                    </td>
+                  </tr>
+                }
+
+                @if (hasLabels()) {
+                  <tr>
+                    <th>{{ "labels" | transloco }}</th>
+                    <td class="flex flex-col gap-(--spacing-3xs)">
+                      <!-- public labels-->
+                      <Metadata class="cursor-pointer" [article]="article()!" [metadata]="labels.public" (click)="onMetadataClick($event)" />
+                      <!-- private labels -->
+                      <Metadata class="cursor-pointer bg-(--bg-secondary-lightest)" [article]="article()!" [metadata]="labels.private" (click)="onMetadataClick($event)" />
+                    </td>
+                  </tr>
+                }
+
+                <tr>
+                  <th>{{ "type" | transloco }}</th>
+                  <td>
+                    <Metadata class="cursor-pointer" [article]="article()!" metadata="docformat" (click)="onMetadataClick($event)" />
+                  </td>
+                </tr>
+              </preview-header>
               <section class="absolute bottom-0 left-0 w-full overflow-hidden" [class.invisible]="!loading()">
                 <div class="animate-progress h-(--spacing-4xs) bg-linear-to-r from-(--bg-accent-base-alt)/40 to-(--bg-accent-hover)/40"></div>
               </section>
@@ -47,6 +110,8 @@ export class AgentPreview {
   previewService = inject(PreviewService);
   private readonly selectionStore = inject(SelectionStore);
   protected readonly tabletBreakpoint = injectTabletBreakpoint();
+  protected readonly queryParamsStore = inject(QueryParamsStore);
+  protected readonly labels = inject(AppStore).getLabels();
 
   onClose = output();
 
@@ -67,6 +132,23 @@ export class AgentPreview {
   conversion = signal<CConverter | undefined>(undefined);
 
   loading = computed(() => !this.previewService.DOMContentLoaded());
+
+  protected readonly hasLabels = computed(() => {
+    const article = this.article();
+    const publicLabels = article?.[this.labels.public];
+    const privateLabels = article?.[this.labels.private];
+    return (publicLabels && publicLabels.length > 0) || (privateLabels && privateLabels.length > 0);
+  });
+
+  /**
+   * Apply filter from the metadata click
+   * @param field field to filter on
+   * @param value value from the filter
+   */
+  protected onMetadataClick({ filter, event }: { filter: LegacyFilter; event: Event }): void {
+    event.stopImmediatePropagation();
+    this.queryParamsStore.updateFilter(filter);
+  }
 
   constructor() {
     effect(() => {
