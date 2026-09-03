@@ -1,10 +1,9 @@
 import { afterNextRender, Component, computed, effect, inject, signal, untracked } from "@angular/core";
 import { Router, RouterModule } from "@angular/router";
-import { RowGridComponent } from "@shared/row-grid/row-grid";
 import { provideTranslocoScope, TranslocoPipe, TranslocoService } from "@jsverse/transloco";
 import { getRelativeDate, notify } from "@sinequa/atomic";
 import { ApplicationService, SearchItem, TranslocoDateImpurePipe, UserSettingsStore } from "@sinequa/atomic-angular";
-import { ButtonComponent } from "@sinequa/galactik";
+import { ButtonComponent, RowGridComponent } from "@sinequa/galactik";
 import { HistoryIcon, TrashIcon } from "@sinequa/ui";
 
 /** A row of the history grid: either a day heading, or one of that day's searches. */

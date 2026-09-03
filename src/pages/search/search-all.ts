@@ -3,7 +3,6 @@ import { Component, computed, DestroyRef, effect, Injector, inject, input, signa
 import { CardSkeleton } from "@shared/cards/record/skeleton";
 import { SearchWithAutocompleteComponent } from "./search-with-autocomplete";
 import { canRunQuery, fetchServerPage, notifyEmptySearchNotAllowed } from "@core/bootstrap/fetch-server-page";
-import { RowGridComponent } from "@shared/row-grid/row-grid";
 import { TranslocoPipe, TranslocoService } from "@jsverse/transloco";
 import { getState } from "@ngrx/signals";
 import { getComponentsForDocumentType } from "@core/registry/document-type-registry";
@@ -26,7 +25,7 @@ import {
   SelectionStore,
   UserSettingsStore
 } from "@sinequa/atomic-angular";
-import { BreakpointObserverService, ButtonComponent, cn } from "@sinequa/galactik";
+import { BreakpointObserverService, ButtonComponent, cn, RowGridComponent } from "@sinequa/galactik";
 import { FrownIcon, XMarkIcon } from "@sinequa/ui";
 import { injectInfiniteQuery } from "@tanstack/angular-query-experimental";
 import { HeaderExtrasService } from "@core/services/header-extras.service";

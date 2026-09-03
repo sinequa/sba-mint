@@ -11,7 +11,9 @@ import { provideAssistant } from "@pages/assistant/assistant.providers";
 import { provideToasts } from "@core/providers/toast.providers";
 import { provideTranslocoProviders } from "@core/i18n/transloco-providers";
 import { getComponentsForDocumentType } from "@core/registry/document-type-registry";
+import { providePreviewAssistantSlot } from "@core/registry/preview-assistant-registry";
 import {
+  AppStore,
   BOOKMARKS_CONFIG,
   BOOKMARKS_OPTIONS,
   bootstrapApp,
@@ -21,13 +23,15 @@ import {
   COMPONENTS_FOR_DOCUMENT_TYPE,
   FILTERS_BREAKPOINT,
   HIGHLIGHTS,
+  PREVIEW_ASSISTANT_COMPONENT,
   PREVIEW_CONFIG,
   provideKeyboardShortcuts,
   RECENT_SEARCHES_CONFIG,
   RECENT_SEARCHES_OPTIONS,
   ROUTE_COMPONENTS,
   SAVED_SEARCHES_CONFIG,
-  SAVED_SEARCHES_OPTIONS
+  SAVED_SEARCHES_OPTIONS,
+  SelectionStore
 } from "@sinequa/atomic-angular";
 import { provideCallable } from "@sinequa/galactik";
 import { provideTanStackQuery, QueryClient } from "@tanstack/angular-query-experimental";
@@ -110,6 +114,14 @@ export const appConfig: ApplicationConfig = {
     {
       provide: COMPONENTS_FOR_DOCUMENT_TYPE,
       useValue: getComponentsForDocumentType
+    },
+
+    // this token is used to configure the component to mount in a PreviewTabs assistant tab
+    // ("summary"/"discussion"); returning undefined hides that tab entirely
+    {
+      provide: PREVIEW_ASSISTANT_COMPONENT,
+      useFactory: providePreviewAssistantSlot,
+      deps: [AppStore, SelectionStore]
     },
 
     // those tokens are used to configure the path of the widgets

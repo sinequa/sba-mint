@@ -1,0 +1,100 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 1000" width="1200" height="1000">
+  <defs>
+    <style>
+      text { font-family: Consolas, 'SF Mono', Menlo, Monaco, monospace; fill: #222; }
+    </style>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#555" />
+    </marker>
+  </defs>
+
+  <rect x="0" y="0" width="1200" height="1000" fill="#ffffff" />
+
+  <!-- ============ OUTER: preview panel ============ -->
+  <rect x="30" y="30" width="1140" height="910" rx="10" fill="none" stroke="#333" stroke-width="1.5" />
+  <text x="50" y="55" font-size="15" font-weight="bold">preview panel — preview.ts / preview.html</text>
+
+  <!-- ============ NAVBAR ============ -->
+  <rect x="50" y="75" width="1100" height="90" rx="8" fill="#FFF6DC" stroke="#B26A00" stroke-width="1.4" />
+  <text x="70" y="97" font-size="12" font-weight="bold" fill="#7A4A00">preview-navbar (Mint)</text>
+  <text x="70" y="120" font-size="12.5">back · open externally · expand · bookmark · copy link · toggle search</text>
+  <text x="70" y="142" font-size="11.5" fill="#555">'expand' opens → preview-dialog (modal — own chat / summary / find sidebar)</text>
+
+  <line x1="600" y1="165" x2="600" y2="187" stroke="#555" stroke-width="1.3" marker-end="url(#arrow)" />
+
+  <!-- ============ HEADER ============ -->
+  <rect x="50" y="190" width="1100" height="240" rx="8" fill="#E8F4FD" stroke="#1976D2" stroke-width="1.4" />
+  <text x="70" y="212" font-size="12" font-weight="bold" fill="#0D47A1">preview-header (lib) — hidden below @min-lg</text>
+  <text x="70" y="234" font-size="12.5">▸ {{ article title }}                                              [chevron]</text>
+
+  <rect x="70" y="248" width="1060" height="150" rx="6" fill="#FFFDF3" stroke="#B26A00" stroke-width="1.2" stroke-dasharray="6,4" />
+  <text x="85" y="266" font-size="11" font-style="italic" fill="#7A4A00">rows projected by preview.html — the lib owns only the shell</text>
+  <text x="95" y="286" font-size="12">location        → DocumentLocator (lib)</text>
+  <text x="95" y="303" font-size="12">lastUpdatedBy   → Metadata variant="secondary" metadata="authors" (lib)</text>
+  <text x="95" y="320" font-size="12">lastUpdatedOn   → {{ article.modified | translocoDate }}</text>
+  <text x="95" y="337" font-size="12">labels          → Metadata × 2 — public + private (lib)</text>
+  <text x="95" y="354" font-size="12">type            → Metadata metadata="docformat" (lib)</text>
+
+  <text x="70" y="412" font-size="10.5" font-style="italic" fill="#555">loading progress bar — Mint's own &lt;section&gt;, sibling of preview-header (not projected into it)</text>
+  <rect x="70" y="418" width="1060" height="8" fill="#FFE9B3" stroke="#B26A00" stroke-width="1" />
+
+  <line x1="600" y1="430" x2="600" y2="452" stroke="#555" stroke-width="1.3" marker-end="url(#arrow)" />
+
+  <!-- ============ TABS ============ -->
+  <rect x="50" y="455" width="1100" height="345" rx="8" fill="#FFF6DC" stroke="#B26A00" stroke-width="1.4" />
+  <text x="70" y="477" font-size="12" font-weight="bold" fill="#7A4A00">preview-tabs (Mint)</text>
+  <text x="70" y="500" font-size="12.5">[ Preview ]   [ Summary ]   [ Discussion ]   · · · · · · · · · · · ·   converter-select (lib)</text>
+
+  <!-- tab panel: preview -->
+  <rect x="70" y="512" width="680" height="270" rx="6" fill="#FAFAFA" stroke="#888" stroke-width="1.2" />
+  <text x="85" y="532" font-size="11" font-weight="bold" fill="#333">tab panel: "preview"</text>
+
+  <rect x="85" y="542" width="650" height="100" rx="6" fill="#E8F4FD" stroke="#1976D2" stroke-width="1.2" />
+  <text x="100" y="560" font-size="11" font-weight="bold" fill="#0D47A1">preview-content (lib)</text>
+  <text x="110" y="580" font-size="11.5">preview-navigator (lib) — page nav  «  ‹ page / total ›  »</text>
+  <text x="110" y="598" font-size="11.5">preview-actions (lib) — zoom fit / in / out</text>
+  <text x="110" y="616" font-size="11.5">  + slot="extra-actions" → Mint's AI-description toggle</text>
+
+  <rect x="85" y="655" width="650" height="110" rx="6" fill="#F0F8FF" stroke="#5B9BD5" stroke-width="1.2" />
+  <text x="100" y="674" font-size="11" font-weight="bold" fill="#0D47A1">rendered document</text>
+  <text x="110" y="694" font-size="11.5">iframe — converted document</text>
+  <text x="110" y="712" font-size="11.5">— or MarkdownPipe (lib) fallback —</text>
+  <text x="110" y="730" font-size="11.5">+ article-highlights (lib) overlay</text>
+
+  <!-- tab panel: summary / discussion -->
+  <rect x="770" y="512" width="375" height="220" rx="6" fill="#FAFAFA" stroke="#888" stroke-width="1.2" stroke-dasharray="6,4" />
+  <text x="785" y="532" font-size="11" font-weight="bold" fill="#333">tab panel: "summary" / "discussion"</text>
+  <text x="785" y="548" font-size="10" font-style="italic" fill="#666">only if the token resolves that kind</text>
+
+  <rect x="790" y="562" width="340" height="42" rx="6" fill="#FFFFFF" stroke="#888" stroke-width="1.2" />
+  <text x="805" y="580" font-size="11.5" font-weight="bold">NgComponentOutlet</text>
+  <text x="805" y="597" font-size="10" fill="#666">driven by PREVIEW_ASSISTANT_COMPONENT</text>
+
+  <line x1="960" y1="604" x2="960" y2="618" stroke="#555" stroke-width="1.2" marker-end="url(#arrow)" />
+
+  <rect x="790" y="620" width="340" height="34" rx="6" fill="#FFF6DC" stroke="#B26A00" stroke-width="1.2" />
+  <text x="805" y="641" font-size="11.5">AssistantSlotAdapter (Mint)</text>
+
+  <line x1="960" y1="654" x2="960" y2="668" stroke="#555" stroke-width="1.2" marker-end="url(#arrow)" />
+
+  <rect x="790" y="670" width="340" height="34" rx="6" fill="#FFF6DC" stroke="#B26A00" stroke-width="1.2" />
+  <text x="805" y="691" font-size="11.5">assistant (@pages/assistant, Mint)</text>
+
+  <line x1="600" y1="800" x2="600" y2="822" stroke="#555" stroke-width="1.3" marker-end="url(#arrow)" />
+
+  <!-- ============ FLOATING ============ -->
+  <rect x="50" y="825" width="1100" height="90" rx="8" fill="#FAFAFA" stroke="#888" stroke-width="1.2" stroke-dasharray="6,4" />
+  <text x="70" y="847" font-size="11" font-weight="bold" fill="#333">floating panel — slides in from the right when "toggle search" is on</text>
+  <rect x="70" y="860" width="260" height="34" rx="6" fill="#E8F4FD" stroke="#1976D2" stroke-width="1.2" />
+  <text x="85" y="881" font-size="11.5">advanced-search (lib)</text>
+
+  <!-- ============ LEGEND ============ -->
+  <rect x="50" y="955" width="18" height="18" rx="3" fill="#E8F4FD" stroke="#1976D2" stroke-width="1.2" />
+  <text x="75" y="969" font-size="11">lib components — @sinequa/atomic-angular</text>
+
+  <rect x="430" y="955" width="18" height="18" rx="3" fill="#FFF6DC" stroke="#B26A00" stroke-width="1.2" />
+  <text x="455" y="969" font-size="11">Mint components — this repo</text>
+
+  <rect x="720" y="955" width="18" height="18" rx="3" fill="#FAFAFA" stroke="#888" stroke-width="1.2" stroke-dasharray="4,3" />
+  <text x="745" y="969" font-size="11">dashed border = conditional / optional</text>
+</svg>

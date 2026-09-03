@@ -1,9 +1,17 @@
 import { Component, computed, DestroyRef, effect, inject, signal, viewChild } from "@angular/core";
-import { ConverterSelectComponent } from "@shared/preview/converter-select/converter-select";
 import { TranslocoPipe } from "@jsverse/transloco";
 import { getState } from "@ngrx/signals";
 import { Article, CCApp, PreviewData, Query } from "@sinequa/atomic";
-import { AdvancedSearch, AppStore, CConverter, focusWhenReady, PreviewService, SelectionStore } from "@sinequa/atomic-angular";
+import {
+  AdvancedSearch,
+  AppStore,
+  CConverter,
+  ConverterSelectComponent,
+  focusWhenReady,
+  PreviewContentComponent,
+  PreviewService,
+  SelectionStore
+} from "@sinequa/atomic-angular";
 import {
   ButtonComponent,
   DialogComponent,
@@ -18,7 +26,6 @@ import {
 // replaced by native markup + tokens in the template (see GALACTIK_TOKENS_MIGRATION.md).
 import { ChevronsLeftIcon, ChevronsRightIcon, CommentsIcon, MagnifyingGlassIcon, SparklesIcon } from "@sinequa/ui";
 import { AssistantComponent } from "@pages/assistant";
-import { PreviewContentComponent } from "../preview-content/preview-content";
 
 /**
  * Preview dialog component

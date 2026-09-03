@@ -1,14 +1,11 @@
+import { NgComponentOutlet } from "@angular/common";
 import { Component, computed, DestroyRef, effect, inject, output, signal, viewChild } from "@angular/core";
 import { TranslocoPipe } from "@jsverse/transloco";
-import { getState } from "@ngrx/signals";
-import { Article, CCApp, PreviewData, Query } from "@sinequa/atomic";
-import { AppStore, CConverter, SelectionStore } from "@sinequa/atomic-angular";
+import { Article, PreviewData } from "@sinequa/atomic";
+import { CConverter, ConverterSelectComponent, PreviewContentComponent, PREVIEW_ASSISTANT_COMPONENT, SelectionStore } from "@sinequa/atomic-angular";
 import { TabComponent, TabListComponent, TabPanelComponent, TabsComponent } from "@sinequa/galactik";
 // icons only — galactik does not export them yet (see GALACTIK_TOKENS_MIGRATION.md)
 import { CommentsIcon, SparklesIcon, SpinnerIcon } from "@sinequa/ui";
-import { AssistantComponent } from "@pages/assistant";
-import { ConverterSelectComponent } from "../converter-select/converter-select";
-import { PreviewContentComponent } from "../preview-content/preview-content";
 
 export type PreviewTab = "summary" | "preview" | "discussion";
 
@@ -34,7 +31,7 @@ export type PreviewTab = "summary" | "preview" | "discussion";
     TabsComponent,
     TabListComponent,
     TabPanelComponent,
-    AssistantComponent,
+    NgComponentOutlet,
     ConverterSelectComponent,
     PreviewContentComponent,
     SpinnerIcon,
@@ -94,20 +91,16 @@ export type PreviewTab = "summary" | "preview" | "discussion";
       <div class="relative h-full grow overflow-auto">
         <!-- tab contents -->
         <!-- Summary Tab Content -->
-        @if (displaySummaryContent() && summarizeInstanceId()) {
+        @if (summarySlot(); as slot) {
           <TabPanel value="summary" class="absolute inset-0 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-(--stroke-focus)">
-            <assistant
-              [instanceId]="summarizeInstanceId()"
-              [query]="miniPreviewQuery()"
-              [showAssistant]="showSummarizeAssistant()"
-              (isStreaming)="handleStreaming($event)" />
+            <ng-container *ngComponentOutlet="slot.component; inputs: summaryInputs()" />
           </TabPanel>
         }
 
         <!-- Chat with Doc Tab Content -->
-        @if (displayChatWithDocContent() && chatWithDocIntanceId()) {
+        @if (discussionSlot(); as slot) {
           <TabPanel value="discussion" class="absolute inset-0 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-(--stroke-focus)">
-            <assistant [instanceId]="chatWithDocIntanceId()" [query]="chatWithDocQuery()" [showAssistant]="showChatWithDocAssistant()" />
+            <ng-container *ngComponentOutlet="slot.component; inputs: discussionInputs()" />
           </TabPanel>
         }
 
@@ -123,69 +116,21 @@ export class PreviewTabsComponent {
   protected tabs = viewChild(TabsComponent);
 
   protected readonly destroyRef = inject(DestroyRef);
-  protected readonly appStore = inject(AppStore);
-  protected readonly appFeatures = this.appStore.general()?.features;
   protected readonly selectionStore = inject(SelectionStore);
+  protected readonly getAssistantSlot = inject(PREVIEW_ASSISTANT_COMPONENT);
 
   onConversionSelect = output<CConverter | undefined>();
 
-  // /**
-  //  * A computed signal that returns the currently active preview tab value.
-  //  *
-  //  * @returns The active tab value cast as a PreviewTab type, or undefined if no tabs are available.
-  //  */
-  // activeTabValue = computed<PreviewTab>(() => {
-  //   return this.tabs()?.activeTabValue() as PreviewTab;
-  // });
-
   readonly article = signal<Article | undefined>(undefined);
   readonly previewData = signal<PreviewData | undefined>(undefined);
-  readonly miniPreviewQuery = computed(() => {
-    const article = this.article();
-    const query = {
-      name: this.appStore.getDefaultQuery()?.name,
-      text: article?.title,
-      filters: { field: "id", value: article?.id, operator: "eq" }
-    };
-    return query as Query;
-  });
 
-  readonly chatWithDocQuery = computed(() => {
-    const article = this.article();
-    const query = {
-      name: this.appStore.getDefaultQuery()?.name,
-      text: article?.title,
-      filters: { field: "id", value: article?.id, operator: "eq" }
-    };
-    return query as Query;
-  });
-
-  readonly summarizeInstanceId = computed(() => {
-    const { usePrefixName = false } = this.appFeatures?.assistant || {};
-    if (usePrefixName) {
-      const { name } = getState(this.appStore) as CCApp;
-      return `${name}-preview-summarize-assistant`;
-    } else {
-      return "preview-summarize-assistant";
-    }
-  });
-
-  readonly chatWithDocIntanceId = computed(() => {
-    const { usePrefixName = false } = this.appFeatures?.assistant || {};
-    if (usePrefixName) {
-      const { name } = getState(this.appStore) as CCApp;
-      return `${name}-preview-chatwithdoc-assistant`;
-    } else {
-      return "preview-chatwithdoc-assistant";
-    }
-  });
-
-  displaySummaryContent = computed(() => this.appStore.isAssistantAllowed(this.summarizeInstanceId()));
-  displayChatWithDocContent = computed(() => this.appStore.isAssistantAllowed(this.chatWithDocIntanceId()));
+  /** `undefined` when the host app config hides that tab entirely (see PREVIEW_ASSISTANT_COMPONENT). */
+  readonly summarySlot = computed(() => this.getAssistantSlot("summary"));
+  readonly discussionSlot = computed(() => this.getAssistantSlot("discussion"));
 
   showAssistants = signal<{ name: "summary" | "discussion"; enabled: boolean; visible: boolean }[]>([
-    { name: "summary", enabled: false, visible: this.displaySummaryContent() },
-    { name: "discussion", enabled: false, visible: this.displayChatWithDocContent() }
+    { name: "summary", enabled: false, visible: !!this.summarySlot() },
+    { name: "discussion", enabled: false, visible: !!this.discussionSlot() }
   ]);
   showSummarizeAssistant = computed(() => this.showAssistants().find(assistant => assistant.name === "summary")?.enabled);
   showChatWithDocAssistant = computed(() => this.showAssistants().find(assistant => assistant.name === "discussion")?.enabled);
@@ -193,6 +138,19 @@ export class PreviewTabsComponent {
   protected readonly isStreaming = signal<boolean>(false);
   displaySummary = computed(() => this.showAssistants().some(assistant => assistant.name === "summary" && assistant.visible));
   displayChatWithDoc = computed(() => this.showAssistants().some(assistant => assistant.name === "discussion" && assistant.visible));
+
+  /** NgComponentOutlet inputs for the mounted "summary"/"discussion" assistant, merging the token's
+   *  slot inputs with this component's own local UI state (the callback replaces an @Output — see
+   *  PreviewAssistantInputs). */
+  readonly summaryInputs = computed(() => ({
+    ...this.summarySlot()?.inputs,
+    showAssistant: this.showSummarizeAssistant(),
+    onStreamingChange: (streaming: boolean) => this.handleStreaming(streaming)
+  }));
+  readonly discussionInputs = computed(() => ({
+    ...this.discussionSlot()?.inputs,
+    showAssistant: this.showChatWithDocAssistant()
+  }));
 
   /** The converter/format currently selected in the <converter-select> dropdown. */
   readonly conversion = signal<CConverter | undefined>(undefined);
@@ -209,10 +167,6 @@ export class PreviewTabsComponent {
     this.conversion.set(conversion);
     this.onConversionSelect.emit(conversion);
   }
-
-  // setActiveTab(tab: PreviewTab) {
-  //   this.tabs()?.setActiveTab(tab);
-  // }
 
   setSummaryAssistant() {
     const assistants = this.showAssistants().filter(assistant => assistant.name !== "summary");

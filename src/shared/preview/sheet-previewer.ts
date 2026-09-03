@@ -1,10 +1,9 @@
 import { Component, computed, DOCUMENT, effect, inject, input, untracked, viewChild } from "@angular/core";
 import { TranslocoPipe, TranslocoService } from "@jsverse/transloco";
 import { Article as A } from "@sinequa/atomic";
-import { ApplicationService, SelectionService, SelectionStore } from "@sinequa/atomic-angular";
+import { ApplicationService, PreviewContentComponent, SelectionService, SelectionStore } from "@sinequa/atomic-angular";
 import { BreakpointObserverService, DialogTitleComponent, SheetBodyComponent, SheetComponent, SheetHeaderComponent } from "@sinequa/galactik";
 import { PreviewComponent } from "./preview";
-import { PreviewContentComponent } from "./preview-content/preview-content";
 
 type Article = A & {
   [key: string]: string[] | undefined;
