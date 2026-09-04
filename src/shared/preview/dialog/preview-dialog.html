@@ -40,12 +40,7 @@
          horizontal padding instead. -->
     <div class="flex min-h-0 w-full gap-(--spacing-md) px-(--spacing-xl) pb-(--spacing-xl)">
       @if (article()) {
-        <preview-content
-          [article]="article()"
-          [conversion]="currentConversion()"
-          (onLoadedData)="previewData.set($event)"
-          class="h-full"
-          [class]="{ 'w-2/3': sidebarExpanded(), grow: !sidebarExpanded() }" />
+        <preview-content [article]="article()" class="h-full" [class]="{ 'w-2/3': sidebarExpanded(), grow: !sidebarExpanded() }" />
 
         <!-- Collapsed, the sidebar becomes a 44px icon rail rather than a lone floating chevron:
              each icon reopens the panel straight onto its tab, the way the app sidebar behaves
@@ -130,12 +125,6 @@
                     <magnifying-glass-icon />
                     <span>{{ "previewDialog.find" | transloco }}</span>
                   </Tab>
-
-                  <!-- converter options — hides itself when there is nothing to pick, so no @if here.
-                     `self-center` because TabList variant="inner" is `items-end` (tabs must sit on the
-                     bottom border): bottom-aligning a 24px select against 36px tabs would drop its
-                     label 6px below theirs. -->
-                  <converter-select class="ms-auto self-center" [previewData]="previewData()" (onConversionSelect)="currentConversion.set($event)" />
                 </TabList>
               </Tabs>
             </div>

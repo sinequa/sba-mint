@@ -1,17 +1,8 @@
 import { Component, computed, DestroyRef, effect, inject, signal, viewChild } from "@angular/core";
 import { TranslocoPipe } from "@jsverse/transloco";
 import { getState } from "@ngrx/signals";
-import { Article, CCApp, PreviewData, Query } from "@sinequa/atomic";
-import {
-  AdvancedSearch,
-  AppStore,
-  CConverter,
-  ConverterSelectComponent,
-  focusWhenReady,
-  PreviewContentComponent,
-  PreviewService,
-  SelectionStore
-} from "@sinequa/atomic-angular";
+import { Article, CCApp, Query } from "@sinequa/atomic";
+import { AdvancedSearch, AppStore, focusWhenReady, PreviewContentComponent, PreviewService, SelectionStore } from "@sinequa/atomic-angular";
 import {
   ButtonComponent,
   DialogComponent,
@@ -58,8 +49,7 @@ import { AssistantComponent } from "@pages/assistant";
     MagnifyingGlassIcon,
     TabsComponent,
     TabListComponent,
-    TabComponent,
-    ConverterSelectComponent
+    TabComponent
   ],
   providers: [PreviewService],
   templateUrl: "./preview-dialog.html",
@@ -106,15 +96,6 @@ export class PreviewDialogComponent {
 
   displaySummaryContent = computed(() => this.appStore.isAssistantAllowed(this.summarizeInstanceId()));
   displayChatWithDocContent = computed(() => this.appStore.isAssistantAllowed(this.chatWithDocIntanceId()));
-
-  readonly previewData = signal<PreviewData | undefined>(undefined);
-
-  /**
-   * Converter picked in the <converter-select>, fed to <preview-content [conversion]>.
-   * The component owns the whole converter logic (matching, sorting, default pick) and hides
-   * itself when there is nothing to choose from.
-   */
-  readonly currentConversion = signal<CConverter | undefined>(undefined);
 
   constructor() {
     effect(() => {

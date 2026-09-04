@@ -4,6 +4,8 @@
   "zoomIn": "Vergrößern",
   "zoomOut": "Verkleinern",
   "toggleHeader": "Dokumentdetails ein-/ausblenden",
+  "moreActions": "Weitere Aktionen",
+  "highlights": "Hervorhebungen",
   "toggleAIDescription": "KI-Beschreibung anzeigen / KI-Beschreibung ausblenden",
   "previewUnavailable": "Vorschau für diese Datei ist leider nicht verfügbar."
 }

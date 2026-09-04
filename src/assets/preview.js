@@ -866,7 +866,15 @@ document.addEventListener("DOMContentLoaded", function () {
     // A citation can point at a subtree that is hidden by default -- the
     // AI-generated description of a multimodal conversion. Reveal it first:
     // otherwise there is nothing to scroll to and nothing to measure.
-    if (usePassageHighlighter && !elements.some(isMeasurable)) {
+    //
+    // Not gated on usePassageHighlighter: entity navigation (person/company/geo -- anything
+    // that is not a passage) hits this exact case too whenever an occurrence lives inside the
+    // hidden description, and revealHiddenDescription() already no-ops on its own when none of
+    // `elements` is inside a hidden `.pn_page_visual_description` block, so there is no
+    // passage-only precondition to preserve here. Without this, entity next/prev landed inside
+    // the hidden block silently: isMeasurable(anchor) was false, so it fell to the frameless
+    // sq-current branch below, itself invisible inside a `display: none` ancestor.
+    if (!elements.some(isMeasurable)) {
       revealHiddenDescription(elements);
     }
 
