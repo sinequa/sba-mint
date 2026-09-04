@@ -1,11 +1,10 @@
 import { Component, computed, effect, inject, output, signal } from "@angular/core";
 import { PreviewNavbarComponent } from "@shared/preview/preview-navbar/preview-navbar";
 import { TranslocoPipe } from "@jsverse/transloco";
-import { Article as A, LegacyFilter, PreviewData } from "@sinequa/atomic";
+import { Article as A, LegacyFilter } from "@sinequa/atomic";
 import {
   AppStore,
   CConverter,
-  ConverterSelectComponent,
   DocumentLocatorComponent,
   MetadataComponent,
   PreviewContentComponent,
@@ -26,7 +25,6 @@ type Article = A & {
   imports: [
     PreviewNavbarComponent,
     PreviewHeaderComponent,
-    ConverterSelectComponent,
     PreviewContentComponent,
     TranslocoPipe,
     TranslocoDateImpurePipe,
@@ -96,9 +94,7 @@ type Article = A & {
               </section>
             </section>
           }
-          <!-- multiformat (converter) dropdown only — no summary/discussion tabs in the agent -->
-          <converter-select class="self-end pt-(--spacing-3xs) pe-(--spacing-md)" [previewData]="previewData()" (onConversionSelect)="conversion.set($event)" />
-          <preview-content class="h-full" [conversion]="conversion()" (onLoadedData)="previewData.set($event)" />
+          <preview-content class="h-full" (onConversionSelect)="conversion.set($event)" />
         } @else {
           <preview-content class="h-full" />
         }
@@ -127,8 +123,7 @@ export class AgentPreview {
   // carries no article in the agent, fall back to the loaded preview record.
   article = signal<Article | undefined>(undefined);
 
-  // Loaded preview data (feeds the converter dropdown) and the currently selected converter.
-  previewData = signal<PreviewData | undefined>(undefined);
+  // Currently selected converter, fed by <preview-content>'s converter dropdown.
   conversion = signal<CConverter | undefined>(undefined);
 
   loading = computed(() => !this.previewService.DOMContentLoaded());
@@ -156,7 +151,6 @@ export class AgentPreview {
 
       if (events === "loading") {
         this.article.set(undefined);
-        this.previewData.set(undefined);
         this.conversion.set(undefined);
       }
 

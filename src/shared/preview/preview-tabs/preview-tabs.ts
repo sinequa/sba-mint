@@ -1,8 +1,8 @@
 import { NgComponentOutlet } from "@angular/common";
 import { Component, computed, DestroyRef, effect, inject, output, signal, viewChild } from "@angular/core";
 import { TranslocoPipe } from "@jsverse/transloco";
-import { Article, PreviewData } from "@sinequa/atomic";
-import { CConverter, ConverterSelectComponent, PreviewContentComponent, PREVIEW_ASSISTANT_COMPONENT, SelectionStore } from "@sinequa/atomic-angular";
+import { Article } from "@sinequa/atomic";
+import { CConverter, PreviewContentComponent, PREVIEW_ASSISTANT_COMPONENT, SelectionStore } from "@sinequa/atomic-angular";
 import { TabComponent, TabListComponent, TabPanelComponent, TabsComponent } from "@sinequa/galactik";
 // icons only — galactik does not export them yet (see GALACTIK_TOKENS_MIGRATION.md)
 import { CommentsIcon, SparklesIcon, SpinnerIcon } from "@sinequa/ui";
@@ -32,7 +32,6 @@ export type PreviewTab = "summary" | "preview" | "discussion";
     TabListComponent,
     TabPanelComponent,
     NgComponentOutlet,
-    ConverterSelectComponent,
     PreviewContentComponent,
     SpinnerIcon,
     SparklesIcon,
@@ -78,9 +77,6 @@ export type PreviewTab = "summary" | "preview" | "discussion";
             </Tab>
           }
         }
-
-        <!-- converter options — self-center against the TabList's items-end, see preview-dialog -->
-        <converter-select class="ms-auto self-center" [previewData]="previewData()" (onConversionSelect)="onConversionChange($event)" />
       </TabList>
       <!-- tabs content -->
       <!-- Each panel is inset-0 inside this scroller, so its border box ends exactly on the
@@ -106,7 +102,7 @@ export type PreviewTab = "summary" | "preview" | "discussion";
 
         <!-- Preview Tab Content -->
         <TabPanel value="preview" class="absolute inset-0 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-(--stroke-focus)">
-          <preview-content class="h-[calc(100%-3rem)] pe-(--spacing-3xs)" [conversion]="conversion()" (onLoadedData)="previewData.set($event)" />
+          <preview-content class="h-[calc(100%-3rem)] pe-(--spacing-3xs)" (onConversionSelect)="onConversionChange($event)" />
         </TabPanel>
       </div>
     </Tabs>
@@ -122,7 +118,6 @@ export class PreviewTabsComponent {
   onConversionSelect = output<CConverter | undefined>();
 
   readonly article = signal<Article | undefined>(undefined);
-  readonly previewData = signal<PreviewData | undefined>(undefined);
 
   /** `undefined` when the host app config hides that tab entirely (see PREVIEW_ASSISTANT_COMPONENT). */
   readonly summarySlot = computed(() => this.getAssistantSlot("summary"));
