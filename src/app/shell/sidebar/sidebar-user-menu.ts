@@ -146,7 +146,10 @@ export class SidebarUserMenuComponent {
   readonly currentTheme = computed(() => this.userSettingsStore.userTheme());
   readonly debug = model(this.userSettingsStore.isDebugMode());
 
-  readonly menuPosition = computed<Placement>(() => (this.breakpointService.isMobile() ? "bottom-start" : "left-start"));
+  // Submenu placement (theme, language). The trigger sits in the sidebar footer, flush with the
+  // LEFT edge of the viewport — "left-start" opened the submenu into that same edge, with nowhere
+  // to go, instead of out into the main content area.
+  readonly menuPosition = computed<Placement>(() => (this.breakpointService.isMobile() ? "bottom-start" : "right-start"));
 
   constructor() {
     // enable agent's debug mode
