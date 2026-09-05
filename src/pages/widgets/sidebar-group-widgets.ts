@@ -61,7 +61,11 @@ let widgetsSidebarGroupUid = 0;
               </a>
             }
           } @else if (menu.name === "alerts") {
-            <button type="button" sidebarItem [attr.popovertarget]="popoverId" (click)="popoverRef.toggle()">
+            <!-- popovertarget alone opens/closes it — PopoverDirective reacts to the resulting
+                 native "toggle" event to position itself (see inject-popover.ts). A (click) handler
+                 calling popoverRef.toggle() on top of that double-fires: the native invocation opens
+                 it first, then the manual toggle() immediately closes it again on the same click. -->
+            <button type="button" sidebarItem [attr.popovertarget]="popoverId">
               <span [tooltip]="isCollapsed() ? (menu.display | transloco) : ''" tooltip-position="right" aria-hidden="true">
                 <ng-container *ngComponentOutlet="menu.icon" />
               </span>
@@ -69,7 +73,6 @@ let widgetsSidebarGroupUid = 0;
             </button>
             <div
               popover
-              #popoverRef="popover"
               [id]="popoverId"
               placement="right-start"
               [offset]="8"
@@ -84,7 +87,7 @@ let widgetsSidebarGroupUid = 0;
                  (sidebarItem's own layout classes), the "open in its own page" action is a sibling
                  <a>, absolutely positioned within it, not nested inside the button. -->
             <div class="relative">
-              <button type="button" sidebarItem class="pr-8" [attr.aria-current]="rla.isActive ? 'page' : null" [attr.popovertarget]="popoverId" (click)="popoverRef.toggle()">
+              <button type="button" sidebarItem class="pr-8" [attr.aria-current]="rla.isActive ? 'page' : null" [attr.popovertarget]="popoverId">
                 <span [tooltip]="isCollapsed() ? (menu.display | transloco) : ''" tooltip-position="right" aria-hidden="true">
                   <ng-container *ngComponentOutlet="menu.icon" />
                 </span>
@@ -101,7 +104,6 @@ let widgetsSidebarGroupUid = 0;
             </div>
             <div
               dropdown
-              #popoverRef="dropdown"
               [id]="popoverId"
               placement="right-start"
               [offset]="8"
