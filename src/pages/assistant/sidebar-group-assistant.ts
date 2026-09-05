@@ -24,7 +24,10 @@ import { NAV_SHORTCUTS } from "@core/navigation-shortcuts";
       </a>
     }
   `,
-  imports: [SidebarItemDirective, SidebarItemLabelDirective, RouterLink, RouterLinkActive, TooltipDirective, TranslocoPipe, CommentIcon]
+  imports: [SidebarItemDirective, SidebarItemLabelDirective, RouterLink, RouterLinkActive, TooltipDirective, TranslocoPipe, CommentIcon],
+  host: {
+    class: "contents"
+  }
 })
 export class SidebarGroupAssistantComponent {
   private readonly router = inject(Router);
