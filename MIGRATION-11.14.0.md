@@ -30,10 +30,11 @@
 | 7 | `keyux` supprimé → `provideKeyboardShortcuts()` | 🟠 À vérifier | [§5.3](#53-providekeyboardshortcuts--keyboardshortcutsservice) |
 | 8 | `ngx-sonner` → shim local vers `sonner-a11y` | 🟠 À vérifier (conditionnel) | [§2](#2-dépendances-majeures) — peut disparaître d'ici la release |
 | 9 | `@sinequa/ui` en coexistence transitoire avec `@sinequa/galactik` | 🟠 À vérifier (transitoire) | [§2](#2-dépendances-majeures), [§6](#6-breaking-changes-api-sur-les-composants-partagés) |
-| 10 | `AvatarComponent` déplacé `@sinequa/ui` → `@sinequa/galactik` | 🟡 Cosmétique | [§6](#6-breaking-changes-api-sur-les-composants-partagés) |
-| 11 | `src/highlights.css` retiré du build global | 🟡 Cosmétique | [§7](#7-configuration-build) |
-| 12 | Nouvelle page `/sitemap`, navigation clavier par zones (F6) — `/chat` existe déjà en 11.14.0 (`src/app2/pages/agent/`) | ℹ️ Fonctionnalité | [§5.4](#54-navigation-par-zones-au-clavier-f6--shiftf6), [§9](#9-accessibilité-rgaawcag) |
-| 13 | Docusaurus → Fumadocs (`docs-site/`) | 🟡 Cosmétique (si doc forkée) | [§8](#8-documentation-docusaurus--fumadocs) |
+| 10 | `Sidebar` : réécriture complète `@sinequa/ui` → `@sinequa/galactik` — aucune classe commune, persistance et raccourci clavier désormais à la charge de l'application | 🔴 Bloquant | [§6.1](#61-sidebar--migration-complète-de-sinequaui-vers-sinequagalactik) |
+| 11 | `AvatarComponent` déplacé `@sinequa/ui` → `@sinequa/galactik` | 🟡 Cosmétique | [§6](#6-breaking-changes-api-sur-les-composants-partagés) |
+| 12 | `src/highlights.css` retiré du build global | 🟡 Cosmétique | [§7](#7-configuration-build) |
+| 13 | Nouvelle page `/sitemap`, navigation clavier par zones (F6) — `/chat` existe déjà en 11.14.0 (`src/app2/pages/agent/`) | ℹ️ Fonctionnalité | [§5.4](#54-navigation-par-zones-au-clavier-f6--shiftf6), [§9](#9-accessibilité-rgaawcag) |
+| 14 | Docusaurus → Fumadocs (`docs-site/`) | 🟡 Cosmétique (si doc forkée) | [§8](#8-documentation-docusaurus--fumadocs) |
 
 ---
 
@@ -273,6 +274,8 @@ Contrairement à ce qu'on pourrait attendre d'un fichier qui remplace fonctionne
 2. des **surfaces qui doivent s'ajuster plutôt que s'inverser** en mode sombre — la sidebar (déjà sombre en thème clair) et le tooltip — pour lesquelles un token sémantique standard produirait l'effet inverse de celui voulu ;
 3. les **logos**.
 
+⚠️ **Ce bloc a grossi avec la migration de la Sidebar vers `@sinequa/galactik`** ([§6.1](#61-sidebar--migration-complète-de-sinequaui-vers-sinequagalactik)) : les anciens `--sidebar-scrollbar-thumb`/`--sidebar-scrollbar-thumb-hover` (consommés par l'utilitaire `sidebar-scrollbar`, retiré — la nouvelle Sidebar a sa propre scrollbar intégrée) ont disparu, et cinq tokens que l'ancien composant ne consommait pas ont été ajoutés : `--sidebar-accent-pressed` (état "pressé", distinct de "survolé"), `--sidebar-radius`/`--sidebar-item-radius` (rayons dédiés — `--radius-sm` pour la surface flottante, `--radius-xs` pour une rangée, décision déjà actée dans `GALACTIK_TOKENS_MIGRATION.md` pour "la reprise de la sidebar"), et `--sidebar-group-label`/`--sidebar-disabled` (dérivés de `--sidebar-foreground` à opacité réduite, pas une teinte propre). Si votre fork a copié une version antérieure de ce fichier, alignez-le sur le contenu ci-dessous plutôt que de vous fier à un ancien snapshot.
+
 ```css
 :root {
   --mobile-header-height: 3.5rem;
@@ -301,8 +304,22 @@ Contrairement à ce qu'on pourrait attendre d'un fichier qui remplace fonctionne
   --sidebar-active-foreground: var(--absolute-pure-white);
   --sidebar-border: var(--sage-900);
   --sidebar-ring: var(--stroke-focus);
-  --sidebar-scrollbar-thumb: var(--color-gray-200);
-  --sidebar-scrollbar-thumb-hover: var(--color-gray-300);
+  /* Nouveau avec la Sidebar galactik (§6.1) : "pressé" a besoin de sa propre valeur (un cran plus
+     fort que le survol, même teinte que --sidebar-accent) pour ne pas retomber sur le défaut
+     galactik dès que l'autre est défini ici. Rayons selon la décision déjà actée pour "la reprise
+     de la sidebar" : --radius-sm pour une surface flottante, --radius-xs pour une rangée.
+     Group-label et disabled dérivent de --sidebar-foreground à opacité réduite — une déclinaison
+     de la même couleur, pas une couleur propre, aucun des deux n'ayant de sens de marque au-delà. */
+  --sidebar-accent-pressed: oklch(from var(--sage-800) l c h / 45%);
+  --sidebar-radius: var(--radius-sm);
+  --sidebar-item-radius: var(--radius-xs);
+  --sidebar-group-label: oklch(from var(--sidebar-foreground) l c h / 65%);
+  --sidebar-disabled: oklch(from var(--sidebar-foreground) l c h / 40%);
+
+  /* Avatar utilisateur, en pied de sidebar. L'Avatar galactik peint des tokens sémantiques par
+     défaut, qui s'inversent en sombre : --bg-primary-light y résout vers --sage-900, la valeur
+     même de --sidebar, et le badge disparaît dans son propre fond. Comme le reste de ce bloc, la
+     paire s'ajuste d'un cran entre les thèmes plutôt que de s'inverser. */
   --sidebar-avatar: var(--sage-200);
   --sidebar-avatar-foreground: var(--sage-800);
 
@@ -329,6 +346,9 @@ Contrairement à ce qu'on pourrait attendre d'un fichier qui remplace fonctionne
   --sidebar-active: var(--sage-975);
   --sidebar-active-foreground: var(--absolute-pure-white);
   --sidebar-border: oklch(1 0 0 / 10%);
+  --sidebar-accent-pressed: oklch(from var(--sage-975) l c h / 45%);
+  --sidebar-group-label: oklch(from var(--sidebar-foreground) l c h / 65%);
+  --sidebar-disabled: oklch(from var(--sidebar-foreground) l c h / 40%);
   --sidebar-avatar: var(--sage-100);
   --sidebar-avatar-foreground: var(--sage-900);
 
@@ -338,6 +358,8 @@ Contrairement à ce qu'on pourrait attendre d'un fichier qui remplace fonctionne
   --logo-sidebar: var(--logo-dark-sidebar, var(--logo-large-alt-url));
 }
 ```
+
+Notez que `--sidebar-radius`/`--sidebar-item-radius` n'ont pas de paire `.dark` : ce sont des rayons de bordure, pas des couleurs, identiques dans les deux thèmes — seule `--sidebar-ring` (couleur de l'anneau de focus) en aurait éventuellement besoin, et elle réutilise déjà `--stroke-focus`, qui s'inverse tout seul via `galactik-tokens-dark.css`.
 
 **Conséquence directe pour votre personnalisation de marque** : n'attendez pas de trouver un `--primary` ou un `--background` à réassigner dans ce fichier, ni de trouver la moindre variable dans `styles.css` lui-même (qui n'en contient plus aucune) — la couleur de marque se règle dans `src/styles/tokens/brand.css`, en réassignant le token sémantique galactik lui-même (`--bg-primary-base`) ou, mieux, sa rampe de primitives, comme décrit en [§4.9](#49-personnaliser-les-couleurs-et-le-logo-de-sa-marque).
 
@@ -1017,6 +1039,86 @@ export const appConfig: ApplicationConfig = {
 | `AvatarComponent` | `import { AvatarComponent } from "@sinequa/ui"` | `import { AvatarComponent } from "@sinequa/galactik"` |
 
 **Collisions de noms entre `@sinequa/galactik` et `@sinequa/ui`** : tant que les deux librairies coexistent dans votre version (état transitoire, voir [§2](#2-dépendances-majeures)), attention aux noms ambigus qui existent dans les deux avec des implémentations différentes — `Toggle`, `Input Group`, `Icon Button`, `Button Group`, `Split Button`, `Form Field`, `Label`, `Tooltip`, `Sidebar`, `Separator`, `Scrollbar`, `Dropdown`/`Popover`. Pour tout nouveau développement, `@sinequa/galactik` est la cible — vérifiez le chemin d'import réel en cas de doute. Cette ambiguïté devrait se résorber d'elle-même une fois `@sinequa/ui` retiré des dépendances à la release.
+
+### 6.1 Sidebar : migration complète de `@sinequa/ui` vers `@sinequa/galactik`
+
+Contrairement aux autres lignes du tableau ci-dessus, la sidebar n'est pas un simple renommage d'import : c'est une réécriture complète, côté template ET côté CSS, du panneau de navigation qui borde chaque page. Le nouveau composant vit dans `@sinequa/galactik` (`Sidebar`, en PascalCase — comme `Sheet`) et ne partage plus aucune classe avec l'ancien de `@sinequa/ui`.
+
+#### Ce qui motive la réécriture
+
+L'ancien composant `@sinequa/ui` cumulait plusieurs lacunes d'accessibilité jamais corrigées faute de refonte : le rail d'icônes replié restait truffé de `tabindex="-1"` forcés (items invisibles au Tab), le tiroir mobile ne portait pas `role="dialog"`, et tout item qui n'était pas une simple navigation (`SidebarMenuButton` seul ne pouvant pas porter à la fois une icône et rester un vrai lien routable) devait être doublé d'un bouton `aria-hidden`/`tabindex="-1"` **et** d'un lien `sr-only` séparé pour rester activable au clavier — un hack répété à 8 endroits, sur 5 fichiers différents.
+
+#### Tableau de correspondance des éléments
+
+| `@sinequa/ui` (11.14.0) | `@sinequa/galactik` (Mint) | Remarque |
+|---|---|---|
+| `<sidebar-provider>` | *(supprimé)* | Un simple `<div class="flex h-svh w-full">` suffit — plus de contexte Angular dédié |
+| `<sidebar-inset>` (composant) | `<div sidebarInset>` (directive, sur l'élément de votre choix) | Ne posez pas `<main>` si un `<main id="main-content">` existe déjà plus bas dans l'arbre — deux landmarks `main` imbriqués cassent la navigation par repères |
+| `<sidebar collapsible="icon">` (composant) | `<Sidebar [(collapsed)]="collapsed">` | `collapsible="icon"` (seule valeur utilisée par Mint) devient le `variant="sidebar"` par défaut, pas besoin de le préciser. `[(collapsed)]` est un `model()` deux-voies : la persistance n'est plus gérée par la librairie (voir plus bas) |
+| `<sidebar-header>` / `<sidebar-content>` / `<sidebar-footer>` (composants) | `<div sidebarHeader>` / `<nav sidebarContent>` / `<div sidebarFooter>` (directives, sur l'élément natif de votre choix) | `sidebarContent` va typiquement sur `<nav>`, pas un `<div>` générique |
+| `<sidebar-group>` / `<sidebar-group-content>` / `<sidebar-group-label>` (3 composants) | `<div sidebarGroup>` / *(fusionné avec `sidebarGroup`)* / `<span sidebarGroupLabel>` | Plus de sous-slot "content" séparé : les items vont directement dans le `div sidebarGroup` |
+| `<sidebar-menu-button>` (composant, wrappe un lien/bouton) | `<a sidebarItem routerLink=… routerLinkActive [ariaCurrentWhenActive]="'page'">` **ou** `<button type="button" sidebarItem (click)="…">` | Directive posée directement sur le vrai `<a>`/`<button>`, plus de wrapper. Le sélecteur `button[sidebarItem]` (action, pas navigation) doit être publié en `@sinequa/galactik@2.0.0-next.31`+ ; avant cette version, seul `a[sidebarItem]` existe |
+| Hack "bouton `aria-hidden`/`tabindex="-1"` + lien `sr-only`" pour une action non-navigante | `<button type="button" sidebarItem (click)="…">` seul | Le hack disparaît entièrement — c'est justement ce que le sélecteur `button[sidebarItem]` permet d'éviter |
+| `<sidebar-trigger [label]="…" />` (composant, icône incluse) | `<button sidebarTrigger type="button" [attr.aria-label]="…"><ChevronsLeftIcon /></button>` | Directive sans style ni icône imposée — l'icône est à votre charge (`@sinequa/galactik/icons`, **sous-entrée séparée**, jamais réexportée par le barrel principal) |
+| `useSidebar()` (accessible depuis n'importe quel composant, singleton implicite) | `inject(SIDEBAR_REF, { optional: true })` (uniquement dans un DESCENDANT de `<Sidebar>`) | Voir "Point de friction architectural" ci-dessous |
+| `data-collapsible="icon"` / `[data-slot="sidebar-inner"]` (CSS) | `[data-collapsed]` + classe `.group` sur `<aside>`, consommé via le variant Tailwind `group-data-[collapsed=true]:` | Tout sélecteur CSS custom ciblant les anciens attributs doit être réécrit |
+| Persistance (cookie `sidebar_state`, 1 semaine) intégrée à `SidebarService` | **Aucune** — bibliothèque de présentation pure, sans effet de bord | À réimplémenter côté application (voir plus bas) |
+| Raccourci `Ctrl/Cmd+B` intégré | **Aucun** | À réimplémenter côté application via `KeyboardShortcutsService` (§5.3) |
+
+#### Point de friction architectural : plus de singleton global
+
+L'ancien `SidebarService` d'`@sinequa/ui` était un service injectable joignable depuis n'importe quel composant de l'application, y compris un frère de la sidebar elle-même. Le nouveau mécanisme (`SIDEBAR_REF`, un jeton d'injection fourni par `<Sidebar>` elle-même) ne descend qu'aux DESCENDANTS de `<Sidebar>` — un composant projeté dans `sidebarContent`/`sidebarFooter` peut le lire, mais pas un élément qui vit à côté (par exemple le déclencheur du menu mobile dans l'en-tête de l'application, frère de `<nav><app-sidebar/></nav>`, pas descendant).
+
+Solution : ce trigger externe reçoit la référence explicitement via l'input `[sidebar]` de la directive `sidebarTrigger`, remontée par un enchaînement de deux `viewChild` — pas de nouveau service à créer :
+
+```ts
+// app/shell/sidebar/sidebar.ts (MainSidebarComponent)
+readonly sidebarRef = viewChild.required(SidebarComponent);
+```
+```ts
+// app/app.ts (AppComponent)
+private readonly appSidebar = viewChild(MainSidebarComponent);
+protected readonly appSidebarRef = computed(() => this.appSidebar()?.sidebarRef());
+```
+```html
+<!-- app/app.html -->
+<button type="button" sidebarTrigger [sidebar]="appSidebarRef()" [attr.aria-label]="'toggleSidebar' | transloco">
+  <BarsIcon />
+</button>
+```
+
+#### Réimplémenter la persistance et le raccourci clavier
+
+`@sinequa/galactik` étant une bibliothèque de présentation pure (aucun effet de bord), c'est désormais à l'application de porter les deux comportements que l'ancien `SidebarService` fournissait gratuitement :
+
+```ts
+// core/composables/inject-sidebar-collapsed.ts — même nom/durée de cookie qu'avant, pour ne
+// pas réinitialiser la préférence des utilisateurs existants.
+export function injectSidebarCollapsed(): WritableSignal<boolean> { … }
+```
+```ts
+// app/shell/sidebar/sidebar.ts
+protected readonly collapsed = injectSidebarCollapsed();
+protected readonly sidebarRef = viewChild.required(SidebarComponent);
+
+constructor() {
+  this.shortcuts.register(
+    { combo: ["Control+b", "Meta+b"], labelKey: "shortcuts.toggleSidebar", categoryKey: "shortcuts.navigation",
+      global: true, run: () => this.sidebarRef().toggle() },
+    { destroyRef: inject(DestroyRef) }
+  );
+}
+```
+
+#### CSS — nouveaux tokens à ajouter
+
+`app-defaults.css` (couche 2a, [§4.6](#46-couche-2--les-valeurs-par-défaut-de-mint)) doit être étendu avec les tokens que la nouvelle Sidebar consomme et que l'ancienne ignorait : `--sidebar-accent-pressed`, `--sidebar-radius` (`var(--radius-sm)`, une surface flottante), `--sidebar-item-radius` (`var(--radius-xs)`, une rangée), `--sidebar-group-label`, `--sidebar-disabled`. Les tokens déjà présents (`--sidebar`, `--sidebar-foreground`, `--sidebar-accent(-foreground)`, `--sidebar-active(-foreground)`, `--sidebar-border`, `--sidebar-ring`) restent valables tels quels.
+
+⚠️ **Piège déjà corrigé dans la librairie**, à connaître si vous l'observez sur une version antérieure à `@sinequa/galactik@2.0.0-next.3x` : un `Menu`/`Popover`/`Dialog` projeté dans `sidebarContent`/`sidebarFooter` (menu utilisateur, widget en popover…) pouvait s'ouvrir du mauvais côté ou hors de la sidebar, quel que soit le `placement` demandé. Cause : l'`<aside>` gardait un `transform: translateX(0)` actif en permanence (même sans repli en cours) — ce qui, selon la spec CSS Transforms, crée un nouveau containing block pour tout descendant `position: fixed`/`absolute` et casse le calcul de floating-ui, qui suppose que "fixed" veut dire "relatif au vrai viewport". Mettez à jour la librairie plutôt que de contourner le symptôme dans votre CSS applicatif.
+
+#### Fichiers CSS devenus morts
+
+`src/css-overrides/sheet.css` (11.14.0) ciblait le rendu du tiroir mobile de l'ancienne sidebar — il n'a plus de cible une fois la migration faite et doit être supprimé (avec son `@import`).
 
 ---
 
