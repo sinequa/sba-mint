@@ -47,7 +47,11 @@
      not `--white`. The declaration was therefore invalid and the active label inherited its
      colour from elsewhere. */
   --sidebar-active-foreground: var(--absolute-pure-white);
-  --sidebar-border: var(--sage-900);
+  /* Transparent, not removed: the Sidebar's `border-r` class stays in the DOM (galactik always
+     applies it for `side="left"`), only its colour is erased. Now that the app shell's own
+     background matches the sidebar's (`bg-(--sidebar)` on the root wrapper in app.html), a visible
+     border would read as a redundant seam between two identically-coloured surfaces. */
+  --sidebar-border: transparent;
   --sidebar-ring: var(--stroke-focus);
   /* New in the galactik Sidebar, no equivalent in the old one: press needs its own value (a bit
      stronger than hover, same as --sidebar-accent above, just deeper) so both stay independently
@@ -98,7 +102,7 @@
   --sidebar-accent-foreground: var(--sage-50);
   --sidebar-active: var(--sage-975);
   --sidebar-active-foreground: var(--absolute-pure-white);
-  --sidebar-border: oklch(1 0 0 / 10%);
+  --sidebar-border: transparent;
   --sidebar-accent-pressed: oklch(from var(--sage-975) l c h / 45%);
   --sidebar-group-label: oklch(from var(--sidebar-foreground) l c h / 65%);
   --sidebar-disabled: oklch(from var(--sidebar-foreground) l c h / 40%);

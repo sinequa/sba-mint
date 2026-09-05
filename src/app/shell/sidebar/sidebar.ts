@@ -1,4 +1,4 @@
-import { Component, computed, DestroyRef, effect, inject, linkedSignal, signal, viewChild } from "@angular/core";
+import { Component, computed, DestroyRef, effect, inject, linkedSignal, signal, untracked, viewChild } from "@angular/core";
 import { toSignal } from "@angular/core/rxjs-interop";
 import { NavigationEnd, Router, RouterLink, RouterLinkActive } from "@angular/router";
 import { SidebarGroupAgentComponent, SidebarGroupAgentHistoryComponent } from "@pages/agent";
@@ -54,7 +54,7 @@ import { injectSidebarCollapsed } from "@core/composables/inject-sidebar-collaps
     SidebarUserMenuComponent
   ],
   template: `
-    <Sidebar [(collapsed)]="collapsed" style="--sidebar-width-icon: 4rem" [attr.aria-label]="'navigation' | transloco">
+    <Sidebar [(collapsed)]="collapsed" style="--sidebar-width-icon: 4rem" [aria-label]="'navigation' | transloco">
       <div sidebarHeader class="px-3 pt-6">
         <div class="flex items-center justify-between group-data-[collapsed=true]:justify-center">
           <img class="h-8 w-32 object-contain object-left group-data-[collapsed=true]:hidden content-[var(--logo-sidebar)/var(--logo-alt-text)]" alt="Logo Sinequa by ChapsVision" />
@@ -62,13 +62,18 @@ import { injectSidebarCollapsed } from "@core/composables/inject-sidebar-collaps
             <div class="logo-small size-8 bg-contain bg-center bg-no-repeat transition-opacity" style="background-image: var(--logo-small)"></div>
             <!-- Le nom accessible reprend l'intitulé visible de l'infobulle, au lieu du « Toggle
                  Sidebar » anglais que la librairie donne par défaut : chacun de ces deux
-                 déclencheurs n'est rendu que dans l'état où son verbe s'applique. -->
+                 déclencheurs n'est rendu que dans l'état où son verbe s'applique.
+
+                 [aria-label], jamais [attr.aria-label] : SidebarTriggerDirective a son propre input
+                 aliasé sur "aria-label" ET son propre host binding [attr.aria-label] — écrire
+                 [attr.aria-label] ici entre en conflit avec ce host binding (deux écritures
+                 concurrentes du même attribut, l'ordre de résolution n'étant pas garanti). -->
             <button
               type="button"
               sidebarTrigger
               [tooltip]="'openSidebar' | transloco"
               tooltip-position="right"
-              [attr.aria-label]="'openSidebar' | transloco">
+              [aria-label]="'openSidebar' | transloco">
               <PanelLeftIcon />
             </button>
           </div>
@@ -82,7 +87,7 @@ import { injectSidebarCollapsed } from "@core/composables/inject-sidebar-collaps
             [tooltip]="'closeSidebar' | transloco"
             tooltip-position="right"
             class="flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-(--radius-xs) border-0 bg-transparent p-0 hover:bg-(--sidebar-accent) hover:text-(--sidebar-accent-foreground) active:bg-(--sidebar-active) group-data-[collapsed=true]:hidden"
-            [attr.aria-label]="'closeSidebar' | transloco">
+            [aria-label]="'closeSidebar' | transloco">
             <PanelLeftIcon />
           </button>
         </div>
@@ -183,10 +188,19 @@ export class MainSidebarComponent {
   protected readonly collapsed = injectSidebarCollapsed();
 
   constructor() {
+    // `untracked` around `close()` is load-bearing, not stylistic: Angular's dependency tracking
+    // follows the CALL STACK, not lexical scope — `Sidebar.close()` itself reads `mobileSheet()` and,
+    // through it, `Sheet.isOpen()`, and since it runs synchronously inside this effect, both become
+    // tracked dependencies of THIS effect too. Without `untracked`, opening the drawer by ANY means
+    // (this trigger, Ctrl/Cmd+B, the internal desktop-style trigger) sets `isOpen` to `true`, which
+    // re-dirties this very effect — its next flush (the same tick, since a click always schedules
+    // one in a zoneless app) re-reads `isMobile()` (still `true`) and calls `close()` again,
+    // instantly undoing the open. Measured: the drawer opened for a single frame before vanishing,
+    // on every click, regardless of viewport width or navigation state.
     effect(() => {
       this.navigationEnd();
       const sidebar = this.sidebarRef();
-      if (sidebar.isMobile()) sidebar.close();
+      if (sidebar.isMobile()) untracked(() => sidebar.close());
     });
 
     // Ctrl+B / Cmd+B toggles the sidebar — same shortcut the previous SidebarService registered

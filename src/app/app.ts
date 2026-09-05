@@ -13,7 +13,7 @@ import {
   UserSettingsStore
 } from "@sinequa/atomic-angular";
 import { SidebarInsetDirective, SidebarTriggerDirective } from "@sinequa/galactik";
-import { BarsIcon } from "@sinequa/galactik/icons";
+import { PanelLeftIcon } from "@sinequa/galactik/icons";
 import { QueryClient } from "@tanstack/angular-query-experimental";
 import { HeaderExtrasService } from "@core/services/header-extras.service";
 import { injectCurrentUrl } from "../core/utils/routing";
@@ -27,7 +27,7 @@ import { MainSidebarComponent } from "./shell/sidebar/sidebar";
     MultiSelectionToolbarComponent,
     SidebarInsetDirective,
     SidebarTriggerDirective,
-    BarsIcon,
+    PanelLeftIcon,
     TranslocoPipe,
     NgTemplateOutlet
   ],
