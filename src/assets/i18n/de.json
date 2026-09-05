@@ -178,7 +178,8 @@
     "featureFlags": "Feature-Flags öffnen",
     "navigation": "Navigation",
     "results": "Ergebnisse",
-    "toggleExtract": "Auszug des fokussierten Ergebnisses aus- oder einklappen"
+    "toggleExtract": "Auszug des fokussierten Ergebnisses aus- oder einklappen",
+    "toggleSidebar": "Navigationsleiste ein- oder ausblenden"
   },
   "autocomplete": {
     "suggestions": "Suchvorschläge"

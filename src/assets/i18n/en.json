@@ -197,7 +197,8 @@
     "featureFlags": "Open feature flags",
     "navigation": "Navigation",
     "results": "Results",
-    "toggleExtract": "Unfold or fold the extract of the focused result"
+    "toggleExtract": "Unfold or fold the extract of the focused result",
+    "toggleSidebar": "Toggle the navigation sidebar"
   },
   "autocomplete": {
     "suggestions": "Search suggestions"

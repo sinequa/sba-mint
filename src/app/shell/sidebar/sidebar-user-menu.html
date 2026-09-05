@@ -1,4 +1,11 @@
-<button [menuTrigger]="userMenu" [attr.aria-label]="ariaLabel()">
+<button
+  type="button"
+  sidebarItem
+  [menuTrigger]="userMenu"
+  [tooltip]="isCollapsed() ? (ariaLabel() ?? '') : ''"
+  tooltip-position="right"
+  class="rounded-(--radius-sm)"
+  [attr.aria-label]="ariaLabel()">
   <ng-content />
 </button>
 <!-- La bordure ne vient pas de `dialogVariants` (contrairement au `select-menu` galactik, qui la pose) :

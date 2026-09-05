@@ -1,18 +1,9 @@
 import { Component, computed, DestroyRef, inject } from "@angular/core";
 import { Router, RouterLink, RouterLinkActive } from "@angular/router";
 import { TranslocoPipe } from "@jsverse/transloco";
-import {
-  HomeIcon,
-  MagnifyingGlassIcon,
-  SidebarGroupComponent,
-  SidebarGroupContentComponent,
-  SidebarGroupLabelComponent,
-  SidebarMenuButtonComponent,
-  SidebarMenuComponent,
-  SidebarMenuItemComponent,
-  TooltipDirective,
-  useSidebar
-} from "@sinequa/ui";
+import { TooltipDirective } from "@sinequa/ui";
+import { SIDEBAR_REF, SidebarGroupDirective, SidebarGroupLabelDirective, SidebarItemDirective, SidebarItemLabelDirective } from "@sinequa/galactik";
+import { HomeIcon, MagnifyingGlassIcon } from "@sinequa/galactik/icons";
 import { KeyboardShortcutsService } from "@sinequa/atomic-angular";
 import { injectCurrentUrl } from "@core/utils/routing";
 import { NAV_SHORTCUTS } from "@core/navigation-shortcuts";
@@ -21,81 +12,47 @@ import { WidgetsSidebarGroupComponent } from "@pages/widgets";
 @Component({
   selector: "app-sidebar-group-navigation",
   template: `
-    <sidebar-group class="shrink-0 px-3 py-3">
-      <sidebar-group-label>Navigation</sidebar-group-label>
-      <sidebar-group-content>
-        <sidebar-menu>
-          <sidebar-menu-item class="group-data-[collapsible=icon]:items-center">
-            <sidebar-menu-button
-              aria-hidden="true" tabindex="-1"
-              [tooltip]="isCollapsed() ? ('home' | transloco) : ''"
-              tooltip-position="right"
-              class="text-lg rounded-(--radius-sm)"
-              routerLink="/home"
-              routerLinkActive="active"
-              #rlaHome="routerLinkActive"
-              [attr.data-active]="rlaHome.isActive || null">
-              <home-icon aria-hidden="true" />
-              <span class="text-sm">{{ "home" | transloco }}</span>
-            </sidebar-menu-button>
-            <a
-              class="sr-only"
-              routerLink="/home"
-              routerLinkActive="active"
-              #rlaHomeLink="routerLinkActive"
-              ariaCurrentWhenActive="page"
-              [attr.aria-keyshortcuts]="combos.home"
-              [attr.data-active]="rlaHomeLink.isActive || null"
-              [attr.aria-label]="'home' | transloco">
-              {{ "home" | transloco }}
-            </a>
-          </sidebar-menu-item>
+    <div sidebarGroup class="shrink-0 px-3 py-3">
+      <span sidebarGroupLabel>Navigation</span>
 
-          <sidebar-menu-item class="group-data-[collapsible=icon]:items-center">
-            <sidebar-menu-button
-              aria-hidden="true" tabindex="-1"
-              [tooltip]="isCollapsed() ? ('search' | transloco) : ''"
-              tooltip-position="right"
-              class="text-lg rounded-(--radius-sm)"
-              routerLink="/search"
-              routerLinkActive="active"
-              #rlaSearch="routerLinkActive"
-              queryParamsHandling="preserve"
-              [attr.data-active]="rlaSearch.isActive || null">
-              <magnifying-glass-icon aria-hidden="true" />
-              <span class="text-sm">{{ "search" | transloco }}</span>
-            </sidebar-menu-button>
-            <a
-              class="sr-only"
-              routerLink="/search"
-              routerLinkActive="active"
-              #rlaSearchLink="routerLinkActive"
-              ariaCurrentWhenActive="page"
-              [attr.aria-keyshortcuts]="combos.search"
-              queryParamsHandling="preserve"
-              [attr.data-active]="rlaSearchLink.isActive || null"
-              [attr.aria-label]="'search' | transloco">
-              {{ "search" | transloco }}
-            </a>
-          </sidebar-menu-item>
+      <a
+        sidebarItem
+        [tooltip]="isCollapsed() ? ('home' | transloco) : ''"
+        tooltip-position="right"
+        routerLink="/home"
+        routerLinkActive
+        [ariaCurrentWhenActive]="'page'"
+        [attr.aria-keyshortcuts]="combos.home">
+        <HomeIcon aria-hidden="true" />
+        <span sidebarItemLabel>{{ "home" | transloco }}</span>
+      </a>
 
-          @if (isSearchRoute()) {
-            <!-- other sidebar groups can be added here -->
-            <app-sidebar-group-widgets />
-          }
+      <a
+        sidebarItem
+        [tooltip]="isCollapsed() ? ('search' | transloco) : ''"
+        tooltip-position="right"
+        routerLink="/search"
+        routerLinkActive
+        [ariaCurrentWhenActive]="'page'"
+        queryParamsHandling="preserve"
+        [attr.aria-keyshortcuts]="combos.search">
+        <MagnifyingGlassIcon aria-hidden="true" />
+        <span sidebarItemLabel>{{ "search" | transloco }}</span>
+      </a>
 
-          <ng-content />
-        </sidebar-menu>
-      </sidebar-group-content>
-    </sidebar-group>
+      @if (isSearchRoute()) {
+        <!-- other sidebar groups can be added here -->
+        <app-sidebar-group-widgets />
+      }
+
+      <ng-content />
+    </div>
   `,
   imports: [
-    SidebarGroupComponent,
-    SidebarGroupLabelComponent,
-    SidebarGroupContentComponent,
-    SidebarMenuComponent,
-    SidebarMenuItemComponent,
-    SidebarMenuButtonComponent,
+    SidebarGroupDirective,
+    SidebarGroupLabelDirective,
+    SidebarItemDirective,
+    SidebarItemLabelDirective,
     RouterLink,
     RouterLinkActive,
     WidgetsSidebarGroupComponent,
@@ -111,8 +68,8 @@ import { WidgetsSidebarGroupComponent } from "@pages/widgets";
 export class SidebarGroupNavigationComponent {
   private readonly currentUrl = injectCurrentUrl();
 
-  private readonly sidebar = useSidebar();
-  protected readonly isCollapsed = computed(() => this.sidebar.state() === "collapsed");
+  private readonly sidebar = inject(SIDEBAR_REF, { optional: true });
+  protected readonly isCollapsed = computed(() => this.sidebar?.collapsed() ?? false);
 
   readonly isSearchRoute = computed(() => this.currentUrl()?.startsWith("/search") ?? false);
 

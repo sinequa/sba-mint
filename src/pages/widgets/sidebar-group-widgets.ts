@@ -4,26 +4,17 @@ import { takeUntilDestroyed, toSignal } from "@angular/core/rxjs-interop";
 import { EventType, NavigationEnd, Router, RouterLink, RouterLinkActive } from "@angular/router";
 import { TranslocoPipe } from "@jsverse/transloco";
 import { AlertsComponent, BookmarksComponent, CollectionsComponent, RecentSearchesComponent, SavedSearchesComponent } from "@sinequa/atomic-angular";
-import { PopoverDirective } from "@sinequa/galactik";
 import {
-  ArrowUpRightFromSquareIcon,
-  BellIcon,
-  BookmarkIcon,
   BreakpointObserverService,
-  HistoryIcon,
-  InboxIcon,
-  SidebarGroupComponent,
-  SidebarGroupContentComponent,
-  SidebarGroupLabelComponent,
-  SidebarMenuActionComponent,
-  SidebarMenuButtonComponent,
-  SidebarMenuComponent,
-  SidebarMenuItemComponent,
-  SidebarService,
-  StarIcon,
-  TooltipDirective,
-  useSidebar
-} from "@sinequa/ui";
+  PopoverDirective,
+  SIDEBAR_REF,
+  SidebarGroupDirective,
+  SidebarGroupLabelDirective,
+  SidebarItemDirective,
+  SidebarItemLabelDirective
+} from "@sinequa/galactik";
+import { ArrowUpRightFromSquareIcon, BellIcon, BookmarkIcon, HistoryIcon, InboxIcon, StarIcon } from "@sinequa/galactik/icons";
+import { TooltipDirective } from "@sinequa/ui";
 import { filter, map, startWith } from "rxjs";
 
 export type NavbarMenu = {
@@ -54,90 +45,72 @@ let widgetsSidebarGroupUid = 0;
   selector: "widgets-sidebar-group,app-sidebar-group-widgets",
   template: `
     @if (showWidgetsGroup()) {
-      <sidebar-group>
-        <sidebar-group-label>Widgets</sidebar-group-label>
-        <sidebar-group-content>
-          <sidebar-menu>
-            @for (menu of menus(); track menu.name) {
-              @let isMobile = breakpointService.isMobile();
-              @let popoverId = "widget-popover-" + widgetsUid + "-" + menu.name;
-              <sidebar-menu-item [attr.aria-label]="menu.display | transloco" class="group-data-[collapsible=icon]:items-center">
-                @if (isMobile) {
-                  <!-- On mobile, navigate to a dedicated route -->
-                  @if (menu.name !== "alerts") {
-                    <sidebar-menu-button
-                      aria-hidden="true" tabindex="-1"
-                      class="text-lg rounded-(--radius-sm)"
-                      [routerLink]="menu.routerLink"
-                      routerLinkActive="active"
-                      #rla="routerLinkActive"
-                      [attr.data-active]="rla.isActive || null"
-                      [attr.aria-label]="menu.display | transloco">
-                      <span [tooltip]="isCollapsed() ? (menu.display | transloco) : ''" tooltip-position="right" aria-hidden="true">
-                        <ng-container *ngComponentOutlet="menu.icon" />
-                      </span>
-                      <span class="text-sm">{{ menu.display | transloco }}</span>
-                    </sidebar-menu-button>
-                    <a
-                      class="sr-only"
-                      [routerLink]="menu.routerLink"
-                      routerLinkActive="active"
-                      #rlaLink="routerLinkActive"
-                      ariaCurrentWhenActive="page"
-                      [attr.data-active]="rlaLink.isActive || null"
-                      [attr.aria-label]="menu.display | transloco">
-                      {{ menu.display | transloco }}
-                    </a>
-                  }
-                } @else if (menu.name === "alerts") {
-                  <sidebar-menu-button
-                    class="text-lg w-full rounded-(--radius-sm) border-neutral-300"
-                    [attr.popovertarget]="popoverId"
-                    (click)="popoverRef.toggle()">
-                    <span [tooltip]="isCollapsed() ? (menu.display | transloco) : ''" tooltip-position="right" aria-hidden="true">
-                      <ng-container *ngComponentOutlet="menu.icon" />
-                    </span>
-                    <span class="text-sm">{{ menu.display | transloco }}</span>
-                  </sidebar-menu-button>
-                  <div
-                    popover
-                    #popoverRef="popover"
-                    [id]="popoverId"
-                    placement="right-start"
-                    [offset]="8"
-                    class="w-95 max-w-md min-w-sm z-(--z-popover,10) p-3 shadow-(--shadow-1) rounded-(--radius-sm) border border-(--stroke-neutral-disabled) bg-(--bg-neutral-white) text-(--font-primary-base)">
-                    <ng-container [ngComponentOutlet]="menu.component"></ng-container>
-                  </div>
-                } @else {
-                  <sidebar-menu-button
-                    class="text-lg w-full rounded-(--radius-sm) border-neutral-300"
-                    [attr.data-active]="rla.isActive || null"
-                    [attr.popovertarget]="popoverId"
-                    (click)="popoverRef.toggle()">
-                    <span [tooltip]="isCollapsed() ? (menu.display | transloco) : ''" tooltip-position="right" aria-hidden="true">
-                      <ng-container *ngComponentOutlet="menu.icon" />
-                    </span>
-                    <span class="text-sm">{{ menu.display | transloco }}</span>
-                  </sidebar-menu-button>
-                  <div
-                    dropdown
-                    #popoverRef="dropdown"
-                    [id]="popoverId"
-                    placement="right-start"
-                    [offset]="8"
-                    class="w-95 max-w-md min-w-sm z-(--z-dropdown,10) p-3 shadow-(--shadow-1) rounded-(--radius-sm) border border-(--stroke-neutral-disabled) bg-(--bg-neutral-white) text-(--font-primary-base)">
-                    <ng-container [ngComponentOutlet]="menu.component"></ng-container>
-                  </div>
-                  <sidebar-menu-action [routerLink]="menu.routerLink" routerLinkActive="active" #rla="routerLinkActive">
-                    <arrow-up-right-from-square-icon aria-hidden="true" />
-                    <span class="sr-only">{{ "moveTo" | transloco: { target: menu.display | transloco } }}</span>
-                  </sidebar-menu-action>
-                }
-              </sidebar-menu-item>
+      <div sidebarGroup>
+        <span sidebarGroupLabel>Widgets</span>
+        @for (menu of menus(); track menu.name) {
+          @let isMobile = breakpointService.isMobile();
+          @let popoverId = "widget-popover-" + widgetsUid + "-" + menu.name;
+          @if (isMobile) {
+            <!-- On mobile, navigate to a dedicated route -->
+            @if (menu.name !== "alerts") {
+              <a sidebarItem [routerLink]="menu.routerLink" routerLinkActive [ariaCurrentWhenActive]="'page'">
+                <span [tooltip]="isCollapsed() ? (menu.display | transloco) : ''" tooltip-position="right" aria-hidden="true">
+                  <ng-container *ngComponentOutlet="menu.icon" />
+                </span>
+                <span sidebarItemLabel>{{ menu.display | transloco }}</span>
+              </a>
             }
-          </sidebar-menu>
-        </sidebar-group-content>
-      </sidebar-group>
+          } @else if (menu.name === "alerts") {
+            <button type="button" sidebarItem [attr.popovertarget]="popoverId" (click)="popoverRef.toggle()">
+              <span [tooltip]="isCollapsed() ? (menu.display | transloco) : ''" tooltip-position="right" aria-hidden="true">
+                <ng-container *ngComponentOutlet="menu.icon" />
+              </span>
+              <span sidebarItemLabel>{{ menu.display | transloco }}</span>
+            </button>
+            <div
+              popover
+              #popoverRef="popover"
+              [id]="popoverId"
+              placement="right-start"
+              [offset]="8"
+              class="w-95 max-w-md min-w-sm z-(--z-popover,10) p-3 shadow-(--shadow-1) rounded-(--radius-sm) border border-(--stroke-neutral-disabled) bg-(--bg-neutral-white) text-(--font-primary-base)">
+              <ng-container [ngComponentOutlet]="menu.component"></ng-container>
+            </div>
+          } @else {
+            <!-- No sidebarItem-on-a-button-containing-a-nested-link here: an interactive <a> cannot
+                 live inside a <button> (invalid HTML, broken for mouse and keyboard alike). The old
+                 library's sidebar-menu-item/sidebar-menu-action pair relied on a shared "relative"
+                 wrapper for exactly this, so this row keeps one: the trigger button fills it
+                 (sidebarItem's own layout classes), the "open in its own page" action is a sibling
+                 <a>, absolutely positioned within it, not nested inside the button. -->
+            <div class="relative">
+              <button type="button" sidebarItem class="pr-8" [attr.aria-current]="rla.isActive ? 'page' : null" [attr.popovertarget]="popoverId" (click)="popoverRef.toggle()">
+                <span [tooltip]="isCollapsed() ? (menu.display | transloco) : ''" tooltip-position="right" aria-hidden="true">
+                  <ng-container *ngComponentOutlet="menu.icon" />
+                </span>
+                <span sidebarItemLabel>{{ menu.display | transloco }}</span>
+              </button>
+              <a
+                [routerLink]="menu.routerLink"
+                routerLinkActive
+                #rla="routerLinkActive"
+                class="absolute top-1/2 right-1 z-10 flex size-6 -translate-y-1/2 items-center justify-center rounded-(--radius-xs) text-(--font-neutral-muted) hover:bg-(--bg-neutral-hovered) group-data-[collapsed=true]:hidden"
+                [attr.aria-label]="'moveTo' | transloco: { target: menu.display | transloco }">
+                <ArrowUpRightFromSquareIcon aria-hidden="true" />
+              </a>
+            </div>
+            <div
+              dropdown
+              #popoverRef="dropdown"
+              [id]="popoverId"
+              placement="right-start"
+              [offset]="8"
+              class="w-95 max-w-md min-w-sm z-(--z-dropdown,10) p-3 shadow-(--shadow-1) rounded-(--radius-sm) border border-(--stroke-neutral-disabled) bg-(--bg-neutral-white) text-(--font-primary-base)">
+              <ng-container [ngComponentOutlet]="menu.component"></ng-container>
+            </div>
+          }
+        }
+      </div>
     }
   `,
   imports: [
@@ -145,15 +118,12 @@ let widgetsSidebarGroupUid = 0;
     TooltipDirective,
     RouterLink,
     RouterLinkActive,
-    SidebarMenuComponent,
-    SidebarMenuItemComponent,
-    SidebarMenuButtonComponent,
     NgComponentOutlet,
     PopoverDirective,
-    SidebarGroupComponent,
-    SidebarGroupLabelComponent,
-    SidebarGroupContentComponent,
-    SidebarMenuActionComponent,
+    SidebarGroupDirective,
+    SidebarGroupLabelDirective,
+    SidebarItemDirective,
+    SidebarItemLabelDirective,
     ArrowUpRightFromSquareIcon
   ]
 })
@@ -195,9 +165,8 @@ export class WidgetsSidebarGroupComponent {
 
   private readonly router = inject(Router);
   protected readonly breakpointService = inject(BreakpointObserverService);
-  private readonly sidebarService = inject(SidebarService);
-  private readonly sidebar = useSidebar();
-  protected readonly isCollapsed = computed(() => this.sidebar.state() === "collapsed");
+  private readonly sidebar = inject(SIDEBAR_REF, { optional: true });
+  protected readonly isCollapsed = computed(() => this.sidebar?.collapsed() ?? false);
 
   constructor() {
     // Close the sidebar in mobile after navigation
@@ -207,8 +176,8 @@ export class WidgetsSidebarGroupComponent {
         takeUntilDestroyed()
       )
       .subscribe(() => {
-        if (this.breakpointService.isMobile()) {
-          this.sidebarService.setOpenMobile(false);
+        if (this.sidebar?.isMobile()) {
+          this.sidebar.close();
         }
       });
   }

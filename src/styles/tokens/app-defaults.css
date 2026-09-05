@@ -49,17 +49,18 @@
   --sidebar-active-foreground: var(--absolute-pure-white);
   --sidebar-border: var(--sage-900);
   --sidebar-ring: var(--stroke-focus);
-
-  /* Scrollbars of the sidebar's two scroll regions: the navigation column (`sidebar-content`) and,
-   * on /chat, the saved-chats history. Consumed by the `sidebar-scrollbar` utility of styles.css.
-   * They belong to this block because the colour is only readable against `--sidebar`, and for the
-   * very reason stated above they are primitives and not semantic tokens: a semantic token would
-   * invert in dark mode and paint a near-black thumb onto the near-black sidebar. One single pair
-   * covers both themes — the sidebar only shifts by one step (sage-950 -> sage-900), so the same
-   * light thumb keeps its contrast. Values taken from the agent demo, whose saved-chats scrollbar
-   * is the treatment being matched. */
-  --sidebar-scrollbar-thumb: var(--color-gray-200);
-  --sidebar-scrollbar-thumb-hover: var(--color-gray-300);
+  /* New in the galactik Sidebar, no equivalent in the old one: press needs its own value (a bit
+     stronger than hover, same as --sidebar-accent above, just deeper) so both stay independently
+     themed instead of one falling back to galactik's own default the moment the other is set here.
+     Radii per the already-recorded decision for "the sidebar's eventual rework" (see the radius
+     section above): --radius-sm for a floating surface, --radius-xs for a row. Group-label and
+     disabled derive from --sidebar-foreground at reduced opacity — a muted/very-muted step of the
+     SAME colour, not a colour of their own, since neither has a brand meaning beyond that. */
+  --sidebar-accent-pressed: oklch(from var(--sage-800) l c h / 45%);
+  --sidebar-radius: var(--radius-sm);
+  --sidebar-item-radius: var(--radius-xs);
+  --sidebar-group-label: oklch(from var(--sidebar-foreground) l c h / 65%);
+  --sidebar-disabled: oklch(from var(--sidebar-foreground) l c h / 40%);
 
   /* User avatar, at the bottom of the sidebar. Galactik's Avatar paints semantic tokens by
    * default, which invert in dark mode: `--bg-primary-light` resolves there to `--sage-900`, the
@@ -98,6 +99,9 @@
   --sidebar-active: var(--sage-975);
   --sidebar-active-foreground: var(--absolute-pure-white);
   --sidebar-border: oklch(1 0 0 / 10%);
+  --sidebar-accent-pressed: oklch(from var(--sage-975) l c h / 45%);
+  --sidebar-group-label: oklch(from var(--sidebar-foreground) l c h / 65%);
+  --sidebar-disabled: oklch(from var(--sidebar-foreground) l c h / 40%);
   --sidebar-avatar: var(--sage-100);
   --sidebar-avatar-foreground: var(--sage-900);
 

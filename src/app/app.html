@@ -1,5 +1,5 @@
 <!-- Main content goes here -->
-<sidebar-provider [style.--sidebar-width-icon]="'4rem'">
+<div class="flex h-svh w-full">
   @if (!isChromelessRoute()) {
     <!-- Lien d'évitement (WCAG 2.4.1) : premier arrêt de tabulation de la page, visible seulement
          au focus. Sans lui, atteindre le contenu au clavier impose de traverser toute la navigation
@@ -26,7 +26,7 @@
        horizontalement sous 380px — mesuré à 380px de `scrollWidth` pour 320px de viewport, la
        largeur de référence de WCAG 1.4.10. Le comportement au-dessus de 380px est inchangé :
        `flex-1` continue de faire croître l'inset. -->
-  <sidebar-inset class="w-95 min-w-0 overflow-clip">
+  <div sidebarInset class="w-95 min-w-0 overflow-clip">
     <!-- `h-full overflow-y-auto` : l'inset est `overflow-clip`, donc rien ne défilait au-dessus de
          sa hauteur. En vue mobile la page d'accueil empile les quatre widgets (1270px de contenu
          pour 844px d'écran) et les deux dernières sections étaient inatteignables. Le défilement est
@@ -35,10 +35,17 @@
          conteneur défile avec une barre visible, récupérable à la souris comme au clavier. -->
     <div class="h-full scrollbar-thin overflow-y-auto">
       <header class="fixed top-0 z-10 flex h-(--mobile-header-height) w-full shrink-0 items-center gap-2 border-b border-gray-200 bg-background px-4 md:hidden">
-        <!-- `label` alimenté, sinon ce bouton s'annonce « Toggle Sidebar » : c'est le défaut de
-             l'entrée dans @sinequa/ui, et il reste anglais quelle que soit la langue de l'interface.
-             Nom stable et non « ouvrir »/« fermer » : l'état est déjà porté par aria-expanded. -->
-        <sidebar-trigger class="rounded-full" [label]="'toggleSidebar' | transloco" />
+        <!-- Nom stable et non « ouvrir »/« fermer » : l'état est déjà porté par aria-expanded. Le
+             `<Sidebar>` lui-même est un frère de ce header (pas un ancêtre), d'où [sidebar] plutôt
+             que la résolution par DI que sidebarTrigger utilise à l'intérieur du panneau. -->
+        <button
+          type="button"
+          sidebarTrigger
+          [sidebar]="appSidebarRef()"
+          class="flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-full border-0 bg-transparent p-0"
+          [attr.aria-label]="'toggleSidebar' | transloco">
+          <BarsIcon />
+        </button>
         <!-- Lets a page project its own content into this header (e.g. /assistant's panel toggle),
              since this header has no other extension point. See HeaderExtrasService. -->
         <ng-container *ngTemplateOutlet="headerExtras.template()" />
@@ -51,7 +58,7 @@
         <router-outlet></router-outlet>
       </main>
     </div>
-  </sidebar-inset>
-</sidebar-provider>
+  </div>
+</div>
 
 <MultiSelectionToolbar class="z-(--z-multiselection)" (updatedCollections)="onUpdatedCollections()" />

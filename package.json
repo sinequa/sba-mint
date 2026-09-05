@@ -67,7 +67,7 @@
     "@sinequa/assistant": "^4.0.4",
     "@sinequa/atomic": "^2.6.0",
     "@sinequa/atomic-angular": "^2.0.0-next.35",
-    "@sinequa/galactik": "^2.0.0-next.29",
+    "@sinequa/galactik": "^2.0.0-next.31",
     "@sinequa/ui": "^2.0.0-next.20",
     "@tailwindcss/postcss": "^4.1.3",
     "@tanstack/angular-query-experimental": "^5.40.0",

@@ -16,7 +16,16 @@ import {
   UserProfile,
   UserSettingsStore
 } from "@sinequa/atomic-angular";
-import { MenuComponent, MenuContentComponent, MenuItemComponent, MenuTriggerDirective, SubMenuComponent, SwitchComponent } from "@sinequa/galactik";
+import {
+  MenuComponent,
+  MenuContentComponent,
+  MenuItemComponent,
+  MenuTriggerDirective,
+  SIDEBAR_REF,
+  SidebarItemDirective,
+  SubMenuComponent,
+  SwitchComponent
+} from "@sinequa/galactik";
 import {
   ArrowRightFromBracketIcon,
   ArrowUpRightFromSquareIcon,
@@ -32,6 +41,7 @@ import {
   MoonIcon,
   PaletteIcon,
   SunBrightIcon,
+  TooltipDirective,
   TrashIcon,
   UserIcon,
   UserSecretIcon
@@ -67,7 +77,9 @@ const isSupportedLanguage = (value: string): value is SupportedLanguage => SUPPO
     PaletteIcon,
     TrashIcon,
     SubMenuComponent,
-    MenuTriggerDirective
+    MenuTriggerDirective,
+    SidebarItemDirective,
+    TooltipDirective
   ],
   templateUrl: "./sidebar-user-menu.html",
   providers: [provideTranslocoScope("user-menu")]
@@ -76,6 +88,9 @@ export class SidebarUserMenuComponent {
   // Nom accessible du bouton [menuTrigger] : le contenu projeté (avatar aria-hidden + bloc
   // nom/e-mail) disparaît en sidebar réduite, laissant le bouton sans nom pour un lecteur d'écran.
   readonly ariaLabel = input<string>(undefined, { alias: "aria-label" });
+
+  private readonly sidebarRef = inject(SIDEBAR_REF, { optional: true });
+  protected readonly isCollapsed = computed(() => this.sidebarRef?.collapsed() ?? false);
 
   AllThemes: { name: Theme; icon: Type<unknown> }[] = [
     { name: "light", icon: SunBrightIcon },
