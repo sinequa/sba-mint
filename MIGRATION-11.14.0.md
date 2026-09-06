@@ -32,6 +32,7 @@
 | 9 | `@sinequa/ui` en coexistence transitoire avec `@sinequa/galactik` | 🟠 À vérifier (transitoire) | [§2](#2-dépendances-majeures), [§6](#6-breaking-changes-api-sur-les-composants-partagés) |
 | 10 | `Sidebar` : réécriture complète `@sinequa/ui` → `@sinequa/galactik` — aucune classe commune, persistance et raccourci clavier désormais à la charge de l'application | 🔴 Bloquant | [§6.1](#61-sidebar--migration-complète-de-sinequaui-vers-sinequagalactik) |
 | 11 | `AvatarComponent` déplacé `@sinequa/ui` → `@sinequa/galactik` | 🟡 Cosmétique | [§6](#6-breaking-changes-api-sur-les-composants-partagés) |
+| 11bis | Utilitaire `cn` déplacé `@sinequa/ui`/`@sinequa/galactik` → nouveau package npm `cn` | 🟡 Cosmétique | [§2](#2-dépendances-majeures), [§6](#6-breaking-changes-api-sur-les-composants-partagés) |
 | 12 | `src/highlights.css` retiré du build global | 🟡 Cosmétique | [§7](#7-configuration-build) |
 | 13 | Nouvelle page `/sitemap`, navigation clavier par zones (F6) — `/chat` existe déjà en 11.14.0 (`src/app2/pages/agent/`) | ℹ️ Fonctionnalité | [§5.4](#54-navigation-par-zones-au-clavier-f6--shiftf6), [§9](#9-accessibilité-rgaawcag) |
 | 14 | Docusaurus → Fumadocs (`docs-site/`) | 🟡 Cosmétique (si doc forkée) | [§8](#8-documentation-docusaurus--fumadocs) |
@@ -50,6 +51,7 @@
 | `@sinequa/galactik` | absent | `^2.0.0-next.27` | Ferme — nouveau design system, remplace progressivement `@sinequa/ui` |
 | `@sinequa/atomic` | `^2.4.0` | `^2.3.2` | Sera sur sa dernière version disponible à la release — le numéro observé dans l'instantané n'est qu'un artefact de synchronisation du monorepo en cours de développement |
 | `@sinequa/ui` | `^1.4.1` | `^2.0.0-next.17` | **Transitoire** — cette librairie est amenée à disparaître des dépendances à la release, entièrement remplacée par `@sinequa/galactik`. Ne construisez pas de nouvelle personnalisation dessus ; migrez directement vers galactik (voir [§6](#6-breaking-changes-api-sur-les-composants-partagés)) |
+| `cn` | absent | `^0.2.5` | Ferme — nouveau package npm dédié pour l'utilitaire `cn` (fusion de classes Tailwind), qui remplace l'export `cn` autrefois réexporté par `@sinequa/ui`/`@sinequa/galactik` (voir [§6](#6-breaking-changes-api-sur-les-composants-partagés)) |
 | `keyux` | `^0.8.2` | supprimé | Ferme — remplacé par `provideKeyboardShortcuts()` ([§5.3](#53-providekeyboardshortcuts--keyboardshortcutsservice)) |
 | `ngx-sonner` | `^3.1.0` | `file:shims/ngx-sonner` (shim local vers `sonner-a11y`) | **Conditionnel** — ce shim n'existe que parce que `@sinequa/agent`/`@sinequa/assistant` ne sont peut-être pas encore migrés vers Angular 22 et le nouveau système de toasts au moment de cet instantané. Il peut disparaître d'ici la release si ces librairies rattrapent la migration : vérifiez l'état réel de vos dépendances sur votre version cible plutôt que de vous fier à ce point. Si le shim est toujours présent, notez que son API est partielle : `toast.custom` et `toast.promise` ne sont pas implémentés, `NgxSonnerToaster` non plus |
 
@@ -1037,6 +1039,7 @@ export const appConfig: ApplicationConfig = {
 | Raccourcis clavier | `keyux` / `addEventListener("keydown")` | `KeyboardShortcutsService.register()` (§5.3) |
 | `app-search` (`SearchComponent`) | `[variant]`, `[activeDescendant]`, `onSearch()`, `onSelected()` | `[size]`, `activeDescendant` supprimé, `onSearchText()`, `commitSuggestion()` — repose sur `SearchBarComponent` de `@sinequa/galactik` au lieu de `DropdownComponent`/`PopoverComponent` de `@sinequa/ui` |
 | `AvatarComponent` | `import { AvatarComponent } from "@sinequa/ui"` | `import { AvatarComponent } from "@sinequa/galactik"` |
+| Utilitaire `cn` (fusion de classes Tailwind) | `import { cn } from "@sinequa/ui"` ou `"@sinequa/galactik"` | `import { cn } from "cn"` — nouveau package npm dédié (§2), qui remplace l'export `cn` des deux librairies Sinequa |
 
 **Collisions de noms entre `@sinequa/galactik` et `@sinequa/ui`** : tant que les deux librairies coexistent dans votre version (état transitoire, voir [§2](#2-dépendances-majeures)), attention aux noms ambigus qui existent dans les deux avec des implémentations différentes — `Toggle`, `Input Group`, `Icon Button`, `Button Group`, `Split Button`, `Form Field`, `Label`, `Tooltip`, `Sidebar`, `Separator`, `Scrollbar`, `Dropdown`/`Popover`. Pour tout nouveau développement, `@sinequa/galactik` est la cible — vérifiez le chemin d'import réel en cas de doute. Cette ambiguïté devrait se résorber d'elle-même une fois `@sinequa/ui` retiré des dépendances à la release.
 

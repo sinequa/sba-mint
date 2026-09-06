@@ -37,7 +37,6 @@ import {
   BuildingIcon,
   ButtonComponent,
   ClockIcon,
-  cn,
   FileIcon,
   LightbulbIcon,
   MapPinIcon,
@@ -51,6 +50,7 @@ import {
 // ButtonComponent is not imported here: this template still uses the one from
 // @sinequa/ui, and both match the `button` selector.
 import { SheetComponent } from "@sinequa/galactik";
+import { cn } from "cn";
 
 import { SearchComponent } from "../search";
 

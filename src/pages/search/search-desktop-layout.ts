@@ -5,10 +5,11 @@ import { PreviewComponent } from "@shared/preview/preview";
 import { SearchWithAutocompleteComponent } from "./search-with-autocomplete";
 import { TranslocoPipe } from "@jsverse/transloco";
 import { FiltersBarComponent } from "@sinequa/atomic-angular";
-import { ButtonComponent, cn } from "@sinequa/galactik";
+import { ButtonComponent } from "@sinequa/galactik";
 import { FilterIcon } from "@sinequa/ui";
 import { SearchActionsComponent } from "./search-actions";
 import { injectSearchLayoutState } from "./search-layout-state";
+import { cn } from "cn";
 
 @Component({
   selector: "app-search-desktop-layout",

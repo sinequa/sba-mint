@@ -1,5 +1,5 @@
 import { Component } from "@angular/core";
-import { cn } from "@sinequa/galactik";
+import { cn } from "cn";
 
 @Component({
   selector: "card-skeleton, cardskeleton, CardSkeleton",
