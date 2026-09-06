@@ -129,7 +129,7 @@ import { AgentSavedChatDirective } from "./directives/saved-chat.directive";
     // Galactik tokens rather than `text-foreground bg-background`: those utilities only exist inside
     // the agent library's own theme bundle, and Mint's own templates stay on explicit tokens
     // (GALACTIK_TOKENS_MIGRATION.md).
-    class: "flex h-screen text-(--font-primary-base) bg-(--bg-neutral-white)",
+    class: "flex text-(--font-primary-base)",
     "(agent-saved-chat)": "onSavedChatEvent($event)"
   }
 })
