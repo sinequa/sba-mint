@@ -84,7 +84,7 @@ import { AgentSavedChatDirective } from "./directives/saved-chat.directive";
             <div class="sticky top-14 h-full me-8">
               <div class="relative h-full">
                 <preview
-                  class="absolute inset-4 w-full h-[calc(100%-2rem)] bg-(--layer-page-layer) shadow-(--shadow-3)"
+                  class="absolute inset-4 w-full h-[calc(100%-2rem)] border border-(--stroke-neutral-disabled) bg-(--layer-page-layer) shadow-(--shadow-3)"
                   [showTabs]="false"
                   [showAdvancedSearch]="false"
                   [compactHeader]="true"
