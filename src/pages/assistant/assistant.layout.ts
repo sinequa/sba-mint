@@ -9,8 +9,9 @@ import { HeaderExtrasService } from "@core/services/header-extras.service";
 import { SavedChatsComponent } from "@sinequa/assistant/chat";
 import { SpellingCorrectionMode } from "@sinequa/atomic";
 import { AggregationComponent } from "@sinequa/atomic-angular";
-import { BreakpointObserverService, ButtonComponent, cn } from "@sinequa/galactik";
+import { BreakpointObserverService, ButtonComponent } from "@sinequa/galactik";
 import { BarsIcon, ChevronDownIconComponent, ChevronUpIcon, CommentsIcon, PlusIcon, XMarkIcon } from "@sinequa/ui";
+import { cn } from "cn";
 import { injectAssistantLayout } from "./inject-assistant-layout";
 import { injectTabletBreakpoint } from "@core/composables/inject-tablet-breakpoint";
 

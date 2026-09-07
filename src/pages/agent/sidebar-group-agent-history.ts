@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, inject } from "@angular/c
 import { Router } from "@angular/router";
 import { AGENT_INSTANCE_ID, AgentsStore, checkUUID, type SavedChat, SavedChatComponent } from "@sinequa/agent";
 import { error } from "@sinequa/atomic";
-import { SidebarGroupComponent } from "@sinequa/ui";
+import { SidebarGroupDirective } from "@sinequa/galactik";
 import { injectCurrentUrl } from "../../core/utils/routing";
 
 /**
@@ -12,24 +12,24 @@ import { injectCurrentUrl } from "../../core/utils/routing";
  * (which holds the Agent entry + sub-entries inside the navigation menu) precisely so this scroll
  * region can be a `flex-1` child of the sidebar content.
  *
- * Its scrollbar used to be styled inline here; it now shares the `sidebar-scrollbar` utility
- * (src/styles.css) with `<sidebar-content>`, so both scrollers of the sidebar stay identical.
+ * Its own scrolling no longer needs a bespoke utility: `sidebarContent`'s own scrollbar styling
+ * already covers it (thin, gutter-stable, `currentColor`-derived).
  */
 @Component({
   selector: "app-sidebar-group-agent-history",
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (isAgentRoute() && showSavedChats()) {
-      <sidebar-group class="sidebar-scrollbar min-h-0 flex-1 overflow-y-auto px-3 pb-3 group-data-[collapsible=icon]:hidden">
+      <div sidebarGroup class="min-h-0 flex-1 overflow-y-auto px-3 pb-3 group-data-[collapsed=true]:hidden">
         <SavedChat
           class="empty:hidden shrink-0"
           [instanceId]="instanceId"
           [activeChatId]="activeChatId()"
           (chatSelected)="onChatSelected($event)" />
-      </sidebar-group>
+      </div>
     }
   `,
-  imports: [SidebarGroupComponent, SavedChatComponent],
+  imports: [SidebarGroupDirective, SavedChatComponent],
   host: {
     class: "contents"
   }

@@ -93,60 +93,32 @@ body {
   }
 }
 
-/* Thin, self-effacing scrollbar for the sidebar's scroll regions.
- *
- * `sidebar-content` (@sinequa/ui) is `overflow-auto` and styles nothing else, so it fell back to
- * the browser's default bar. That default is derived from `color-scheme`, which is `light` for the
- * whole document in light theme (styles/tokens/agent-theme.css) — while the sidebar is dark in BOTH
- * themes: a chunky near-white track and a grey thumb sat on a near-black column. The saved-chats
- * history, the other scroller of the same sidebar, already carried this treatment inline; it now
- * shares this utility so the two cannot drift apart.
- *
- * Tailwind's `scrollbar-thin` only sets the width and never a colour, hence the explicit
- * `scrollbar-color`; the `::-webkit-*` block is what buys the 4px bar that Chromium will not give
- * to `scrollbar-width: thin` (~11px there). Both are kept, as in the agent demo this mirrors.
- * Not inside `@layer utilities` above: `@utility` is the v4 form and must sit at the top level. */
-@utility sidebar-scrollbar {
-  scrollbar-width: thin;
-  scrollbar-color: var(--sidebar-scrollbar-thumb) transparent;
-
-  &::-webkit-scrollbar {
-    width: 4px;
-  }
-  &::-webkit-scrollbar-track {
-    background: transparent;
-  }
-  &::-webkit-scrollbar-thumb {
-    border: none;
-    border-radius: var(--radius-rounded);
-    background-color: var(--sidebar-scrollbar-thumb);
-  }
-  &:hover::-webkit-scrollbar-thumb {
-    background-color: var(--sidebar-scrollbar-thumb-hover);
-  }
-}
-
 @layer components {
-  /* Collapsed sidebar: the small logo turns into the expand trigger on hover.
-     `sidebar-trigger` is a flex sibling of `.logo-small`, so without this it sits
-     next to the logo and overflows the 2rem box instead of overlaying it. */
-  .logo-collapse-container sidebar-trigger {
+  /* Collapsed sidebar: the small logo turns into the expand trigger on hover. `[sidebarTrigger]` is
+     the button itself now (no separate inner button to size, unlike the old sidebar-trigger custom
+     element), sized to fill `.logo-collapse-container` so it overlays the logo rather than sitting
+     next to it. */
+  .logo-collapse-container [sidebarTrigger] {
     position: absolute;
     inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    height: 100%;
+    border: 0;
+    padding: 0;
+    background: transparent;
+    cursor: pointer;
     opacity: 0;
     transition: opacity 2ms;
   }
 
-  .logo-collapse-container sidebar-trigger button {
-    width: 100%;
-    height: 100%;
-  }
-
-  [data-collapsible="icon"] [data-slot="sidebar-inner"]:hover .logo-collapse-container sidebar-trigger {
+  aside[data-collapsed]:hover .logo-collapse-container [sidebarTrigger] {
     opacity: 1;
   }
 
-  [data-collapsible="icon"] [data-slot="sidebar-inner"]:hover .logo-collapse-container .logo-small {
+  aside[data-collapsed]:hover .logo-collapse-container .logo-small {
     opacity: 0;
   }
 
@@ -164,24 +136,6 @@ body {
     pointer-events: none;
     z-index: 1000;
   }
-}
-
-/* Sidebar trigger — the IconButton in `sidebar-trigger` (@sinequa/ui) hovers to
- * `--bg-primary-light`, which resolves to the very same --sage-200 as the sidebar's
- * `--sidebar-foreground`: the icon vanished into its own hover background. Re-tint it
- * with the sidebar palette instead.
- * Deliberately outside any @layer: Tailwind's `hover:bg-(--bg-primary-light)` lives in
- * the `utilities` layer, which outranks `components` whatever the specificity, while
- * unlayered rules outrank every layer. */
-sidebar [data-sidebar="trigger"] button:hover,
-sheet-content [data-sidebar="trigger"] button:hover {
-  background-color: var(--sidebar-accent);
-  color: var(--sidebar-accent-foreground);
-}
-
-sidebar [data-sidebar="trigger"] button:active,
-sheet-content [data-sidebar="trigger"] button:active {
-  background-color: var(--sidebar-active);
 }
 
 /* Reduced motion, applied application-wide.

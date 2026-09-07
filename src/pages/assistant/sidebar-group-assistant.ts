@@ -2,63 +2,40 @@ import { Component, computed, effect, inject, signal } from "@angular/core";
 import { Router, RouterLink, RouterLinkActive } from "@angular/router";
 import { TranslocoPipe } from "@jsverse/transloco";
 import { AppStore, KeyboardShortcutsService } from "@sinequa/atomic-angular";
-import { CommentIcon, SidebarMenuButtonComponent, SidebarMenuComponent, SidebarMenuItemComponent, TooltipDirective, useSidebar } from "@sinequa/ui";
+import { TooltipDirective } from "@sinequa/ui";
+import { SIDEBAR_REF, SidebarItemDirective, SidebarItemLabelDirective } from "@sinequa/galactik";
+import { CommentIcon } from "@sinequa/galactik/icons";
 import { NAV_SHORTCUTS } from "@core/navigation-shortcuts";
 
 @Component({
   selector: "app-sidebar-group-assistant",
   template: `
     @if (allowAI()) {
-      <sidebar-menu>
-        <!-- Traduit, comme les trois autres intitulés de cette entrée : « Chats » était écrit en dur
-             et restait donc anglais dans une interface française, alors que la clé existe (« fr »
-             donne « Discussions »). Le conteneur est exposé — rôle generic, mais portant bien ce nom
-             dans l'arbre d'accessibilité — donc l'attribut était lu tel quel (RGAA 7.1). -->
-        <sidebar-menu-item [attr.aria-label]="'chats' | transloco" class="group-data-[collapsible=icon]:items-center">
-          <sidebar-menu-button
-            aria-hidden="true" tabindex="-1"
-            [tooltip]="isCollapsed() ? ('chats' | transloco) : ''"
-            tooltip-position="right"
-            class="text-lg rounded-(--radius-sm)"
-            routerLink="/assistant"
-            routerLinkActive="active"
-            #rlaAssistant="routerLinkActive"
-            [attr.data-active]="rlaAssistant.isActive || null">
-            <comment-icon aria-hidden="true" />
-            <span class="text-sm">{{ "chats" | transloco }}</span>
-          </sidebar-menu-button>
-          <a
-            class="sr-only"
-            routerLink="/assistant"
-            routerLinkActive="active"
-            #rlaAssistantLink="routerLinkActive"
-            [attr.aria-label]="'chats' | transloco"
-            [attr.aria-keyshortcuts]="combo"
-            [attr.data-active]="rlaAssistantLink.isActive || null">
-            {{ "chats" | transloco }}
-          </a>
-        </sidebar-menu-item>
-      </sidebar-menu>
+      <a
+        sidebarItem
+        [tooltip]="isCollapsed() ? ('chats' | transloco) : ''"
+        tooltip-position="right"
+        routerLink="/assistant"
+        routerLinkActive
+        [ariaCurrentWhenActive]="'page'"
+        [attr.aria-keyshortcuts]="combo">
+        <CommentIcon aria-hidden="true" />
+        <span sidebarItemLabel>{{ "chats" | transloco }}</span>
+      </a>
     }
   `,
-  imports: [
-    SidebarMenuComponent,
-    SidebarMenuItemComponent,
-    SidebarMenuButtonComponent,
-    RouterLink,
-    RouterLinkActive,
-    TooltipDirective,
-    TranslocoPipe,
-    CommentIcon
-  ]
+  imports: [SidebarItemDirective, SidebarItemLabelDirective, RouterLink, RouterLinkActive, TooltipDirective, TranslocoPipe, CommentIcon],
+  host: {
+    class: "contents"
+  }
 })
 export class SidebarGroupAssistantComponent {
   private readonly router = inject(Router);
   private readonly appStore = inject(AppStore);
   private readonly shortcuts = inject(KeyboardShortcutsService);
 
-  readonly sidebar = useSidebar();
-  readonly isCollapsed = computed(() => this.sidebar.state() === "collapsed");
+  private readonly sidebar = inject(SIDEBAR_REF, { optional: true });
+  readonly isCollapsed = computed(() => this.sidebar?.collapsed() ?? false);
 
   readonly instanceId = signal("standalone-assistant");
 

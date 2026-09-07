@@ -4,16 +4,9 @@ import { TranslocoPipe } from "@jsverse/transloco";
 import { AGENT_INSTANCE_ID, AgentsStore, createAgentNewChatEvent, type SavedChat, SavedChatsDialogComponent } from "@sinequa/agent";
 import { error } from "@sinequa/atomic";
 import { AppStore, KeyboardShortcutsService } from "@sinequa/atomic-angular";
-import {
-  MagnifyingGlassIcon,
-  NewChatIcon,
-  RobotIcon,
-  SidebarMenuButtonComponent,
-  SidebarMenuComponent,
-  SidebarMenuItemComponent,
-  TooltipDirective,
-  useSidebar
-} from "@sinequa/ui";
+import { TooltipDirective } from "@sinequa/ui";
+import { SIDEBAR_REF, SidebarItemDirective, SidebarItemLabelDirective } from "@sinequa/galactik";
+import { MagnifyingGlassIcon, NewChatIcon, RobotIcon } from "@sinequa/galactik/icons";
 import { injectCurrentUrl } from "../../core/utils/routing";
 import { NAV_SHORTCUTS } from "@core/navigation-shortcuts";
 
@@ -22,50 +15,48 @@ import { NAV_SHORTCUTS } from "@core/navigation-shortcuts";
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
   @if (allowAgent()) {
-    <sidebar-menu>
-      @let agent = 'agent' | transloco;
-      <!-- Agent parent entry (mirrors the Search parent entry). -->
-      <!-- La valeur traduite, et non la chaîne « agent » écrite en dur : c'était le nom de la CLÉ qui
-           était exposé, jamais traduit. Il passait sous le radar des sondes parce que le paquet
-           français contient « Agent » — l'orthographe est la même, la faute pas moins.
-           (Pas de backtick dans ce commentaire : le gabarit est une chaîne à gabarit.) -->
-      <sidebar-menu-item [attr.aria-label]="agent" class="group-data-[collapsible=icon]:items-center">
-        <sidebar-menu-button aria-hidden="true" tabindex="-1" [tooltip]="isCollapsed() ? agent : ''" tooltip-position="right" class="text-lg rounded-(--radius-sm)" routerLink="/chat/new" routerLinkActive="active" #rla2="routerLinkActive" [attr.data-active]="rla2.isActive || null">
-          <robot-icon />
-          <span class="text-sm">{{ agent }}</span>
-        </sidebar-menu-button>
-        <a class="sr-only" [attr.aria-label]="agent" [attr.aria-keyshortcuts]="combo" routerLink="/chat/new" routerLinkActive="active" #rlaAgentLink="routerLinkActive" [attr.data-active]="rlaAgentLink.isActive || null">{{ agent }}</a>
-      </sidebar-menu-item>
+    @let agent = 'agent' | transloco;
+    <!-- Agent parent entry (mirrors the Search parent entry). -->
+    <!-- La valeur traduite, et non la chaîne « agent » écrite en dur : c'était le nom de la CLÉ qui
+         était exposé, jamais traduit. Il passait sous le radar des sondes parce que le paquet
+         français contient « Agent » — l'orthographe est la même, la faute pas moins.
+         (Pas de backtick dans ce commentaire : le gabarit est une chaîne à gabarit.) -->
+    <a
+      sidebarItem
+      [tooltip]="isCollapsed() ? agent : ''"
+      tooltip-position="right"
+      routerLink="/chat/new"
+      routerLinkActive
+      [ariaCurrentWhenActive]="'page'"
+      [attr.aria-keyshortcuts]="combo">
+      <RobotIcon aria-hidden="true" />
+      <span sidebarItemLabel>{{ agent }}</span>
+    </a>
 
-      <!-- Sub-entries, only while on the agent route (mirrors the Search widgets pattern).
-           The saved-chats history is rendered separately by <app-sidebar-group-agent-history>
-           so it gets its own scroll region (like the demo). -->
-      @if (isAgentRoute()) {
-        @let newChat = 'newChat' | transloco;
-        <sidebar-menu-item
-          class="group-data-[collapsible=icon]:items-center"
-          [attr.aria-label]="newChat"
-          [class.cursor-pointer]="canNavigate()"
-          [class.cursor-not-allowed]="!canNavigate()"
-          [class.pointer-events-none]="!canNavigate()"
-          (click)="onNewChat()">
-          <sidebar-menu-button aria-hidden="true" tabindex="-1" [tooltip]="isCollapsed() ? newChat : ''" tooltip-position="right" class="text-lg rounded-(--radius-sm)">
-            <new-chat-icon />
-            <span class="text-sm">{{ newChat }}</span>
-          </sidebar-menu-button>
-          <a class="sr-only" [attr.aria-label]="newChat">{{ newChat }}</a>
-        </sidebar-menu-item>
+    <!-- Sub-entries, only while on the agent route (mirrors the Search widgets pattern).
+         The saved-chats history is rendered separately by <app-sidebar-group-agent-history>
+         so it gets its own scroll region (like the demo). Neither is a navigation destination —
+         both are actions — hence button[sidebarItem] rather than a[sidebarItem]. -->
+    @if (isAgentRoute()) {
+      @let newChat = 'newChat' | transloco;
+      <button
+        type="button"
+        sidebarItem
+        class="aria-disabled:cursor-not-allowed"
+        [disabled]="!canNavigate()"
+        [tooltip]="isCollapsed() ? newChat : ''"
+        tooltip-position="right"
+        (click)="onNewChat()">
+        <NewChatIcon aria-hidden="true" />
+        <span sidebarItemLabel>{{ newChat }}</span>
+      </button>
 
-        @let searchChats = 'searchChats' | transloco;
-        <sidebar-menu-item [attr.aria-label]="searchChats" class="group-data-[collapsible=icon]:items-center">
-          <sidebar-menu-button aria-hidden="true" tabindex="-1" [tooltip]="isCollapsed() ? searchChats : ''" tooltip-position="right" class="text-lg rounded-(--radius-sm)" (click)="savedChatsDialog.open()">
-            <magnifying-glass-icon />
-            <span class="text-sm">{{ searchChats }}</span>
-          </sidebar-menu-button>
-          <a class="sr-only" [attr.aria-label]="searchChats" (click)="savedChatsDialog.open()">{{ searchChats }}</a>
-        </sidebar-menu-item>
-      }
-    </sidebar-menu>
+      @let searchChats = 'searchChats' | transloco;
+      <button type="button" sidebarItem [tooltip]="isCollapsed() ? searchChats : ''" tooltip-position="right" (click)="savedChatsDialog.open()">
+        <MagnifyingGlassIcon aria-hidden="true" />
+        <span sidebarItemLabel>{{ searchChats }}</span>
+      </button>
+    }
 
     <!-- "Search chats" opens the library dialog; binding (chatSelected) loads the picked chat and the
          dialog closes itself — same wiring as the agent demo's app-sidebar. -->
@@ -73,9 +64,8 @@ import { NAV_SHORTCUTS } from "@core/navigation-shortcuts";
   }
   `,
   imports: [
-    SidebarMenuComponent,
-    SidebarMenuItemComponent,
-    SidebarMenuButtonComponent,
+    SidebarItemDirective,
+    SidebarItemLabelDirective,
     TooltipDirective,
     RouterLink,
     RouterLinkActive,
@@ -97,8 +87,8 @@ export class SidebarGroupAgentComponent {
   protected readonly instanceId = inject(AGENT_INSTANCE_ID);
 
   private readonly currentUrl = injectCurrentUrl();
-  private readonly sidebar = useSidebar();
-  protected readonly isCollapsed = computed(() => this.sidebar.state() === "collapsed");
+  private readonly sidebar = inject(SIDEBAR_REF, { optional: true });
+  protected readonly isCollapsed = computed(() => this.sidebar?.collapsed() ?? false);
 
   protected readonly allowAgent = computed(() => !!this.appStore.isAgentAllowed(this.instanceId));
 

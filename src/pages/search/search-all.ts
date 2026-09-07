@@ -25,7 +25,7 @@ import {
   SelectionStore,
   UserSettingsStore
 } from "@sinequa/atomic-angular";
-import { BreakpointObserverService, ButtonComponent, cn, RowGridComponent } from "@sinequa/galactik";
+import { BreakpointObserverService, ButtonComponent, RowGridComponent } from "@sinequa/galactik";
 import { FrownIcon, XMarkIcon } from "@sinequa/ui";
 import { injectInfiniteQuery } from "@tanstack/angular-query-experimental";
 import { HeaderExtrasService } from "@core/services/header-extras.service";
@@ -33,6 +33,7 @@ import { EXTRACT_SHORTCUT_LABEL_KEY, RECORD_CARD_SELECTOR, TOGGLE_EXTRACT_EVENT 
 import { injectPageZones } from "@core/composables/page-zones";
 import { injectTabletBreakpoint } from "@core/composables/inject-tablet-breakpoint";
 import { injectUrlQueryParamsSync } from "@core/composables/url-query-params-sync";
+import { cn } from "cn";
 import { PageZoneSkipLinksComponent } from "@shared/page-zone-skip-links";
 import { SearchDesktopLayoutComponent } from "./search-desktop-layout";
 import { SearchMobileLayoutComponent } from "./search-mobile-layout";

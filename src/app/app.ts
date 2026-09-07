@@ -1,5 +1,5 @@
 import { NgTemplateOutlet } from "@angular/common";
-import { Component, computed, DestroyRef, effect, inject } from "@angular/core";
+import { Component, computed, DestroyRef, effect, inject, viewChild } from "@angular/core";
 import { toSignal } from "@angular/core/rxjs-interop";
 import { RouterOutlet } from "@angular/router";
 import { TranslocoPipe, TranslocoService } from "@jsverse/transloco";
@@ -12,7 +12,8 @@ import {
   MultiSelectionToolbarComponent,
   UserSettingsStore
 } from "@sinequa/atomic-angular";
-import { SidebarInsetComponent, SidebarProviderComponent, SidebarTriggerComponent } from "@sinequa/ui";
+import { SidebarInsetDirective, SidebarTriggerDirective } from "@sinequa/galactik";
+import { PanelLeftIcon } from "@sinequa/galactik/icons";
 import { QueryClient } from "@tanstack/angular-query-experimental";
 import { HeaderExtrasService } from "@core/services/header-extras.service";
 import { injectCurrentUrl } from "../core/utils/routing";
@@ -24,9 +25,9 @@ import { MainSidebarComponent } from "./shell/sidebar/sidebar";
     RouterOutlet,
     MainSidebarComponent,
     MultiSelectionToolbarComponent,
-    SidebarProviderComponent,
-    SidebarInsetComponent,
-    SidebarTriggerComponent,
+    SidebarInsetDirective,
+    SidebarTriggerDirective,
+    PanelLeftIcon,
     TranslocoPipe,
     NgTemplateOutlet
   ],
@@ -41,6 +42,12 @@ export class AppComponent {
   private readonly queryClient = inject(QueryClient);
   private readonly shortcuts = inject(KeyboardShortcutsService);
   protected readonly headerExtras = inject(HeaderExtrasService);
+
+  /** `MainSidebarComponent` itself exposes its `<Sidebar>` view child — chained here so the mobile
+   * header's own trigger (a SIBLING of `<nav><app-sidebar/></nav>`, not a descendant of `<Sidebar>`)
+   * can still reach it: `SIDEBAR_REF` only flows down the tree it's projected into. */
+  private readonly appSidebar = viewChild(MainSidebarComponent);
+  protected readonly appSidebarRef = computed(() => this.appSidebar()?.sidebarRef());
 
   private readonly currentUrl = injectCurrentUrl();
   // Active interface language. Every entry point that changes it (the two user menus and the

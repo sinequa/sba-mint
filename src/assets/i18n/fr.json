@@ -197,7 +197,8 @@
     "featureFlags": "Ouvrir les indicateurs de fonctionnalités",
     "navigation": "Navigation",
     "results": "Résultats",
-    "toggleExtract": "Déplier ou replier le résumé du résultat focalisé"
+    "toggleExtract": "Déplier ou replier le résumé du résultat focalisé",
+    "toggleSidebar": "Afficher ou masquer la barre de navigation"
   },
   "autocomplete": {
     "suggestions": "Suggestions de recherche"
