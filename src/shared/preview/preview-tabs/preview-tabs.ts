@@ -60,20 +60,20 @@ export type PreviewTab = "summary" | "preview" | "discussion";
 
         @if (displaySummary() || displayChatWithDoc()) {
           @if (displaySummary()) {
-            <Tab variant="secondary" value="summary" [attr.title]="'preview.summarize' | transloco" (click)="setSummaryAssistant()">
+            <Tab variant="secondary" value="summary" [attr.title]="'previewTabs.summarize' | transloco" (click)="setSummaryAssistant()">
               @if (isStreaming()) {
                 <SpinnerIcon class="size-(--icon-md) animate-spin" />
               } @else {
                 <sparkles-icon />
               }
-              <span class="sr-only @min-xl:not-sr-only">{{ "preview.summarize" | transloco }}</span>
+              <span class="sr-only @min-xl:not-sr-only">{{ "previewTabs.summarize" | transloco }}</span>
             </Tab>
           }
 
           @if (displayChatWithDoc()) {
-            <Tab variant="secondary" value="discussion" [attr.title]="'preview.discussion' | transloco" (click)="setChatWithDocAssistant()">
+            <Tab variant="secondary" value="discussion" [attr.title]="'previewTabs.discussion' | transloco" (click)="setChatWithDocAssistant()">
               <comments-icon />
-              <span class="sr-only @min-xl:not-sr-only">{{ "preview.discussion" | transloco }}</span>
+              <span class="sr-only @min-xl:not-sr-only">{{ "previewTabs.discussion" | transloco }}</span>
             </Tab>
           }
         }

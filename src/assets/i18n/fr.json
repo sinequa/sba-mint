@@ -173,6 +173,16 @@
     "collapseSidebar": "Réduire la barre latérale",
     "expandSidebar": "Étendre la barre latérale"
   },
+  "previewNavbar": {
+    "searchInDocument": "Rechercher dans le document",
+    "hideSearch": "Masquer la recherche",
+    "copyPreviewLink": "Copier le lien de la prévisualisation",
+    "linkCopiedToClipboard": "Lien copié dans le presse-papiers"
+  },
+  "previewTabs": {
+    "summarize": "Résumé",
+    "discussion": "Discussion"
+  },
   "userMenu": {
     "tryNewLayout": "Essayer la nouvelle UI"
   },
