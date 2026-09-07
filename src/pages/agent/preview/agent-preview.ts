@@ -94,7 +94,7 @@ type Article = A & {
               </section>
             </section>
           }
-          <preview-content class="h-full" (onConversionSelect)="conversion.set($event)" />
+          <preview-content class="min-h-0 flex-1" (onConversionSelect)="conversion.set($event)" />
         } @else {
           <preview-content class="h-full" />
         }

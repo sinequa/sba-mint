@@ -82,7 +82,7 @@ import { AgentSavedChatDirective } from "./directives/saved-chat.directive";
           <ResizablePanel [defaultSize]="0" [minSize]="25">
             <div class="sticky top-14 h-full me-8">
               <div class="relative h-full">
-                <agent-preview class="absolute inset-4 w-full h-[calc(100%-2rem)] bg-(--bg-neutral-white) border-(--stroke-neutral-disabled) flex flex-col gap-2 rounded-(--radius-lg) border" (onClose)="closePreview()" />
+                <agent-preview class="absolute inset-4 w-full h-[calc(100%-2rem)] bg-(--layer-page-layer) shadow-(--shadow-3) flex flex-col gap-2 rounded-(--radius-lg)" (onClose)="closePreview()" />
               </div>
             </div>
           </ResizablePanel>
