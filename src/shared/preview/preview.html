@@ -8,7 +8,7 @@
     [article]="article()"
     (onClose)="onClose.emit()" />
 
-  <div class="@container relative mb-(--spacing-2xs) flex h-full flex-col gap-(--spacing-4xs)">
+  <div class="@container relative flex h-full flex-col gap-(--spacing-4xs)">
     @if (article()) {
       <section class="relative hidden border-b border-(--stroke-neutral-disabled) px-(--spacing-xl) py-(--spacing-md) @min-lg:block">
         <preview-header [title]="article()!.title!">
@@ -66,7 +66,7 @@
       </section>
 
       <!-- Tab Navigation only if the "display summary is available " -->
-      <preview-tabs class="h-full" (onConversionSelect)="conversion.set($event)" />
+      <preview-tabs class="h-full rounded-b-(--radius-lg) bg-(--page-on-layer)" (onConversionSelect)="conversion.set($event)" />
     } @else {
       <preview-content class="h-full" />
     }
