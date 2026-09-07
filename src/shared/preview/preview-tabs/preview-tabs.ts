@@ -84,7 +84,7 @@ export type PreviewTab = "summary" | "preview" | "discussion";
            sides (measured, 0px of room for the 1px it needed). A panel is focusable — that is how
            the tab pattern hands the keyboard over to the content — so its ring has to be visible,
            and the only room available is inside. -->
-      <div class="relative min-h-0 flex-1 overflow-auto">
+      <div class="relative min-h-0 flex-1 overflow-auto rounded-b-(--radius-lg)">
         <!-- tab contents -->
         <!-- Summary Tab Content -->
         @if (summarySlot(); as slot) {
