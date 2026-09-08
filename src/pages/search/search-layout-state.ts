@@ -12,6 +12,7 @@ import type { Result } from "./search-all";
 export class SearchLayoutState {
   canSearch!: Signal<boolean>;
   hasAsideFilters!: Signal<boolean>;
+  filtersPersistent!: Signal<boolean>;
   hasFiltersZone!: Signal<boolean>;
   hasPreview!: Signal<boolean>;
   result!: Signal<Result | undefined>;

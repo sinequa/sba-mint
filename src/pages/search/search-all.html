@@ -129,21 +129,35 @@
        everyone, to fix a keyboard problem. -->
   <aside
     #filtersDrawerPanel
-    class="absolute top-0 left-0 z-30 h-full w-[20rem] p-3 transition-transform duration-300 ease-out max-md:w-full"
-    [class.-translate-x-full]="filtersCollapsed()"
-    [inert]="filtersCollapsed()"
+    [class]="
+      cn(
+        'top-0 left-0 z-30 h-full overflow-hidden transition-[width,transform] duration-300 ease-out',
+        filtersPersistent() ? 'relative w-80 shrink-0 p-3' : cn('absolute w-[20rem] p-3 max-md:w-full', filtersCollapsed() && '-translate-x-full')
+      )
+    "
+    [inert]="filtersCollapsed() && !filtersPersistent()"
     [attr.aria-label]="'searchZones.filtersPanel' | transloco"
-    (keydown.escape)="closeFilters()"
-    (focusout)="onDrawerFocusOut($event, filtersDrawerPanel)"
-    (mouseleave)="closeFilters(filtersDrawerPanel)">
+    (keydown.escape)="filtersPersistent() || closeFilters()"
+    (focusout)="filtersPersistent() || onDrawerFocusOut($event, filtersDrawerPanel)"
+    (mouseleave)="filtersPersistent() || closeFilters(filtersDrawerPanel)">
     <!-- --radius-lg, like the dialog surfaces and the preview box: rounded-3xl resolved to 28px,
-         a different corner from every other panel of the page. -->
-    <div class="flex h-full w-full flex-col gap-2 rounded-(--radius-lg) border border-(--stroke-neutral-disabled) bg-(--bg-neutral-white) px-4 py-3 shadow-lg">
+         a different corner from every other panel of the page. Dropped in the persistent (column)
+         state: a plain column, not a floating card, and it cannot be closed so the close button
+         goes with it. -->
+    <div
+      [class]="
+        cn(
+          'flex h-full w-full flex-col gap-2 bg-(--bg-neutral-white) px-4 py-3',
+          !filtersPersistent() && 'rounded-(--radius-lg) border border-(--stroke-neutral-disabled) shadow-lg'
+        )
+      ">
       <div class="flex items-center justify-between">
         <span class="font-semibold">{{ "filters" | transloco }}</span>
-        <button variant="tertiary" [iconOnly]="true" (click)="toggleFilters()" [attr.aria-label]="'close' | transloco">
-          <xmark-icon />
-        </button>
+        @if (!filtersPersistent()) {
+          <button variant="tertiary" [iconOnly]="true" (click)="toggleFilters()" [attr.aria-label]="'close' | transloco">
+            <xmark-icon />
+          </button>
+        }
       </div>
       <!-- single outer scroll lives here (scrollbar-thin); neutralize aside-filters' own
            overflow so it isn't a second, default-styled scroll container -->
