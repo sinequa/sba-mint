@@ -37,7 +37,7 @@ import { injectTabletBreakpoint } from "@core/composables/inject-tablet-breakpoi
              fetchpriority="high" sans loading="lazy" : les deux se contredisaient. -->
         <img fetchpriority="high" class="mx-auto mt-auto mb-8 w-64 content-[var(--logo-large)/var(--logo-alt-text)] md:mb-16" alt="" />
       </header>
-      <div class="md:m-auto md:w-[80%]">
+      <div class="mx-auto w-full sm:max-w-3xl lg:max-w-4xl xl:max-w-5xl">
         <div class="mx-2 flex flex-col gap-16">
           <div class="flex flex-col gap-4">
             <!-- Native search landmark, so a screen reader can jump straight to the query field

@@ -30,6 +30,7 @@ import { FrownIcon, XMarkIcon } from "@sinequa/ui";
 import { injectInfiniteQuery } from "@tanstack/angular-query-experimental";
 import { HeaderExtrasService } from "@core/services/header-extras.service";
 import { EXTRACT_SHORTCUT_LABEL_KEY, RECORD_CARD_SELECTOR, TOGGLE_EXTRACT_EVENT } from "@shared/cards/record/record-card";
+import { injectLargeScreenBreakpoint } from "@core/composables/inject-large-screen-breakpoint";
 import { injectPageZones } from "@core/composables/page-zones";
 import { injectTabletBreakpoint } from "@core/composables/inject-tablet-breakpoint";
 import { injectUrlQueryParamsSync } from "@core/composables/url-query-params-sync";
@@ -343,6 +344,11 @@ export class SearchAllComponent {
     return this.appStore.getAuthorized(asideFilters).length > 0;
   });
 
+  // Screens wide enough for the left filters drawer to become a persistent in-flow column instead
+  // of a floating overlay (see inject-large-screen-breakpoint.ts for the threshold rationale).
+  protected readonly isLargeScreen = injectLargeScreenBreakpoint().isLargeScreen;
+  protected readonly filtersPersistent = computed(() => this.isLargeScreen() && this.hasAsideFilters());
+
   /**
    * Mirror of `filters-bar`'s own render condition (`hasFilters || basket || aggregations`).
    *
@@ -466,6 +472,7 @@ export class SearchAllComponent {
     Object.assign(this.layoutState, {
       canSearch: this.canSearch,
       hasAsideFilters: this.hasAsideFilters,
+      filtersPersistent: this.filtersPersistent,
       hasFiltersZone: this.hasFiltersZone,
       hasPreview: this.hasPreview,
       result: this.result,
