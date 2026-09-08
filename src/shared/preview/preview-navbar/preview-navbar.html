@@ -27,7 +27,7 @@
     <div role="separator" aria-orientation="vertical" class="my-(--spacing-3xs) w-px shrink-0 bg-(--stroke-neutral-disabled)"></div>
   }
 
-  @if (navConfig.showExpandButton !== false && expandPreview()) {
+  @if (navConfig.showExpandButton !== false && expandPreview() && article()) {
     <!-- title on previewDialog.expand, not the bare `expand` key: that one does not exist in any
          i18n file, so transloco was echoing the key itself as the tooltip. -->
     <button variant="tertiary" size="md" [iconOnly]="true" [attr.title]="'previewDialog.expand' | transloco" (click)="onExpand()">
@@ -43,36 +43,38 @@
     <div role="separator" aria-orientation="vertical" class="my-(--spacing-3xs) w-px shrink-0 bg-(--stroke-neutral-disabled)"></div>
   }
 
-  @if (canBookmark()) {
+  @if (canBookmark() && article()) {
     <bookmark-button [attr.title]="'bookmark.bookmarkDocument' | transloco" [article]="article()!" />
   }
 
   @if (isExternalLinkValid()) {
-    <button variant="tertiary" size="md" [iconOnly]="true" [attr.title]="'preview.copyPreviewLink' | transloco" (click)="copyLink()">
+    <button variant="tertiary" size="md" [iconOnly]="true" [attr.title]="'previewNavbar.copyPreviewLink' | transloco" (click)="copyLink()">
       @if (copied()) {
         <circle-check class="size-(--icon-md)" />
       } @else {
         <link-icon class="size-(--icon-md)" />
       }
-      <span class="sr-only">{{ "preview.copyPreviewLink" | transloco }}</span>
+      <span class="sr-only">{{ "previewNavbar.copyPreviewLink" | transloco }}</span>
     </button>
   }
 
   @if (navConfig.showSearchButton && article() && isPrimary()) {
     <div class="ms-auto">
       @if (extended()) {
-        <button variant="tertiary" size="md" [iconOnly]="true" [attr.title]="'preview.hideSearch' | transloco" (click)="toggleExtended()">
+        <button variant="tertiary" size="md" [iconOnly]="true" [attr.title]="'previewNavbar.hideSearch' | transloco" (click)="toggleExtended()">
           <eye-slash-icon />
-          <span class="sr-only">{{ "preview.hideSearch" | transloco }}</span>
+          <span class="sr-only">{{ "previewNavbar.hideSearch" | transloco }}</span>
         </button>
       } @else {
-        <button variant="tertiary" size="md" [iconOnly]="true" [attr.title]="'preview.searchInDocument' | transloco" (click)="toggleExtended()">
+        <button variant="tertiary" size="md" [iconOnly]="true" [attr.title]="'previewNavbar.searchInDocument' | transloco" (click)="toggleExtended()">
           <eye-icon />
-          <span class="sr-only">{{ "preview.searchInDocument" | transloco }}</span>
+          <span class="sr-only">{{ "previewNavbar.searchInDocument" | transloco }}</span>
         </button>
       }
     </div>
   }
 </ng-template>
 
-<preview-dialog />
+@if (navConfig.showExpandButton !== false && expandPreview()) {
+  <preview-dialog />
+}

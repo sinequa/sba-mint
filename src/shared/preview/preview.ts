@@ -1,4 +1,18 @@
-import { afterNextRender, Component, computed, DestroyRef, DOCUMENT, ElementRef, effect, inject, Injector, output, signal, viewChild } from "@angular/core";
+import {
+  afterNextRender,
+  Component,
+  computed,
+  DestroyRef,
+  DOCUMENT,
+  ElementRef,
+  effect,
+  inject,
+  Injector,
+  input,
+  output,
+  signal,
+  viewChild
+} from "@angular/core";
 import { EventManager } from "@angular/platform-browser";
 import { provideTranslocoScope, TranslocoPipe, TranslocoService } from "@jsverse/transloco";
 import { Article as A, LegacyFilter } from "@sinequa/atomic";
@@ -19,7 +33,7 @@ import {
 import { ButtonComponent } from "@sinequa/galactik";
 // icons have no galactik equivalent yet — see GALACTIK_TOKENS_MIGRATION.md
 import { XMarkIcon } from "@sinequa/ui";
-import { PreviewNavbarComponent } from "./preview-navbar/preview-navbar";
+import { PreviewNavbarComponent, PreviewNavbarConfig } from "./preview-navbar/preview-navbar";
 import { PreviewTabsComponent } from "./preview-tabs/preview-tabs";
 
 type Article = A & {
@@ -66,7 +80,7 @@ type Article = A & {
     // of the window — measured, its border box ends exactly on them — so an outward ring, the
     // browser default included, is clipped by the window on those three sides with nothing left to
     // scroll. A negative offset keeps it on the panel's own surface, where it is always whole.
-    class: "grid h-full w-full rounded-(--radius-lg) focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-(--stroke-focus)",
+    class: "grid w-full rounded-(--radius-lg) focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-(--stroke-focus)",
     // -1, not 1: a positive tabindex jumps the element ahead of the whole document and no one can
     // reason about the resulting order. What the panel needs is to be focusable by script, which
     // is exactly what -1 gives — see the focus handover in the constructor.
@@ -90,15 +104,40 @@ export class PreviewComponent {
 
   onClose = output();
 
+  /** `false` for a narrower host (e.g. /chat's ResizablePanel) without preview/summary/discussion tabs — renders `<preview-content>` directly instead. */
+  readonly showTabs = input(true);
+  /** `false` hides the floating "search in document" panel entirely (and, unless overridden in `navbarConfig`, its toolbar toggle). */
+  readonly showAdvancedSearch = input(true);
+  /** `PreviewNavbarConfig` overrides merged on top of a `showSearchButton` default derived from `showAdvancedSearch`. */
+  readonly navbarConfig = input<PreviewNavbarConfig>({});
+  /** `true` for a narrower host — tighter header padding, and the metadata row shows from `@min-md` instead of `@min-lg`. */
+  readonly compactHeader = input(false);
+  /** `false` stops the previewed document from hijacking the browser tab title (e.g. /chat, which keeps its own title). */
+  readonly setPageTitle = input(true);
+
+  protected readonly resolvedNavbarConfig = computed<PreviewNavbarConfig>(() => ({
+    showSearchButton: this.showAdvancedSearch(),
+    ...this.navbarConfig()
+  }));
+
   /* models used by inner components */
   protected readonly loading = computed(() => !this.previewservice.DOMContentLoaded());
 
   /* opens the floating advanced-search panel, overlaid on top of the document (never resizes it) */
   protected readonly extended = signal(false);
 
+  /** The structural gate: set synchronously on selection, well before `article` resolves, so
+   * `<preview-content>`/`<preview-tabs>` never gets destroyed/recreated mid-load. */
+  protected readonly id = computed(() => this.selectionStore.id?.());
+
   protected readonly article = computed(() => {
-    const article = this.selectionStore.article?.();
-    if (article) {
+    // `events()` is read for its dependency, not its value: an agent selection can carry only an id
+    // (no article ever lands in the store), so without this the fallback below would never
+    // re-evaluate once the record actually loads. Treated as absent while "loading" so a selection
+    // in flight never shows the *previous* selection's record.
+    const events = this.previewservice.events();
+    const article = this.selectionStore.article?.() ?? (events === "loading" ? undefined : (this.previewservice.previewData?.record as Article | undefined));
+    if (article && this.setPageTitle()) {
       // Fallback for untitled documents — translated so the tab title never stays English in a
       // French/German interface (RGAA 8.6). The service call (not `translateSignal`) resolves the
       // key in the root namespace instead of this component's "preview" scope.
@@ -109,6 +148,13 @@ export class PreviewComponent {
 
   /** Names the panel's region — the open document, or the generic preview title when untitled. */
   protected readonly regionLabel = computed(() => this.selectionStore.article?.()?.title || this.transloco.translate("pageTitle.preview"));
+
+  /** Header section classes: tighter padding and an earlier breakpoint for narrower hosts. */
+  protected readonly headerClasses = computed(() =>
+    this.compactHeader()
+      ? "relative hidden border-b border-(--stroke-neutral-disabled) py-(--spacing-3xs) pe-(--spacing-3xs) ps-(--spacing-xl) @min-md:block"
+      : "relative hidden border-b border-(--stroke-neutral-disabled) px-(--spacing-xl) py-(--spacing-md) @min-lg:block"
+  );
 
   protected readonly hasLabels = computed(() => {
     const article = this.article();

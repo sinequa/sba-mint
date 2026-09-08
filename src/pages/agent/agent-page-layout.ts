@@ -35,14 +35,15 @@ import { PrincipalStore, SelectionStore } from "@sinequa/atomic-angular";
 import { BreakpointObserverService, SheetComponent } from "@sinequa/galactik";
 // the resizable panels have no galactik equivalent yet (see GALACTIK_TOKENS_MIGRATION.md)
 import { ResizableHandleComponent, ResizablePanelComponent, ResizablePanelGroupComponent } from "@sinequa/ui";
-import { AgentPreview } from "./preview/agent-preview";
+import { injectTabletBreakpoint } from "@core/composables/inject-tablet-breakpoint";
+import { PreviewComponent } from "@shared/preview/preview";
 import { AgentDebugDirective } from "./directives/debug.directive";
 import { AgentSavedChatDirective } from "./directives/saved-chat.directive";
 
 @Component({
   selector: "app-agent-page-layout",
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [AgentInjector, ResizablePanelGroupComponent, ResizablePanelComponent, ResizableHandleComponent, AgentPreview, SheetComponent],
+  imports: [AgentInjector, ResizablePanelGroupComponent, ResizablePanelComponent, ResizableHandleComponent, PreviewComponent, SheetComponent],
   template: `
     <main class="relative flex flex-1">
       <ResizablePanelGroup>
@@ -67,7 +68,7 @@ import { AgentSavedChatDirective } from "./directives/saved-chat.directive";
              Also gated on the panel being open, where it used to sit in the DOM permanently and stay
              invisible through a flex-basis of exactly 0%. Two reasons that was not good enough:
 
-             agent-preview is never empty — with no selection it still renders a bare preview-content,
+             the preview panel is never empty — with no selection it still renders a bare preview-content,
              which shows "preview unavailable" — so the panel always had something to show as soon as
              it had any width. And its width is set by the group, from an effect that re-initialises
              the layout whenever the panel list changes; coming back from a mobile viewport recreates
@@ -82,7 +83,14 @@ import { AgentSavedChatDirective } from "./directives/saved-chat.directive";
           <ResizablePanel [defaultSize]="0" [minSize]="25">
             <div class="sticky top-14 h-full me-8">
               <div class="relative h-full">
-                <agent-preview class="absolute inset-4 w-full h-[calc(100%-2rem)] bg-(--bg-neutral-white) border-(--stroke-neutral-disabled) flex flex-col gap-2 rounded-(--radius-lg) border" (onClose)="closePreview()" />
+                <preview
+                  class="absolute inset-4 w-full h-[calc(100%-2rem)] border border-(--stroke-neutral-disabled) bg-(--layer-page-layer) shadow-(--shadow-3)"
+                  [showTabs]="false"
+                  [showAdvancedSearch]="false"
+                  [compactHeader]="true"
+                  [setPageTitle]="false"
+                  [navbarConfig]="{ showExpandButton: !tabletBreakpoint.isTabletOrMobile() }"
+                  (onClose)="closePreview()" />
               </div>
             </div>
           </ResizablePanel>
@@ -102,7 +110,7 @@ import { AgentSavedChatDirective } from "./directives/saved-chat.directive";
          the dialog from generating a box at all, top layer included. A leftover "hidden md:block"
          did exactly that on /search and kept the preview from ever opening below 768px.
 
-         No SheetHeader and no [closeButton]: agent-preview carries its own toolbar across the top,
+         No SheetHeader and no [closeButton]: the preview panel carries its own toolbar across the top,
          and the floating cross would land on its rightmost control. Its back button closes the
          panel. With no projected DialogTitle, [ariaLabel] is the panel's only accessible name. -->
     @if (isMobile()) {
@@ -112,7 +120,14 @@ import { AgentSavedChatDirective } from "./directives/saved-chat.directive";
         [class]="'rounded-none! border-0!'"
         [ariaLabel]="previewLabel()"
         (closeEnd)="closePreview()">
-        <agent-preview class="min-h-0 flex-1" (onClose)="previewSheet.close()" />
+        <preview
+          class="min-h-0 flex-1"
+          [showTabs]="false"
+          [showAdvancedSearch]="false"
+          [compactHeader]="true"
+          [setPageTitle]="false"
+          [navbarConfig]="{ showExpandButton: !tabletBreakpoint.isTabletOrMobile() }"
+          (onClose)="previewSheet.close()" />
       </Sheet>
     }
   `,
@@ -155,6 +170,9 @@ export class AgentPageLayoutComponent {
   private readonly principalStore = inject(PrincipalStore);
   private readonly agentsStore = inject(AgentsStore);
   private readonly transloco = inject(TranslocoService);
+  /** Drives `showExpandButton` — expanding to `PreviewDialogComponent` is too cramped in the
+   * ResizablePanel's narrow ~40% split at tablet width. */
+  protected readonly tabletBreakpoint = injectTabletBreakpoint();
   private readonly breakpointService = inject(BreakpointObserverService);
   private readonly injector = inject(Injector);
   private readonly panelGroup = viewChild(ResizablePanelGroupComponent);
@@ -174,7 +192,8 @@ export class AgentPageLayoutComponent {
    * Names the sheet — the open document, or the generic preview title when it has no name yet.
    *
    * The fallback carries real weight here: an agent selection often has no article at all, only an
-   * id (see `agent-preview`), so the title is missing for as long as the document is loading.
+   * id (see `PreviewComponent`'s own `id`/`article` gate), so the title is missing for as long as
+   * the document is loading.
    */
   protected readonly previewLabel = computed(() => this.selectionStore.article?.()?.title || this.transloco.translate("pageTitle.preview"));
 

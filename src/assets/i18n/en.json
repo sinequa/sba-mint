@@ -173,6 +173,16 @@
     "collapseSidebar": "Collapse sidebar",
     "expandSidebar": "Expand sidebar"
   },
+  "previewNavbar": {
+    "searchInDocument": "Search in document",
+    "hideSearch": "Hide search",
+    "copyPreviewLink": "Copy preview link",
+    "linkCopiedToClipboard": "Link copied to clipboard"
+  },
+  "previewTabs": {
+    "summarize": "Summary",
+    "discussion": "Discussion"
+  },
   "userMenu": {
     "tryNewLayout": "Try the new UI"
   },
