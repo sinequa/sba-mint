@@ -239,6 +239,37 @@ export function Facet({
 
 </CodeSample>
 
+## Restoring selection after a reload
+
+A reloaded search — a saved search, a shared URL, `sessionStorage` — carries its selection as `query.filters`,
+not as an `AggregationItem[]` you already had in memory at click time. `aggregationItemStrictCompare` cannot help
+here: it compares two *items*, and a filter leaf is not one — only its `value` and `display` are.
+
+`flattenLegacyFilterValues(filters)` flattens a `LegacyFilter` tree (`and`/`or`, the legacy `.filters` array) into
+the flat list of every leaf `value` and `display` it carries, so a plain membership check restores the same
+selection `aggregationItemStrictCompare` would have given at click time:
+
+```ts title="src/restore-selection.ts" partial
+import { flattenLegacyFilterValues } from "@sinequa/atomic";
+import type { Aggregation, LegacyFilter } from "@sinequa/atomic";
+
+function markSelected(aggregation: Aggregation, stored: LegacyFilter | undefined) {
+  const flattened = stored ? flattenLegacyFilterValues([stored]) : [];
+
+  for (const item of aggregation.items ?? []) {
+    // Same rule as aggregationItemStrictCompare: compare on display for a distribution
+    // bucket (or any valuesAreExpressions aggregation), on value otherwise.
+    const key = aggregation.valuesAreExpressions ? item.display : item.value;
+    item.$selected = flattened.includes(String(key ?? ""));
+  }
+}
+```
+
+This is what a facet built on `LegacyFilter`-shaped stored state — see [URL state](./url-state.mdx) — needs to
+highlight the right buckets again. A plain `item.value === filter.value` fails for a distribution: the stored
+filter only ever carries the bucket's numeric thresholds (`10240`, `102400`), never the expression the item
+itself holds.
+
 ## Loading more items
 
 `client.api.query.aggregate(aggregation, query, audit?, count?)` pages through one aggregation. It computes
@@ -420,7 +451,13 @@ For an aggregation whose `valuesAreExpressions` is set, two different items can 
 `display`. Comparing on `value` then selects the wrong one.
 
 `aggregationItemStrictCompare(aggregation, a, b)` compares on the right field for that aggregation. Use it for
-selection state.
+selection state held as `AggregationItem[]`.
+
+When the selection you are comparing against is a stored `LegacyFilter` instead — restoring state after a
+reload — there is no second item to hand `aggregationItemStrictCompare`, and comparing an item's `value` directly
+against the filter fails outright for a distribution: the filter only ever carries the bucket's numeric
+thresholds, never the expression the item holds. `flattenLegacyFilterValues` is the equivalent for that case —
+see [Restoring selection after a reload](#restoring-selection-after-a-reload).
 
 </Accordion>
 

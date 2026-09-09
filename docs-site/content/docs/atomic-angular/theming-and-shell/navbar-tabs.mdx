@@ -1,0 +1,163 @@
+---
+title: Navbar Tabs
+description: A tab bar generated from the Angular Router's own child-route configuration, with automatic overflow into a dropdown and optional per-tab result counts.
+icon: GalleryHorizontal
+---
+
+`<navbar-tabs>` renders one tab per child route of a given router `path` — there is no tab list to pass in,
+only a `data` object per route. The active tab tracks the current URL, and whatever doesn't fit collapses into
+a "⋮" menu instead of clipping.
+
+## Minimal example
+
+<CodeSample id="navbar-tabs-basic" title="Tabs generated from a router config">
+
+<Lang value="angular">
+
+```ts title="app.routes.ts"
+import { Routes } from "@angular/router";
+
+export const routes: Routes = [
+  {
+    path: "search",
+    children: [
+      { path: "all", data: { display: "All", wsQueryTab: "all", icon: "far fa-globe" } },
+      { path: "documents", data: { display: "Documents", wsQueryTab: "documents", icon: "far fa-file-alt", queryName: "documents-query" } },
+      { path: "people", data: { display: "People", wsQueryTab: "people", icon: "far fa-user" } },
+    ],
+  },
+];
+```
+
+```ts title="sample.component.ts"
+import { Component } from "@angular/core";
+import { NavbarTabsComponent } from "@sinequa/atomic-angular";
+
+@Component({
+  selector: "sample-component",
+  imports: [NavbarTabsComponent],
+  // Tabs come from the "search" route's children above — nothing else to pass.
+  template: `<navbar-tabs path="search" [showCount]="true" />`,
+})
+export class SampleComponent {}
+```
+
+</Lang>
+
+</CodeSample>
+
+Renders nothing when `path` has no matching child routes in the router config.
+
+## How it works
+
+```mermaid
+flowchart TD
+    RouterConfig["Router config children of path"] -- read by --> InjectNav[injectRouteNavigation]
+    InjectNav -- "tabs / currentPath / searchText" --> NavbarTabsComponent
+    NavbarTabsComponent -- renders --> TabList
+    TabList -- "one Tab per entry, overflowItem" --> Overflow[OverflowManagerDirective]
+    Overflow -- count --> VisibleCount["visibleTabCount signal"]
+    VisibleCount --> MoreTabs["moreTabs computed"]
+    TabList -- "last item, overflowStop" --> MoreButton["ellipsis more button"]
+    MoreButton -- opens --> MoreMenu["Menu moreTabsMenu"]
+    MoreMenu -- lists --> MoreTabs
+    TabList -- selectedTabChange --> OnSelectTab[onSelectTab]
+    MoreMenu -- MenuItem click --> NavigateToTab[navigateToTab]
+    OnSelectTab -- "path changed?" --> NavigateToTab
+    NavigateToTab --> RouterNav["Router navigate"]
+    RouterNav -- NavigationEnd --> InjectNav
+```
+
+Selection is a two-way `model` (`selectedTab`) kept in sync with `currentPath()` **one-way only** — an effect
+pushes `currentPath()` into `selectedTab`, never the reverse — so a click (which updates `selectedTab` before
+the URL actually changes) is not immediately overwritten by that same effect.
+
+### Where the counts and the persisted-filters behavior come from
+
+```mermaid
+flowchart TD
+    QueryParamsStore -- "text, tab" --> InjectNav[injectRouteNavigation]
+    ApplicationService -- routerConfig --> InjectNav
+    QueryService -- "result tabs, per-tab count" --> InjectNav
+    InjectNav -- "tabs with count" --> NavbarTabsComponent
+    AppStore -- "general features persistFiltersAcrossTabs" --> Persist["persistFiltersAcrossTabs computed"]
+    Persist -- "merge vs replace" --> QueryParamsHandling[getQueryParamsHandling]
+    NavbarTabsComponent -- "router navigate" --> Router
+    Router -- "NavigationEnd" --> InjectNav
+```
+
+A tab shows no badge at all (not a `0` badge) unless its `queryName` matches the current result's query name;
+it is disabled only once the matched count is exactly `0` — in the visible bar and in the overflow menu alike.
+
+## Options
+
+<TypeTable
+  type={{
+    path: {
+      type: "string",
+      default: '"search"',
+      description: "Router path segment whose child routes become tabs. Each child's data (display, wsQueryTab, icon, queryName) configures the tab.",
+    },
+    showCount: {
+      type: "boolean",
+      default: "true",
+      description: "Shows a result-count badge per tab, matched by queryName/wsQueryTab. A tab with a matched count of exactly 0 is disabled.",
+    },
+    noTruncate: {
+      type: "boolean",
+      default: "true",
+      description: "true: labels never clip, non-fitting tabs overflow into the menu. false: labels truncate with an ellipsis inside a fixed-width tab.",
+    },
+    minTabWidth: {
+      type: "string | undefined",
+      description: "Explicit minimum width in truncate mode (noTruncate=false), overriding the automatic minimum.",
+    },
+    ariaLabel: {
+      type: "string | undefined",
+      description: 'Accessible name of the tab list. Defaults to the translated "navbarTabs.tabs" — override when a page holds several tab lists.',
+    },
+  }}
+/>
+
+No outputs — tab activation navigates through the Angular `Router` directly.
+
+## Pitfalls
+
+<Accordions>
+
+<Accordion title="The overflow ('⋮') button doesn't respond to arrow keys the way the tabs do">
+
+Expected: `Tabs`/`TabList`/`Tab` (`@sinequa/galactik`) delegate ARIA roles, keyboard navigation and roving
+`tabindex` to `@angular/aria/tabs` via `hostDirectives` — but the "more" button is deliberately never
+registered as a `Tab`, so it does not participate in arrow-key navigation between tabs. It is still reachable:
+it is the last child of `TabList` (inside the same pill, not floating beside it) and opens its menu on click,
+Enter or Space.
+
+</Accordion>
+
+<Accordion title="A tab shows a '0' badge instead of no badge at all">
+
+That only happens when its `queryName`/`wsQueryTab` genuinely matches the current result and the matched count
+is `0` — which also disables it. If you expected no badge instead, check the tab's `data.queryName` against
+the query the result actually came from; a mismatch shows no badge (not a `0` one), so a `0` badge is never a
+false positive.
+
+</Accordion>
+
+<Accordion title="Filters/sort disappear after switching tabs">
+
+Depends on the app-wide `general.features.persistFiltersAcrossTabs` flag. When it is off (the default), tab
+navigation replaces the query params from scratch — filters, sort, selected id and page are explicitly cleared.
+Turn the flag on to merge instead, keeping those params across a tab change.
+
+</Accordion>
+
+</Accordions>
+
+## What's next
+
+<Cards>
+  <Card title="Theme" href="./theme.mdx">
+    Register and apply a color theme, the other piece of the application shell.
+  </Card>
+</Cards>

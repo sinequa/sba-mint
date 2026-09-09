@@ -33,6 +33,7 @@ task, and every one of them either points at the guide that uses it or says why 
 | `resolveAggregationCount` · `aggregationHasMore` | The page size, and whether more remain | The server returns `count + 1` items when more exist. Never compare for equality |
 | `suggestionsToTreeAggregationNodes` | `TreeAggregationNode[]` | Rendering a tree facet from autocomplete answers |
 | `aggregationItemStrictCompare` | `boolean` | Identity of two facet items — value and path, not display |
+| `flattenLegacyFilterValues(filters)` | `string[]` | Every leaf `value`/`display` in a `LegacyFilter` tree — restores `$selected` from a stored or URL filter |
 
 [Reading a result](../core/result.mdx) · [Aggregations](../search/aggregations.mdx) ·
 [Paging](../search/text-and-paging.mdx)

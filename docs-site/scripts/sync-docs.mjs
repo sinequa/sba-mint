@@ -106,13 +106,35 @@ const MODULES = [
   },
   {
     name: "atomic-angular",
-    dir: path.join(siblings, "atomic-angular", "projects", "atomic-angular", "docs"),
+    // Le CONTENU, pas la racine du paquet — meme raison que pour atomic : la racine
+    // porte aussi README.md, DOCS-PLAYBOOK.md, scripts/ et typecheck/.
+    dir: path.join(siblings, "atomic-angular", "projects", "atomic-angular", "docs", "content"),
     into: "atomic-angular",
-    transform: true,
+    // Plus de transformation depuis la reecriture de sa documentation au format
+    // DOCS-PLAYBOOK.md (MDX natif, frontmatter complet) — meme regime que atomic.
+    transform: false,
     required: false,
-    metas: "aggregator",
+    metas: "source",
     rootMeta: "aggregator",
-    owns: rel => rel.startsWith("atomic-angular/")
+    owns: rel => rel.startsWith("atomic-angular/"),
+    components: {
+      dir: path.join(siblings, "atomic-angular", "projects", "atomic-angular", "docs", "components"),
+      into: path.join("app", "components", "docs", "atomic-angular")
+    }
+  },
+  {
+    name: "galactik",
+    dir: path.join(siblings, "atomic-angular", "projects", "galactik", "docs", "content"),
+    into: "galactik",
+    transform: false,
+    required: false,
+    metas: "source",
+    rootMeta: "aggregator",
+    owns: rel => rel.startsWith("galactik/"),
+    components: {
+      dir: path.join(siblings, "atomic-angular", "projects", "galactik", "docs", "components"),
+      into: path.join("app", "components", "docs", "galactik")
+    }
   }
 ];
 

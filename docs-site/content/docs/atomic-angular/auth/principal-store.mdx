@@ -1,0 +1,89 @@
+---
+title: Principal store
+description: The signed-in user's data, loaded once and shared through a signal store — initials, admin status, and user-override state.
+icon: UserRound
+---
+
+`PrincipalStore` holds the authenticated user's data — name, email, administrator status, password expiry —
+loaded once via `initialize()` and shared by every consumer through NgRx Signals.
+
+## Minimal example
+
+<CodeSample id="principal-store-basic" title="Reading the signed-in user's name and initials">
+
+<Lang value="angular">
+
+```ts title="user-badge.component.ts"
+import { Component, inject } from "@angular/core";
+import { PrincipalStore } from "@sinequa/atomic-angular";
+
+@Component({
+  selector: "user-badge",
+  template: `<span>{{ principal.fullName() }} ({{ principal.initials() }})</span>`,
+})
+export class UserBadgeComponent {
+  protected readonly principal = inject(PrincipalStore);
+}
+```
+
+</Lang>
+
+</CodeSample>
+
+## How it works
+
+`initialize()` fetches the principal through the shared client (so it goes through the same auth handling as
+the rest of `@sinequa/atomic` — cookies included, and the SSO-aware auto-authentication flag) and patches the
+store. Concurrent calls — a guard awaiting the fetch while another initialization is already in flight — share
+the same promise rather than issuing two requests.
+
+```mermaid
+flowchart TD
+    Call["initialize()"] --> Pending{"a fetch already in flight?"}
+    Pending -->|yes| Await["return the same promise"]
+    Pending -->|no| State["patchState: loading"]
+    State --> Fetch["client.api.principal.get()"]
+    Fetch -->|ok| Loaded["patchState: loaded, principal fields set"]
+    Fetch -->|error| Err["patchState: error, rethrow"]
+```
+
+## Options
+
+<TypeTable
+  type={{
+    allowUserOverride: { type: "Signal<boolean>", description: "isAdministrator() and not userOverrideActive() — whether impersonation can be started." },
+    isOverridingUser: { type: "Signal<boolean>", description: "Whether an admin impersonation is currently active." },
+    initials: { type: "Signal<string>", description: "Uppercase initials derived from fullName — empty string with no name loaded." },
+    state: { type: '"initial" | "loading" | "loaded" | "error"', description: "Load state, read by AuthGuard to decide whether to (re)initialize." },
+    "initialize()": { type: "() => Promise<void>", description: "Fetches and patches the principal. De-duplicates concurrent calls." },
+  }}
+/>
+
+## Pitfalls
+
+<Accordions>
+
+<Accordion title="A component reads stale principal fields right after sign-in">
+
+Read `state()` before trusting the other fields, or await `initialize()` yourself — a freshly-mounted
+component may render before the store's own `initialize()` call (typically from `AuthGuard`) has resolved.
+
+</Accordion>
+
+<Accordion title="PrincipalService.getPrincipal() is still imported somewhere">
+
+`PrincipalService` is deprecated in favor of this store and will be removed in a future version — read
+`inject(PrincipalStore)` and the fields directly, or `getState(PrincipalStore)` for a plain snapshot, instead
+of subscribing to an `Observable`.
+
+</Accordion>
+
+</Accordions>
+
+## What's next
+
+<Cards>
+  <Card title="AuthGuard" href="./auth-guard.mdx">
+    The guard that loads this store before letting a protected route through.
+  </Card>
+</Cards>

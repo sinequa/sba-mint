@@ -1,0 +1,63 @@
+---
+title: ThemeSelector
+description: A menu, opened from your own trigger content, listing every registered theme for a scope and switching it on click.
+icon: Palette
+---
+
+`<theme-selector>` projects whatever you put inside it as the menu's trigger button — there is no default
+label or icon — and opens a menu of every theme registered for the given `scope`, each row swatched with that
+theme's `primary` color.
+
+## Minimal example
+
+<CodeSample id="theme-selector-basic" title="A named trigger opening the theme menu">
+
+<Lang value="angular">
+
+```ts title="sample.component.ts"
+import { Component } from "@angular/core";
+import { ThemeSelectorComponent } from "@sinequa/atomic-angular";
+
+@Component({
+  selector: "sample-component",
+  imports: [ThemeSelectorComponent],
+  template: `<theme-selector scope="main">Theme</theme-selector>`,
+})
+export class SampleComponent {}
+```
+
+</Lang>
+
+</CodeSample>
+
+## Options
+
+<TypeTable
+  type={{
+    scope: { type: "string", description: "Required. Which ThemeStore scope this selector reads from and writes to." },
+    showPrivate: { type: "boolean", default: "false", description: "Include themes flagged private in the menu." },
+    selectedTheme: { type: "model<string | undefined>", description: "Two-way — the active theme's name, kept in sync with the scope." },
+  }}
+/>
+
+## Pitfalls
+
+<Accordions>
+
+<Accordion title="The trigger button renders empty">
+
+`<theme-selector>` has no default trigger content — its template is `<button [menuTrigger]="…"><ng-content /></button>`.
+Project a label, an icon, or both between the tags; an empty `<theme-selector scope="main" />` is a button with
+nothing to click on.
+
+</Accordion>
+
+</Accordions>
+
+## What's next
+
+<Cards>
+  <Card title="ThemeToggle" href="./theme-toggle.mdx">
+    A light/dark switch for the same scope.
+  </Card>
+</Cards>

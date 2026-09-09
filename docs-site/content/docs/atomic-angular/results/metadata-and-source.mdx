@@ -1,0 +1,98 @@
+---
+title: Metadata & Source
+description: Two small, read-only display components for a result row — an article field rendered as a row of tags, and the icon identifying which source or collection a document came from.
+icon: Tags
+---
+
+Two components that each render one property of an `Article`, nothing more — no interaction, no state.
+
+## Metadata
+
+Renders one `Article` field — `author`, a list of tags, anything array-shaped or scalar — as a row of `Tag`s.
+
+<CodeSample id="metadata-basic" title="Authors, capped at three">
+
+<Lang value="angular">
+
+```ts title="result-row.component.ts"
+import { Component, input } from "@angular/core";
+import { MetadataComponent } from "@sinequa/atomic-angular";
+import type { Article } from "@sinequa/atomic";
+
+@Component({
+  selector: "result-row",
+  imports: [MetadataComponent],
+  template: `<metadata variant="secondary" [article]="article()" metadata="author" [limit]="3" />`,
+})
+export class ResultRowComponent {
+  readonly article = input.required<Article>();
+}
+```
+
+</Lang>
+
+</CodeSample>
+
+<TypeTable
+  type={{
+    article: { type: "Article", description: "Required." },
+    metadata: { type: "string", description: "Required. Key of the article field to display." },
+    limit: { type: "string | number | undefined", description: "Maximum number of tags shown. All shown by default." },
+    variant: { type: '"primary" | "secondary"', default: '"primary"', description: "Soft fill or outline." },
+    scheme: { type: "TagVariants[\"scheme\"]", default: '"sage"', description: "Any of Tag's 12 color schemes." },
+    size: { type: '"xs" | "sm" | "md"', default: '"xs"' },
+  }}
+/>
+
+## Source
+
+Resolves and displays the icon for a document's collection, source or connector, from
+`AppStore`'s `sources` configuration.
+
+<CodeSample id="source-basic" title="A collection's icon">
+
+<Lang value="angular">
+
+```ts title="result-row.component.ts"
+import { Component } from "@angular/core";
+import { SourceComponent } from "@sinequa/atomic-angular";
+
+@Component({
+  selector: "result-row",
+  imports: [SourceComponent],
+  template: `<source [collection]="['collection/myCollection']" connector="myConnector" />`,
+})
+export class ResultRowComponent {}
+```
+
+</Lang>
+
+</CodeSample>
+
+<TypeTable
+  type={{
+    collection: { type: "string[]", description: 'Collection path segments, e.g. ["collection/myCollection"].' },
+    connector: { type: "string", description: "Connector name." },
+  }}
+/>
+
+Resolution order: collection, then source, then connector — provide at least one. Configure overrides through
+the `sources` customization JSON:
+
+```json title="sources customJSON" partial
+{
+  "collection": { "Documents/Set1": { "iconClass": "fa-kit fa-sharepoint" } },
+  "source": { "Sharepoint": { "iconClass": "fa-kit fa-sharepoint" } },
+  "connector": { "crawler": { "iconPath": "your/image/path.png" } }
+}
+```
+
+An `iconPath` renders an `<img>`; otherwise `iconClass` is applied to an `<i>` element.
+
+## What's next
+
+<Cards>
+  <Card title="Sponsored Results" href="./sponsored-results.mdx">
+    Another small, configuration-driven display component.
+  </Card>
+</Cards>

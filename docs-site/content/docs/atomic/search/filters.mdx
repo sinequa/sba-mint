@@ -501,6 +501,11 @@ export function migrate(stored: LegacyFilter[]): Filter | undefined {
 }
 ```
 
+Converting to `Filter` is for the query you send — it drops `name`/`display`, which the migrated shape has no
+room for. To highlight the right facet items back from that same stored state, flatten the `LegacyFilter` itself
+with `flattenLegacyFilterValues` instead of the converted `Filter`; see
+[Restoring selection after a reload](./aggregations.mdx#restoring-selection-after-a-reload).
+
 ## Operators
 
 <TypeTable

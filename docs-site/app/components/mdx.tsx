@@ -8,8 +8,10 @@ import { TypeTable } from "fumadocs-ui/components/type-table";
 import defaultMdxComponents from "fumadocs-ui/mdx";
 import type { MDXComponents } from "mdx/types";
 import { Mermaid } from "@/components/mdx/mermaid";
-// Recopies depuis le paquet de documentation d'atomic par scripts/sync-docs.mjs.
+// Recopies depuis le paquet de documentation de chaque librairie par scripts/sync-docs.mjs.
 import { atomicDocsComponents } from "@/components/docs/atomic/mdx-components";
+import { atomicAngularDocsComponents } from "@/components/docs/atomic-angular/mdx-components";
+import { galactikDocsComponents } from "@/components/docs/galactik/mdx-components";
 
 // `defaultMdxComponents` fournit deja Callout, Cards/Card et CodeBlockTabs, donc
 // les pages n'ont rien a importer pour les utiliser.
@@ -36,11 +38,14 @@ import { atomicDocsComponents } from "@/components/docs/atomic/mdx-components";
 export function getMDXComponents(components?: MDXComponents) {
   return {
     ...defaultMdxComponents,
-    // Les composants qui voyagent avec le contenu d'atomic : son selecteur de langage,
-    // son ApiTable et son FilterPlayground, plus les memes composants fumadocs-ui que
+    // Les composants qui voyagent avec le contenu de chaque librairie : leur selecteur de
+    // langage (mono-langage pour atomic-angular/galactik, qui masquent le picker),
+    // atomic's ApiTable/FilterPlayground, plus les memes composants fumadocs-ui que
     // ci-dessous. Etale avant eux, donc ce fichier reste l'arbitre en cas de collision —
     // et apres les valeurs par defaut, pour qu'il ne puisse pas ecraser Callout ni Cards.
     ...atomicDocsComponents,
+    ...atomicAngularDocsComponents,
+    ...galactikDocsComponents,
     Accordion,
     Accordions,
     DynamicCodeBlock,

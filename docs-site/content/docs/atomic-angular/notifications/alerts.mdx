@@ -1,0 +1,180 @@
+---
+title: Alerts
+description: List, reorder and delete a user's search alerts, and create or edit one through a callable Signal Forms dialog.
+icon: BellRing
+---
+
+An alert is a saved query the server re-runs on a schedule — a frequency, the weekdays it repeats on, a time of
+day. `<Alerts>` lists, reorders and deletes them; `AlertForm` opens the dialog that creates or edits one.
+
+<Callout title="Concept — alert">
+Unlike a saved search a user re-runs by hand, an alert is re-run **by the server** on a schedule, and (depending
+on how the deployment is configured) can notify the user out of band when new matches appear.
+</Callout>
+
+## Minimal example
+
+<CodeSample id="alerts-basic" title="The list, and opening the create dialog">
+
+<Lang value="angular">
+
+<Tabs items={["sample.component.ts"]}>
+
+<Tab value="sample.component.ts">
+
+```ts title="sample.component.ts"
+import { Component, inject, Injector } from "@angular/core";
+import { AlertForm, AlertsComponent } from "@sinequa/atomic-angular";
+
+@Component({
+  selector: "sample-component",
+  imports: [AlertsComponent],
+  template: `
+    <Alerts />
+    <button type="button" (click)="createAlert()">New alert</button>
+  `,
+})
+export class SampleComponent {
+  private readonly injector = inject(Injector);
+
+  protected async createAlert() {
+    // Omit the index to create; pass one to edit UserSettingsStore.alerts()[index].
+    await AlertForm.call(undefined, { injector: this.injector });
+  }
+}
+```
+
+</Tab>
+
+</Tabs>
+
+</Lang>
+
+</CodeSample>
+
+`AlertForm` is a callable, not a component — there is nothing to place in a template and no `opened` flag to
+drive. The returned promise resolves with the `DialogEvent` that closed it: `"dialog-confirm"` when the alert
+was saved, `"dialog-cancel"` otherwise.
+
+## How it works
+
+```mermaid
+flowchart TD
+    List[AlertsComponent] -- "click a row" --> Call["AlertForm.call(index)"]
+    List -- create --> CallNew["AlertForm.call(undefined)"]
+    Call --> Dialog[AlertDialog]
+    CallNew --> Dialog
+    Dialog --> FormEl["form formRoot=alertForm"]
+    FormEl --> Name["input formField=name"]
+    FormEl --> Freq["Select formField=frequency"]
+    FormEl --> Days["fieldset, 7 checkbox formField=days.key"]
+    FormEl --> Time["input type=time formField=time"]
+    FormEl --> Active["checkbox formField=active"]
+    FormEl -- submit --> Action["submission.action — create or update"]
+    Dialog -- execute --> Replay[replay the stored query]
+```
+
+```mermaid
+flowchart TD
+    USS[UserSettingsStore] -- alerts --> List[AlertsComponent]
+    USS -- "alerts index" --> Model["alertModel seeded"]
+    Model --> Tree["form field tree"]
+    Tree -- "submit, create mode" --> Create["UserSettingsStore.createAlert"]
+    Tree -- "submit, edit mode" --> Update["UserSettingsStore.updateAlert"]
+    QPS[QueryParamsStore] -- getQuery --> Tree
+    QS[QueryService] -- "search, edit mode" --> CUQ["canUpdateQuery"]
+    List -- "drag and drop" --> UpdateAll["UserSettingsStore.updateAlerts"]
+```
+
+The whole dialog is one Signal Forms field tree (`[formRoot]`), and the Confirm button **is** the form's
+`submit` — there is no separate click handler that reads the model and calls a service. The seven weekday
+checkboxes bind to plain booleans, one field each; `Alert.Days` (the bitfield the server actually stores) only
+exists at the edges, folded by `flagsFromWeekdays()`/unfolded by `weekdaysFromFlags()`.
+
+## Recipes
+
+### Editing an existing alert
+
+<CodeSample id="alerts-edit" title="Opening the dialog on a specific alert">
+
+<Lang value="angular">
+
+```ts title="sample.component.ts"
+import { Component, inject, Injector, input } from "@angular/core";
+import { AlertForm } from "@sinequa/atomic-angular";
+
+@Component({
+  selector: "alert-row",
+  template: `<button type="button" (click)="edit()">Edit</button>`,
+})
+export class AlertRowComponent {
+  readonly index = input.required<number>();
+  private readonly injector = inject(Injector);
+
+  protected async edit() {
+    const result = await AlertForm.call(this.index(), { injector: this.injector });
+    if (result === "dialog-confirm") {
+      // The row's own display already reflects the store — nothing else to do here.
+    }
+  }
+}
+```
+
+</Lang>
+
+</CodeSample>
+
+## Options
+
+<TypeTable
+  type={{
+    AlertFormModel: {
+      type: "{ name: string; frequency: Alert.Frequency | null; days: Record<WeekdayKey, boolean>; time: string; active: boolean }",
+      description: 'The dialog\'s field-tree model. frequency includes null because that is the Select\'s empty state.',
+    },
+    "weekdaysFromFlags(mask)": { type: "(mask: Alert.Days) => Record<WeekdayKey, boolean>", description: "Splits the stored bitfield into the seven form booleans." },
+    "flagsFromWeekdays(days)": { type: "(days: Record<WeekdayKey, boolean>) => Alert.Days", description: "Folds the seven form booleans back into the bitfield the server stores." },
+  }}
+/>
+
+Neither component takes an input. `AlertsComponent` reads its list from `UserSettingsStore`; `AlertDialog`
+receives its index through the callable's props and reports only through the resolved promise.
+
+## Pitfalls
+
+<Accordions>
+
+<Accordion title="Setting frequency to Daily (value 0) behaves like nothing was selected">
+
+Not a bug: the model's empty state is `null`, never `undefined` — `undefined` would orphan the `Select` control
+under Signal Forms (`NG01902`) — and `required()` on the field correctly treats `null`, not `0`, as empty.
+`Alert.Frequency.Daily` being `0` is handled correctly precisely because the check is against `null`.
+
+</Accordion>
+
+<Accordion title="The Confirm button is clickable on an invalid form">
+
+Deliberate. A disabled `submit` never fires `submit()`, which is what marks every field touched and reveals
+validation messages — and the weekday `<fieldset>` has no other way to become touched, since the galactik
+`Checkbox` emits no `touch` output on its own. Leaving Confirm enabled is what lets a user discover which field
+is missing.
+
+</Accordion>
+
+<Accordion title="A plain <button> inside the dialog submits the form unexpectedly">
+
+`ButtonComponent` is a directive on the bare `button` selector and does not set `type` for you — a button left
+untyped inside a `<form>` submits it by default HTML behavior. Every button in this dialog other than Confirm
+needs an explicit `type="button"`.
+
+</Accordion>
+
+</Accordions>
+
+## What's next
+
+<Cards>
+  <Card title="Cross-cutting interceptors" href="../integration/interceptors.mdx">
+    Where a failed request's own error notifications come from.
+  </Card>
+</Cards>

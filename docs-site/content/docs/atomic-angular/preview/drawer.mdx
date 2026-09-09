@@ -1,0 +1,28 @@
+---
+title: Drawer (deprecated)
+description: The legacy drawer/drawer-stack family — fully deprecated, kept only for backward compatibility.
+icon: PanelRight
+---
+
+`DrawerComponent`, `DrawerService`, `DrawerStackComponent`, `DrawerStackService`, `DrawerNavbarComponent` and
+`DrawerPreviewComponent` are all marked `@deprecated we do not use it anymore` directly in their source, and
+none of them are referenced anywhere else in this library or in the demo application. They are still exported
+from `@sinequa/atomic-angular` for backward compatibility only.
+
+<Callout title="What replaced it">
+The stacked-panel UI this family built has been replaced by the standalone `AdvancedFiltersComponent`
+(`features/advanced-filters/`) and `AdvancedSearch` (`features/advanced-search/`) — neither of which is covered
+in this section yet (see the note at the end of this page).
+</Callout>
+
+Do not build on `DrawerComponent`/`DrawerStackComponent` for new code. If you are maintaining an application
+still using them, `DrawerComponent` sets up a three-column grid (backdrop, content, an extended section sized
+by `--drawer-subdrawer-width`) that a subclass renders into with no template of its own; `DrawerStackComponent`
+manages a bounded stack of such drawers (`DRAWER_STACK_MAX_COUNT` rendered at once, older ones kept as history
+and reinstantiated once the stack shrinks). Neither behavior is demonstrated here — consult the source directly
+for the exact contract before touching either one.
+
+<Callout title="Migration gap in this documentation">
+`AdvancedFiltersComponent` and `AdvancedSearch` — the drawer family's real successors — are not assigned to any
+domain in the current migration plan. Flagged for the migration's coordinator rather than resolved here.
+</Callout>

@@ -1,0 +1,15 @@
+{
+  "title": "Integration",
+  "pages": [
+    "atomic-client",
+    "atomic-scope",
+    "atomic-notifications",
+    "bootstrap-app",
+    "interceptors",
+    "pipes",
+    "utils",
+    "services",
+    "query-name-resolver"
+  ],
+  "pagesIndex": "index"
+}
