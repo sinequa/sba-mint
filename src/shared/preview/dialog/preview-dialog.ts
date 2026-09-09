@@ -2,7 +2,7 @@ import { Component, computed, DestroyRef, effect, inject, signal, viewChild } fr
 import { TranslocoPipe } from "@jsverse/transloco";
 import { getState } from "@ngrx/signals";
 import { Article, CCApp, Query } from "@sinequa/atomic";
-import { AdvancedSearch, AppStore, focusWhenReady, PreviewContentComponent, PreviewService, SelectionStore } from "@sinequa/atomic-angular";
+import { AdvancedSearchTabs, AppStore, focusWhenReady, PreviewContentComponent, PreviewService, SelectionStore } from "@sinequa/atomic-angular";
 import {
   ButtonComponent,
   DialogComponent,
@@ -41,7 +41,7 @@ import { AssistantComponent } from "@pages/assistant";
     PreviewContentComponent,
     TranslocoPipe,
     AssistantComponent,
-    AdvancedSearch,
+    AdvancedSearchTabs,
     ChevronsRightIcon,
     ChevronsLeftIcon,
     CommentsIcon,

@@ -1,13 +1,7 @@
 <!-- `relative` only anchors the floating panel below. Nothing here may carry an `overflow`: see the
      clip box comment further down. -->
 <div class="relative flex max-w-[inherit] flex-col">
-  <preview-navbar
-    class="block border-b border-(--stroke-neutral-disabled)"
-    [isPrimary]="!conversion() || conversion()!.primary === true || conversion()!.conversion?.isPrimary === true"
-    [(extended)]="extended"
-    [article]="article()"
-    [config]="resolvedNavbarConfig()"
-    (onClose)="onClose.emit()" />
+  <preview-navbar class="block border-b border-(--stroke-neutral-disabled)" [article]="article()" [config]="navbarConfig()" (onClose)="onClose.emit()" />
 
   <div class="@container relative flex h-full flex-col gap-(--spacing-4xs)">
     @if (id()) {
@@ -69,45 +63,15 @@
       }
       @if (showTabs()) {
         <!-- Tab Navigation only if the "display summary is available " -->
-        <preview-tabs class="h-full rounded-b-(--radius-lg) bg-(--page-on-layer) pb-0.5" (onConversionSelect)="conversion.set($event)" />
+        <preview-tabs
+          class="h-full rounded-b-(--radius-lg) bg-(--page-on-layer) pb-0.5"
+          [showAdvancedSearch]="showAdvancedSearch()"
+          (onConversionSelect)="conversion.set($event)" />
       } @else {
-        <preview-content class="min-h-0 flex-1" (onConversionSelect)="conversion.set($event)" />
+        <preview-content class="min-h-0 flex-1" [showSearchActions]="showAdvancedSearch()" (onConversionSelect)="conversion.set($event)" />
       }
     } @else {
       <preview-content class="h-full" />
     }
   </div>
-
-  @if (showAdvancedSearch()) {
-    <!-- advanced search — floating slide-in panel, same pattern as the search page left filters drawer.
-         It overlays the document instead of taking a grid column: the iframe keeps its size when the
-         panel opens, so no reflow of the previewed document (which froze the UI on large documents).
-
-         The clip box that hides the collapsed panel is a sibling of the document, never an ancestor of
-         the iframe. An `overflow` on the iframe's ancestor chain becomes a scroll container, and the
-         converter's fragment navigation (`location.href = "#page"`, our next-page action) scrolls it —
-         a scroll that then propagates out of the iframe up to the host window (ES-31592).
-         `pointer-events-none` keeps the document clickable underneath, `clip` never scrolls. -->
-    <div class="pointer-events-none absolute inset-0 z-30 overflow-clip">
-      <aside
-        class="pointer-events-auto absolute inset-y-0 right-0 w-80 max-w-full p-(--spacing-xs) transition-transform duration-300 ease-out"
-        [class.translate-x-full]="!extended()"
-        [inert]="!extended()">
-        <!-- --radius-lg, the radius of the dialog surfaces, of the preview box on the search page and
-             of the filters drawer this panel mirrors — one corner for every floating surface. -->
-        <div
-          class="flex h-full w-full flex-col rounded-(--radius-lg) border border-(--stroke-neutral-disabled) bg-(--bg-neutral-white) py-(--spacing-xs) shadow-(--shadow-2)">
-          <!-- ps-6/pe-3 mirror advanced-search own side padding, so the title lines up with its input -->
-          <div class="flex items-center justify-between ps-(--spacing-xl) pe-(--spacing-xs)">
-            <span class="font-semibold">{{ "previewNavbar.searchInDocument" | transloco }}</span>
-            <button variant="tertiary" [iconOnly]="true" size="sm" (click)="extended.set(false)" [attr.aria-label]="'close' | transloco">
-              <xmark-icon />
-            </button>
-          </div>
-          <!-- the single scroll container lives on the host; advanced-search brings its own side padding -->
-          <advanced-search class="block min-h-0 flex-1 overflow-y-auto" [article]="article()" previewStrategy="replace" />
-        </div>
-      </aside>
-    </div>
-  }
 </div>

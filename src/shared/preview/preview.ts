@@ -13,11 +13,9 @@ import {
   signal,
   viewChild
 } from "@angular/core";
-import { EventManager } from "@angular/platform-browser";
 import { provideTranslocoScope, TranslocoPipe, TranslocoService } from "@jsverse/transloco";
 import { Article as A, LegacyFilter } from "@sinequa/atomic";
 import {
-  AdvancedSearch,
   ApplicationService,
   AppStore,
   CConverter,
@@ -30,9 +28,6 @@ import {
   SelectionStore,
   TranslocoDateImpurePipe
 } from "@sinequa/atomic-angular";
-import { ButtonComponent } from "@sinequa/galactik";
-// icons have no galactik equivalent yet — see GALACTIK_TOKENS_MIGRATION.md
-import { XMarkIcon } from "@sinequa/ui";
 import { PreviewNavbarComponent, PreviewNavbarConfig } from "./preview-navbar/preview-navbar";
 import { PreviewTabsComponent } from "./preview-tabs/preview-tabs";
 
@@ -48,7 +43,6 @@ type Article = A & {
  * <preview></preview>
  * ```
  * This component displays the preview of the selected article along with its navigation bar and tabs.
- * It also manages the extended view state for the preview.
  *
  */
 @Component({
@@ -58,10 +52,7 @@ type Article = A & {
     PreviewNavbarComponent,
     PreviewTabsComponent,
     PreviewHeaderComponent,
-    AdvancedSearch,
     PreviewContentComponent,
-    ButtonComponent,
-    XMarkIcon,
     TranslocoPipe,
     TranslocoDateImpurePipe,
     DocumentLocatorComponent,
@@ -106,25 +97,17 @@ export class PreviewComponent {
 
   /** `false` for a narrower host (e.g. /chat's ResizablePanel) without preview/summary/discussion tabs — renders `<preview-content>` directly instead. */
   readonly showTabs = input(true);
-  /** `false` hides the floating "search in document" panel entirely (and, unless overridden in `navbarConfig`, its toolbar toggle). */
+  /** `false` hides the search-in-document pill (and its popover) entirely. */
   readonly showAdvancedSearch = input(true);
-  /** `PreviewNavbarConfig` overrides merged on top of a `showSearchButton` default derived from `showAdvancedSearch`. */
+  /** `PreviewNavbarConfig` overrides for `<preview-navbar>` (open/expand buttons). */
   readonly navbarConfig = input<PreviewNavbarConfig>({});
   /** `true` for a narrower host — tighter header padding, and the metadata row shows from `@min-md` instead of `@min-lg`. */
   readonly compactHeader = input(false);
   /** `false` stops the previewed document from hijacking the browser tab title (e.g. /chat, which keeps its own title). */
   readonly setPageTitle = input(true);
 
-  protected readonly resolvedNavbarConfig = computed<PreviewNavbarConfig>(() => ({
-    showSearchButton: this.showAdvancedSearch(),
-    ...this.navbarConfig()
-  }));
-
   /* models used by inner components */
   protected readonly loading = computed(() => !this.previewservice.DOMContentLoaded());
-
-  /* opens the floating advanced-search panel, overlaid on top of the document (never resizes it) */
-  protected readonly extended = signal(false);
 
   /** The structural gate: set synchronously on selection, well before `article` resolves, so
    * `<preview-content>`/`<preview-tabs>` never gets destroyed/recreated mid-load. */
@@ -186,7 +169,6 @@ export class PreviewComponent {
   }
 
   conversion = signal<CConverter | undefined>(undefined);
-  eventManager = inject(EventManager);
   host = inject(ElementRef<HTMLElement>);
   document = inject(DOCUMENT);
   private readonly injector = inject(Injector);
@@ -207,27 +189,6 @@ export class PreviewComponent {
       if (!this.selectionStore.article?.()) return;
       if (this.insideDialog()) return;
       afterNextRender(() => this.host.nativeElement.focus({ preventScroll: true }), { injector: this.injector });
-    });
-
-    afterNextRender(() => {
-      // listen on the body, not on the panel: opening it from the navbar leaves the focus on the toggle button.
-      // keydown, not keyup, so preventDefault still cancels the browser default action.
-      const removeEscapeListener = this.eventManager.addEventListener(this.document.body, "keydown", (event: KeyboardEvent) => {
-        if (event.key !== "Escape") return;
-
-        // Only the floating advanced-search panel is handled here. Closing the preview itself used
-        // to be this listener's job too, through the SheetService of @sinequa/ui; the panel is now
-        // a native <dialog>, which the browser closes on Escape from anywhere. On the search page,
-        // where the preview is an inline panel and not a sheet, that call did nothing anyway —
-        // measured before removing it.
-        // Escape inside the panel input[type=search] would otherwise clear the field: closing is all we want
-        if (this.extended()) {
-          event.preventDefault();
-          this.extended.set(false);
-        }
-      });
-
-      destroyRef.onDestroy(() => removeEscapeListener());
     });
 
     // if the scrollTo event is emitted, set the active tab to preview if the active tab is not already preview

@@ -1,5 +1,5 @@
 import { NgComponentOutlet } from "@angular/common";
-import { Component, computed, DestroyRef, effect, inject, output, signal, viewChild } from "@angular/core";
+import { Component, computed, DestroyRef, effect, inject, input, output, signal, viewChild } from "@angular/core";
 import { TranslocoPipe } from "@jsverse/transloco";
 import { Article } from "@sinequa/atomic";
 import { CConverter, PreviewContentComponent, PREVIEW_ASSISTANT_COMPONENT, SelectionStore } from "@sinequa/atomic-angular";
@@ -102,7 +102,7 @@ export type PreviewTab = "summary" | "preview" | "discussion";
 
         <!-- Preview Tab Content -->
         <TabPanel value="preview" class="absolute inset-0 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-(--stroke-focus)">
-          <preview-content class="h-full" (onConversionSelect)="onConversionChange($event)" />
+          <preview-content class="h-full" [showSearchActions]="showAdvancedSearch()" (onConversionSelect)="onConversionChange($event)" />
         </TabPanel>
       </div>
     </Tabs>
@@ -116,6 +116,10 @@ export class PreviewTabsComponent {
   protected readonly getAssistantSlot = inject(PREVIEW_ASSISTANT_COMPONENT);
 
   onConversionSelect = output<CConverter | undefined>();
+
+  /** `false` hides `<preview-content>`'s search-in-document trigger/popover for the "preview" tab —
+   *  see `PreviewComponent.showAdvancedSearch`, which this mirrors. */
+  readonly showAdvancedSearch = input(true);
 
   readonly article = signal<Article | undefined>(undefined);
 

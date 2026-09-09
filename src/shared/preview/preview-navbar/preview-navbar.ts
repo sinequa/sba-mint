@@ -1,25 +1,23 @@
 import { Location, NgTemplateOutlet } from "@angular/common";
-import { Component, computed, Input, inject, input, model, output, signal, viewChild } from "@angular/core";
+import { Component, computed, Input, inject, input, output, signal, viewChild } from "@angular/core";
 import { TranslocoPipe, TranslocoService } from "@jsverse/transloco";
 import { Article, notify } from "@sinequa/atomic";
 import { AppStore, BookmarkButtonComponent, PreviewService, QueryParamsStore, SelectionStore } from "@sinequa/atomic-angular";
 import { ButtonComponent } from "@sinequa/galactik";
 // icons have no galactik equivalent yet (see GALACTIK_TOKENS_MIGRATION.md).
 // `Separator` is gone too: replaced by native markup + tokens in the template.
-import { ArrowLeftIcon, ArrowUpRightFromSquareIcon, CircleCheckIconComponent, EyeIcon, EyeSlashIcon, LinkIcon } from "@sinequa/ui";
+import { ArrowLeftIcon, ArrowUpRightFromSquareIcon, CircleCheckIconComponent, LinkIcon } from "@sinequa/ui";
 import { PreviewDialogComponent } from "../dialog/preview-dialog";
 
 export type PreviewNavbarConfig = {
   showOpenButton?: boolean;
-  showSearchButton?: boolean;
   /** Set to `false` where "expand" would open `PreviewDialogComponent` too cramped to be usable —
    * e.g. /chat's preview panel at ipad width, whose ResizablePanel is a narrow ~40% split there. */
   showExpandButton?: boolean;
 };
 
 const DEFAULT_CONFIG: PreviewNavbarConfig = {
-  showOpenButton: true,
-  showSearchButton: true
+  showOpenButton: true
 };
 
 /**
@@ -40,10 +38,12 @@ const DEFAULT_CONFIG: PreviewNavbarConfig = {
  * ```ts
  * {
  * showOpenButton: true,
- * showSearchButton: false
+ * showExpandButton: false
  * }
  * ```
- * This configuration will display the open button but hide the search button in the preview navbar.
+ * This configuration will display the open button but hide the expand-to-dialog button. The
+ * search-in-document trigger/popover is unrelated to this navbar — it lives in `<preview-actions>`
+ * (lib), gated by `PreviewComponent.showAdvancedSearch` instead.
  *
  */
 @Component({
@@ -57,9 +57,7 @@ const DEFAULT_CONFIG: PreviewNavbarConfig = {
     CircleCheckIconComponent,
     PreviewDialogComponent,
     ArrowLeftIcon,
-    ArrowUpRightFromSquareIcon,
-    EyeSlashIcon,
-    EyeIcon
+    ArrowUpRightFromSquareIcon
   ],
   templateUrl: "./preview-navbar.html",
   providers: []
@@ -81,16 +79,9 @@ export class PreviewNavbarComponent {
 
   onClose = output();
 
-  /* used to toggle the extended view when not displayed inside the drawer */
-  public readonly extended = model(false);
-
-  public readonly article = input<Partial<Article> | undefined>();
+  public readonly article = input<Article | undefined>();
   public readonly canBookmark = input<boolean>(true);
 
-  /**
-   * Indicates if the converted of the article being previewed is the primary one. When true, the button "search in preview" will be displayed, allowing the user to search in the preview the same query that was used to get the article.
-   */
-  public readonly isPrimary = input<boolean>(false);
   readonly isExternalLinkValid = computed(() => {
     if (!this.article()?.url1) return false;
 
@@ -130,10 +121,6 @@ export class PreviewNavbarComponent {
 
       notify.success(this.transloco.translate("previewNavbar.linkCopiedToClipboard"), { duration: 2000 });
     }
-  }
-
-  toggleExtended(): void {
-    this.extended.set(!this.extended());
   }
 
   onExpand(): void {
