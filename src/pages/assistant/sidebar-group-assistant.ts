@@ -3,8 +3,7 @@ import { Router, RouterLink, RouterLinkActive } from "@angular/router";
 import { TranslocoPipe } from "@jsverse/transloco";
 import { AppStore, KeyboardShortcutsService } from "@sinequa/atomic-angular";
 import { TooltipDirective } from "@sinequa/ui";
-import { SIDEBAR_REF, SidebarItemDirective, SidebarItemLabelDirective } from "@sinequa/galactik";
-import { CommentIcon } from "@sinequa/galactik/icons";
+import { CommentIcon, SIDEBAR_REF, SidebarItemDirective, SidebarItemLabelDirective } from "@sinequa/galactik";
 import { NAV_SHORTCUTS } from "@core/navigation-shortcuts";
 
 @Component({

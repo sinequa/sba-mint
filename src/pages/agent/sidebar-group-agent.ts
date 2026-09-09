@@ -5,8 +5,7 @@ import { AGENT_INSTANCE_ID, AgentsStore, createAgentNewChatEvent, type SavedChat
 import { error } from "@sinequa/atomic";
 import { AppStore, KeyboardShortcutsService } from "@sinequa/atomic-angular";
 import { TooltipDirective } from "@sinequa/ui";
-import { SIDEBAR_REF, SidebarItemDirective, SidebarItemLabelDirective } from "@sinequa/galactik";
-import { MagnifyingGlassIcon, NewChatIcon, RobotIcon } from "@sinequa/galactik/icons";
+import { MagnifyingGlassIcon, NewChatIcon, RobotIcon, SIDEBAR_REF, SidebarItemDirective, SidebarItemLabelDirective } from "@sinequa/galactik";
 import { injectCurrentUrl } from "../../core/utils/routing";
 import { NAV_SHORTCUTS } from "@core/navigation-shortcuts";
 

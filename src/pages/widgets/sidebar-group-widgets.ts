@@ -5,15 +5,20 @@ import { EventType, NavigationEnd, Router, RouterLink, RouterLinkActive } from "
 import { TranslocoPipe } from "@jsverse/transloco";
 import { AlertsComponent, BookmarksComponent, CollectionsComponent, RecentSearchesComponent, SavedSearchesComponent } from "@sinequa/atomic-angular";
 import {
+  ArrowUpRightFromSquareIcon,
+  BellIcon,
+  BookmarkIcon,
   BreakpointObserverService,
+  HistoryIcon,
+  InboxIcon,
   PopoverDirective,
   SIDEBAR_REF,
   SidebarGroupDirective,
   SidebarGroupLabelDirective,
   SidebarItemDirective,
-  SidebarItemLabelDirective
+  SidebarItemLabelDirective,
+  StarIcon
 } from "@sinequa/galactik";
-import { ArrowUpRightFromSquareIcon, BellIcon, BookmarkIcon, HistoryIcon, InboxIcon, StarIcon } from "@sinequa/galactik/icons";
 import { TooltipDirective } from "@sinequa/ui";
 import { filter, map, startWith } from "rxjs";
 

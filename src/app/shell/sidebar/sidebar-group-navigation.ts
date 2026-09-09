@@ -2,8 +2,15 @@ import { Component, computed, DestroyRef, inject } from "@angular/core";
 import { Router, RouterLink, RouterLinkActive } from "@angular/router";
 import { TranslocoPipe } from "@jsverse/transloco";
 import { TooltipDirective } from "@sinequa/ui";
-import { SIDEBAR_REF, SidebarGroupDirective, SidebarGroupLabelDirective, SidebarItemDirective, SidebarItemLabelDirective } from "@sinequa/galactik";
-import { HomeIcon, MagnifyingGlassIcon } from "@sinequa/galactik/icons";
+import {
+  HomeIcon,
+  MagnifyingGlassIcon,
+  SIDEBAR_REF,
+  SidebarGroupDirective,
+  SidebarGroupLabelDirective,
+  SidebarItemDirective,
+  SidebarItemLabelDirective
+} from "@sinequa/galactik";
 import { KeyboardShortcutsService } from "@sinequa/atomic-angular";
 import { injectCurrentUrl } from "@core/utils/routing";
 import { NAV_SHORTCUTS } from "@core/navigation-shortcuts";
