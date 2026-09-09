@@ -69,7 +69,7 @@ function Content({ path, markdownUrl }: { path: string; markdownUrl: string }) {
 // La liste est explicite plutot que deduite du premier segment : celui-ci ne vaut rien du
 // tout sur /, une page qui appartient pourtant a Mint. Tout ce qui n'est pas une librairie
 // est donc Mint.
-const LIBRARY_MODULES: readonly string[] = ["atomic", "atomic-angular"];
+const LIBRARY_MODULES: readonly string[] = ["atomic", "atomic-angular", "galactik"];
 
 function moduleOf(slugs: string[]): string {
   const first = slugs[0];

@@ -133,7 +133,7 @@ const UNSEARCHABLE_FIELDS = ["url", "type", "embeddings"];
 // Les memes noms que SEARCH_MODULES dans app/lib/search-index.ts. Un index absent est
 // une ERREUR et non un avertissement : le dialogue interroge les trois, et une route
 // disparue donnerait une recherche silencieusement amputee d'une documentation entiere.
-const SEARCH_MODULES = ["mint", "atomic", "atomic-angular"];
+const SEARCH_MODULES = ["mint", "atomic", "atomic-angular", "galactik"];
 
 {
   let totalMb = 0;
@@ -282,33 +282,15 @@ function isServed(pathname) {
 
 // Liens morts connus, et qui ne nous appartiennent pas.
 //
-// `/theme` est un defaut de la source de sba-atomic-angular : un dossier y est reference
-// comme s'il etait une page (`theme` contient `theme.mdx`). Le corriger demande une merge
-// request sur cet autre depot, et il disparaitra avec la reecriture de sa documentation.
-//
-// C'est un PONT TEMPORAIRE, pas une exception permanente : la condition de sortie est la
-// reecriture d'atomic-angular au modele du playbook. A ce moment-la cette liste se vide.
-//
-// L'entree `/atomic-angular/changelog/components/filters` a ete retiree : sync-docs.mjs
-// exclut desormais les changelogs de la copie (`isChangelog`), donc ce chemin ne peut plus
-// etre produit. Une entree morte dans une liste d'exceptions est une autorisation
-// silencieuse.
-const KNOWN_BROKEN = new Set([
-  // Un dossier reference comme s'il etait une page : `theme` contient `theme.mdx`.
-  "/theme",
-  // Vers l'ANCIEN arbre d'atomic, dont la reecriture a change toutes les URLs. Le depot
-  // d'atomic-angular ne peut pas le savoir : ces liens sortent de chez lui et ne resolvent
-  // que dans l'arbre fusionne. Les cibles actuelles seraient `/atomic/users/principal` et
-  // `/atomic/integration/audit`.
-  "/atomic/api/principal",
-  "/atomic/features/audit",
-  // Meme cas, dans l'autre sens : atomic-angular renvoie vers une page Mint que la
-  // reecriture a supprimee. Et le lien etait deja mort sur le fond — il pointe l'ancre
-  // d'une variable, `--agg-max-height`, qui n'existe plus nulle part : ni dans src/, ni
-  // dans le bundle d'atomic-angular. Le correctif est de RETIRER la phrase la-bas, pas de
-  // repointer le lien : la nouvelle page de tokens ne liste deliberement aucune variable.
-  "/mint/configurations/css-variables"
-]);
+// Vide depuis la reecriture d'atomic-angular au modele du playbook (DOCS-PLAYBOOK.md) :
+// c'etait exactement la condition de sortie documentee ici. Les trois entrees qu'elle
+// contenait (`/theme` — un dossier reference comme une page ; `/atomic/api/principal` et
+// `/atomic/features/audit` — l'ancien arbre d'atomic, dont les URLs ont depuis change ;
+// `/mint/configurations/css-variables` — une ancre vers une variable qui n'existe plus)
+// venaient toutes de l'ancienne source Docusaurus d'atomic-angular, qui n'existe plus.
+// Le premier build apres la reecriture confirme qu'aucune des trois ne se reproduit :
+// "aucun lien interne casse, aucun lien de page non resolu".
+const KNOWN_BROKEN = new Set([]);
 
 /** Un protocole (`http:`, `data:`, `mailto:`) ou un lien protocol-relative. */
 function isExternal(href) {

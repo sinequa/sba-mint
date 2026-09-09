@@ -1,0 +1,230 @@
+---
+title: Aggregation date
+description: Render a date facet as preset ranges plus an optional custom range, and turn a pick into an applied filter — live or deferred, controlled or not.
+icon: CalendarRange
+---
+
+`<aggregation-date>` is what `<Aggregation>` delegates to for a date column — see
+[Aggregation](./aggregation.mdx#how-it-works). Unlike the list and tree variants, its options are a **radio
+list** (never a multi-select), and it opens a dialog for a custom range instead of paging through buckets.
+
+<Callout title="Concept — date option vs. custom range">
+The server turns a date column's buckets into named **date options** ("Today", "This week", "This year") via
+`translateAggregationToDateOptions`. Picking `"custom-range"` is the seventh, always-present option: it opens
+[AggregationDateRangeDialogComponent](#the-custom-range-dialog) instead of applying immediately.
+</Callout>
+
+## Minimal example
+
+<CodeSample id="aggregation-date-basic" title="A date facet, applied on selection">
+
+<Lang value="angular">
+
+```ts title="sample.component.ts"
+import { Component } from "@angular/core";
+import { AggregationDateComponent } from "@sinequa/atomic-angular";
+
+@Component({
+  selector: "sample-component",
+  imports: [AggregationDateComponent],
+  template: ` <aggregation-date name="Modified" column="modified" [showFiltersCount]="true" /> `,
+})
+export class SampleComponent {}
+```
+
+</Lang>
+
+</CodeSample>
+
+Picking a preset radio, or confirming a date in the custom-range dialog, reveals the **Apply** button —
+exactly like the list and tree facets — rather than applying instantly. Clicking it writes the filter to
+`QueryParamsStore` and re-runs the query.
+
+## How it works
+
+### The custom range dialog
+
+Selecting `"custom-range"` opens `<aggregation-date-range-dialog>`, which renders one of two pickers —
+`<aggregation-date-dual-pickers>` (two independent calendars) or `<aggregation-date-custom-range>` (one
+range-aware calendar), chosen by its `useDateRange` input:
+
+```mermaid
+flowchart TD
+    A["radio: custom-range"] --> B["dialog.open()"]
+    B --> C{"useDateRange?"}
+    C -->|"false"| D["dual pickers (From, To)"]
+    C -->|"true"| E["one range picker"]
+    D --> F["confirm() -> rangeSelected"]
+    E --> F
+    F --> G["form seeded, Apply revealed"]
+```
+
+The pickers are destroyed and recreated on every open (`@if (isDialogOpen())`) — a projected datepicker keeps
+its previous selection otherwise, leaving a stale "From"/"To" behind from the last time the dialog was used.
+
+### Controlled vs. uncontrolled, and `emitOn`
+
+Like `<Aggregation>`, setting any of `query`, `aggregation` or `selection` switches to controlled mode. Being a
+radio list, controlled mode has one behaviour the list/tree variants do not: **`emitOn="selection"` (the
+default) emits live**, at the moment a preset is picked or a custom range confirmed — there is no Apply click
+to wait for. Set `emitOn="apply"` to defer every emission to the Apply button instead, matching the list/tree
+select-then-Apply flow.
+
+## Recipes
+
+### A controlled date facet, with a live selection
+
+<CodeSample id="aggregation-date-controlled" title="A date facet over an unmanaged query">
+
+<Lang value="angular">
+
+```ts title="agent-date-facet.component.ts"
+import { Component, signal } from "@angular/core";
+import { AggregationDateComponent } from "@sinequa/atomic-angular";
+import type { AggregationSelection } from "@sinequa/atomic-angular";
+import type { Aggregation, Filter, Query } from "@sinequa/atomic";
+
+@Component({
+  selector: "agent-date-facet",
+  imports: [AggregationDateComponent],
+  template: `
+    <aggregation-date
+      name="Modified"
+      column="modified"
+      [aggregation]="modifiedAggregation()"
+      [selection]="selection()"
+      [query]="agentQuery"
+      (selectionChange)="selection.set($event)"
+      (filtersChange)="applyToQuery($event)"
+    />
+  `,
+})
+export class AgentDateFacetComponent {
+  private readonly agentQuery: Query = { name: "agent-query", text: "" };
+
+  protected readonly selection = signal<AggregationSelection | undefined>(undefined);
+  protected readonly modifiedAggregation = signal<Aggregation>({
+    name: "Modified",
+    column: "modified",
+    isDistribution: true,
+    items: [],
+  } as unknown as Aggregation);
+
+  protected async applyToQuery(filters: Filter | undefined) {
+    console.log("Filters to send:", filters);
+  }
+}
+```
+
+</Lang>
+
+</CodeSample>
+
+The emitted `AggregationSelection` is `{ kind: "option", option }` for a preset — the item's real filter
+`value`, never its `display`, so a round-trip survives across days for presets computed relative to today —
+or `{ kind: "range", from, to }` for a custom range.
+
+### Disable the custom range entirely
+
+Some deployments only want the fixed presets — no "custom range" option at all.
+
+```ts title="app.config.ts" partial
+import { FILTER_DATE_ALLOW_CUSTOM_RANGE } from "@sinequa/atomic-angular";
+
+providers: [{ provide: FILTER_DATE_ALLOW_CUSTOM_RANGE, useValue: false }];
+```
+
+## Options
+
+<TypeTable
+  type={{
+    name: { type: "string | null" },
+    column: { type: "string | null" },
+    collapsible: { type: "boolean", default: "false" },
+    collapsed: { type: "boolean", default: "false" },
+    searchable: { type: "boolean | undefined", description: "Accepted for parity with the base facet, but the date variant has no search-within-facet UI." },
+    showFiltersCount: { type: "boolean", default: "false" },
+    syncUrl: { type: "boolean", default: "true" },
+    title: {
+      type: "AggregationTitle",
+      default: '{ label: "Date", icon: "far fa-calendar-day" }',
+      description: "The facet header's label and icon.",
+    },
+    displayEmptyDistributionIntervals: {
+      type: "boolean",
+      default: "false",
+      description: "Whether date buckets with a zero count still appear as pickable options.",
+    },
+  }}
+/>
+
+### Controlled mode
+
+<TypeTable
+  type={{
+    query: { type: "Query | undefined" },
+    aggregation: { type: "Aggregation | undefined" },
+    selection: {
+      type: "AggregationSelection | undefined",
+      description: '{ kind: "option", option } for a preset, { kind: "range", from?, to? } for a custom range.',
+    },
+    emitOn: {
+      type: '"selection" | "apply"',
+      default: '"selection"',
+      description: "selection emits live on every pick/confirm; apply defers everything to the Apply button.",
+    },
+  }}
+/>
+
+## Pitfalls
+
+<Accordions>
+
+<Accordion title="hideWhenEmpty has no effect on a date facet">
+
+Expected, and not a missing feature — `<aggregation-date>` has no `hideWhenEmpty` input at all. A date facet
+has no "resolved but empty" state to gate behind one: its custom range stays usable with zero buckets, so it
+is either missing (always hidden) or present (always visible). See
+[Aggregation's missing-vs-empty rules](./aggregation.mdx#missing-vs-empty).
+
+</Accordion>
+
+<Accordion title="A controlled date facet keeps re-emitting, or seeding from selectionChange loops">
+
+Feeding `selectionChange`'s payload straight back into `[selection]` is safe: seeding the form from the
+`[selection]` input is guarded internally against re-triggering a live emission. If you see a loop, check that
+`selection` is a **stable value** between renders (built in a `computed()`/signal, not an inline object
+literal) — the same rule as `<Aggregation>`'s own `[aggregation]` input, see
+[its pitfall](./aggregation.mdx#a-controlled-instance-keeps-reseeding-or-the-template-fails-to-compile).
+
+</Accordion>
+
+<Accordion title="Toggling the &quot;custom range&quot; radio does nothing, in controlled mode">
+
+Intentional. Picking `"custom-range"` only opens the dialog — nothing is emitted (or applied) until a real
+date is actually confirmed in it. A stale range left over from a previous open is never surfaced by merely
+re-selecting the radio.
+
+</Accordion>
+
+<Accordion title="A preset's applied filter doesn't match after the app has been open a few days">
+
+Not a bug — this is why presets round-trip on the item's `value`, not on a resolved date. `"This week"`'s
+`value` stays a stable identifier; only its resolved bounds change day to day. A controlled `[selection]` of
+`{ kind: "option", option: item.value }` re-selects correctly regardless of when it round-trips. If you
+compare resolved dates yourself instead of the option/item value, expect drift.
+
+</Accordion>
+
+</Accordions>
+
+## What's next
+
+<Cards>
+  <Card title="Aggregation" href="./aggregation.mdx">
+    The shared missing/empty rules, controlled mode, and the list/tree variants.
+  </Card>
+  <Card title="Filters bar" href="./filters-bar.mdx">
+    Where a date facet like this one is typically opened from — one popover per filter.
+  </Card>
+</Cards>

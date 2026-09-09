@@ -1,0 +1,5 @@
+{
+  "title": "Notifications & feedback",
+  "pages": ["alerts", "toast"],
+  "pagesIndex": "index"
+}

@@ -136,9 +136,9 @@
               @if (displaySummaryContent()) {
                 <assistant [hidden]="activeTab() !== 'summary'" [instanceId]="summarizeInstanceId()" [query]="miniPreviewQuery" [showAssistant]="true" />
               }
-              <advanced-search
+              <advanced-search-tabs
                 [hidden]="activeTab() !== 'find'"
-                class="absolute h-full w-full overflow-y-auto"
+                class="absolute h-full w-full"
                 [article]="article()!"
                 (selected)="open($event)"
                 previewStrategy="emit" />

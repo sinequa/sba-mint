@@ -355,6 +355,18 @@ application. Wrap the filter decoding in a `try`/`catch` and degrade to no filte
 
 </Accordion>
 
+<Accordion title="The search reruns from the URL, but the facet forgets what was selected">
+
+Converting to `Filter` for the query (via `legacyFilterToFilter`) is one thing; highlighting the right facet
+items after that search comes back is another. `Filter` has no room for `name`/`display` — see the pitfall
+above — so matching an `AggregationItem` against it directly does not work, and for a distribution bucket a plain
+`value` comparison fails outright.
+
+Use `getFiltersFromUrl(url)` (or `params.filters`) with `flattenLegacyFilterValues`, not the converted `Filter`,
+to mark `$selected` — see [Restoring selection after a reload](./aggregations.mdx#restoring-selection-after-a-reload).
+
+</Accordion>
+
 </Accordions>
 
 ## What's next

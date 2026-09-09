@@ -1,0 +1,140 @@
+---
+title: RowGrid
+description: A keyboard-navigable ARIA grid shell for a list of rows that hold more than one focusable control — reach for it instead of List/ListItem in that case.
+icon: Rows3
+---
+
+`RowGrid` is a keyboard-navigable ARIA grid shell for a list of rows: `↑`/`↓` walk the rows, `Tab` enters the
+focused row's own controls, `Enter` activates the row. Row content is fully projected, so it fits any row
+shape a consumer needs. Reach for it instead of [`List`](./list.mdx)/`ListItem` whenever a row holds more than
+one focusable control — a listbox `option` cannot contain one at all.
+
+## Minimal example
+
+<CodeSample id="row-grid-basic" title="A row-activated results grid">
+
+<Lang value="angular">
+
+```ts title="sample.component.ts"
+import { Component } from "@angular/core";
+import { RowGridComponent } from "@sinequa/galactik";
+
+type Result = { id: string; url: string; title: string };
+
+@Component({
+  selector: "sample-component",
+  imports: [RowGridComponent],
+  template: `
+    <row-grid [items]="results" [ariaLabel]="'Results'" (rowActivate)="open($event)">
+      <ng-template let-item let-index="index">
+        <a [href]="item.url">{{ item.title }}</a>
+      </ng-template>
+    </row-grid>
+  `,
+})
+export class SampleComponent {
+  results: Result[] = [];
+
+  open(item: Result): void {
+    /* … */
+  }
+}
+```
+
+</Lang>
+
+</CodeSample>
+
+## How it works
+
+Roles, keyboard navigation and the reflected state come entirely from `@angular/aria/grid`'s
+`Grid`/`GridRow`/`GridCell` — `RowGrid` renders no ARIA behavior of its own, only the shell around it and its
+two outputs.
+
+```mermaid
+flowchart TD
+    RowGrid[RowGridComponent] -- "renders" --> Row[ngGridRow]
+    Row -- "renders" --> Cell[ngGridCell]
+    Cell -- "ng-template outlet" --> Content[Caller-projected row content]
+    Cell -- "keydown.enter" --> RowGrid
+    RowGrid -- "rowActivate(item)" --> Caller
+    RowGrid -- "focusin, near the end" --> RowGrid
+    RowGrid -- "endApproached()" --> Caller
+```
+
+`rowActivate` fires on `Enter` because the interactive cell sits above the projected content in the DOM.
+`endApproached` fires once keyboard focus reaches the last `rowsBeforeEnd` rows, so an infinite-scroll list can
+keep growing for a keyboard user who never touches the mouse wheel.
+
+## Recipes
+
+### Infinite scroll
+
+<CodeSample id="row-grid-infinite" title="Loading more as focus approaches the end">
+
+<Lang value="angular">
+
+```ts title="sample.component.ts"
+import { Component } from "@angular/core";
+import { RowGridComponent } from "@sinequa/galactik";
+
+type Result = { id: string; url: string; title: string };
+
+@Component({
+  selector: "sample-component",
+  imports: [RowGridComponent],
+  template: `
+    <row-grid [items]="results" [ariaRowCount]="totalCount" (endApproached)="loadMore()">
+      <ng-template let-item>{{ item.title }}</ng-template>
+    </row-grid>
+  `,
+})
+export class SampleComponent {
+  results: Result[] = [];
+  totalCount = 0;
+
+  loadMore(): void {
+    /* fetch the next page and append to results */
+  }
+}
+```
+
+</Lang>
+
+</CodeSample>
+
+## Options
+
+<TypeTable
+  type={{
+    items: { type: "readonly T[]", description: "Required. The rows to render." },
+    ariaLabel: { type: "string | undefined", description: "Names the grid for assistive technology." },
+    ariaRowCount: { type: "number | null", default: "null", description: "Total row count when items is only a partial page. Leave unset for a fully-loaded list." },
+    trackBy: { type: "(item: T, index: number) => unknown", default: "(_, index) => index", description: "Track function for the @for loop." },
+    rowsBeforeEnd: { type: "number", default: "2", description: "How many rows from the end a keyboard focus move starts requesting more via endApproached." },
+    gridClass: { type: "string", default: '"gap-(--spacing-sm)"', description: "Spacing between rows." },
+    cellClass: { type: "string", default: '"rounded-(--radius-lg)"', description: "Shape of a row's cell." },
+  }}
+/>
+
+## Pitfalls
+
+<Accordions>
+
+<Accordion title="ArrowUp on the first row jumps to the last one, unexpectedly">
+
+It should not — `RowGrid` sets `rowWrap="nowrap"` deliberately: wrapping would send a keyboard user on a
+pointless trip to the far end of an infinitely-scrolling list. If you see wrapping, check that no surrounding
+code is overriding the grid's wrap behavior.
+
+</Accordion>
+
+</Accordions>
+
+## What's next
+
+<Cards>
+  <Card title="List" href="./list.mdx">
+    The selection-oriented alternative, for rows without their own focusable controls.
+  </Card>
+</Cards>

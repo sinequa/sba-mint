@@ -1,20 +1,21 @@
 {
-  "title": "Atomic for Angular",
-  "description": "The Angular components",
+  "title": "Atomic Angular",
+  "description": "Search features built on atomic and galactik",
   "icon": "Component",
   "root": true,
   "pages": [
-    "intro",
-    "components",
-    "composables",
-    "directives",
-    "guards",
-    "interceptors",
-    "resolvers",
-    "services",
-    "stores",
-    "tokens",
-    "utils",
-    "theme"
+    "index",
+    "start",
+    "auth",
+    "filters",
+    "dataviz",
+    "preview",
+    "collections-and-labels",
+    "bookmarks-and-searches",
+    "theming-and-shell",
+    "notifications",
+    "integration",
+    "results",
+    "reference"
   ]
 }

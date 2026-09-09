@@ -31,11 +31,11 @@ import { source } from "@/lib/source";
 // identifiants courts (verifie en rebuildant sans eux).
 
 /** Les modules, et le seul endroit qui les nomme cote recherche. */
-export const SEARCH_MODULES = ["mint", "atomic", "atomic-angular"] as const;
+export const SEARCH_MODULES = ["mint", "atomic", "atomic-angular", "galactik"] as const;
 
 export type SearchModule = (typeof SEARCH_MODULES)[number];
 
-const LIBRARY_MODULES: readonly string[] = ["atomic", "atomic-angular"];
+const LIBRARY_MODULES: readonly string[] = ["atomic", "atomic-angular", "galactik"];
 
 /**
  * Le module d'une page, deduit de son premier segment.

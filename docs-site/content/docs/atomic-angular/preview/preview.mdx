@@ -1,0 +1,122 @@
+---
+title: Preview service
+description: Fetch a document's preview data, drive its zoom and pagination, and toggle its highlights — the service every preview component delegates to.
+icon: FileSearch
+---
+
+`PreviewService` is what `<preview-content>` and `<preview-actions>` both delegate to: fetching the preview
+data for a document, talking to the preview iframe through `postMessage`, and tracking zoom/page/highlight
+state. Inject it directly only when building a preview surface that does not compose the existing components.
+
+## Minimal example
+
+<CodeSample id="preview-service-basic" title="Fetching and closing a preview manually">
+
+<Lang value="angular">
+
+```ts title="manual-preview.component.ts"
+import { Component, inject } from "@angular/core";
+import { PreviewService } from "@sinequa/atomic-angular";
+
+@Component({
+  selector: "manual-preview",
+  template: `<button (click)="open('doc-42')">Open preview</button>`,
+})
+export class ManualPreviewComponent {
+  private readonly previewService = inject(PreviewService);
+
+  protected open(id: string) {
+    this.previewService.preview(id, { name: "my-query", text: "" }).subscribe(data => {
+      console.log("Preview loaded:", data.record?.title);
+    });
+  }
+}
+```
+
+</Lang>
+
+</CodeSample>
+
+## Recipes
+
+### Paginate a multi-page conversion
+
+`gotoPage`/`nextPage`/`prevPage`/`firstPage`/`lastPage` all message the iframe directly; `currentPage` and
+`totalPages` are signals a toolbar can read to render page numbers.
+
+<CodeSample id="preview-service-pagination" title="A page-number readout with next/previous buttons">
+
+<Lang value="angular">
+
+```ts title="page-controls.component.ts"
+import { Component, inject } from "@angular/core";
+import { PreviewService } from "@sinequa/atomic-angular";
+
+@Component({
+  selector: "page-controls",
+  template: `
+    <button (click)="previewService.prevPage()">Previous</button>
+    <span>{{ previewService.currentPage() }} / {{ previewService.totalPages() }}</span>
+    <button (click)="previewService.nextPage()">Next</button>
+  `,
+})
+export class PageControlsComponent {
+  protected readonly previewService = inject(PreviewService);
+}
+```
+
+</Lang>
+
+</CodeSample>
+
+## Options
+
+<TypeTable
+  type={{
+    "preview(id, q, customHighlights?, audit?)": {
+      type: "(id: string, q: Partial<Query>, customHighlights?: CustomHighlights[], audit?: AuditEvents) => Observable<PreviewData>",
+      description: "Fetches preview data for a document.",
+    },
+    "close(id, query)": { type: "(id: string, query: Partial<Query>) => void", description: "Closes a preview and updates the audit log." },
+    "openExternal(article)": { type: "(article: Article) => void", description: "Opens an article's preview in a new browser tab." },
+    "zoomFit() · zoomIn() · zoomOut()": { type: "() => void", description: "Message the iframe to fit/zoom the current page." },
+    "gotoPage(page) · nextPage() · prevPage() · firstPage() · lastPage()": {
+      type: "(page?: number) => void",
+      description: "Page navigation inside a multi-page conversion, driven through postMessage.",
+    },
+    "toggle(extracts, entities)": { type: "(extracts: boolean, entities: boolean) => void", description: "Toggles extract and entity highlight categories in the preview." },
+    "toggleAIDescription(enabled)": { type: "(enabled: boolean) => void", description: "Enables or disables the AI-generated page description overlay." },
+    "totalPages · currentPage": { type: "Signal<number>", description: "Current pagination state, read-only from outside the service." },
+  }}
+/>
+
+Lower-level, for a custom preview surface: `setIframe(iframe)` registers the iframe window the service talks
+to; `setPreviewData(data)` updates the active highlight category from freshly-loaded data; `sendMessage(msg)`
+posts an arbitrary message; `retrieveHtmlContent(id, highlightCategory, previewData)` asks the iframe for a
+highlight category's HTML.
+
+## Pitfalls
+
+<Accordions>
+
+<Accordion title="Calling zoomFit()/nextPage()/toggle() before the iframe has loaded does nothing">
+
+Every one of these methods `postMessage`s the iframe registered through `setIframe()` — `<preview-content>`
+does that registration for you once its own iframe mounts. Called before any iframe is registered (or while
+the previous document's iframe is still tearing down), the message has nowhere to go and is silently dropped;
+there is no queueing or replay.
+
+</Accordion>
+
+</Accordions>
+
+## What's next
+
+<Cards>
+  <Card title="Preview Content" href="./preview-content.mdx">
+    The component that wires this service to a real iframe.
+  </Card>
+  <Card title="Text Chunk" href="./text-chunk.mdx">
+    Fetch surrounding-context text chunks for a set of highlight locations.
+  </Card>
+</Cards>

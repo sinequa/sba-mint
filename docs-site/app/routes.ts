@@ -16,6 +16,7 @@ export default [
   route("api/search/mint", "routes/search.mint.ts"),
   route("api/search/atomic", "routes/search.atomic.ts"),
   route("api/search/atomic-angular", "routes/search.atomic-angular.ts"),
+  route("api/search/galactik", "routes/search.galactik.ts"),
 
   // Integration LLM.
   route("llms.txt", "llms/index.ts"),

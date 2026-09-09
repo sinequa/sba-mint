@@ -12,15 +12,19 @@ import {
   AvatarComponent,
   AvatarFallbackComponent,
   AvatarImageComponent,
+  GearIcon,
+  ListIcon,
+  PanelLeftIcon,
+  QuestionCircleIcon,
   SidebarComponent,
   SidebarContentDirective,
   SidebarFooterDirective,
   SidebarHeaderDirective,
   SidebarItemDirective,
   SidebarItemLabelDirective,
-  SidebarTriggerDirective
+  SidebarTriggerDirective,
+  UserIcon
 } from "@sinequa/galactik";
-import { GearIcon, ListIcon, PanelLeftIcon, QuestionCircleIcon, UserIcon } from "@sinequa/galactik/icons";
 import { TooltipDirective } from "@sinequa/ui";
 import { filter } from "rxjs";
 import { injectSidebarCollapsed } from "@core/composables/inject-sidebar-collapsed";

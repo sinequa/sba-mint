@@ -25,7 +25,7 @@ import { useMemo } from "react";
 // `{ deps, search(query) }` — donc trois clients s'enveloppent sans rien reimplementer
 // du moteur.
 
-const MODULES = ["mint", "atomic", "atomic-angular"] as const;
+const MODULES = ["mint", "atomic", "atomic-angular", "galactik"] as const;
 
 /** Le prefixe de deploiement, cote navigateur. Vite le fournit ; il vaut "/" en local. */
 const BASE = import.meta.env.BASE_URL ?? "/";

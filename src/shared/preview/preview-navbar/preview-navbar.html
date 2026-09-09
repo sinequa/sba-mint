@@ -57,22 +57,6 @@
       <span class="sr-only">{{ "previewNavbar.copyPreviewLink" | transloco }}</span>
     </button>
   }
-
-  @if (navConfig.showSearchButton && article() && isPrimary()) {
-    <div class="ms-auto">
-      @if (extended()) {
-        <button variant="tertiary" size="md" [iconOnly]="true" [attr.title]="'previewNavbar.hideSearch' | transloco" (click)="toggleExtended()">
-          <eye-slash-icon />
-          <span class="sr-only">{{ "previewNavbar.hideSearch" | transloco }}</span>
-        </button>
-      } @else {
-        <button variant="tertiary" size="md" [iconOnly]="true" [attr.title]="'previewNavbar.searchInDocument' | transloco" (click)="toggleExtended()">
-          <eye-icon />
-          <span class="sr-only">{{ "previewNavbar.searchInDocument" | transloco }}</span>
-        </button>
-      }
-    </div>
-  }
 </ng-template>
 
 @if (navConfig.showExpandButton !== false && expandPreview()) {

@@ -29,8 +29,9 @@ what to render:
   There used to be a separate, poorer sibling component (`agent-preview.ts`) for this; it was folded
   into `PreviewComponent` once the two had drifted enough to reproduce the same layout bug twice.
   These four inputs are the entire surface a narrower/leaner host needs to opt out of: tabs
-  (preview/summary/discussion), the floating advanced-search panel, the wide-header padding/breakpoint,
-  and the browser-tab-title side effect. `[navbarConfig]` still lets a caller fine-tune
+  (preview/summary/discussion), the search-in-document trigger/popover (threaded down to
+  `<preview-actions>`, see below), the wide-header padding/breakpoint, and the browser-tab-title side
+  effect. `[navbarConfig]` still lets a caller fine-tune
   `PreviewNavbarConfig` on top (`/chat` uses it to hide the "expand" button below tablet width, where
   `PreviewDialogComponent` would be too cramped).
 
@@ -44,19 +45,19 @@ flowchart TD
 
     P --> NAV[PreviewNavbarComponent]
     P --> HDR["preview-header (lib) + projected rows"]
-    P -->|showTabs| TABS[PreviewTabsComponent]
-    P -->|"!showTabs"| PC2["preview-content (lib), no tabs"]
-    P -->|showAdvancedSearch| ADV["advanced-search (lib) — floating search-in-document panel"]
+    P -->|showTabs, showAdvancedSearch| TABS[PreviewTabsComponent]
+    P -->|"!showTabs — showAdvancedSearch"| PC2["preview-content (lib), no tabs"]
 
     NAV --> DLG[PreviewDialogComponent — expand to modal]
 
+    TABS -->|showAdvancedSearch as showSearchActions| PC1["preview-content (lib)"]
     TABS --> CS["converter-select (lib)"]
-    TABS --> PC1["preview-content (lib)"]
     TABS -->|NgComponentOutlet + PREVIEW_ASSISTANT_COMPONENT| ADAPT[AssistantSlotAdapter]
     DLG -->|direct import, no token yet| ASSIST["assistant (@pages/assistant)"]
     ADAPT --> ASSIST
 
     PC1 -.internal, not visible to Mint.-> PA["preview-actions (lib)"]
+    PA -.showSearch && isPrimary.-> ADV["advanced-search-tabs (lib), behind a popover trigger — search + tabbed extracts/entities/match-locations/labels/similar-documents"]
     PC1 -.-> PN["preview-navigator (lib)"]
     PC1 -.-> MD["MarkdownPipe (lib) — markdown-it fallback"]
 ```
@@ -76,7 +77,7 @@ section itself has its own, narrower gate (`article()`): the panel can mount wit
 **compact** layout picked by `SheetPreviewerComponent` on mobile skips straight to a bare
 `<preview-content>` too, under its own `SheetHeader` — the tree above (navbar/header/tabs) is
 desktop-only. `/chat` renders the same tree with `showTabs=false`/`showAdvancedSearch=false`, so it
-gets navbar + header + plain `preview-content`, no tabs and no floating search panel.
+gets navbar + header + plain `preview-content`, no tabs and no search-in-document trigger.
 
 ## Structural gate: `id` vs `article`
 
@@ -94,11 +95,11 @@ document iframe a fraction of a second earlier than before (previously gated on 
 | Piece | Lives in | Why |
 | --- | --- | --- |
 | `PreviewHeaderComponent` | lib (`components/preview/preview-header.ts`) | Generic collapsible shell (title + chevron + table). Which metadata rows to show is entirely app-specific, so the lib owns only the shell and Mint **projects** its own `<tr>`s in `preview.html` — location/authors/modified/labels/docformat today, another app could project fewer or different fields. |
-| `PreviewActionsComponent` | lib (`components/preview/preview-actions.ts`) | Zoom fit/in/out are a real generic default for any zoomable preview, kept built-in. The AI-description toggle is app-specific and goes through its `[slot='extra-actions']` projection instead. |
+| `PreviewActionsComponent` | lib (`components/preview/preview-actions.ts`) | Zoom fit/in/out, the search-in-document popover (`advanced-search-tabs` behind a native `[popover]` trigger, `[showSearch]` input) and the highlights popover are real generic defaults for any zoomable, searchable preview, kept built-in. The AI-description toggle is app-specific and goes through its `[slot='extra-actions']` projection instead. |
 | `PreviewContentComponent` | lib (`components/preview/preview-content.ts`) | The actual document renderer (iframe + converter + markdown fallback + AI-description overlay hook) — no Mint-specific logic left once the toggle moved to the slot above. Ships `preview-navigator`/`preview-actions`/`article-highlights` internally. |
 | `ConverterSelectComponent` | lib (`components/converter-select/converter-select.ts`) | Pure function of `general.converters` + `previewData.conversions`; zero Mint coupling. |
 | `MarkdownPipe` / `MarkdownRendererService` | lib (`pipes/`, `services/`) | `PreviewContentComponent`'s markdown fallback. `markdown-it` is an **optional peer dependency** of `@sinequa/atomic-angular` — installing it is only required for apps that render through this fallback (Mint does, hence it's in `package.json`). |
-| `PreviewComponent` (this folder's `preview.ts`) | Mint | The orchestrator: lays out navbar + header + tabs + the floating advanced-search panel, and supplies the header's projected rows. Nothing here is generic enough to promote as a whole — it's the *composition*, not a primitive. |
+| `PreviewComponent` (this folder's `preview.ts`) | Mint | The orchestrator: lays out navbar + header + tabs, and supplies the header's projected rows. `showAdvancedSearch` only threads a boolean down to `<preview-actions>` (lib) — the search feature itself lives entirely in the lib now. Nothing here is generic enough to promote as a whole, it's the *composition*, not a primitive. |
 | `PreviewNavbarComponent`, `PreviewDialogComponent`, `PreviewTabsComponent`, `SheetPreviewerComponent` | Mint | Still coupled to Mint concerns: `PreviewDialogComponent` imports `@pages/assistant`'s `AssistantComponent` directly (no token yet — see below); `PreviewTabsComponent` also composes `ConverterSelectComponent` (not promoted as part of `PreviewTabsComponent` itself, since promoting the whole component would drag its layout/tab decisions along). |
 
 ## The two DI tokens
@@ -125,8 +126,8 @@ its own pieces in from the outside, through `src/app/app.config.ts`:
 
 | File | Role |
 | --- | --- |
-| `preview.ts` / `preview.html` | The panel: navbar + header + tabs + floating advanced-search by default, each one an input away from being switched off (`showTabs`, `showAdvancedSearch`, `compactHeader`, `setPageTitle`, `navbarConfig`) — see `/chat`'s usage in `agent-page-layout.ts`. |
-| `preview-navbar/` | Toolbar above the document: back, open externally, expand-to-dialog, bookmark, copy link, toggle search-in-document. |
+| `preview.ts` / `preview.html` | The panel: navbar + header + tabs by default, each one an input away from being switched off (`showTabs`, `showAdvancedSearch`, `compactHeader`, `setPageTitle`, `navbarConfig`) — see `/chat`'s usage in `agent-page-layout.ts`. |
+| `preview-navbar/` | Toolbar above the document: back, open externally, expand-to-dialog, bookmark, copy link. The search-in-document trigger is not here — see `<preview-actions>` (lib), reached through `<preview-content>`. |
 | `dialog/preview-dialog.ts` | Modal "expanded" view — two-column layout, its own chat/summary/find sidebar. |
 | `preview-tabs/preview-tabs.ts` | The preview/summary/discussion `Tabs`, converter dropdown, assistant slot mounting. |
 | `sheet-previewer.ts` | Side-sheet host: picks the compact (mobile) or full layout, owns focus handover and open/close lifecycle. |
