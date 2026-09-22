@@ -1,0 +1,11 @@
+{
+  "title": "Integration",
+  "pages": [
+    "spfx",
+    "notifications",
+    "audit",
+    "trusted-html"
+  ],
+  "defaultOpen": false,
+  "pagesIndex": "index"
+}

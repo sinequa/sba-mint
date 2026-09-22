@@ -1,0 +1,17 @@
+{
+  "title": "Atomic",
+  "description": "The framework-agnostic core",
+  "icon": "Atom",
+  "root": true,
+  "pages": [
+    "index",
+    "start",
+    "core",
+    "auth",
+    "search",
+    "documents",
+    "users",
+    "integration",
+    "reference"
+  ]
+}

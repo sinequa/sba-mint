@@ -1,0 +1,189 @@
+<!-- Skip-link bar, rendered once above both branches: the zone ids live inside the branches, but only
+     one branch is ever instantiated, so duplicating the bar would duplicate the ids. The bar and the
+     F6 cycle both come from the shared zone plumbing — see `page-zones.ts`. -->
+<ng-template #zoneSkipLinks>
+  <page-zone-skip-links [zones]="zones.available()" (jump)="zones.focus($event.id, $event.event)" />
+</ng-template>
+
+<!-- <search> is the native landmark (role=search), carried by the page rather than by
+     search-with-autocomplete: that component also serves /home, and putting the landmark inside it
+     would leave two nested containers here — the landmark in the component, the jump target in the
+     page. One element owns the role, the id and the tabindex — wherever this template is outlet'd
+     to (inline, or projected into the global fixed mobile header via HeaderExtrasService, see
+     search-all.ts), it stays that single element. -->
+<ng-template #headerSearch>
+  <search id="search-zone-query" data-page-zone="query" tabindex="-1" class="block w-full" [attr.aria-label]="'searchZones.query' | transloco">
+    <search-with-autocomplete class="w-full" />
+  </search>
+</ng-template>
+
+<!-- Result categories, shared by both branches: same markup, and it is the target of Alt+2.
+     <nav> is defensible rather than excessive — activating a tab is a real router.navigate, and the
+     overflow menu holds routerLink anchors. A tablist inside a nav is legal: nav constrains no
+     children. -->
+<ng-template #categoriesZone>
+  @if (hasCategoriesZone()) {
+    <nav id="search-zone-categories" data-page-zone="categories" tabindex="-1" [attr.aria-label]="'searchZones.categories' | transloco">
+      <!-- No `ariaLabel` passed on purpose: the <nav> above already carries "Result categories", and
+           repeating it on the tablist has a screen reader announce the same words twice in a row.
+           The library's own translated default names the tab list. Same reasoning as the results
+           zone, whose region is named "Results" while the grid inside says "Search results". -->
+      <navbar-tabs noTruncate="true" />
+    </nav>
+  }
+</ng-template>
+
+<!-- results list template — defined once, used in both mobile and desktop branches -->
+<ng-template #resultsList>
+  <!-- The region wraps the WHOLE template, not just row-grid, for three reasons: one edit covers
+       both branches; it takes in the status message, the skeleton, the error and NoResult, so the
+       target of Alt+5 exists even with zero results — otherwise the shortcut becomes a trap; and
+       row-grid already owns a roving [tabindex], which a literal tabindex="-1" would collide with.
+       Named "results" rather than reusing "searchResults": the grid inside already announces that,
+       and two identical names in one announcement read as a bug. -->
+  <!-- Nothing to render for a search that never ran: the skeleton, the status message, the
+       error box and "no results" all describe a search, and the last of them would blame the
+       user's query for a request the server was never sent (see `canSearch`). -->
+  @if (canSearch()) {
+    <section id="search-zone-results" data-page-zone="results" tabindex="-1" class="block" [attr.aria-label]="'searchZones.results' | transloco">
+      <!-- The skeleton is hidden from assistive technology, so loading and result count are announced
+         here instead — without it, running a search, filtering or sorting replaces the list in
+         complete silence (WCAG 4.1.3). -->
+      <p role="status" class="sr-only">
+        @if (query.isPending()) {
+          {{ "searchInProgress" | transloco }}
+        } @else if (hasRowCount()) {
+          {{ "resultCount" | transloco: { count: result()?.rowCount ?? 0 } }}
+        }
+      </p>
+
+      <!-- skeleton part -->
+      @if (query.isPending()) {
+        <ul class="mt-4 flex flex-col gap-2 overflow-auto" aria-hidden="true">
+          @for (n of [1, 2, 3]; track $index) {
+            <li><CardSkeleton /></li>
+          }
+        </ul>
+      }
+      <!-- if results have been found -->
+      @else if (hasRowCount()) {
+        <!-- A grid, not a list: results hold several controls each (select, bookmark, preview, menu),
+           which a `listbox` forbids and a plain list leaves without arrow-key navigation. ↑↓ move
+           from one card to the next, Tab enters the focused card's own controls, and the list takes
+           a single tab stop instead of four per card. The grid itself lives in `row-grid`, shared with
+           the bookmarks page and the widget lists; `aria-rowcount` is passed because this list is
+           filled as the user scrolls, so what is rendered is not the total. -->
+        <row-grid
+          class="mt-4 block"
+          [items]="allRows()"
+          [ariaLabel]="'searchResults' | transloco"
+          [ariaRowCount]="result()?.rowCount ?? null"
+          [trackBy]="trackArticle"
+          (rowActivate)="openArticle($event)"
+          (endApproached)="nextPage()">
+          <ng-template let-article>
+            <ng-container
+              *ngComponentOutlet="getArticleType(article?.docformat); inputs: { article, strategy: 'replace', allowAI: allowAI() && enabledUserInput() }" />
+          </ng-template>
+        </row-grid>
+
+        <!-- infinite scroll trigger -->
+        @if (query.hasNextPage()) {
+          <div class="h-3.75" infinity-scroll (onScroll)="nextPage()"></div>
+        }
+
+        <feedback
+          variant="secondary"
+          [class]="cn('fixed right-8 bottom-3 z-9 hidden lg:block', hideFeedback() && '-bottom-12')"
+          [pages]="query.data()?.pages"
+          (onClose)="onFeedbackClose()" />
+      }
+      <!-- if the search itself failed — checked before the "no results" fallback, which would otherwise
+         blame the query for a backend that refused it -->
+      @else if (query.isError()) {
+        <div
+          class="mt-4 flex flex-col items-start gap-2 rounded-md border border-(--stroke-error-muted) bg-(--bg-error-lightest) p-4 text-(--font-error-base)"
+          role="alert">
+          <header class="flex items-center gap-2 text-xl font-semibold">
+            <frown-icon class="text-3xl" />
+            <p>{{ "searchFailed" | transloco }}</p>
+          </header>
+          <p>{{ "searchFailedSuggestion" | transloco }}</p>
+          <button variant="secondary" size="sm" (click)="query.refetch()">{{ "retry" | transloco }}</button>
+        </div>
+      }
+      <!-- if no results have been found -->
+      @else {
+        <NoResult class="mt-4 bg-(--bg-warning-base-alt) text-(--font-warning-base)" />
+      }
+    </section>
+  }
+</ng-template>
+
+<!-- left filters drawer — floating slide-in panel (non-modal), reused from the agent page pattern.
+     Hosts the `position: 'left' | 'both'` filters. Auto-closes when the pointer leaves it. -->
+<ng-template #filtersDrawer>
+  <!-- Keyboard equivalents of `mouseleave`, which used to be the only way out of this panel: Escape
+       closes it, and so does the focus genuinely leaving it. The panel stays non-modal on purpose —
+       turning it into a modal Sheet would change the pointer behaviour (it opens on hover) for
+       everyone, to fix a keyboard problem. -->
+  <aside
+    #filtersDrawerPanel
+    [class]="
+      cn(
+        'top-0 left-0 z-30 h-full overflow-hidden transition-[width,transform] duration-300 ease-out',
+        filtersPersistent() ? 'relative w-80 shrink-0 p-3' : cn('absolute w-[20rem] p-3 max-md:w-full', filtersCollapsed() && '-translate-x-full')
+      )
+    "
+    [inert]="filtersCollapsed() && !filtersPersistent()"
+    [attr.aria-label]="'searchZones.filtersPanel' | transloco"
+    (keydown.escape)="filtersPersistent() || closeFilters()"
+    (focusout)="filtersPersistent() || onDrawerFocusOut($event, filtersDrawerPanel)"
+    (mouseleave)="filtersPersistent() || closeFilters(filtersDrawerPanel)">
+    <!-- --radius-lg, like the dialog surfaces and the preview box: rounded-3xl resolved to 28px,
+         a different corner from every other panel of the page. Dropped in the persistent (column)
+         state: a plain column, not a floating card, and it cannot be closed so the close button
+         goes with it. -->
+    <div
+      [class]="
+        cn(
+          'flex h-full w-full flex-col gap-2 bg-(--bg-neutral-white) px-4 py-3',
+          !filtersPersistent() && 'rounded-(--radius-lg) border border-(--stroke-neutral-disabled) shadow-lg'
+        )
+      ">
+      <div class="flex items-center justify-between">
+        <span class="font-semibold">{{ "filters" | transloco }}</span>
+        @if (!filtersPersistent()) {
+          <button variant="tertiary" [iconOnly]="true" (click)="toggleFilters()" [attr.aria-label]="'close' | transloco">
+            <xmark-icon />
+          </button>
+        }
+      </div>
+      <!-- single outer scroll lives here (scrollbar-thin); neutralize aside-filters' own
+           overflow so it isn't a second, default-styled scroll container -->
+      <div class="flex flex-1 scrollbar-thin flex-col gap-2 overflow-y-auto">
+        <aside-filters class="overflow-visible" />
+      </div>
+    </div>
+  </aside>
+</ng-template>
+
+<!-- Mobile and desktop are two distinct layouts (component composition, not `@if` in one huge
+     template): see `search-mobile-layout` / `search-desktop-layout`. Both receive the 5
+     `ng-template` above as `TemplateRef` inputs — a template ref can only be obtained by lexical
+     declaration, never by dependency injection, so those stay declared here. Everything else
+     (state, handlers) flows through `injectSearchLayoutState()` instead of one `@Input`/`@Output`
+     per value — see `search-layout-state.ts`. -->
+@if (isMobile()) {
+  <app-search-mobile-layout
+    [zoneSkipLinksTemplate]="zoneSkipLinks"
+    [headerSearchTemplate]="headerSearch"
+    [categoriesZoneTemplate]="categoriesZone"
+    [resultsListTemplate]="resultsList" />
+} @else {
+  <app-search-desktop-layout
+    [zoneSkipLinksTemplate]="zoneSkipLinks"
+    [categoriesZoneTemplate]="categoriesZone"
+    [filtersDrawerTemplate]="filtersDrawer"
+    [resultsListTemplate]="resultsList" />
+}

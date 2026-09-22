@@ -1,0 +1,8 @@
+/* `datepicker-dark.css` a été supprimé : il n'existait que pour rattraper les blancs et gris écrits
+   en dur dans les deux fichiers ci-dessous, et le faisait avec des primitives (`--grey-700`, `#fff`),
+   d'où un calendrier peint en dalle claire au milieu d'une modale sombre. Ces couleurs sont
+   maintenant des tokens sémantiques, qui basculent d'eux-mêmes avec styles/tokens/galactik-tokens-dark.css.
+   Ne pas rétablir de fichier `.dark` ici : si une couleur ne suit pas le thème, c'est qu'elle est
+   encore en dur — la tokeniser. */
+@import "./datepicker-base"; /* overrides for base styles */
+@import "./datepicker"; /* base styles */

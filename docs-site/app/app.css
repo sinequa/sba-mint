@@ -1,0 +1,72 @@
+@import "tailwindcss";
+@import "fumadocs-ui/css/neutral.css";
+@import "fumadocs-ui/css/preset.css";
+
+html {
+  scrollbar-gutter: stable;
+}
+
+html > body[data-scroll-locked] {
+  margin-right: 0px !important;
+  --removed-body-scroll-bar-size: 0px !important;
+}
+
+/* Une couleur par documentation.
+ *
+ * Deux usages, et le second est celui qui compte :
+ *
+ *   1. `colorByModule` (app/components/docs-view.tsx) applique la variable a l'icone de
+ *      l'onglet dans le selecteur de documentation.
+ *   2. La classe `.module-*`, posee sur le conteneur du layout, surcharge
+ *      `--color-fd-primary` — la variable dont fumadocs-ui se sert pour TOUS ses accents :
+ *      survols de la sidebar, entree active, liens, barre du sommaire. C'est ce qui fait
+ *      que changer de documentation recolore l'interface, et pas seulement une icone.
+ *      Meme mecanisme que le site de Fumadocs, qui pose `.ui` / `.headless` / `.framework`.
+ *
+ * Le nom suit le premier segment de l'URL du module — `mint` pour le groupe `(mint)`,
+ * invisible dans les slugs — et non son titre, qui est de la prose.
+ *
+ * Ces classes sont du CSS ordinaire et non des utilitaires Tailwind : elles sont composees
+ * dynamiquement (`module-${slug}`), donc invisibles pour l'analyse statique de Tailwind, qui
+ * les aurait eliminees.
+ *
+ * Deux jeux de valeurs, parce que la meme teinte ne tient pas sur les deux fonds : les
+ * valeurs sombres sont eclaircies pour rester lisibles. */
+:root {
+  --module-mint-color: oklch(0.55 0.13 165);
+  /* Reprise telle quelle du depot d'atomic (docs-site/app/global.css), ou elle est le
+     --color-fd-primary du site : cette documentation a deja sa couleur, et deux teintes
+     pour un meme module seraient une divergence. Tenue a L=0.51 parce que le token sert
+     aussi de couleur de lien — 5.2:1 sur la page, 4.7:1 sur la surface la plus claire. */
+  --module-atomic-color: oklch(0.51 0.13 210);
+  --module-atomic-angular-color: oklch(0.55 0.19 15);
+  /* Meme L/C que atomic-angular ci-dessus (deja mesure : voir plus bas), teinte
+     changee seule — en OKLCH le canal L porte le contraste percu independamment
+     de la teinte, donc ce pretexte tient sans remesurer. Violet plutot que les
+     trois teintes deja prises (vert 165, bleu 210, rouge 15). */
+  --module-galactik-color: oklch(0.55 0.19 300);
+}
+
+.dark {
+  --module-mint-color: oklch(0.78 0.14 165);
+  /* La meme teinte relue sur fond sombre : 10.6:1. */
+  --module-atomic-color: oklch(0.8 0.115 205);
+  --module-atomic-angular-color: oklch(0.75 0.16 15);
+  --module-galactik-color: oklch(0.75 0.16 300);
+}
+
+.module-mint {
+  --color-fd-primary: var(--module-mint-color);
+}
+
+.module-atomic {
+  --color-fd-primary: var(--module-atomic-color);
+}
+
+.module-atomic-angular {
+  --color-fd-primary: var(--module-atomic-angular-color);
+}
+
+.module-galactik {
+  --color-fd-primary: var(--module-galactik-color);
+}

@@ -1,0 +1,195 @@
+<!-- No role and no tabindex on the card itself: `role="option"` demanded a listbox parent it never
+     had, and a focusable card holding a link, a menu and two buttons is exactly the nested
+     interactive control screen readers cannot announce. The card stays clickable for the mouse
+     (SelectArticleDirective on the host); the keyboard reaches it through the grid cell that wraps
+     it in search-all.html — ↑↓ from one card to the next, Tab into this card's own controls.
+
+     A plain `div` rather than the `Card` directive of @sinequa/ui, which galactik does not provide
+     — and a `div` rather than an `article` or a `section`: the card fills a grid cell, and a node
+     with a role of its own would be a child the row is not allowed to contain.
+
+     The colours are those of a list row, since that is what a result is: transparent at rest,
+     `--bg-primary-lighter` under the pointer, `--bg-primary-light` for the document currently open
+     in the preview. It is the grammar of `listItemVariants` in galactik, hence of the widgets on
+     /home — where this very card is also rendered, by the bookmarks widget. The card used to carry
+     none of this: its `cva` painted with `bg-foreground`, a token only the agent theme defines, so
+     the card had no background, no hover and no visible selection at all.
+
+     `cursor-default` on the card, and the pointer left to the controls alone. The card as a whole
+     does open the preview, but `cursor-pointer` on it was inherited by everything inside — the
+     abstract, the date, the author — so nothing told the reader which parts actually do something.
+     The dedicated preview button carries that affordance instead.
+
+     That selected state is styled from ARIA rather than from a class of its own: the title link
+     carries `aria-current="true"`, so `has-[a[aria-current]]` reads the single state assistive
+     technologies are told about. `aria-selected` — what galactik's list rows use — is unavailable
+     here, being valid on a handful of roles only, which is also why it moved to the link in the
+     first place. The hover is repeated on the selected state so that pointing at the open document
+     does not lighten it back. -->
+<div
+  class="group/article group flex cursor-default flex-col gap-(--spacing-sm) rounded-(--radius-lg) p-(--spacing-md) text-(--font-primary-base) transition-[background-color] duration-100 ease-out hover:bg-(--bg-primary-lighter) has-[a[aria-current]]:bg-(--bg-primary-light) has-[a[aria-current]]:hover:bg-(--bg-primary-light)"
+  (keydown.control.enter)="onCtrlEnter()">
+  <!-- was CardHeader, whose only class was a `flex gap-1.5` that applied to nothing: the slot holds
+       a single child. -->
+  <div class="shrink-0 grow">
+    <!-- `overflow-auto` borne l'en-tête à la largeur de la carte. Il ne tronque plus le titre : celui-ci
+         s'enveloppe désormais (voir le <span> du titre plus bas). -->
+    <header class="flex grow items-center gap-(--spacing-xs) overflow-auto">
+      <!-- A real checkbox: `hidden` took it out of the accessibility tree altogether, leaving
+           multi-selection reachable with a mouse and nothing else. It covers the round slot with
+           `opacity-0` rather than being `sr-only`, which at 1×1px made scroll-into-view aim at a
+           single pixel. The click stops here so selecting a document does not also open it. -->
+      <label
+        class="relative flex size-10 min-w-10 shrink-0 cursor-pointer items-center justify-center rounded-full bg-(--bg-neutral-base) has-[:focus-visible]:outline-2 has-[:focus-visible]:-outline-offset-2"
+        (click)="$event.stopPropagation()">
+        <input
+          class="peer/checkbox absolute inset-0 cursor-pointer opacity-0"
+          type="checkbox"
+          [checked]="checked()"
+          [attr.tabindex]="controlTabIndex()"
+          [attr.aria-label]="'toggleDocumentSelection' | transloco"
+          (change)="onMultiSelectToggle($event)" />
+        <!-- Icon sizes as a font size, not a box: `source` renders a FontAwesome glyph laid out with
+             `display: contents`, so only `font-size` reaches it — measured at 18px, the value
+             `text-lg` was giving. `--icon-lg` is that same 18px, which is how galactik itself sizes
+             the icon slots of its list rows. -->
+        @if (checked()) {
+          <SquareCheckBig class="text-(length:--icon-lg)" />
+        } @else {
+          <SquareIcon class="hidden text-(length:--icon-lg) group-hover/article:block peer-focus-visible/checkbox:block" />
+          <source
+            class="text-(length:--icon-lg) group-hover/article:hidden peer-focus-visible/checkbox:hidden"
+            [collection]="article().collection"
+            [connector]="article().connector" />
+        }
+      </label>
+
+      <!-- the overflow-hidden here constraints the flex to be inside it's parent -->
+      <div class="flex grow flex-col overflow-hidden">
+        <!-- Controls carry the card's shared tab index (see `controlTabIndex`): the focus lands on
+             the card, and Tab then walks its own controls, those of the other cards staying out of
+             the way. ↑↓ move from one result to the next, handled by the grid. -->
+        <section class="flex items-baseline justify-between gap-(--spacing-2xs)">
+          <!-- Le titre s'enveloppe, il ne se coupe pas (RGAA 10.12) : une troncature à l'ellipse perd
+               du contenu dès que l'utilisateur redéfinit ses espacements, et l'infobulle `title` n'y
+               change rien — elle exige un survol et ne rend service à aucun clavier. `min-w-0` laisse
+               l'élément flex se réduire, sans quoi il refuse de descendre sous sa largeur min-content. -->
+          <span class="inline-flex min-w-0 grow items-baseline gap-(--spacing-2xs)">
+            <!-- `aria-current` on the link, not on the card: it marks the document currently
+                   shown in the preview, and on the card it made an exposed element out of a node
+                   the grid row may not contain. The card also reads it to paint its selected
+                   background — removing it would take the visible state away too. -->
+            <a
+              [attr.tabindex]="controlTabIndex()"
+              [attr.aria-current]="selected() ? 'true' : null"
+              [title]="plainTitle()"
+              [attr.href]="documentUrl()"
+              [attr.target]="documentUrl() ? '_blank' : null"
+              [attr.rel]="documentUrl() ? 'noopener noreferrer' : null"
+              [attr.aria-label]="documentUrl() ? plainTitle() + ' ' + ('opensInNewWindow' | transloco) : null"
+              (click)="openExternal($event)"
+              class="text-(length:--size-lg) font-bold break-words empty:hidden {{ !!article().url1 ? 'hover:underline' : '' }}"
+              [innerHTML]="title() || '...'"></a>
+
+            <!-- `group-focus-within` alongside `group-hover`: a control revealed by hover alone is
+                 invisible, and therefore unfocusable, for anyone navigating with a keyboard. -->
+            <bookmark-button
+              size="sm"
+              [tabIndex]="controlTabIndex()"
+              class="invisible group-focus-within/article:visible group-hover/article:visible [@media(hover:none)]:visible"
+              [article]="article()" />
+          </span>
+
+          <!-- The card's own click opens the preview; this button is that same action made
+               reachable, since the card is no longer a focus stop of its own. -->
+          <button
+            variant="tertiary"
+            size="sm"
+            [iconOnly]="true"
+            [attr.tabindex]="controlTabIndex()"
+            class="invisible shrink-0 group-focus-within/article:visible group-hover/article:visible [@media(hover:none)]:visible"
+            [attr.aria-label]="'openPreview' | transloco"
+            (click)="openPreview($event)">
+            <eye-icon />
+          </button>
+
+          <!-- card context-menu -->
+          <card-menu [tabIndex]="controlTabIndex()" [(article)]="article" [allowAI]="allowAI()" />
+        </section>
+
+        <section class="flex items-center gap-(--spacing-2xs) text-(length:--size-sm)">
+          <!-- galactik's Tag, the Badge of @sinequa/ui being broken here: `variant="outline"` asked
+               for `--badge-sage-*`, defined in neither the app nor the library, and `hover="yes"`
+               is not one of its inputs.
+               `secondary` — an outline, as the badge used to be — rather than a filled tag, for two
+               reasons measured rather than guessed: the filled `sage` tag uses
+               `--bg-primary-light`, the very colour of a selected card, so it would vanish on the
+               document open in the preview; and the filled `grey` one puts grey-600 on grey-100,
+               which is 4.46:1 and fails AA. Transparent with `--font-primary-base` clears 5.8:1 on
+               the selected card and 7.7:1 at rest.
+
+               It filters the search, so it is a button: it used to be a bare click handler on a
+               non-focusable element, which no keyboard could reach — and which axe cannot report
+               either, there being no interactive role to check. `variant="none"` makes galactik's
+               ButtonComponent return only the class given to it, so the button stays bare and the
+               Tag keeps its own outline rather than gaining a second one. `min-h-6` brings the
+               target to the 24px floor of WCAG 2.5.8; the tag alone measured 21.6px high.
+
+               The hover fills the tag rather than tinting it. A soft `--bg-secondary-lighter` was
+               tried first and measured 1.04 against the hovered card's own `--bg-primary-lighter`
+               — invisible exactly when it is needed, since hovering the chip also hovers the card.
+               Filled, it reads 6.77 against the card in light and 1.83 in dark. -->
+          @if (docformatMetadata()) {
+            <button
+              variant="none"
+              class="flex min-h-6 cursor-pointer items-center rounded-(--radius-xs) focus-visible:outline-2 focus-visible:outline-(--stroke-focus) hover:[&_tag]:bg-(--bg-primary-base) hover:[&_tag]:text-(--font-neutral-white)"
+              [attr.tabindex]="controlTabIndex()"
+              [attr.aria-label]="'filterOnValue' | transloco: { value: docformatMetadata()!.value }"
+              (click)="setFilter(docformatMetadata()!.field, docformatMetadata()!.value, $event)">
+              <Tag variant="secondary" scheme="sage" size="xs">
+                {{ docformatMetadata()!.value }}
+              </Tag>
+            </button>
+          }
+
+          <!-- `divide-x-slash divide-xs` were app utilities lost with theme.css, and `divide-gray-200`
+               cannot paint without a width: no separator has been drawn here for a while. Dropped
+               rather than reinvented, which would change what everyone currently sees. -->
+          <div class="flex gap-(--spacing-3xs)">
+            @if ((article().authors || { authors: [""] }).length > 0) {
+              <UserIcon class="mr-(--spacing-3xs)" />
+              <span class="max-w-48 truncate" [title]="article().authors[0]">{{ article().authors[0] }}</span>
+            }
+            @if (article().modified) {
+              @let modifiedDate = article()!.modified!.split(" ")[0] | translocoDate: "mediumDate";
+              <CalendarDayIcon />
+              <span class="w-max" [title]="modifiedDate">{{ modifiedDate }}</span>
+            }
+          </div>
+        </section>
+      </div>
+    </header>
+  </div>
+
+  <!-- was CardContent, a directive that posed no class at all -->
+  <div class="flex grow flex-col gap-(--spacing-2xs) overflow-auto wrap-anywhere">
+    <p [class]="cn(isLineClamped() && 'line-clamp-2')" [innerHTML]="extract()"></p>
+
+    @if (customMetadata()?.length && article()) {
+      @for (metadata of customMetadata(); track $index) {
+        @if (metadata.fields) {
+          <div class="flex items-center gap-(--spacing-3xs) text-(length:--size-sm)">
+            @for (field of metadata.fields; track $index) {
+              <Metadata size="xs" [article]="article()" [metadata]="field" class="peer" (click)="onMetadataClick($event)" />
+            }
+          </div>
+        }
+      }
+    }
+  </div>
+
+  <!-- was CardFooter -->
+  <div class="flex items-center">
+    <missing-terms [article]="article()" />
+  </div>
+</div>

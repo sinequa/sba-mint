@@ -1,0 +1,290 @@
+---
+title: Search Select
+description: An editable-trigger combobox for debounced backend search with multi-selection, where picked values render as removable tags below the field.
+icon: SearchCheck
+---
+
+`SearchSelect` fills the gap [`SelectMenu`](./select.mdx) deliberately doesn't cover: `SelectMenu` is a
+fixed/synchronous options list behind a non-editable trigger, while `SearchSelect` is always multi-selection
+and always backed by an async `loader`. Visually the two are the same component family — both wear the same
+`selectWrapVariants` wrap, so label, field, popup, rows and hint come from one design-system source of truth.
+
+<Callout title="Concept — never owns persistence">
+`SearchSelect` never mutates its own applied values. `selected` is input-only, and `picked`/`removed` only
+report the user's intent — the host calls its own backend (with error handling) before reflecting the change
+back into `selected`. This mirrors a real "add labels to a document" flow.
+</Callout>
+
+## Minimal example
+
+<CodeSample id="search-select-basic" title="Debounced backend search with tag-based applied values">
+
+<Lang value="angular">
+
+```ts title="sample.component.ts"
+import { Component, signal } from "@angular/core";
+import { SearchSelectComponent } from "@sinequa/galactik";
+
+interface Fruit {
+  id: string;
+  name: string;
+}
+
+const ALL_FRUITS: Fruit[] = [
+  { id: "apple", name: "Apple" },
+  { id: "banana", name: "Banana" },
+  { id: "cherry", name: "Cherry" },
+];
+
+@Component({
+  selector: "sample-component",
+  imports: [SearchSelectComponent],
+  template: `
+    <SearchSelect
+      [selected]="selectedFruits()"
+      [loader]="search"
+      [key]="keyOf"
+      [label]="labelOf"
+      fieldLabel="Fruits"
+      placeholder="Search fruits…"
+      (picked)="onPicked($event)"
+      (removed)="onRemoved($event)" />
+  `,
+})
+export class SampleComponent {
+  selectedFruits = signal<Fruit[]>([]);
+
+  keyOf = (fruit: Fruit) => fruit.id;
+  labelOf = (fruit: Fruit) => fruit.name;
+
+  search = (query: string): Promise<Fruit[]> =>
+    Promise.resolve(ALL_FRUITS.filter((f) => f.name.toLowerCase().includes(query.toLowerCase())));
+
+  onPicked(fruit: Fruit) {
+    this.selectedFruits.update((fruits) => [...fruits, fruit]);
+  }
+
+  onRemoved(fruit: Fruit) {
+    this.selectedFruits.update((fruits) => fruits.filter((f) => f.id !== fruit.id));
+  }
+}
+```
+
+</Lang>
+
+</CodeSample>
+
+## How it works
+
+```mermaid
+flowchart TD
+    User -- types, debounced --> SearchSelectComponent
+    SearchSelectComponent -- "loader(query)" --> Backend[("host-provided loader")]
+    Backend -- suggestions --> SearchSelectComponent
+    User -- picks suggestion / presses Enter --> SearchSelectComponent
+    SearchSelectComponent -- picked.emit --> Host[["host component"]]
+    Host -- backend call + error handling --> Backend
+    Host -- updates --> Selected[["selected input"]]
+    Selected -- re-render tags, exclude from suggestions --> SearchSelectComponent
+    User -- clicks tag remove --> SearchSelectComponent
+    SearchSelectComponent -- removed.emit --> Host
+```
+
+A search fires once the typed query, debounced, reaches `minLength` characters — the field's chevron gives way
+to a spinner while it is in flight. Only a search that has come back (empty or failed) may claim there is
+nothing: the "no results" row never appears while a request is pending, which is why it is driven by the
+popover's own visibility rather than by the combobox's `expanded` state (see [Pitfalls](#pitfalls)).
+
+## Recipes
+
+### Persisting the pick before reflecting it
+
+`picked`/`removed` only report intent — the host is responsible for the backend call and for updating
+`selected` only on success.
+
+<CodeSample id="search-select-persist" title="Attaching and detaching labels with error handling">
+
+<Lang value="angular">
+
+```ts title="label-picker.component.ts"
+import { Component, signal } from "@angular/core";
+import { SearchSelectComponent } from "@sinequa/galactik";
+
+interface Label {
+  id: string;
+  name: string;
+}
+
+@Component({
+  selector: "label-picker",
+  imports: [SearchSelectComponent],
+  template: `
+    <SearchSelect
+      [selected]="appliedLabels()"
+      [loader]="searchLabels"
+      [minLength]="2"
+      [debounceMs]="250"
+      [key]="keyOf"
+      [label]="labelOf"
+      fieldLabel="Labels"
+      placeholder="Search labels…"
+      noResultsText="No matching labels"
+      (picked)="onPicked($event)"
+      (removed)="onRemoved($event)" />
+  `,
+})
+export class LabelPickerComponent {
+  appliedLabels = signal<Label[]>([]);
+
+  keyOf = (label: Label) => label.id;
+  labelOf = (label: Label) => label.name;
+
+  searchLabels = (query: string): Promise<Label[]> => this.fetchLabels(query);
+
+  async onPicked(label: Label) {
+    try {
+      await this.attachLabel(label.id);
+      this.appliedLabels.update((labels) => [...labels, label]);
+    } catch {
+      // keep appliedLabels untouched — the pick is not reflected on failure
+    }
+  }
+
+  async onRemoved(label: Label) {
+    try {
+      await this.detachLabel(label.id);
+      this.appliedLabels.update((labels) => labels.filter((l) => l.id !== label.id));
+    } catch {
+      // keep appliedLabels untouched — the removal is not reflected on failure
+    }
+  }
+
+  // Stand-ins for the host application's own backend calls.
+  private fetchLabels(query: string): Promise<Label[]> {
+    return Promise.resolve([]);
+  }
+  private attachLabel(id: string): Promise<void> {
+    return Promise.resolve();
+  }
+  private detachLabel(id: string): Promise<void> {
+    return Promise.resolve();
+  }
+}
+```
+
+</Lang>
+
+</CodeSample>
+
+### Free-text creation
+
+Setting `createFromText` lets pressing <kbd>Enter</kbd> with no suggestions shown create a new option straight
+from the typed text.
+
+<CodeSample id="search-select-create" title="Creating a tag that doesn't exist yet">
+
+<Lang value="angular">
+
+```ts title="tag-creator.component.ts"
+import { Component, signal } from "@angular/core";
+import { SearchSelectComponent } from "@sinequa/galactik";
+
+interface Tag {
+  id: string;
+  name: string;
+}
+
+@Component({
+  selector: "tag-creator",
+  imports: [SearchSelectComponent],
+  template: `
+    <SearchSelect
+      [selected]="tags()"
+      [loader]="searchTags"
+      [createFromText]="createTag"
+      [key]="keyOf"
+      [label]="labelOf"
+      placeholder="Search or create a tag…"
+      (picked)="onPicked($event)"
+      (removed)="onRemoved($event)" />
+  `,
+})
+export class TagCreatorComponent {
+  tags = signal<Tag[]>([]);
+
+  keyOf = (tag: Tag) => tag.id;
+  labelOf = (tag: Tag) => tag.name;
+
+  searchTags = (query: string): Promise<Tag[]> => Promise.resolve([]);
+
+  createTag = (text: string): Tag => ({ id: crypto.randomUUID(), name: text });
+
+  onPicked(tag: Tag) {
+    this.tags.update((tags) => [...tags, tag]);
+  }
+
+  onRemoved(tag: Tag) {
+    this.tags.update((tags) => tags.filter((t) => t.id !== tag.id));
+  }
+}
+```
+
+</Lang>
+
+</CodeSample>
+
+## Options
+
+<TypeTable
+  type={{
+    selected: { type: "readonly TOption[]", description: "Currently-applied values — display only. Drives tag rendering and suggestion exclusion. The host owns and persists them." },
+    loader: {
+      type: "(query: string) => Promise<TOption[]>",
+      description: "Backend search function. A signal read only inside the closure body won't reactively re-trigger the fetch — call reload() if that's needed.",
+    },
+    minLength: { type: "number", default: "1", description: "Minimum typed length before a search is triggered." },
+    debounceMs: { type: "number", default: "300", description: "Debounce delay (ms) applied to the typed query." },
+    createFromText: { type: "(text: string) => TOption", description: "When set, Enter with no suggestions shown creates a free-text option from the typed query." },
+    noResultsText: { type: "string", default: '"No results"', description: "Row shown once the search has answered with nothing — resolved empty or failed. Never while pending." },
+    allowRemove: { type: "boolean", default: "true", description: "Shows/hides the remove (×) affordance on the applied-value tags." },
+  }}
+/>
+
+## Pitfalls
+
+<Accordions>
+
+<Accordion title="The &quot;no results&quot; row flashes before the search has even started">
+
+Would happen if the row were gated on the combobox's own `expanded` state: `@angular/aria`'s Combobox opens the
+popover on the very first keystroke, long before the debounce elapses and the fetch starts. `SearchSelect`
+avoids this by having the popover surface hide **itself** (via `visibility`, so Floating UI keeps it
+positioned) rather than relying on `expanded` — the row only ever appears once a search has genuinely come
+back, empty or failed.
+
+</Accordion>
+
+<Accordion title="A failing loader takes the whole component down">
+
+`resource.value()` throws in the error state. `SearchSelect` reads it behind `hasValue()`, so a failing
+`loader` shows the "no results" row instead of crashing — nothing to guard on the consumer side.
+
+</Accordion>
+
+<Accordion title="A closure-captured filter changes, but the suggestions don't refresh">
+
+The resource backing `loader` only tracks `query` as its reactive parameter — a signal read only inside the
+closure body (an extra filter flag, say) does not reactively re-trigger the fetch. Call the component's public
+`reload()` method when that value changes.
+
+</Accordion>
+
+</Accordions>
+
+## What's next
+
+<Cards>
+  <Card title="Select" href="./select.mdx">
+    The synchronous sibling for a fixed options list — same look, non-editable trigger, single or multiple.
+  </Card>
+</Cards>

@@ -1,0 +1,89 @@
+---
+title: SelectArticle
+description: Select an article on click or Enter — replace it as the current selection, redirect to a preview route, or emit it — from a single directive.
+icon: MousePointerClick
+---
+
+`[selectArticle]` selects an article when its host element is clicked or receives an Enter keypress, using one
+of four strategies. It supersedes the deprecated `[selectArticleOnClick]`.
+
+## Minimal example
+
+<CodeSample id="select-article-basic" title="Selecting a result row">
+
+<Lang value="angular">
+
+```ts title="result-row.component.ts"
+import { Component, input } from "@angular/core";
+import { SelectArticleDirective } from "@sinequa/atomic-angular";
+import type { Article } from "@sinequa/atomic";
+
+@Component({
+  selector: "result-row",
+  imports: [SelectArticleDirective],
+  template: `<div [article]="article()" selectArticle class="cursor-pointer">{{ article().title }}</div>`,
+})
+export class ResultRowComponent {
+  readonly article = input.required<Article>();
+}
+```
+
+</Lang>
+
+</CodeSample>
+
+## Options
+
+<TypeTable
+  type={{
+    article: { type: "Partial<Article> | undefined", description: "Required. The article to select on click or Enter." },
+    strategy: {
+      type: '"replace" | "stack" | "redirect" | "emit"',
+      default: '"replace"',
+      description: '"stack" currently behaves identically to "replace" — see Pitfalls.',
+    },
+    redirectUrl: { type: "string", default: '"/preview"', description: 'The route to navigate to when strategy is "redirect" (appended with the article\'s id).' },
+  }}
+/>
+
+This directive has one output, `selected` (`OutputEmitterRef<void>`), emitted only when `strategy="emit"`.
+
+## Pitfalls
+
+<Accordions>
+
+<Accordion title='strategy="stack" does not stack anything'>
+
+`SelectionStrategy` still declares `"stack"` as a valid value, but `[selectArticle]`'s own click handler has no
+case for it — it falls through to the same code path as `"replace"`. Picking `"stack"` today silently behaves
+exactly like `"replace"`, with no error and no visual difference. Use `"replace"`, `"redirect"` or `"emit"` for
+now; treat `"stack"` as reserved rather than functional.
+
+</Accordion>
+
+<Accordion title='strategy="redirect" replaces the current selection instead of navigating, for some articles'>
+
+`"redirect"` only navigates when the article has an `id`. Without one, it falls back to `"replace"` — the same
+behavior as if no strategy were set at all. Make sure the `article` passed in actually carries an `id` before
+relying on the redirect.
+
+</Accordion>
+
+<Accordion title="Migrating from the deprecated [selectArticleOnClick]">
+
+`[selectArticleOnClick]`'s own default strategy was `"stack"` (opening into a stacked drawer panel) — a
+behavior `[selectArticle]` does not reproduce (see the first pitfall above). Set an explicit `strategy` when
+migrating rather than assuming the same default carries over; `[selectArticle]` also adds `"redirect"` and
+`"emit"`, neither of which the old directive supported.
+
+</Accordion>
+
+</Accordions>
+
+## What's next
+
+<Cards>
+  <Card title="OpenArticleOnCtrlEnter" href="./open-article-on-ctrl-enter.mdx">
+    Open an article in a new tab instead, on Ctrl+Enter.
+  </Card>
+</Cards>

@@ -1,0 +1,67 @@
+<h1 class="mt-(--spacing-xl) mb-(--spacing-md) flex items-center gap-(--spacing-2xs) text-(length:--size-3xl) font-semibold">
+  <star-icon />
+  {{ "mySavedSearches" | transloco }}
+</h1>
+
+@if (savedSearches().length) {
+  <!-- The same grid as the search results and the other lists: ↑↓ walk the rows, Tab enters the
+       focused one. A listbox would have been the obvious fit for a flat list, but an option may not
+       contain focusable controls and each row holds a link and a delete button. -->
+  <row-grid
+    class="mt-(--spacing-md) block"
+    [items]="savedSearches()"
+    [ariaLabel]="'mySavedSearches' | transloco"
+    [trackBy]="trackSavedSearch"
+    gridClass="gap-0"
+    cellClass="rounded-(--radius-xs) focus-visible:-outline-offset-2"
+    (rowActivate)="openSavedSearch($event)">
+    <ng-template let-savedSearch let-index="index">
+      <!-- A real link. It used to be an <a role="link"> with neither href nor tabindex — unreachable
+           by keyboard although it carried (keydown.enter). onClick() did nothing but
+           router.navigate([path], { queryParams }), so a routerLink says it better and gives back
+           everything a link brings: focus, Enter, open in a new tab. -->
+      <div class="group grid grid-cols-[1fr_min-content] items-center rounded-(--radius-xs) hover:bg-(--bg-primary-lighter)">
+        <!-- No per-row icon: the page heading already carries the star, repeating it on every line
+             adds nothing but noise — and one more thing for a screen reader to skip. -->
+        <a
+          class="grid grid-cols-[auto_20%] items-center p-(--spacing-3xs) focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-(--stroke-focus)"
+          [routerLink]="[savedSearch.queryParams?.path]"
+          [queryParams]="queryParamsOf(savedSearch)">
+          <span class="ms-(--spacing-2xs)">
+            {{ savedSearch.display || savedSearch.label }}
+          </span>
+
+          <span class="text-(--font-primary-muted)">
+            {{ "in" | transloco }}
+
+            <span class="font-semibold capitalize">
+              {{ savedSearch.queryParams?.tab ?? "all" }}
+            </span>
+
+            @if (savedSearch.filterCount) {
+              ,
+              <span class="font-semibold lowercase"> {{ savedSearch.filterCount }} {{ "filters" | transloco }} </span>
+            }
+          </span>
+        </a>
+
+        <!-- group-focus-within alongside group-hover: a control revealed by hover alone is invisible,
+             hence unfocusable, for anyone on a keyboard. The label was hardcoded English; the library
+             already ships the translation. -->
+        <button
+          variant="tertiary"
+          size="sm"
+          [iconOnly]="true"
+          class="invisible text-(--font-error-base) group-focus-within:visible group-hover:visible [@media(hover:none)]:visible"
+          [attr.aria-label]="'searches.saved.remove' | transloco"
+          (click)="onDelete($event, index)">
+          <TrashIcon />
+        </button>
+      </div>
+    </ng-template>
+  </row-grid>
+} @else {
+  <p class="no-records mt-(--spacing-md)">
+    {{ "searches.saved.noSavedSearches" | transloco }}
+  </p>
+}

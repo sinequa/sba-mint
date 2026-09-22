@@ -1,0 +1,122 @@
+---
+title: User profile
+description: Load and edit the signed-in user's profile, one property at a time, through a Signal Forms field tree hosted in an imperative dialog.
+icon: UserRound
+---
+
+`UserProfileFormComponent` renders and edits the current user's profile; `UserProfile` hosts that form in a
+callable dialog. The form edits one property at a time — each row is read-only until its edit button is
+pressed, and saving sends a `PATCH` for that single property only, never the whole profile.
+
+## Minimal example
+
+<CodeSample id="user-profile-basic" title="Open the profile dialog">
+
+<Lang value="angular">
+
+```ts title="sample.component.ts"
+import { Component, inject, Injector } from "@angular/core";
+import { UserProfile } from "@sinequa/atomic-angular";
+
+@Component({
+  selector: "sample-component",
+  template: `<button type="button" (click)="openProfile()">Profile</button>`,
+})
+export class SampleComponent {
+  private readonly injector = inject(Injector);
+
+  protected async openProfile() {
+    await UserProfile.call(undefined, { injector: this.injector });
+  }
+}
+```
+
+</Lang>
+
+</CodeSample>
+
+`UserProfileFormComponent` can also be embedded directly (`<user-profile-form />`, no inputs — it resolves the
+profile itself from `PrincipalStore` and `UserProfileService`) when a host wants it inline rather than in a
+dialog.
+
+## How it works
+
+```mermaid
+flowchart TD
+    PrincipalStore -- "userId" --> Resource["UserProfileService.getUserProfile (httpResource)"]
+    Resource --> User["user() linkedSignal"]
+    User --> Model["profileModel() linkedSignal"]
+    Model --> Tree["Signal Forms field tree"]
+    Tree -- "save (submission.action)" --> Patch["client.api.userProfile.patch"]
+    Patch --> Resource
+    AppStore -- "general().features.userProfile" --> Keys["configured keys() / customData()"]
+    Keys --> Model
+```
+
+Which properties appear is configuration-driven: `general.features.userProfile.data` selects the standard
+profile keys, `customData` adds free-form ones. The form model is a `linkedSignal` — a successful save, a
+deletion or a profile reload re-seeds every field from server state, which is what discards a cancelled draft
+with no manual DOM restore.
+
+## Options
+
+<TypeTable
+  type={{
+    currentLanguage: { type: "model<string | null>", description: "The language shown in the picker. null is the empty state — never undefined, which would orphan the Select's field (NG01902)." },
+    changingPassword: { type: "Signal<boolean>", description: "Whether the inline ChangePassword form replaces the profile fields." },
+    allowChangePassword: { type: "Signal<boolean>", description: "Whether the deployment offers a password change: the feature flag, a credentials auth mode, and an editable partition, all three." },
+    "changeLanguage()": { type: "(): void", description: "Applies currentLanguage() to UserSettingsStore and to Transloco." },
+  }}
+/>
+
+`UserProfileFormComponent` takes no input and has no output — everything else is protected, internal wiring.
+
+<TypeTable
+  type={{
+    "getUserProfile(userId)": {
+      type: "(userId: Signal<string | undefined>): HttpResourceRef<UserProfile | undefined>",
+      description: "UserProfileService. A signal of undefined issues no request.",
+    },
+  }}
+/>
+
+## Pitfalls
+
+<Accordions>
+
+<Accordion title="Deleting a profile field crashes with NG01902">
+
+Store `""` for a deleted property, never `undefined` — Signal Forms excludes `undefined` properties from the
+field tree entirely, which orphans the control still bound to that key. The built-in delete action already
+does this; only relevant if you build a custom mutator against the same field tree.
+
+</Accordion>
+
+<Accordion title="The profile form is nested inside another form, and the browser complains">
+
+`UserProfileFormComponent` renders its own `<form>`, and so does the `ChangePassword` view it hosts inline.
+Never wrap it in a `<form>` of your own — nested `<form>` elements are invalid HTML, and the outer one's submit
+behavior becomes unpredictable.
+
+</Accordion>
+
+<Accordion title="The password-change entry point is missing even though allowChangePassword is on">
+
+`allowChangePassword` alone is not sufficient — the computed also requires a `credentials` auth mode and an
+editable partition. Check all three before assuming the flag is inert (unlike the four flags that genuinely
+are — see [Feature flags](./feature-flags.mdx)).
+
+</Accordion>
+
+</Accordions>
+
+## What's next
+
+<Cards>
+  <Card title="Feature flags" href="./feature-flags.mdx">
+    Where general.features.userProfile and allowChangePassword are configured.
+  </Card>
+  <Card title="Change Password" href="../auth/change-password.mdx">
+    The form UserProfile hosts inline when the deployment allows it.
+  </Card>
+</Cards>

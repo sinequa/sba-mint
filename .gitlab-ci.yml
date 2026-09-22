@@ -19,20 +19,22 @@
 # Same conventions as sba-atomic-js and sba-atomic-angular, whose pipelines pass.
 #
 # Changesets (changelog only — see CONTRIBUTING-changesets.md):
-#   changeset-check   (validate stage, every MR targeting a release/* branch)
-#   changeset-release (release stage, on push to a release/* branch)
+#   changeset-check   (validate stage, every MR targeting develop)
+#   changeset-release (release stage, on push to develop)
 #
-# Required CI/CD variable (Settings > CI/CD > Variables), same as sba-atomic-js:
+# This is a separate, independent instance of the same mechanism set up on
+# release/11.14.0 (own .changeset/, own CHANGELOG.md, own baseBranch) — the two
+# lines share nothing except the GITLAB_TOKEN CI/CD variable below.
+#
+# Required CI/CD variable (Settings > CI/CD > Variables), same one already used
+# by release/11.14.0 and by sba-atomic-js:
 #   GITLAB_TOKEN — project/group access token with `api` + `write_repository` scopes,
 #                  role >= Developer, flagged masked + protected.
 #                  Used by changeset-release to push branches and open MRs via the
-#                  GitLab API. The `changeset-release/*` branches must NOT be
-#                  protected, otherwise the force-push is rejected.
-#
-# Enabled on release/11.14.0 only for now (see CONTRIBUTING-changesets.md) — the
-# rules below are written against a `release/*` regex, not the literal branch
-# name, so a future line (e.g. release/11.15.0) inherits the mechanism as soon as
-# it branches off 11.14.0, with no further CI change needed.
+#                  GitLab API. `develop` is a protected branch, so the variable is
+#                  already exposed here with no further GitLab-side change. The
+#                  `changeset-release/*` branches must NOT be protected, otherwise
+#                  the force-push is rejected.
 ###############################################################################
 
 stages:
@@ -40,13 +42,16 @@ stages:
   - build
   - release
 
-# MR events, plus a push to a release/* branch (needed for changeset-release —
-# see above). A push pipeline only ever runs the release-stage job: every other
-# job keeps its own `merge_request_event`-only rule, so nothing else doubles up.
+# MR events, plus a push to develop or release/11.15.0 (needed for changeset-release
+# — see above; release/11.15.0 shares this instance with develop since the rupture
+# that gave it develop's content and Angular/galactik stack — see
+# CONTRIBUTING-changesets.md §F). A push pipeline only ever runs the release-stage
+# job: every other job keeps its own `merge_request_event`-only rule, so nothing
+# else doubles up.
 workflow:
   rules:
     - if: $CI_PIPELINE_SOURCE == "merge_request_event"
-    - if: $CI_COMMIT_BRANCH =~ /^release\// && $CI_PIPELINE_SOURCE == "push"
+    - if: $CI_COMMIT_BRANCH =~ /^(develop|release\/11\.15\.0)$/ && $CI_PIPELINE_SOURCE == "push"
 
 default:
   # node:22 (Debian) ships git and curl — no package install needed, which
@@ -110,14 +115,16 @@ jira-check:
 # the title does not by itself re-trigger anything and a job retry reuses the
 # frozen title. The "version packages" MR is excluded by source branch: it
 # legitimately carries no changeset (they were just consumed).
-# Scoped to release/11.14.0 only for now — see CONTRIBUTING-changesets.md.
+# Independent instance from the one on release/11.14.0 — shared between develop
+# and release/11.15.0 (same content, same Angular/galactik stack since the
+# rupture — see CONTRIBUTING-changesets.md §F).
 # Talks to gitlab.chapsvision.in only: no `.egress` needed.
 changeset-check:
   stage: validate
   rules:
     - if: >-
         $CI_PIPELINE_SOURCE == "merge_request_event" &&
-        $CI_MERGE_REQUEST_TARGET_BRANCH_NAME == "release/11.14.0" &&
+        $CI_MERGE_REQUEST_TARGET_BRANCH_NAME =~ /^(develop|release\/11\.15\.0)$/ &&
         $CI_MERGE_REQUEST_TITLE !~ /#skip-changeset/ &&
         $CI_MERGE_REQUEST_SOURCE_BRANCH_NAME !~ /^changeset-release\//
   variables:
@@ -151,97 +158,109 @@ changeset-check:
 # Equivalent: .github/workflows/pull-request.yml
 # `npm ci` runs the postinstall, which pulls @sinequa/assistant (and @sinequa/agent
 # on 11.14.0) from npm.sinequa.com — reachable through the proxy above.
+#
+# PAUSED (manual) as of 2026-09-03: the runner is too small for this build (1.9GB RAM, no cgroup
+# limit) and now OOM-kills or hangs on nearly every run (see the `script:` comment below) — escalated
+# to the runner's owner (cited in this file's header). Manual rather than removed so a merge request
+# can still opt to run it (press the play button) while this is unresolved, without every MR being
+# blocked by a job that fails on its own. `allow_failure: true` is load-bearing here, the same way it
+# is on `docs-validate` below: `when: manual` inside `rules` defaults it to false, and without it the
+# pipeline would sit blocked on a job nobody started. Revert this whole block (rules + allow_failure)
+# once the runner has more memory or the shiki chunk-bloat fix lands and lowers the build's footprint.
 build:
   extends: .npm
   stage: build
+  allow_failure: true
   rules:
     - if: $CI_PIPELINE_SOURCE == "merge_request_event" &&
           $CI_MERGE_REQUEST_TARGET_BRANCH_NAME =~ /^(release\/.*|dev\/.*|develop)$/
+      when: manual
   variables:
     CI: "true"
+  cache:
+    # Two independent caches, both spelled out here rather than split between this job and the
+    # `.npm` template: `extends` REPLACES a hash-typed `cache:` with an array-typed one instead of
+    # merging them, so the npm entry has to be repeated alongside the new Angular one.
+    - key:
+        files:
+          - package-lock.json
+      paths:
+        - .npm/
+    # Angular's own persistent build cache (`.angular/cache/`, on by default, gitignored) was never
+    # cached by CI before this — every job started from a stone-cold cache. Keyed by branch rather
+    # than the lockfile, so it carries over between pushes on the same MR. Pure compilation cache,
+    # never a source of truth: a stale or corrupted entry can only slow a build down, never break
+    # it silently.
+    - key: "angular-cache-$CI_COMMIT_REF_SLUG"
+      paths:
+        - .angular/cache/
   script:
+    # Two independent attempts to cap the build's resource usage from inside this job were tried
+    # and abandoned, both for the same reason: NODE_OPTIONS=--max-old-space-size (3072, then a
+    # measured 1024 — see this job's git history) and, separately, NG_BUILD_MAX_WORKERS=1 (capping
+    # Angular's own esbuild worker pool instead of one process's heap) EACH reliably turned a fast
+    # (~1-2min) OOM-kill into a multi-minute-to-77-minute hang instead ("stuck at Building..." with
+    # no further output) — different mechanisms, same failure mode. That rules out "which knob" as
+    # the fix: this runner (1.9GB RAM, no cgroup limit, already under memory pressure before the
+    # build even starts — see the diagnostics below) is simply too small for this build, and no
+    # in-job tuning has changed that outcome. `retry:` above is the practical mitigation until
+    # either the runner gets more memory (escalate to the runner's owner, cited in this file's
+    # header) or the separate shiki chunk-bloat fix (github.sinequa.com/Product/assistant#1958)
+    # lowers the actual memory the build needs. Do not re-attempt another resource-limiting env var
+    # here without new evidence — the pattern has repeated across two unrelated mechanisms.
+    #
+    # These diagnostics stay: informational only, never fail the job.
+    - echo "--- container memory diagnostics ---"
+    - free -h || true
+    - echo "cgroup v2 memory.max:"; cat /sys/fs/cgroup/memory.max 2>/dev/null || echo "n/a"
+    - echo "cgroup v1 memory.limit_in_bytes:"; cat /sys/fs/cgroup/memory/memory.limit_in_bytes 2>/dev/null || echo "n/a"
+    - echo "Node's own os.totalmem():"; node -e "console.log(require('os').totalmem())"
     - npm ci
     - npm run build
 
 # ─── docs-validate ───────────────────────────────────────────────────────────
 # Validation only. This job PUBLISHES NOTHING: no artifact, no `environment`, no
 # Pages deployment. Publishing the documentation stays manual and stays on
-# github.com — deploy-public.yml and deploy-private.yml, both workflow_dispatch —
-# and this file deliberately adds no GitLab equivalent.
+# github.com — deploy-public.yml, workflow_dispatch — and this file deliberately adds
+# no GitLab equivalent.
 #
-# Manual and optional: `when: manual` with `allow_failure: true`. It never runs on
-# its own and it never blocks a merge request — it appears as a play button, on
-# merge requests that touch docusaurus/, for whoever wants the answer.
+# Manual and optional: `when: manual` with `allow_failure: true`. It never runs on its
+# own and it never blocks a merge request; it appears as a play button on merge
+# requests touching `docs/` or `docs-site/`, for whoever wants the answer.
 #
-# Why, with the numbers. The public build takes 226s on this runner against 65s on
-# a 12-core laptop, for work that is almost pure CPU: webpack compiles client and
-# server, then 618 pages are rendered statically, 94 of them containing mermaid,
-# for 60MB of output. A shared Docker runner has neither the cores to parallelise
-# it nor a distributed cache to skip anything — the trace says
-# `No URL provided, cache will not be downloaded from shared cache server`, so the
-# npm cache is local to whichever machine picks the job up, and cold is the normal
-# case. Four minutes on every merge request that touches a readme is not worth it.
+# `allow_failure: true` is load-bearing, not decorative. `when: manual` **inside
+# `rules`** defaults `allow_failure` to false — the default is only true for a
+# job-level `when: manual` — and without it the pipeline would sit blocked on a job
+# nobody started. That would be worse than having no job at all.
 #
-# `allow_failure: true` is not optional here, it is the whole point: `when: manual`
-# **inside `rules`** defaults `allow_failure` to false, which would leave the
-# pipeline blocked on a job nobody started. The default is only true for a
-# job-level `when: manual`. Getting this wrong makes the job worse than before.
+# Why manual, with the numbers, which the move to Fumadocs changed sharply. The
+# Docusaurus build took 226s on this runner against 65s on a 12-core laptop: webpack
+# compiled client and server, then 618 pages rendered statically for 60MB of output.
+# The Fumadocs build is Vite and rolldown, renders 233 pages, and takes about 40s
+# locally for 41MB. Four minutes has become well under one — but a shared Docker runner
+# still has no distributed cache (`No URL provided, cache will not be downloaded from
+# shared cache server`), so the npm install is cold every time and dominates. Manual is
+# still the right default; it is simply much cheaper to press now.
 #
-# What this gives up, said plainly. Nothing forced the documentation to be checked
-# before this migration either — the GitLab pipeline ignored docusaurus/ entirely,
-# which is how the version served at the site root came to be three months behind
-# docs/ with nothing reporting it. So the guard moves back to where it was, with
-# one difference that matters: it is now cheap to run where it belongs, on the
-# author's machine. `npm run check` answers in under a second and needs no build;
-# `npm run build` takes about a minute locally. Press the button before merging
-# anything structural — a rename, a tombstone, a cut, a sidebar change.
+# What it actually checks, since it is no longer obvious from the script:
 #
-# Now that the trees are generated from docusaurus/content/, three things need a
-# machine to check them, and each one failed at least once during the migration:
+#   npm run build        chains three things. `sync` fills content/docs/ from the three
+#                        sources and fails on an admonition type it does not know or a
+#                        Mint page with no `title`. `react-router build` compiles and
+#                        prerenders all 233 pages. `postbuild` verifies every internal
+#                        link in the output and exits non-zero on a dead one — that is
+#                        the replacement for `onBrokenLinks: 'throw'`, and the reason
+#                        this job is a validation and not just a build.
+#   npm run types:check  last, and least: it says nothing about the content.
 #
-#   npm run check    the content diagnostics: a directive pointing at a slug
-#                    nothing serves, an inherited sidebar naming a removed doc,
-#                    two files claiming one slug. Seconds, and it needs no
-#                    generated tree — so it runs first and fails before two
-#                    builds have been spent.
-#   npm run build    the real proof: onBrokenLinks is 'throw', so a broken
-#                    internal link fails here rather than shipping. It
-#                    materialises first, through prebuild.
-#   npm run verify   LAST, and only there, because what it asserts here is
-#                    idempotence: the build has just materialised, so `--check`
-#                    must now find nothing to write. Any other count would mean
-#                    materialising twice produces two different trees.
+# One thing this cannot check, and no CI could: the sync reads `../atomic` and
+# `../atomic-angular` when they are beside the repository, and a runner clones only
+# this one. It therefore validates the committed copies under content/docs/ rather than
+# the libraries' current sources. Those copies are refreshed by whoever runs the sync
+# locally, which is the same arrangement the previous `sync-docs.ts` had.
 #
-# One target, not both. The public build is what an external link points at, and
-# the internal site is the same content behind a different prefix. Building both
-# doubled a ~10 minute job on every merge request to re-verify almost the same
-# graph: `onBrokenLinks` validates against the route registry, which does not
-# depend on baseUrl, so the second build was really guarding against the two
-# configs disagreeing — and they no longer can. Both now derive everything from
-# docusaurus.config.base.js and from the materialiser's manifest, and differ only
-# in the three values they pass it.
-#
-# What that accepts, stated rather than hidden: a fault confined to
-# docusaurus.internal.config.js — those three keys, or the file failing to load
-# at all, which happened twice during the migration under jiti — now surfaces
-# when its deploy workflow runs instead of on the merge request. The file is ten
-# lines that forward three values, which is what makes the trade reasonable.
-#
-# The order is the whole point, and the first version of this job had it wrong.
-# `verify` is `materialize --check`, which answers "is the tree on disk the one
-# content/ implies?". The generated trees are gitignored, so a fresh clone holds
-# none of them and the honest answer is "no, all of them" — the job failed with
-# `622 would change · 0 unchanged` before anything had had a chance to run.
-#
-# And worth being explicit about what this job does NOT catch, because the first
-# version of this comment claimed it did: a contributor editing the generated
-# docs/ instead of content/docs/. That edit cannot reach CI, since docs/ is
-# gitignored and never committed. It is caught on the machine that made it, by
-# `materialize` printing `edited by hand, overwritten: <path>` on the next build.
-# A local guard, and only ever a local one.
-#
-# Its own cache key: docusaurus/package-lock.json is a separate lockfile from the
-# root one, and sharing a key would thrash both caches.
+# Its own cache key: docs-site/package-lock.json is a separate lockfile from the root
+# one, and sharing a key would thrash both caches.
 #
 # Not extending .npm, because that template keys its cache on the root lockfile.
 docs-validate:
@@ -250,7 +269,10 @@ docs-validate:
   rules:
     - if: $CI_PIPELINE_SOURCE == "merge_request_event"
       changes:
-        - docusaurus/**/*
+        # Two paths since the move to Fumadocs: Mint's source content, and the site
+        # that renders it. Touching one without the other is the common case.
+        - docs/**/*
+        - docs-site/**/*
         - .gitlab-ci.yml
       when: manual
       # Required, not decorative: `when: manual` inside `rules` defaults this to
@@ -261,19 +283,101 @@ docs-validate:
   cache:
     key:
       files:
-        - docusaurus/package-lock.json
+        - docs-site/package-lock.json
     paths:
       - .npm/
   script:
-    - cd docusaurus
+    - cd docs-site
     - npm ci
-    - npm run check
+    # `build` chains sync -> react-router build -> postbuild.
+    #
+    # The sync will not find `../../atomic` or `../../atomic-angular` on a runner,
+    # which only clones this repository. It then keeps the committed copies under
+    # content/docs/ and re-syncs Mint alone — which is exactly why those copies are
+    # version-controlled.
+    #
+    # `postbuild` is what makes this a validation rather than just a build: it checks
+    # every internal link in the output and exits non-zero on a dead one. That is the
+    # replacement for Docusaurus' `onBrokenLinks: 'throw'`.
     - npm run build
-    - npm run verify
+    # Type-check last, where `verify` used to sit. It says nothing about the content,
+    # and a failing build is more useful information than a type error on a route file.
+    - npm run types:check
+# ─── docs-check ──────────────────────────────────────────────────────────────
+# Les deux contrôles de contenu qui ne coûtent rien : frontmatter et liens internes.
+#
+# Automatique, contrairement à `docs-validate` — et c'est toute leur raison d'être.
+# `docs-validate` est manuel parce qu'il installe puis build tout le site ; ces deux
+# scripts n'ont AUCUNE dépendance et lisent `docs/` directement, donc ils tournent sur un
+# clone nu en quelques secondes. Rien ne justifierait de les cacher derrière un bouton.
+#
+# Ce qu'ils attrapent, et que le build attrape mal ou pas :
+#   check-content  frontmatter YAML invalide (le build échoue, mais sur une trace
+#                  js-yaml qui ne nomme jamais le fichier), `description`/`icon`
+#                  absentes, restes de Docusaurus — clés de frontmatter ignorées en
+#                  silence, admonitions `:::` rendues en texte brut parce que le contenu
+#                  de Mint est recopié verbatim, marqueurs `highlight-next-line` inertes.
+#   check-links    un lien de page sans extension ou vers une page inexistante. La
+#                  détection définitive est celle de postbuild, sur la sortie réelle ;
+#                  celle-ci a l'avantage de porter sur la SOURCE, là où sync-docs.mjs se
+#                  contentait de réparer les liens de Mint en silence.
+#
+# `mint/tutorial` est exclu par les scripts eux-mêmes : il est gelé.
+#
+# Ni `.egress` ni `.npm` : aucun réseau, aucune installation.
+#
+# Non bloquant pour l'instant, comme `docs-api-check` : les 27 pages qui restent à
+# réécrire échouent en masse, et un job rouge en permanence n'informe plus personne — il
+# apprend seulement à ne plus le regarder. `allow_failure` tombe quand la réécriture est
+# terminée. C'est une dette explicite, avec une condition de sortie, pas un réglage.
+docs-check:
+  stage: validate
+  allow_failure: true
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+      changes:
+        - docs/**/*
+        - docs-site/scripts/check-*.mjs
+        - .gitlab-ci.yml
+  script:
+    - npm run docs:check
+
+# ─── docs-api-check ──────────────────────────────────────────────────────────
+# Les deux contrôles qui exigent les librairies installées.
+#
+#   check-imports  chaque symbole importé par un exemple existe-t-il encore dans le
+#                  `.d.ts` publié du paquet ? C'est là que cette documentation pourrit :
+#                  Mint n'exporte rien mais consomme cinq librairies qui bougent, et un
+#                  exemple de documentation n'est compilé par personne. Son premier
+#                  lancement a trouvé un `FlagGermanIconComponent` qui n'existe pas.
+#   check-types    chaque exemple compile-t-il, en `strict` ? Un lecteur copie la page
+#                  dans son éditeur : un exemple qui ne compile pas n'est pas un exemple.
+#
+# Séparé de `docs-check` parce qu'il paye un `npm ci` de la racine — dont le postinstall
+# va chercher @sinequa/assistant et @sinequa/agent sur npm.sinequa.com, d'où `.npm` qui
+# apporte le proxy et le cache clé sur le lockfile de la racine.
+#
+# Non bloquant pour l'instant : les 27 pages qui restent à réécrire échouent en masse, et
+# un job rouge en permanence ne dit plus rien. `allow_failure` tombe quand la réécriture
+# est terminée — c'est une dette explicite, pas un réglage définitif.
+docs-api-check:
+  extends: .npm
+  stage: validate
+  allow_failure: true
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+      changes:
+        - docs/**/*
+        - docs-site/scripts/check-*.mjs
+        - package-lock.json
+        - .gitlab-ci.yml
+  script:
+    - npm ci
+    - npm run docs:check:api
 
 # ─── changeset-release ───────────────────────────────────────────────────────
-# On push to a release/* branch: if changesets are pending, consumes them into
-# CHANGELOG.md and opens/updates a "version packages" MR
+# On push to develop or release/11.15.0: if changesets are pending, consumes
+# them into CHANGELOG.md and opens/updates a "version packages" MR
 # (branch changeset-release/<branch> → <branch>).
 #
 # Mint is an application, not a published lib — the version is not ours to set
@@ -289,16 +393,18 @@ docs-validate:
 # N to 0. It becomes the CHANGELOG.md section heading, replacing the throwaway
 # semver `changeset version` computed.
 #
-# Enabled on release/11.14.0 only for now — see CONTRIBUTING-changesets.md.
+# Independent instance from the one on release/11.14.0 — shared script/rule
+# between develop and release/11.15.0, each still getting its own
+# changeset-release/<branch> MR and its own CHANGELOG.md / buildVersion counter
+# (they only share the GITLAB_TOKEN CI/CD variable, see this file's header, and
+# reconcile through the usual forward merges — CONTRIBUTING-changesets.md §F).
 changeset-release:
   extends: .npm
   stage: release
   rules:
-    - if: $CI_COMMIT_BRANCH =~ /^release\// && $CI_PIPELINE_SOURCE == "push"
-  # Serialises concurrent runs: two close pushes to the same release branch
-  # would otherwise race on the same force-pushed branch.
-  # CI_COMMIT_REF_SLUG, not CI_COMMIT_BRANCH: resource_group names reject "/",
-  # which every release/* branch contains.
+    - if: $CI_COMMIT_BRANCH =~ /^(develop|release\/11\.15\.0)$/ && $CI_PIPELINE_SOURCE == "push"
+  # Serialises concurrent runs: two close pushes to develop would otherwise
+  # race on the same force-pushed branch.
   resource_group: changeset-release-$CI_COMMIT_REF_SLUG
   interruptible: false
   variables:

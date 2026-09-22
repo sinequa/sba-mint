@@ -1,0 +1,173 @@
+<button
+  type="button"
+  sidebarItem
+  [menuTrigger]="userMenu"
+  [tooltip]="isCollapsed() ? (ariaLabel() ?? '') : ''"
+  tooltip-position="right"
+  class="rounded-(--radius-sm)"
+  [attr.aria-label]="ariaLabel()">
+  <ng-content />
+</button>
+<!-- La bordure ne vient pas de `dialogVariants` (contrairement au `select-menu` galactik, qui la pose) :
+     sans elle, un panneau blanc sur un fond blanc ne tient que par son ombre et se lit mal. Même token
+     que le select de la lib. -->
+<Menu #userMenu="menu" placement="top-end" (itemSelected)="handleClick($event)" class="min-w-max border border-(--stroke-primary-light)">
+  <MenuContent>
+    @let user = principalStore.principal();
+
+    @if (enabledUserProfile()) {
+      <MenuItem value="profile">
+        <user-icon class="dialog-item-icon" />
+        <span class="label">{{ "userMenu.manageProfile" | transloco }}</span>
+      </MenuItem>
+      <div class="dialog-sep"></div>
+
+      <MenuItem value="theme" [submenu]="themeSubMenu">
+        <palette-icon class="dialog-item-icon" />
+        <span class="label">{{ "userMenu.selectTheme" | transloco }}</span>
+        <ChevronRight class="arrow" />
+      </MenuItem>
+
+      <SubMenu #themeSubMenu="ngMenu" [placement]="menuPosition()" class="max-w-fit min-w-40 border border-(--stroke-primary-light)">
+        @for (theme of AllThemes; track theme.name) {
+          <!-- Un choix mutuellement exclusif, donc `menuitemradio` et non `menuitem` : trois `menuitem`
+             s'annoncent comme trois actions indépendantes, et l'état actif n'était porté que par la
+             coche — visible à l'œil, muette au lecteur d'écran.
+
+             L'état passe par l'entrée `checked` du MenuItem galactik, jamais par un
+             `[attr.aria-checked]` : la directive porte `"[attr.aria-checked]": "checked()"` en host
+             binding, qui gagne sur le gabarit et *retire* l'attribut tant que l'entrée vaut
+             `undefined`. Écrire l'attribut à la main donne donc un item sans état, silencieusement.
+             `agent-debug` plus bas suit déjà cette forme. -->
+          <MenuItem [value]="theme.name" role="menuitemradio" [checked]="currentTheme() === theme.name">
+            <span class="label">{{ `userMenu.${theme.name}Mode` | transloco }}</span>
+            <div class="flex items-center gap-(--spacing-2xs)">
+              @if (currentTheme() === theme.name) {
+                <check-icon aria-hidden="true" class="size-(--icon-sm)" />
+              }
+              <ng-container *ngComponentOutlet="theme.icon" />
+            </div>
+          </MenuItem>
+        }
+      </SubMenu>
+    } @else {
+      <!-- language selection -->
+      <MenuItem value="language" [submenu]="languageSubMenu">
+        <span class="label">{{ "userMenu.selectLanguage" | transloco }}</span>
+        <ChevronRight class="arrow" />
+      </MenuItem>
+      <MenuItem value="theme" [submenu]="themeSubMenu">
+        <palette-icon class="dialog-item-icon" />
+        <span class="label">{{ "userMenu.selectTheme" | transloco }}</span>
+        <ChevronRight class="arrow" />
+      </MenuItem>
+
+      <SubMenu #languageSubMenu="ngMenu" [placement]="menuPosition()" class="max-w-fit min-w-40 border border-(--stroke-primary-light)">
+        @for (lang of AllLanguages; track lang.code) {
+          <!-- Un choix mutuellement exclusif, donc `menuitemradio` et non `menuitem` : trois `menuitem`
+             s'annoncent comme trois actions indépendantes, et l'état actif n'était porté que par la
+             coche — visible à l'œil, muette au lecteur d'écran.
+
+             L'état passe par l'entrée `checked` du MenuItem galactik, jamais par un
+             `[attr.aria-checked]` : la directive porte `"[attr.aria-checked]": "checked()"` en host
+             binding, qui gagne sur le gabarit et *retire* l'attribut tant que l'entrée vaut
+             `undefined`. Écrire l'attribut à la main donne donc un item sans état, silencieusement.
+             `agent-debug` plus bas suit déjà cette forme. -->
+          <MenuItem [value]="lang.code" role="menuitemradio" [checked]="currentActiveLang() === lang.code">
+            <span class="label">{{ lang.label }}</span>
+            <div class="flex items-center gap-(--spacing-2xs)">
+              @if (currentActiveLang() === lang.code) {
+                <check-icon aria-hidden="true" class="size-(--icon-sm)" />
+              }
+              <ng-container *ngComponentOutlet="lang.icon"></ng-container>
+            </div>
+          </MenuItem>
+        }
+      </SubMenu>
+
+      <SubMenu #themeSubMenu="ngMenu" [placement]="menuPosition()" class="max-w-fit min-w-40 border border-(--stroke-primary-light)">
+        @for (theme of AllThemes; track theme.name) {
+          <!-- Un choix mutuellement exclusif, donc `menuitemradio` et non `menuitem` : trois `menuitem`
+             s'annoncent comme trois actions indépendantes, et l'état actif n'était porté que par la
+             coche — visible à l'œil, muette au lecteur d'écran.
+
+             L'état passe par l'entrée `checked` du MenuItem galactik, jamais par un
+             `[attr.aria-checked]` : la directive porte `"[attr.aria-checked]": "checked()"` en host
+             binding, qui gagne sur le gabarit et *retire* l'attribut tant que l'entrée vaut
+             `undefined`. Écrire l'attribut à la main donne donc un item sans état, silencieusement.
+             `agent-debug` plus bas suit déjà cette forme. -->
+          <MenuItem [value]="theme.name" role="menuitemradio" [checked]="currentTheme() === theme.name">
+            <span class="label">{{ `userMenu.${theme.name}Mode` | transloco }}</span>
+            <div class="flex items-center gap-(--spacing-2xs)">
+              @if (currentTheme() === theme.name) {
+                <check-icon aria-hidden="true" class="size-(--icon-sm)" />
+              }
+              <ng-container *ngComponentOutlet="theme.icon" />
+            </div>
+          </MenuItem>
+        }
+      </SubMenu>
+    }
+
+    <div class="dialog-sep"></div>
+
+    <!-- `variant` n'existe pas sur le MenuItem galactik : la couleur destructive se pose en token, et sur
+         l'icône directement — le cva impose `[&_.dialog-item-icon]:text-(--font-primary-muted)`, plus
+         spécifique qu'un utilitaire de couleur. -->
+    <MenuItem value="reset-user-settings" class="text-(--font-error-base)">
+      <trash-icon class="shrink-0 text-(--font-error-base)" />
+      <span class="label">{{ "userMenu.resetUserSettings" | transloco }}</span>
+    </MenuItem>
+
+    @if (isOverridingUser()) {
+      <div class="dialog-sep"></div>
+    }
+
+    @if (allowUserOverride() && !isOverridingUser()) {
+      <MenuItem value="override-user">
+        <user-secret-icon class="dialog-item-icon" />
+        <span class="label">{{ "userMenu.overrideUser" | transloco }}</span>
+      </MenuItem>
+    } @else if (isOverridingUser()) {
+      <MenuItem value="revert-override-user">
+        <user-icon class="dialog-item-icon" />
+        <span class="label">{{ "userMenu.revertOverride" | transloco }}</span>
+      </MenuItem>
+    }
+
+    <div class="dialog-sep"></div>
+
+    @if (allowAgent()) {
+      <!-- Item bascule : c'est le MenuItem qui porte le rôle et l'état (un contrôle interactif dans un
+           `menuitem` serait invalide, et resterait hors de la navigation clavier du menu). Le switch n'est
+           qu'un indicateur, d'où `presentational`. Le menu reste ouvert à l'activation. -->
+      <MenuItem value="agent-debug" role="menuitemcheckbox" [checked]="debug()">
+        <debug-icon class="dialog-item-icon" />
+        <span class="label truncate">Agent Debug</span>
+        <!-- La cible tactile de 44×44 du Switch est neutralisée (`h-auto w-auto`) : décoratif, il n'a plus
+             à être cliquable. En `xsmall` son rail mesure 18px, soit exactement l'interlignage du label —
+             la rangée garde donc la hauteur des autres. -->
+        <Switch size="xsmall" class="h-auto w-auto" [checked]="debug()" presentational />
+      </MenuItem>
+      <div class="dialog-sep"></div>
+    }
+
+    <MenuItem value="about-sinequa">
+      <img class="dialog-item-icon" src="assets/logo/logo-small.svg" alt="sinequa logo" />
+      <span class="label">{{ "userMenu.aboutSinequa" | transloco }}</span>
+      <arrow-up-right-from-square-icon class="arrow size-(--icon-xs)" />
+    </MenuItem>
+
+    @if (allowChangePassword()) {
+      <MenuItem value="change-password">
+        <key-icon class="dialog-item-icon" />
+        <span class="label">{{ "userMenu.changePassword" | transloco }}</span>
+      </MenuItem>
+    }
+
+    <MenuItem value="logout">
+      <arrow-right-from-bracket-icon class="dialog-item-icon" />
+      <span class="label">{{ "logout" | transloco }} {{ user.fullName || user.name }}</span>
+    </MenuItem>
+  </MenuContent>
+</Menu>

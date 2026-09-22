@@ -1,17 +1,17 @@
 # Guide développeur — Changesets
 
-Ce dépôt utilise [Changesets](https://github.com/changesets/changesets) pour générer `CHANGELOG.md` automatiquement à partir des PR. Contrairement à `atomic`/`atomic-angular`, Mint est une **application déployée**, pas une librairie publiée sur npm :
+Ce dépôt utilise [Changesets](https://github.com/changesets/changesets) pour générer `CHANGELOG.md` automatiquement à partir des MR. Contrairement à `atomic`/`atomic-angular`, Mint est une **application déployée**, pas une librairie publiée sur npm :
 
 > **Règle d'or** : on ne modifie **jamais** `version` dans `package.json` à la main pour une histoire de changelog — ce champ est **figé**, propriété de l'équipe produit (il change uniquement quand la vraie version de Mint change). Changesets ne sert ici qu'à générer `CHANGELOG.md`, jamais à bumper `version`, jamais à publier, jamais à taguer.
 
-**Activé sur `release/11.14.0` uniquement pour l'instant** (voir §F).
+**Activé sur `develop`** (voir §F pour le lien avec la ligne `release/11.14.0`, qui a son propre système indépendant).
 
 ## Vue d'ensemble
 
 Deux rôles :
 
 - **Développeur** (sur chaque MR) → écrit un *changeset* décrivant son changement. C'est tout.
-- **CI** (à chaque push sur `release/11.14.0`) → agrège les changesets en attente dans une MR « chore: version packages ».
+- **CI** (à chaque push sur `develop`) → agrège les changesets en attente dans une MR « chore: version packages ».
 
 ---
 
@@ -55,7 +55,7 @@ git commit -m "ES-XXXXX fix(search): ..."
 git push -u origin fix/ES-XXXXX-description
 ```
 
-### Étape 4 — Ouvrir la MR vers `release/11.14.0`
+### Étape 4 — Ouvrir la MR vers `develop`
 
 La CI `changeset-check` vérifie qu'un changeset est présent :
 
@@ -78,11 +78,11 @@ ES-XXXXX #done chore: bump eslint config #skip-changeset
 
 ## C. Accumulation et génération du CHANGELOG
 
-Chaque MR mergée apporte son propre changeset ; ils s'accumulent dans `.changeset/`. À chaque push sur `release/11.14.0`, la CI `changeset-release` (re)crée/actualise une MR **« chore: version packages »** qui :
+Chaque MR mergée apporte son propre changeset ; ils s'accumulent dans `.changeset/`. À chaque push sur `develop`, la CI `changeset-release` (re)crée/actualise une MR **« chore: version packages »** qui :
 
 1. Bump `version` en interne (calcul de bump changesets, valeur **jetée**, jamais commitée telle quelle).
 2. Écrit/complète `CHANGELOG.md` à partir des changesets en attente.
-3. **Restaure** `version` à sa valeur figée (`11.14.0`).
+3. **Restaure** `version` à sa valeur figée (`11.15.0`).
 4. Incrémente `buildVersion` (voir §D) et l'utilise comme titre de section dans `CHANGELOG.md`, au lieu du faux numéro semver calculé à l'étape 1.
 5. Supprime les fichiers `.changeset/*.md` consommés.
 
@@ -96,7 +96,7 @@ Cette MR de version se merge comme n'importe quelle autre — pas de geste de pu
 
 | Champ | Qui le pilote | Ce qu'il représente |
 |---|---|---|
-| `version` | Équipe produit, à la main, rarement | La vraie version de Mint (`11.14.0`) — **jamais** touchée par cet outillage |
+| `version` | Équipe produit, à la main, rarement | La vraie version de Mint (`11.15.0`) — **jamais** touchée par cet outillage |
 | `buildVersion` | CI `changeset-release`, jamais à la main | `X.Y.Z-N` (identifiant de pre-release semver-valide) — compteur de ce dépôt, incrémenté à chaque génération de `CHANGELOG.md` |
 
 `buildVersion` recopie toujours le préfixe `X.Y.Z` de `version` : si l'équipe produit bump `version` à la main, le run `changeset-release` suivant repart automatiquement sur `X.Y.Z-0`.
@@ -117,12 +117,21 @@ npm run changeset:version  # (CI uniquement) appliquer le bump + générer le CH
 
 ---
 
-## F. Périmètre actuel et lignes de release
+## F. Deux lignes indépendantes
 
-Le système n'est activé que sur `release/11.14.0` pour l'instant — `release/11.12.0` et `release/11.13.0` n'ont ni `.changeset/`, ni `CHANGELOG.md`, ni les jobs CI correspondants. Le merge routinier `release/11.13.0` → `release/11.14.0` n'en est pas affecté (ces fichiers n'existent que côté `11.14.0`, aucun conflit).
+Le système tourne en parallèle sur deux lignes, chacune avec son propre `.changeset/config.json` (donc son propre `baseBranch`), son propre `CHANGELOG.md` et son propre `buildVersion` — aucun partage entre les deux :
 
-À l'ouverture d'une nouvelle ligne (`release/11.15.0`, dérivée de `11.14.0`) :
+- `release/11.14.0` (Angular 20) — `baseBranch: release/11.14.0`, `version` figée à `11.14.0`, jobs CI qui lui sont propres (scopés à `release/11.14.0` uniquement).
+- `develop` (Angular 22, cette branche) — `baseBranch: develop`, `version` figée à `11.15.0`.
 
-- Les jobs CI (`changeset-check`, `changeset-release`) sont écrits en générique (`release/*`) et fonctionnent sans modification.
-- Mettre à jour `baseBranch` dans `.changeset/config.json` : `"release/11.14.0"` → `"release/11.15.0"`.
-- Mettre à jour la cible de `changeset-check` dans `.gitlab-ci.yml` (actuellement `release/11.14.0` en dur, pour rester scopé à une seule ligne active).
+**`release/11.15.0`** a été alignée sur le contenu de `develop` (rupture d'architecture :
+Angular 22 + galactik, `version` déjà figée à `11.15.0` côté `develop`) et **partage
+l'instance CI de `develop`** plutôt que d'avoir la sienne : `workflow.rules`,
+`changeset-check.rules` et `changeset-release.rules` matchent désormais
+`develop` OU `release/11.15.0` (`$CI_COMMIT_BRANCH =~ /^(develop|release\/11\.15\.0)$/`,
+même principe côté `CI_MERGE_REQUEST_TARGET_BRANCH_NAME`). Chaque branche garde tout de
+même son propre `changeset-release/<branch>` (donc son propre `CHANGELOG.md` et son propre
+`buildVersion`, qui peuvent diverger entre deux merges forward) — seul le déclenchement CI
+est mutualisé.
+
+Les deux réutilisent la même variable CI/CD `GITLAB_TOKEN` (project-scoped, protégée) : `develop` et `release/*` figurent tous les deux dans les branches protégées GitLab, donc la variable y est exposée sans configuration supplémentaire.

@@ -9,24 +9,15 @@
   --color-highlighted: rgba(11, 117, 255, 0.15);
   background-color: var(--color-highlighted) !important;
 }
+/* Selected extract or entity — the `<article-highlights>` panel is what activates these.
+   Rose outline + translucent fill, kept from develop (3aff5d69) rather than the release
+   branch's dashed black border and shadowfocus animation. */
 .sq-current {
-  border: 2px dashed rgb(5, 5, 5) !important;
-  animation: 0.3s linear shadowfocus;
+  outline: 2px solid #f43f5e !important;
+  outline-offset: 1px;
+  background-color: rgba(244, 63, 94, 0.3) !important;
+  border-radius: 2px;
   z-index: 1;
-}
-@keyframes shadowfocus {
-  0% {
-    box-shadow: 0 0 50px 11px #0000008a;
-  }
-  to {
-    box-shadow: 0 0 10px 1px #0000008a;
-  }
-}
-.sq-current:not(.sq-first) {
-  border-left-color: transparent !important;
-}
-.sq-current:not(.sq-last) {
-  border-right-color: transparent !important;
 }
 rect.sinequaSVGBg {
   fill: transparent;
@@ -195,11 +186,10 @@ html.sq-panning * {
 /* A preview is a viewer, not a navigable document.
 
    The PdfToHtml family turns any e-mail address or URL it finds in the text into a link, and on an
-   OCR'd conversion those links are invisible yet clickable: the `visibility: hidden` it writes sits
-   on the word *inside* the anchor, and hidden keeps its geometry, so the anchor still takes the
-   click. Clicking what looks like blank space on the scanned image opened a mail client, with
-   nothing on screen to suggest a link was there. An `http` link would have been worse still,
-   replacing the preview with the external site inside the iframe.
+   OCR'd conversion those links are invisible yet present: the `visibility: hidden` it writes sits
+   on the word *inside* the anchor, so nothing on screen suggests a link is there. Clicking what
+   looks like blank space on the scanned image could open a mail client, and an `http` link would
+   have been worse still, replacing the preview with the external site inside the iframe.
 
    This covers every conversion, including the ones whose links are visible: a page sheet is
    something to read, and following a link out of it is not what the reader asked for. The page

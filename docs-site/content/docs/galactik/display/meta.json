@@ -1,0 +1,5 @@
+{
+  "title": "Display",
+  "pages": ["tag", "badge", "bullet", "kbd", "avatar", "list", "row-grid"],
+  "pagesIndex": "index"
+}

@@ -130,7 +130,7 @@ There are **two independent builds**, and Node's version only constrains one of 
   not compiled by `ng build`). They are never executed under Node, so their `EBADENGINE` warnings are
   cosmetic — and since they are no longer declared dependencies, the warnings only show up when you
   run `npm run spfx:enable` (see *SPFx mode*), never on a standard `npm install`. This matters because
-  the Angular 22 branch *requires* Node 24.
+  this branch runs Angular 22, which *requires* Node 24.
 - **Package the `.sppkg` on Node 22.** This is the one real requirement: the SPFx gulp toolchain genuinely
   breaks on Node 24, so the separate SPFx solution must be built on Node 22.14+ (LTS). It is an independent
   project from mint, so there is no conflict with mint's Node 24.

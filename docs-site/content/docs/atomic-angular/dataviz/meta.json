@@ -1,0 +1,5 @@
+{
+  "title": "Data visualization",
+  "pages": ["heatmap", "tag-cloud", "word-cloud", "aggregation-chart", "aggregation-timeline", "aggregation-heatmap"],
+  "pagesIndex": "index"
+}

@@ -1,0 +1,17 @@
+{
+  "title": "Tutorial",
+  "icon": "GraduationCap",
+  "pages": [
+    "introduction",
+    "updating",
+    "connection",
+    "logosandcolors",
+    "filters",
+    "tabs-international",
+    "highlighting",
+    "preview-metadata",
+    "result-metadata",
+    "setup-multi-selection",
+    "filter-left-side"
+  ]
+}

@@ -1,0 +1,15 @@
+{
+  "title": "Contributing",
+  "pages": [
+    "project-structure",
+    "conventions",
+    "verifying-a-change",
+    "accessibility",
+    "lint-and-format",
+    "dependencies",
+    "branches-and-releases",
+    "writing-docs"
+  ],
+  "defaultOpen": false,
+  "pagesIndex": "index"
+}

@@ -1,0 +1,70 @@
+<div class="relative w-full">
+  <form [formGroup]="form">
+    @let placeholder = "searchInput.placeholder" | transloco;
+    <!-- galactik SearchBar: the pill, the leading magnifier, the clear button and
+         the send button all come from the component (`searchBarVariants`). Only
+         the app-specific actions below are projected: unmarked content lands
+         between the clear and the send button, `slot="trailing"` content after it.
+
+         ⚠️ NEVER put `disabled` on anything projected in here (nor on any of its
+         descendants). `searchBarVariants` styles the disabled state with
+         `has-disabled:` → `:has(:disabled)`, which matches ANY disabled
+         descendant: the whole pill turns grey, `cursor-not-allowed` and
+         `pointer-events: none` — the search field itself becomes unusable.
+         Use `aria-disabled` + `pointer-events-none opacity-50` + `tabindex="-1"`
+         instead, and guard the handler (see the askAI button below). -->
+    <!-- pe-(--spacing-3xs): the bar's own px-(--spacing-md) leaves 16px on the right,
+         while the 24px-high action buttons sit 5px from the top/bottom border
+         ((36px bar - 2px border - 24px button) / 2). 4px lines the trailing button up
+         with the pill border instead of floating it inwards.
+
+         gap-(--spacing-3xs)!: the `medium` variant ships gap-(--spacing-xs) (12px),
+         far too wide between the action buttons. The `!` is required — tailwind-merge
+         does not treat `gap-(--spacing-*)` as the gap group, so without it both
+         classes survive and the stylesheet order decides which one wins. -->
+    <SearchBar
+      class="w-full gap-(--spacing-3xs)! pe-(--spacing-3xs)"
+      id="autocomplete-anchor"
+      [size]="size()"
+      [placeholder]="placeholder"
+      /* `[ariaLabel]`, jamais `[attr.aria-label]` : l'hôte `<SearchBar>` est un élément personnalisé
+         sans rôle, où ARIA interdit l'attribut — il y était ignoré, et le champ n'avait pour tout
+         nom accessible que son placeholder. L'entrée le pose sur l'`<input>` interne. */
+      [ariaLabel]="placeholder"
+      [value]="searchInputText()"
+      (valueChange)="onValueChange($event)"
+      (search)="onSearchText($event)">
+      @if (showSave() && (searchInputText() !== "" || hasFilters())) {
+        <SavedSearchPopover [queryText]="searchInputText()" (onSavedSearch)="saved.emit($event)" />
+      }
+
+      <!-- slot="trailing" keeps the CTA after the send button, while the saved-search star above
+           stays unmarked and therefore sits before it. The marker is on the <ng-container> and not
+           on the <button>: Angular only hoists a block's marker when the block has a single root
+           node, and the two @let below already break that (NG8011). -->
+      <ng-container slot="trailing">
+        @if (allowAI()) {
+          @let askAI = "askAI" | transloco;
+          @let askAIDisabled = searchInputText() === "";
+          <!-- `aria-disabled`, never `disabled` — see the warning on SearchBar above -->
+          <!-- galactik has no `ai` variant (the @sinequa/ui one relied on the removed
+               --ai-from/--ai-via/--ai-to tokens): `accent` is its highlight variant -->
+          <button
+            variant="accent"
+            size="sm"
+            [class]="cn('hidden transition-opacity sm:inline-flex', askAIDisabled && 'pointer-events-none opacity-50')"
+            [attr.title]="askAI"
+            [attr.aria-label]="askAI"
+            [attr.aria-disabled]="askAIDisabled"
+            [tabindex]="askAIDisabled ? -1 : 0"
+            (click)="handleRouting($event)">
+            <sparkles-icon class="me-1" aria-hidden="true" />
+            {{ askAI }}
+          </button>
+        }
+      </ng-container>
+    </SearchBar>
+  </form>
+  <!-- autocomplete: declares the ngComboboxPopup template attached to the SearchBar combobox -->
+  <ng-content></ng-content>
+</div>

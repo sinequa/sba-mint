@@ -1,0 +1,75 @@
+---
+title: Search Input
+description: A search field styled like InputGroup, meant to sit inline among other form fields rather than standing alone as a pill.
+icon: SearchSlash
+---
+
+`SearchInput` reuses [`InputGroup`](./input.mdx)'s visual system (icon slots, border/focus/disabled states) and
+adds only a clear (×) button — no send button, no pill shape. For a self-contained search field with its own
+submit control, see [`SearchBar`](./search-bar.mdx) instead.
+
+## Minimal example
+
+<CodeSample id="search-input-basic" title="A search field inline with other fields">
+
+<Lang value="angular">
+
+```ts title="sample.component.ts"
+import { Component, signal } from "@angular/core";
+import { SearchInputComponent, InputComponent, InputControlDirective } from "@sinequa/galactik";
+
+@Component({
+  selector: "sample-component",
+  imports: [SearchInputComponent, InputComponent, InputControlDirective],
+  template: `
+    <form class="flex flex-col gap-4">
+      <input-group>
+        <input input-control type="text" placeholder="First name" />
+      </input-group>
+
+      <SearchInput [(value)]="query" placeholder="Search documents…" />
+    </form>
+  `,
+})
+export class SampleComponent {
+  query = signal("");
+}
+```
+
+</Lang>
+
+</CodeSample>
+
+## Options
+
+<TypeTable
+  type={{
+    value: { type: "string", default: '""', description: "The search text (two-way binding). Also the FormValueControl<string> contract member." },
+    placeholder: { type: "string", default: '"Search..."', description: "Placeholder text of the inner input." },
+    disabled: { type: "boolean", default: "false", description: "Disables the field and dims the host." },
+    hotkey: { type: "string", description: "Value written to aria-keyshortcuts — informational only, no global key listener is wired." },
+  }}
+/>
+
+## Pitfalls
+
+<Accordions>
+
+<Accordion title="Pressing Enter doesn't submit anything">
+
+Expected — `SearchInput` has no `search` output and no send button by design: submission is driven by the
+surrounding form (native `submit`, a button, or `(keydown.enter)` on the input), consistent with it being "just
+another field" in a larger form. Reach for `SearchBar` when a self-contained field with its own submit is
+wanted.
+
+</Accordion>
+
+</Accordions>
+
+## What's next
+
+<Cards>
+  <Card title="Search Bar" href="./search-bar.mdx">
+    The self-contained sibling — a pill with its own clear and send controls.
+  </Card>
+</Cards>

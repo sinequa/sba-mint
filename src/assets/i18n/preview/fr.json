@@ -1,19 +1,12 @@
 {
-  "copyPreviewLink": "Copier le lien de prévisualisation",
-  "previousResult": "Résultat précédent",
-  "nextResult": "Résultat suivant",
-  "hideSearch": "Masquer la recherche",
-  "searchInDocument": "Rechercher dans le document",
-  "linkCopiedToClipboard": "Lien copié dans le presse-papiers",
   "documentPreview": "Prévisualisation du document",
-  "moreActions": "Plus d'actions",
   "zoomFit": "Ajuster",
   "zoomIn": "Zoomer",
   "zoomOut": "Dézoomer",
-  "toggleExtracts": "Afficher les extraits",
-  "toggleEntities": "Afficher les entités",
+  "toggleHeader": "Afficher/masquer les détails du document",
+  "moreActions": "Plus d'actions",
+  "highlights": "Surlignages",
+  "searchInDocument": "Rechercher dans le document",
   "toggleAIDescription": "Afficher la description de l'IA / Cacher la description de l'IA",
-  "summarize": "Résumer",
-  "discussion": "Discuter avec le document",
-  "default": "Défaut"
+  "previewUnavailable": "Désolé, la prévisualisation n'est pas disponible pour ce fichier."
 }

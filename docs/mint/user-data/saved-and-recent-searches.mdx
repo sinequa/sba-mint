@@ -1,0 +1,139 @@
+---
+title: Saved and recent searches
+description: Automatic versus deliberate, what each one stores, how much of a search survives being replayed — and why saving from the home page never works.
+icon: RotateCcwClock
+---
+
+Two lists that look alike and are recorded, capped and replayed differently.
+
+## The comparison
+
+<TypeTable
+  type={{
+    "Recent searches": {
+      type: "automatic",
+      description:
+        "Recorded on every search that has text, and only when the search parameters actually changed since the last recording. The label is the query text. NO cap and no expiry — the list only shrinks by deleting a row, resetting the settings, or changing user."
+    },
+    "Saved searches": {
+      type: "deliberate",
+      description:
+        "The star button, then a naming dialog. The label is the name the user typed. Capped at 100, and it is the OLDEST that is dropped. Two entries with the same name coexist — there is no deduplication."
+    }
+  }}
+/>
+
+Recent searches are deduplicated on the query text: an identical search is moved to the top and
+re-dated rather than added again.
+
+## What each one stores
+
+A stored search is a URL, a path, a display label, a date, and optionally the parsed query parameters
+and the tab.
+
+They do not store the same subset. The automatic path writes the URL, the path, the label, the date and
+the query object. The deliberate path writes **only** the URL, the date, the tab and the display name —
+no path, no query parameters. So both widgets reconstruct the parameters from the URL.
+
+<Callout type="warn" title="Replaying a search loses parameters, and not the same ones">
+
+Three different code paths replay a search, and each drops a different set:
+
+| Replayed from | Restores | Loses |
+| --- | --- | --- |
+| home page tabs, sidebar popovers | `q`, `t`, `f` | the page, the query name, **the basket** |
+| `/widgets/recent-searches` | `q`, `f`, `t`, `p`, `n` | **the basket** |
+| `/widgets/saved-searches` | `q`, `f` | everything else |
+
+The basket is lost on all three, which matters because a basket is one of the things that makes a
+text-less search legitimate. See [Query and results](../search/query-and-results.mdx).
+
+</Callout>
+
+## Autocomplete draws on all three lists
+
+The search field's suggestions mix server suggestions with **recent searches, saved searches and
+bookmarks**, matched case-insensitively — on the display label for the searches, on the label for the
+bookmarks.
+
+The per-category count is administrable, and it is the one thing here that needs no rebuild:
+
+```json title="the application's own customisation JSON"
+{
+  "autocomplete": { "recentSearches": 5, "savedSearches": 3, "bookmarks": 2 }
+}
+```
+
+The default is 3 each. Note this key lives in the **main** customisation blob, not in a side file —
+unlike `filters`.
+
+## Pitfalls
+
+<Accordions>
+
+<Accordion title="A search saved from the home page cannot be replayed, and the star never fills">
+
+The most consequential one. Saving stores `window.location.hash` — which on the home page is `/home`,
+with no query string at all.
+
+Everything downstream then fails in a chain: the lookup that decides whether the current search is
+already saved requires a `q=` in the stored URL, so it returns nothing, so **the star stays hollow**, so
+the user can click it repeatedly and pile up duplicates. And the widget row links back to the home page
+with an undefined query.
+
+The star is present on the home page — its visibility condition is only that there is text or a filter —
+so this is reachable, not theoretical.
+
+</Accordion>
+
+<Accordion title="Renaming a saved search does not change whether the star is filled">
+
+The lookup compares the `q=` of the stored URL with the text in the field, and **never** the display
+name. So two searches with the same text and different names are indistinguishable, and renaming has no
+effect on the star.
+
+</Accordion>
+
+<Accordion title="The filter count differs between the home page and /widgets">
+
+The library's widgets **recompute** the count from the URL; Mint's own page reads the stored field. And
+the stored field is computed as the length of the query's filters — which can be an **object** rather
+than an array, in which case the length is `undefined`.
+
+</Accordion>
+
+<Accordion title="Opening the Recent searches tab rewrites what is stored">
+
+The library's widgets assign the recomputed label, filter count and parsed parameters **onto the state
+objects themselves**, and the signal store does not freeze its state. Those rewritten fields then go to
+the server on the next write.
+
+It is also what makes replaying work: without that assignment the navigation helper would receive query
+parameters with no path, since the automatic path stores the query object, which has none. So do not
+document the navigation helper as self-sufficient — it depends on this side effect.
+
+</Accordion>
+
+<Accordion title="Deleting a recent search from /widgets can delete the wrong one">
+
+The page finds the index by **reference identity**. That holds today, because the day grouping does not
+copy the objects — but if the state has been replaced in between, the lookup returns `-1`, and deleting
+at `-1` splices out **the last** entry.
+
+</Accordion>
+
+</Accordions>
+
+## What's next
+
+<Cards>
+  <Card title="The URL as state" href="../search/url-state.mdx">
+    The eight parameters a replayed search is rebuilt from.
+  </Card>
+  <Card title="Where user data lives" href="./storage.mdx">
+    The endpoint and the write path both lists share.
+  </Card>
+  <Card title="Bookmarks and collections" href="./bookmarks-and-collections.mdx">
+    The third list autocomplete draws on.
+  </Card>
+</Cards>

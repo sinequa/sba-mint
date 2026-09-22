@@ -1,0 +1,13 @@
+{
+  "title": "Core concepts",
+  "pages": [
+    "client",
+    "configuration",
+    "query",
+    "result",
+    "server-config",
+    "errors"
+  ],
+  "defaultOpen": false,
+  "pagesIndex": "index"
+}

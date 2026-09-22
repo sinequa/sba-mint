@@ -9,6 +9,8 @@
   "delete": "Supprimer",
   "extracts": "Extraits",
   "export": "Export",
+  "filterOnValue": "Filtrer sur {value}",
+  "renameCollection": "Renommer la collection",
   "filters": "Filtres",
   "from": "Du",
   "myCollections": "Mes collections",
@@ -65,17 +67,27 @@
     "geo": "Lieu",
     "modified": "Date",
     "persons": "Personnes",
-    "person": "Personne"
+    "person": "Personne",
+    "money": "Argent",
+    "entity12": "Entité",
+    "matchlocations": "Termes recherchés",
+    "matchingpassages": "Passages correspondants",
+    "extractslocations": "Emplacements des extraits"
   },
   "nextPage": "Page suivante",
   "open": "Ouvrir",
+  "openPreview": "Ouvrir l'aperçu",
   "opensInNewWindow": "(nouvelle fenêtre)",
   "moveTo": "Aller à {target}",
   "people": "Personnes",
   "previewUnavailable": "Désolé, la prévisualisation n'est pas disponible pour ce fichier.",
   "previousPage": "Page précédente",
+  "resultCount": "{count} résultats",
+  "searchInProgress": "Recherche en cours…",
+  "searchResults": "Résultats de recherche",
   "save": "Sauvegarder",
   "search": "Rechercher",
+  "sitemap": "Plan du site",
   "home": "Accueil",
   "chats": "Discussions",
   "agent": "Agent",
@@ -103,7 +115,9 @@
   "help": "Aide",
   "administration": "Administration",
   "askAI": "Demander à l'IA",
+  "aiOverview": "Synthèse IA",
   "pageTitle": {
+    "sitemap": "Plan du site",
     "home": "Accueil",
     "search": "Recherche",
     "assistant": "Assistant",
@@ -124,8 +138,12 @@
     "upload": "Téléverser",
     "uploaded": "Importé",
     "delete-all": "Tout supprimer",
-    "refresh": "Rafraîchir"
+    "refresh": "Rafraîchir",
+    "expand-saved-chats": "Afficher plus de discussions",
+    "collapse-saved-chats": "Afficher moins de discussions"
   },
+  "skipToContent": "Aller au contenu principal",
+  "navigation": "Navigation principale",
   "toggleDocumentSelection": "Basculer la sélection du document",
   "homeWidgetTabs": "Liste d'onglets des widgets de la page d'accueil",
   "msg#sort": {
@@ -155,10 +173,69 @@
     "collapseSidebar": "Réduire la barre latérale",
     "expandSidebar": "Étendre la barre latérale"
   },
+  "previewNavbar": {
+    "copyPreviewLink": "Copier le lien de la prévisualisation",
+    "linkCopiedToClipboard": "Lien copié dans le presse-papiers"
+  },
+  "previewTabs": {
+    "summarize": "Résumé",
+    "discussion": "Discussion"
+  },
   "userMenu": {
     "tryNewLayout": "Essayer la nouvelle UI"
   },
   "closeSidebar": "Fermer la barre latérale",
   "openSidebar": "Ouvrir la barre latérale",
-  "all": "tous"
+  "all": "tous",
+  "searchFailed": "La recherche n'a pas pu aboutir.",
+  "searchFailedSuggestion": "Le serveur a refusé la requête. Réessayez, et contactez votre administrateur si le problème persiste.",
+  "retry": "Réessayer",
+  "searchZones": {
+    "query": "Requête de recherche",
+    "categories": "Catégories de résultats",
+    "filters": "Filtres",
+    "options": "Options des résultats",
+    "results": "Résultats",
+    "overview": "Résumé IA",
+    "filtersPanel": "Panneau de filtres"
+  },
+  "shortcuts": {
+    "title": "Raccourcis clavier",
+    "help": "Afficher les raccourcis clavier",
+    "featureFlags": "Ouvrir les indicateurs de fonctionnalités",
+    "navigation": "Navigation",
+    "results": "Résultats",
+    "toggleExtract": "Déplier ou replier le résumé du résultat focalisé",
+    "toggleSidebar": "Afficher ou masquer la barre de navigation"
+  },
+  "autocomplete": {
+    "suggestions": "Suggestions de recherche"
+  },
+  "pageZones": {
+    "title": "Zones de la page",
+    "skipTo": "Aller à une zone",
+    "nextZone": "Zone suivante de la page",
+    "previousZone": "Zone précédente de la page"
+  },
+  "homeZones": {
+    "query": "Requête de recherche",
+    "filters": "Filtres",
+    "widgets": "Raccourcis et historique"
+  },
+  "widgets": "Widgets",
+  "clearSearch": "Effacer la recherche",
+  "previewTabs": "Liste d'onglets de l'aperçu du document",
+  "toggleSidebar": "Afficher ou masquer la barre latérale",
+  "toast": {
+    "region": "Notifications",
+    "close": "Fermer la notification",
+    "action": "Action",
+    "type": {
+      "success": "Succès",
+      "error": "Erreur",
+      "info": "Information",
+      "warning": "Avertissement",
+      "loading": "Chargement"
+    }
+  }
 }

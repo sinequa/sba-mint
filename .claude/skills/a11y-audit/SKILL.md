@@ -1,0 +1,247 @@
+---
+name: a11y-audit
+description: Audite l'accessibilité (WCAG 2.2 AA + ARIA) d'une page de Mint en pilotant un vrai Edge via CDP — scan axe-core, arbre d'accessibilité, parcours clavier, thèmes clair/sombre, reflow 320 px — puis classe chaque correctif entre l'app et les librairies (galactik / atomic-ui / atomic-angular). À déclencher quand on demande de « vérifier l'accessibilité / l'a11y / l'ARIA » d'une page, ou de rejouer l'audit après correction.
+argument-hint: "[route] (ex. /home, /search, /chat/new)"
+---
+
+# Audit d'accessibilité d'une page Mint
+
+Pilote Edge en CDP sur l'application réelle (authentifiée), et produit la liste priorisée des
+points à corriger. **Ne jamais se contenter d'une lecture statique des templates** : l'arbre
+d'accessibilité rendu est la seule vérité (un `aria-label` sur un nœud ignoré ne compte pas, une
+`<img>` sans `src` n'existe pas pour un lecteur d'écran).
+
+## Paramètre
+
+La route à auditer, `/home` par défaut. Si l'utilisateur n'en donne pas, demander.
+
+## Contexte fixe
+
+- **URL à auditer** : l'application route **sur le hash** (`withHashLocation()`,
+  `src/app/app.config.ts`). Une page s'atteint par `https://localhost:4200/#/search?q=…`, jamais
+  par `/search`. Vérifier d'abord que le backend répond (`/api/v1/app` doit renvoyer 200 à travers
+  le proxy) : sinon la page reste vide et **axe rapporte une page parfaitement propre**.
+- **Serveur de dev** : `npm start` → configuration `development`, **HTTPS** sur
+  `https://localhost:4200`, proxy vers `su-sba.demo.sinequa.com` (`proxy.conf.json`). Quand ce
+  backend est injoignable, `npm run start:local` proxifie vers un serveur Sinequa local
+  (`proxy.conf.local.json`, `http://localhost`).
+- **Authentification** : OAuth `identity-dev` (`src/environments/environment.ts`) — elle est
+  **manuelle**, l'utilisateur se connecte dans la fenêtre Edge, le script attend. Contre un
+  serveur local, c'est un login par credentials, c'est-à-dire **une route de l'application** et
+  non une autre origine.
+- **Certificat auto-signé** : Edge est lancé avec `--ignore-certificate-errors` sur un profil
+  jetable — un Edge déjà ouvert sur le profil par défaut ignorerait le port de debug.
+- **Thème sombre** : classe `dark` sur `<html>`, synchronisée depuis les settings utilisateur
+  (`src/app/app.component.ts:78`). Le script émule `prefers-color-scheme` **et** force la classe.
+- **Sources des librairies en local** : `C:\dev\atomic-angular/projects/{galactik,atomic-ui,atomic-angular}`.
+
+## Procédure
+
+### 1. Démarrer l'application
+
+```bash
+npm start          # en arrière-plan ; attendre « Application bundle generation complete »
+```
+
+Si un serveur écoute déjà sur 4200, le réutiliser.
+
+### 2. Lancer l'audit
+
+```bash
+node .claude/skills/a11y-audit/scripts/cdp-a11y.mjs --url https://localhost:4200/home
+```
+
+Le script se charge de tout : il démarre Edge avec le port CDP si besoin, installe `axe-core`
+dans `vendor/` au premier lancement (hors dépôt), attend l'authentification, puis rejoue chaque
+état déclaré dans `scripts/states.mjs`, en clair **et** en sombre.
+
+Options utiles : `--themes light`, `--states default,tabs`, `--port 9223`,
+`--auth-timeout 600000`, `--no-launch` (si Edge est déjà ouvert soi-même).
+
+**Prévenir l'utilisateur** dès le lancement qu'une fenêtre Edge va s'ouvrir et qu'il doit s'y
+authentifier ; le script affiche « ⏳ Authentification requise » tant qu'il attend.
+
+### 3. Ajouter une page au harnais
+
+Éditer `scripts/states.mjs` : une entrée `"/ma-route": { "mon-état": [click(...), waitFor(...)] }`.
+Une route sans entrée est auditée dans son seul état initial — le harnais fonctionne toujours.
+
+### 4. Trier les résultats
+
+Chaque violation doit être reliée à **son** composant, puis rangée dans un des trois seaux :
+
+| Seau | Où corriger | Indices |
+|---|---|---|
+| **Mint** | `src/components/**`, `src/app/**` | sélecteurs `app-*`, `widgets-*`, `search-*`, `sheet-previewer` |
+| **Librairies** | `C:\dev\atomic-angular/projects/…` | `SearchBar`, `Tabs`, `Sidebar`, `Dialog` → galactik ; `filters-bar`, widgets métier → atomic-angular ; icônes, `TooltipDirective` → atomic-ui |
+| **Tiers** | contournement côté Mint uniquement | `@sinequa/assistant` (panneau de chat) |
+
+Vérifier dans quel dépôt vit réellement le composant (`grep` du sélecteur dans
+`C:\dev\atomic-angular/projects`) avant d'annoncer un correctif « lib ».
+
+Les `incomplete` d'axe ne sont **pas** des violations : ce sont des cas que l'outil n'a pas pu
+trancher (contraste sur un dégradé, texte sur image…). Les vérifier à la main avant de les citer.
+
+### 5. Restituer
+
+Un rapport classé par sévérité (`critical` → `minor`) avec, pour chaque point : le critère WCAG,
+l'élément fautif, le fichier à modifier, le correctif proposé. Terminer par une synthèse par
+dépôt. Les JSON bruts restent dans `reports/` (git-ignoré), `reports/<route>/latest.json` étant
+toujours le dernier passage.
+
+## Pièges déjà rencontrés (ne pas les redécouvrir)
+
+- **La modale « application under development »** couvre la page et piège le focus 10 s à chaque
+  chargement : tout état scanné pendant ce délai paraît vide et **axe rapporte une page propre**.
+  Le script ajoute `?noDevNotice=1` à l'URL, que l'app honore (`src/app/app.component.ts`).
+- **`app-root` existe avant que la route soit peinte** : chaque état attend le `readySelector`
+  déclaré dans `states.mjs`, puis la stabilisation du DOM. Sans cela, seul le premier état est réel.
+- **Le thème peut être re-basculé par l'app** après la bascule forcée, ce qui produit un état
+  hybride (fond clair + tokens sombres) et de **fausses violations de contraste**. Chaque run
+  enregistre `themeWitness` / `themeAtScan` / `themeConsistent` : une découverte de contraste sur
+  un état où `themeConsistent` est faux doit être écartée, pas rapportée.
+- **La classe `dark` posée ne prouve pas que le thème a pris.** Deux passages sur un DOM identique,
+  tous deux « verified », ont rapporté 6 violations de contraste puis aucune : la différence était
+  une pilule de recherche encore à `rgb(255,255,255)` au-dessus d'un corps déjà à `rgb(26,31,35)`.
+  `applyTheme` échantillonne donc les **surfaces** et exige qu'elles cessent de changer entre deux
+  lectures *et* qu'aucune grande surface opaque ne contredise la clarté du thème. Devant un écart de
+  contraste en sombre, toujours regarder `themeWitness.surfaces` avant de conclure.
+- **Un parcours clavier court n'est pas une preuve** : la marche s'arrête au bout de 3 arrêts
+  déjà vus, et deux cartes de résultat voisines ont le même chemin CSS. Tout état ouvert par un
+  clic démarre en plein milieu de la liste et se termine donc en 6 arrêts. Pour conclure sur ce
+  qui est atteignable, refaire une marche depuis le premier élément focalisable du document, avec
+  un chemin qui distingue les frères (index parmi `parent.children`).
+- **Le focus ne bouge pas si la fenêtre est en arrière-plan** : `Emulation.setFocusEmulationEnabled`
+  est activé au démarrage. Un parcours qui ne rapporte que 3 arrêts est le symptôme.
+- **`focus-visible` non appliqué ≠ focus invisible** : un élément focalisé par script n'est pas
+  `:focus-visible`. Ces cas sortent en `focus-visible-not-applied` (à confirmer), pas en défaut.
+- **Edge n'honore plus `--ignore-certificate-errors`** : l'interstitiel « Your connection isn't
+  private » s'affiche quand même, `app-root` n'existe jamais et le harnais attend une
+  authentification qui ne viendra pas. C'est `Security.setIgnoreCertificateErrors` via CDP qui tient
+  (`ignoreCertificateErrors()`), et il faut le rejouer à chaque attachement : le réglage vit sur la
+  session, pas sur le profil.
+- **Un port CDP et un `--user-data-dir` par script**. Deux audits qui partagent le port pilotent le
+  même onglet : les frappes tombent dans la mauvaise page. Et le port seul ne suffit pas — Edge
+  confie un second lancement sur le même profil à l'instance déjà ouverte, en abandonnant
+  silencieusement le port de débogage.
+- **`querySelectorAll` renvoie l'ordre du document, pas l'ordre des sélecteurs.**
+  `'sidebar-trigger button, sidebar-trigger'` rend d'abord le `<sidebar-trigger>`, dont le `click()`
+  ne fait rien. Viser le `<button>` interne dans une requête distincte.
+- **Deux frères ont le même chemin CSS** : comparer les chemins pour prouver qu'une flèche a déplacé
+  le focus dans une liste d'onglets conclut toujours « rien n'a bougé ». Comparer les noms
+  accessibles.
+- **`outline-style: auto` n'a pas de ratio.** C'est le halo du navigateur, bicolore et lisible sur
+  tout fond ; sa `outline-color` calculée ne décrit pas ce qui est peint (mesuré 1,58:1 sur un anneau
+  en fait quasi noir sur blanc). Le compter comme visible, et signaler à part qu'il remplace
+  `--stroke-focus`.
+- **Le sélecteur d'un composant n'est pas le nom de sa classe** : `SidebarUserMenuComponent` rend
+  `<sidebar-user-menu-content>`. Un état bâti sur le nom de classe ne s'ouvre jamais, en silence.
+
+### Un verdict qui alterne d'un passage à l'autre n'est pas un verdict
+
+Trois critères ont oscillé entre conforme et non conforme sur des DOM identiques. Les trois causes,
+et leur remède :
+
+- **Un fond incohérent avec le thème falsifie tout ratio.** La même icône verte donne 6:1 sur blanc et
+  2,8:1 sur un panneau sombre. `nonTextContrast` enregistre donc `backdropLuminance`, et 3.3 écarte
+  (en le disant) toute mesure dont le fond contredit le thème, au lieu de la rapporter.
+- **Une frappe que le harnais ne délivre pas n'est pas un défaut de la page.** Le déplacement aux
+  flèches dans une liste d'onglets, vérifié à la main sur les deux pages, échoue dans le harnais tantôt
+  sur l'une tantôt sur l'autre. 12.8 le sort donc en réserve « à confirmer », jamais en échec : le fond
+  du critère (ordre de tabulation cohérent, un seul arrêt par liste d'onglets) est tranché par le motif
+  `tabindex` tournant, qui est stable.
+- **Une couverture partielle rend conforme par ignorance.** La marche de focus s'arrêtait à 45 arrêts
+  et n'atteignait jamais les cellules de la grille de résultats — là précisément où vit l'anneau à
+  1,14:1. Elle va jusqu'à 70. Un critère « conforme » parce que la sonde n'est pas allée voir est le
+  pire des résultats : il est faux et il rassure.
+
+### Se tromper de critère est plus grave que se tromper de mesure
+
+- **`lang` décrit la langue du contenu servi, pas la préférence du visiteur.** WCAG 3.1.1 / RGAA 8.4
+  demandent que la langue déclarée soit pertinente pour le texte affiché — rien de plus. Une interface
+  en anglais qui déclare `lang="en"` est **conforme** : le lecteur d'écran prend une voix anglaise,
+  ce qui est le bon comportement. Ne pas dériver la langue d'`Accept-Language` est un choix
+  d'internationalisation, pas un défaut d'accessibilité. Le harnais a d'abord testé la préférence du
+  navigateur — parce que la bascule de langue n'était pas atteignable — et a rapporté deux NC qui
+  n'existaient pas. La sonde `CONTENT_LANGUAGE` confronte donc les intitulés rendus aux paquets
+  `assets/i18n/{en,fr,de}.json` et exige que le paquet gagnant soit celui déclaré.
+- **La bascule de langue est dans la modale « profil utilisateur »**, combobox `#user-profile-language`,
+  et elle s'applique **à la sélection** (`onLanguageChange` → `transloco.setActiveLang`, rien à
+  valider). Pas dans le sous-menu du menu utilisateur, qui n'apparaît que si `enabledUserProfile` est
+  faux. Une scène qui cherche la langue dans le menu conclut « option désactivée » à tort.
+- Leçon générale : quand un état n'est pas atteignable, **ne pas substituer un test voisin au
+  critère**. Sortir en `TOCHECK` avec le protocole, ou trouver le vrai chemin.
+
+### Quatre faux positifs qui reviennent à chaque écriture de sonde
+
+- **Les entrées de composant ne sont pas des attributs de présentation.** `<list size="medium">`,
+  `<avatarimage width="44">` sont des entrées de composant sur des éléments qui ne sont pas du HTML
+  (`instanceof HTMLUnknownElement`). Et la géométrie SVG (`<rect width>`) est la grammaire de SVG.
+  Sans ces deux exclusions, RGAA 10.1 rapporte 40 échecs sur un jeu d'icônes.
+- **Un `role` explicite remplace la sémantique de l'élément.** `<ul role="listbox">` avec des
+  `li[role=presentation]` autour de `li[role=option]` est le motif correct d'un listbox, pas une
+  liste malformée : RGAA 9.3 ne s'y applique pas.
+- **`sr-only` est tronqué par construction** (10.12) et les listes de widgets sont des
+  `role="listbox"` **permanents** (10.13) : compter les listbox visibles ne redescend jamais à zéro,
+  et « Échap ne ferme pas la liste » devient faux sur une page où Échap la ferme parfaitement.
+  L'`aria-expanded` du combobox est le signal qui fait foi.
+- **Une couleur mesurée doit appartenir au thème du passage.** Le thème est appliqué *après* le
+  chargement de la page : la racine et le `body` peuvent déjà lire clair pendant qu'un contrôle
+  peint encore sa couleur sombre. Un ratio calculé de part et d'autre de cette frontière est une
+  fiction — c'est ainsi qu'une icône à 6:1 est revenue à 1.45:1, avec un fond blanc et le vert du
+  thème sombre. Chaque snapshot porte donc `meta.theme` (classe `dark`, fond et luminance du
+  `body`) et une règle de couleur écarte un état mesuré dans l'autre thème. Corollaire : quand on
+  replie plusieurs états dans une même mesure, **la première lecture gagne** — un `Map` construit
+  sur toute la liste garde la *dernière*, et c'est comme cela qu'une lecture périmée a remplacé la
+  bonne, prise sur le même contrôle.
+
+## Rejouer la grille d'audit RGAA externe
+
+L'audit RGAA 4 commandé à l'extérieur (`sinequa-plateforme__rgaa4-grille-audit.xlsx`) a statué 52
+critères sur `/home` et 52 sur `/search`. Pour savoir ce que les correctifs ont changé, ne pas
+relire la grille à la main : `scripts/rgaa-verify.mjs` la rejoue.
+
+```bash
+node .claude/skills/a11y-audit/scripts/rgaa-verify.mjs                      # les deux pages, clair + sombre
+node .claude/skills/a11y-audit/scripts/rgaa-verify.mjs --routes /search --scenes default,zones
+node .claude/skills/a11y-audit/scripts/rgaa-verify.mjs --rejudge .claude/skills/a11y-audit/reports/rgaa/latest.json
+```
+
+Quatre modules, séparés exprès :
+
+| Module | Rôle |
+|---|---|
+| `rgaa-grid.mjs` | la grille en données (critère, niveau, statut d'origine, **correctif demandé**) et `OWNERS`, le dépôt où corriger quand la mesure sort de Mint |
+| `rgaa-probes.mjs` | les mesures faites dans la page — elles ne jugent rien |
+| `rgaa-scenes.mjs` | les états visités (liste de suggestions, menu utilisateur, filtres, zones, langue…) |
+| `rgaa-verdicts.mjs` | le jugement, fonctions pures sur les données collectées |
+
+Deux règles qui tiennent tout l'édifice :
+
+- **Le contrat, c'est le `ask` de la grille**, pas notre lecture du critère. RGAA 11.3 dans
+  l'abstrait demanderait une relecture humaine de toutes les étiquettes répétées ; ce que
+  l'auditeur a demandé, c'est une chose sur un switch — c'est cela qu'on vérifie, en énonçant la
+  portée résiduelle.
+- **Trois statuts seulement** : `C`, `NC`, et `TOCHECK` accompagné du protocole à jouer à la main.
+  Un critère sans preuve exploitable sort en `TOCHECK`, jamais en `C` — c'est ce qui distingue une
+  mesure d'une déclaration. Les critères hors de portée d'une mesure (expiration de session,
+  résumé IA, gestes complexes, appariement CSS fond/couleur) y sortent par construction.
+
+Mesure et jugement étant séparés, `--rejudge` réapplique les verdicts au JSON d'un passage
+antérieur : corriger une règle de jugement ne coûte pas un nouveau passage navigateur.
+
+## Ce que le harnais ne couvre pas
+
+- Les patterns ARIA composites (combobox, onglets) doivent être confirmés au lecteur d'écran
+  (Narrateur/NVDA) : axe valide la structure, pas l'annonce vocale. Le signaler dans le rapport
+  plutôt que de conclure « conforme ».
+- `forced-colors: active` et `prefers-reduced-motion: reduce` ne font pas partie de la boucle :
+  les auditer par un passage ciblé avec `Emulation.setEmulatedMedia`.
+- La détection Échap n'est pas concluante en l'état (elle compte des `[data-state]` qui ne
+  reflètent pas l'ouverture réelle) : vérifier la fermeture au clavier à la main.
+
+## Corrections dans les librairies
+
+Workflow habituel : branche kebab-case, MR GitLab (un seul reviewer, `ljuillet`), titre
+`TICKET #done ...`. Pour valider avant publication : la lib tourne en `--watch` vers son `dist`,
+que Mint consomme via `npm i` de ce `dist`.

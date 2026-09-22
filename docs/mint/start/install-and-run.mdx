@@ -1,0 +1,141 @@
+---
+title: Install and run
+description: Get Mint running in a browser against a live demo server, with two commands and no configuration of your own.
+icon: Rocket
+---
+
+Mint ships pointed at a public Sinequa demo server, so the first run needs nothing from you:
+install, start, and you get a working search interface. Connecting it to your own server comes
+next, and it is easier to do once you have seen it work.
+
+## Prerequisites
+
+<TypeTable
+  type={{
+    "Node.js": {
+      type: "^22.22.3 || ^24.15.0 || >=26",
+      description:
+        "What `@angular/core` declares in its own `engines`. Node 20 is out — worth saying, because this repository declares no `engines` field of its own, so nothing stops you on an unsupported version and you find out through a build error instead."
+    },
+    npm: {
+      type: ">=10",
+      description: "Ships with Node. Yarn and pnpm are not used here; the lock file is npm's."
+    }
+  }}
+/>
+
+Angular's CLI is **not** a prerequisite: it is a dependency of the project, so `npm start` uses
+the local one. A globally installed CLI of another major version is a common source of confusing
+errors here — prefer not to have one.
+
+## Install and start
+
+```sh
+npm install
+npm start
+```
+
+Then open **https://localhost:4200**.
+
+Note the scheme. `npm start` is `ng serve`, whose default configuration in `angular.json` sets
+`ssl: true`, so the dev server speaks HTTPS with a self-signed certificate. Your browser will ask
+you to accept it once.
+
+## What just happened
+
+More than either command suggests, and two parts of it are worth knowing before they surprise you.
+
+**`npm install` re-fetches two packages after resolving the lock file.** The postinstall installs
+`@sinequa/agent` and `@sinequa/assistant` with `--no-save`, by **dist-tag** rather than by version —
+so what lands is whatever those tags point at today, not what `package.json` resolved a moment
+earlier. They power the chat and assistant pages, and the pitfall below is the consequence.
+
+```mermaid
+flowchart TD
+  A["npm install"] --> B["postinstall"]
+  B --> C["@sinequa/agent and @sinequa/assistant, with --no-save"]
+  B --> D["transloco: extract the libraries' scoped translations"]
+```
+
+**`npm start` proxies the backend.** `proxy.conf.json` forwards `/api`, `/xdownload`,
+`/auth/redirect`, `/saml/redirect`, `/r`, `/endpoints` and `/assets` to
+`https://su-sba.demo.sinequa.com`. Why a proxy at all is the subject of the next page.
+
+```mermaid
+flowchart TD
+  E["npm start = ng serve"] --> F["configuration development, by default"]
+  F --> G["ssl: true, so https://localhost:4200"]
+  F --> H["proxy.conf.json"]
+  H --> I["su-sba.demo.sinequa.com"]
+```
+
+## Other ways to start it
+
+<TypeTable
+  type={{
+    "npm start": {
+      type: "ng serve",
+      description:
+        "The development configuration: HTTPS, and `proxy.conf.json` pointing at the public demo server."
+    },
+    "npm run start:local": {
+      type: "ng serve --ssl=true --proxy-config=proxy.conf.local.json",
+      description: "Same, proxied to `http://localhost` — a Sinequa server running on your own machine."
+    },
+    "npm run build": {
+      type: "ng build",
+      description:
+        "A production bundle in `dist/`. No proxy is involved: a deployed build is served by the Sinequa server itself, so its API calls are already same-origin."
+    }
+  }}
+/>
+
+## Pitfalls
+
+<Accordions>
+
+<Accordion title="The chat or assistant page is broken after `npm update`">
+
+Both packages *are* declared in `package.json` — that is the trap. `npm update` resolves those
+declared ranges and installs the matching published version, replacing the tagged build the
+postinstall had fetched. So the package is present, at a plausible version, and simply missing the
+exports the application uses: a page failing on an unknown export rather than an absent dependency,
+which sends you looking in the wrong place.
+
+Re-run `npm install`: the postinstall fetches the tagged build again.
+
+</Accordion>
+
+<Accordion title="The browser refuses to open https://localhost:4200">
+
+The certificate is self-signed, so this is expected once per browser profile — accept it and
+continue. What is *not* expected is reaching for `http://localhost:4200`: it answers nothing at
+all, because the dev server is only listening on TLS. An empty response there looks exactly like
+a server that failed to start, which is what makes it worth a minute of your time rather than
+twenty.
+
+</Accordion>
+
+<Accordion title="Search returns nothing, and the page looks otherwise fine">
+
+The demo server the default proxy points at is shared and its content changes. Before suspecting
+the application, confirm the request itself: the network tab should show a `POST` to
+`api/v1/query` answering 200 with a non-zero `rowCount`. Bulk requests go to `api/v1/multi`.
+
+If the request never leaves, the parameters do not describe a search the server would run — see
+the empty-search gate in [Filters and facets](../search/filters-and-facets.mdx).
+
+</Accordion>
+
+</Accordions>
+
+## What's next
+
+<Cards>
+  <Card title="Connect a backend" href="./connect-a-backend.mdx">
+    Point it at your own server, and understand what the proxy is standing in for.
+  </Card>
+  <Card title="Sinequa in 5 minutes" href="/atomic/start/sinequa-in-5-minutes">
+    What an app and a query web service are, if those words are new.
+  </Card>
+</Cards>

@@ -982,17 +982,15 @@ document.addEventListener("DOMContentLoaded", function () {
     // revealed that the reader did not ask for.
     styleElement.textContent = highlights
       .map(function (highlight) {
+        var bg = "color-mix(in srgb, " + (highlight.bgColor || "yellow") + " 33%, transparent)";
         return `
           span.${highlight.name} {
               visibility: visible;
-              color: ${highlight.color || "black"};
-              background-color: ${highlight.bgColor || "yellow"};
-          }
-          tspan.${highlight.name} {
-              fill: ${highlight.color || "black"};
+              background-color: ${bg};
+              border-radius: 2px;
           }
           rect.${highlight.name} {
-              fill: ${highlight.bgColor || "yellow"};
+              fill: ${bg};
           }
       `;
       })
@@ -1017,7 +1015,15 @@ document.addEventListener("DOMContentLoaded", function () {
     // A citation can point at a subtree that is hidden by default -- the
     // AI-generated description of a multimodal conversion. Reveal it first:
     // otherwise there is nothing to scroll to and nothing to measure.
-    if (usePassageHighlighter && !elements.some(isMeasurable)) {
+    //
+    // Not gated on usePassageHighlighter: entity navigation (person/company/geo -- anything
+    // that is not a passage) hits this exact case too whenever an occurrence lives inside the
+    // hidden description, and revealHiddenDescription() already no-ops on its own when none of
+    // `elements` is inside a hidden `.pn_page_visual_description` block, so there is no
+    // passage-only precondition to preserve here. Without this, entity next/prev landed inside
+    // the hidden block silently: isMeasurable(anchor) was false, so it fell to the frameless
+    // sq-current branch below, itself invisible inside a `display: none` ancestor.
+    if (!elements.some(isMeasurable)) {
       revealHiddenDescription(elements);
     }
 
@@ -1041,10 +1047,14 @@ document.addEventListener("DOMContentLoaded", function () {
     } else {
       // No box to frame: a page anchor (`sq-page-start-N`) is an empty div, a pure scroll target.
       // Framing it would draw nothing and still cost five render attempts and three seconds of
-      // repositioning on scroll, so it keeps the historical dashed outline instead.
-      setTimeout(function () {
-        selectHighlight(elements);
-      }, 400);
+      // repositioning on scroll, so it keeps the outline instead.
+      //
+      // Apply the highlight synchronously: the scroll above is "instant" and the highlight only adds a
+      // CSS class (or draws SVG outline lines from scroll-independent getBBox() coords), so nothing here
+      // depends on the scroll settling. Deferring it (previously a 400ms setTimeout) let fast navigation
+      // stack several pending highlights — each unselect() ran before the prior timeout fired — leaving
+      // multiple elements lit at once.
+      selectHighlight(elements);
     }
 
     // Emitted after the scroll, so the positions are measured on elements that

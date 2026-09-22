@@ -1,0 +1,76 @@
+---
+title: Switch
+description: A native checkbox styled as an on/off track-and-thumb toggle, with the same Signal Forms shape as Checkbox.
+icon: ToggleRight
+---
+
+`Switch` wraps a native `<input type="checkbox" role="switch">` inside an accessible `<label>`, styled as an
+on/off track-and-thumb toggle with a built-in check/cross icon in the thumb.
+
+## Minimal example
+
+<CodeSample id="switch-basic" title="A two-way bound on/off toggle">
+
+<Lang value="angular">
+
+```ts title="sample.component.ts"
+import { Component, signal } from "@angular/core";
+import { SwitchComponent } from "@sinequa/galactik";
+
+@Component({
+  selector: "sample-component",
+  imports: [SwitchComponent],
+  template: `
+    <switch [(checked)]="enabled" />
+    <span>{{ enabled() ? 'On' : 'Off' }}</span>
+  `,
+})
+export class SampleComponent {
+  enabled = signal(false);
+}
+```
+
+</Lang>
+
+</CodeSample>
+
+## Options
+
+<TypeTable
+  type={{
+    checked: { type: "boolean", default: "false", description: "Two-way bindable on/off state." },
+    size: { type: '"small" | "xsmall"', default: '"small"', description: '"xs" is also accepted, identical to "xsmall".' },
+    disabled: { type: "boolean", default: "false", description: "Disables the control; usable as a bare attribute." },
+  }}
+/>
+
+## Pitfalls
+
+<Accordions>
+
+<Accordion title="A switch nested in a clickable row also triggers the row's own click handler">
+
+Unlike `Checkbox`, `Switch` does not stop click propagation on its host — a `<switch>` nested inside another
+clickable row will also fire that row's own click handler. Stop propagation yourself on the row if that is not
+wanted.
+
+</Accordion>
+
+<Accordion title="Importing Switch resolves to a component with a different bound property">
+
+`@sinequa/ui` also exports a `SwitchComponent` with the identical selector (`switch, Switch`), but its two-way
+bindable state is named **`toggled`**, not `checked`, and it adds a `variant` input galactik's `Switch` doesn't
+have. The property name difference means example code does not silently port between the two — double-check
+both the import path and the binding name before reusing it.
+
+</Accordion>
+
+</Accordions>
+
+## What's next
+
+<Cards>
+  <Card title="Checkbox" href="./checkbox.mdx">
+    The multi-select sibling, with an indeterminate state and Signal Forms integration.
+  </Card>
+</Cards>

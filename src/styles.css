@@ -1,21 +1,65 @@
 /* You can add global styles to this file, and also import other style files */
-@import "tailwindcss";
-/* Application specific styles */
-@import "./themes/chapsvision.css";
-@import "./theme.css";
 
+/* Cascade layer order, declared before anything else so it is this one that stands — and it has to
+   live here rather than in the sheet that uses it, since layer order is fixed by the first
+   declaration the browser meets and this file loads first.
+   `vendor` sits between the base reset and the components: see the FontAwesome import below.
+   `agent` is claimed by `styles/tokens/agent-theme.css`: it sits after `theme` so the variables the agent
+   library reads raw outrank the `@theme` defaults, and before `components` so it never fights the
+   app's own rules. */
+@layer theme, base, vendor, agent, components, utilities;
+
+@import "tailwindcss";
+
+/* FontAwesome, in the `vendor` layer — it used to be a plain <link> in index.html, i.e. unlayered,
+   and unlayered rules outrank every layered one whatever their specificity or order. Of its 4848
+   classes only two are not `fa-` prefixed — `.sr-only` and `.sr-only-focusable` — but those two
+   were enough to beat Tailwind's `.not-sr-only` (and every `@min-*:not-sr-only` variant), which
+   live in `@layer utilities`: a label written `sr-only @min-xl:not-sr-only` stayed hidden at any
+   width. Verified in the browser, before and after.
+   The minified build is used since this is now inlined into styles.css rather than fetched. */
+@import "./assets/vendors/fontawesome-pro-6.5.1-web/css/all.min.css" layer(vendor);
+/* Application specific styles */
+@import "./styles/tokens/galactik-tokens.css";
+/* Dark variant of the same tokens: it only reassigns the semantic ones, so every galactik consumer
+   flips at once — atomic-angular components, the agent component (through styles/agent.css) and
+   Mint's own templates. */
+@import "./styles/tokens/galactik-tokens-dark.css";
+/* Theme contract of @sinequa/agent, mapped onto galactik and gated on the /chat route. Has to be
+   part of THIS Tailwind pass — see the long comment at the top of the file for why a separate
+   bundle cannot work. */
+@import "./styles/tokens/agent-theme.css";
+/* Galactik colours for the toasts, which live in a shadow root: inherited custom properties are the
+   only way in, so they are declared rather than applied as classes. Has to sit after the two token
+   sheets above, whose variables it reads. */
+@import "./styles/tokens/sonner-tokens.css";
+/* Utilities shipped by the agent library itself: backdrop-glass, shadow-menu(-dark),
+   animate-thinking-dot (its thinking dots), pmenu-scrollbar, plus two .sheet-portal rules. */
+@import "../node_modules/@sinequa/agent/css/utilities.css";
+@import "./styles/overrides/datepicker/styles.css";
+/* third-party component overrides — angular cdk, and the Assistant chat (bootstrap classes,
+   --ast-* theming). Was imported by theme.css, which is gone. */
+@import "./styles/overrides/styles.css";
+/* App-owned defaults (sidebar, tooltip, logo fallbacks, agent gap-fillers) — see the file itself. */
+@import "./styles/tokens/app-defaults.css";
+/* Brand customization entry point. MUST stay the last import: whatever a deployment redeclares
+   here wins the cascade over every sheet above without needing !important, since @import order
+   is source order and this file has none of its own :root/.dark rules to be overridden by later
+   in styles.css. Ships empty — see the file itself for the two supported recipes. Never edit
+   styles.css or app-defaults.css for a brand override: it belongs here, so a `git pull` from Mint
+   never conflicts with it. */
+@import "./styles/tokens/brand.css";
 
 @plugin "@tailwindcss/typography";
 
 /* Sinequa UI tailwindcss configuration */
 @source "../node_modules/@sinequa/ui";
+@source "../node_modules/@sinequa/galactik";
 @source "../node_modules/@sinequa/atomic-angular";
 @source "../node_modules/@sinequa/agent";
-@source not "../docusaurus/";
-
-:root {
-  --mobile-header-height: 3.5rem;
-}
+/* the Assistant markup uses plenty of plain Tailwind class names: scanning it lets Tailwind emit
+   them, so styles/overrides/bootstrap-to-tailwind.css only has to cover real Bootstrap classes */
+@source "../node_modules/@sinequa/assistant";
 
 *,
 *::before,
@@ -38,4 +82,106 @@ html:has(.sheet-portal[open]) {
 body {
   font-family: "Hanken Grotesk", sans-serif;
   position: relative;
+}
+
+@layer utilities {
+  /* Reserves the scrollbar's width whether it is showing or not, so content does not shift
+     sideways when a list grows past its container. Tailwind has no equivalent; this utility used
+     to live in theme.css and is still referenced (assistant.layout.ts). */
+  .scrollbar-stable {
+    scrollbar-gutter: stable;
+  }
+}
+
+@layer components {
+  /* Collapsed sidebar: the small logo turns into the expand trigger on hover. `[sidebarTrigger]` is
+     the button itself now (no separate inner button to size, unlike the old sidebar-trigger custom
+     element), sized to fill `.logo-collapse-container` so it overlays the logo rather than sitting
+     next to it. */
+  .logo-collapse-container [sidebarTrigger] {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    height: 100%;
+    border: 0;
+    padding: 0;
+    background: transparent;
+    cursor: pointer;
+    opacity: 0;
+    transition: opacity 2ms;
+  }
+
+  aside[data-collapsed]:hover .logo-collapse-container [sidebarTrigger] {
+    opacity: 1;
+  }
+
+  aside[data-collapsed]:hover .logo-collapse-container .logo-small {
+    opacity: 0;
+  }
+
+  /* `TooltipDirective` (@sinequa/ui) appends its <tooltip class="tooltip"> to the body
+     and only sets left/top inline. Without this rule the element stays in the normal
+     flow at the end of the body and grows the document height (vertical scrollbar on
+     hover). Kept here since theme.css was dropped. */
+  .tooltip {
+    position: fixed;
+    background-color: var(--tooltip, #182021);
+    color: var(--tooltip-foreground, #f2f2f3);
+    padding: 3px 6px;
+    border-radius: 4px;
+    font-size: 13px;
+    pointer-events: none;
+    z-index: 1000;
+  }
+}
+
+/* Reduced motion, applied application-wide.
+ *
+ * The search page already neutralized its own preview animation, but the panels that actually
+ * move — the filters drawer, the multi-selection toolbar, the sidebar — kept sliding for 300 ms
+ * under `prefers-reduced-motion: reduce`. Durations are collapsed rather than removed so that
+ * anything waiting on `transitionend` or `animationend` still gets its event. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 1ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 1ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* Focus rings inside a result card are drawn inside the control.
+ *
+ * The card's layout clips on three levels — the header, the title span and the column that holds
+ * them — all of it there to truncate long titles with an ellipsis. An outward ring therefore gets
+ * cut off on whichever side the control touches: the checkbox on the left, the title underneath,
+ * the menu on the right. A negative offset keeps the ring within the control's own box, where
+ * nothing can clip it, and leaves the layout untouched. */
+record-card :focus-visible,
+slide-card :focus-visible {
+  outline-offset: -2px;
+}
+
+/* Targets of the F6 zone cycle: containers made focusable by script.
+ *
+ * Unlike #main-content, which the shell leaves `outline-none`, the ring here MUST be visible — it is
+ * the only feedback a sighted keyboard user gets that the jump happened, and there are six zones to
+ * tell apart rather than one page to enter. The rule lives here rather than as a repeated utility
+ * class because the targets sit in three different files and would drift.
+ *
+ * The results zone gets an inward offset: it sits inside a scroll container (px-1) that would clip an
+ * outward ring, the same reason the cards above use a negative offset. */
+[data-page-zone]:focus-visible {
+  border-radius: var(--radius-sm);
+  outline: 2px solid var(--stroke-focus);
+  outline-offset: 2px;
+}
+
+[data-page-zone="results"]:focus-visible {
+  outline-offset: -2px;
 }

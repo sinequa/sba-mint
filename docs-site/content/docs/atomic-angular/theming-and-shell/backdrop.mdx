@@ -1,0 +1,64 @@
+---
+title: Backdrop
+description: A full-screen dimming overlay, shown and hidden through BackdropService — not a settable input.
+icon: SquareStack
+---
+
+`<backdrop>` renders nothing but a dimmed, full-screen overlay, and shows or hides itself in response to
+`BackdropService.show()`/`hide()`. It is meant to sit once near the root of the application, behind whatever
+overlay (a `DrawerComponent`, a custom stacked panel) needs a scrim.
+
+## Minimal example
+
+<CodeSample id="backdrop-basic" title="Mounted once at the application root">
+
+<Lang value="angular">
+
+```ts title="app.component.ts"
+import { Component, inject } from "@angular/core";
+import { BackdropComponent, BackdropService } from "@sinequa/atomic-angular";
+
+@Component({
+  selector: "app-root",
+  imports: [BackdropComponent],
+  template: `
+    <router-outlet />
+    <backdrop />
+  `,
+})
+export class AppComponent {
+  private readonly backdrop = inject(BackdropService);
+
+  openSomethingWithAScrim() {
+    this.backdrop.show();
+  }
+}
+```
+
+</Lang>
+
+</CodeSample>
+
+## Options
+
+<TypeTable
+  type={{
+    "show()": { type: "() => void", description: "BackdropService — makes the backdrop visible." },
+    "hide()": { type: "() => void", description: "BackdropService — hides it." },
+    isVisible: { type: "BehaviorSubject<boolean>", description: "BackdropService — the component's own only source of visibility." },
+  }}
+/>
+
+## Pitfalls
+
+<Accordions>
+
+<Accordion title="Binding [backdropVisible] on <backdrop> has no effect">
+
+`backdropVisible` is not an `@Input()` — it is a `@HostBinding` the component sets itself, subscribed to
+`BackdropService.isVisible`. The only way to show or hide the backdrop is through the service's `show()`/`hide()`,
+never a template binding on the component.
+
+</Accordion>
+
+</Accordions>

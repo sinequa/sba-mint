@@ -91,10 +91,16 @@ Build artifacts are stored in the `dist/` directory.
 ## 📚 Documentation
 
 - [Full Documentation](https://sinequa.github.io/sba-mint/)
-- [Core Concepts](docusaurus/docs/mint/overview.mdx)
-- [App Structure](docusaurus/docs/mint/pages.mdx)
-- [Stores & State](docusaurus/docs/mint/core/stores.mdx)
-- [Customizing Components](docusaurus/docs/mint/overview.mdx#corecomponents)
+
+The documentation source lives in `docs/`; the site that renders it lives in `docs-site/`
+(Fumadocs on React Router, built as a static SPA). `npm run start:docs` serves it locally
+and `npm run docs:build` produces the static output. The site also aggregates the `atomic`
+and `atomic-angular` documentation — see `docs-site/scripts/sync-docs.mjs`.
+
+The four bullets that used to point into `docusaurus/docs/mint/` are gone with the folder.
+They named `overview.mdx`, `pages.mdx` and `core/stores.mdx`, none of which have existed
+since the 11.14.0 content was reorganised — the links were already dead before this
+migration touched them.
 
 ---
 
@@ -107,7 +113,7 @@ Build artifacts are stored in the `dist/` directory.
 - **Styling:** TailwindCSS, CSS
 - **Linting & Formatting:** ESLint, Prettier
 - **Build Tools:** Angular CLI, TypeScript
-- **Other:** Husky (git hooks), lint-staged, ngx-sonner, RxJS
+- **Other:** Husky (git hooks), lint-staged, sonner-a11y, RxJS
 
 ---
 

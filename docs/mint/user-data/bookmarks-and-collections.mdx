@@ -1,0 +1,120 @@
+---
+title: Bookmarks and collections
+description: Setting a document aside — one at a time as a bookmark, or in a named set the server resolves — and the vocabulary mismatch between the code and the interface.
+icon: Bookmark
+---
+
+Two features, one gesture: putting a document aside from a result card. A bookmark is one document; a
+collection is a named set.
+
+<Callout type="warn" title="Two words for one thing">
+
+The code says **basket** everywhere — the state, the type, the store feature, the `?b=` query parameter.
+The interface says **collection** — the translations, the configuration token, the `/widgets/collections`
+route. One home page tab is internally named `baskets`.
+
+They are the same thing. This page says *collection* for the feature and *basket* when naming the code,
+because no reader can connect the two otherwise.
+
+</Callout>
+
+## Bookmarks
+
+A bookmark is a **flat object, not a document reference**: an id, and copies of the label, source and
+author. Plus the query name it was bookmarked from.
+
+That last field is what reopens it. The library's widget searches with the bookmark's own query first,
+falls back to the default query, and only warns when both fail. Mint's own page does one search per
+bookmark, in parallel.
+
+Setting one is the star button on a result card, in the card list, the slide card and the preview
+navbar. **There is no limit** on how many.
+
+## Collections
+
+A collection is a `name`, an optional description, and a list of document ids. **The name is the
+identity** — there is no id.
+
+Opening one is a search: `?b=<name>`. That parameter becomes the query's basket and is sent to the
+server as-is, and **the server** restricts the results. So the stored ids are never filtered by the
+client — they work because the server reads the same user settings.
+
+<TypeTable
+  type={{
+    "Add a document": {
+      type: "the card menu",
+      description:
+        "A dialog with a checkbox per collection. The checkbox is a TOGGLE — ticking it on a document already in the collection removes it. It can also create one."
+    },
+    "Create, rename, reorder": {
+      type: "/widgets/collections only",
+      description: "Mint's own page. Renaming is a blur handler; reordering is drag-and-drop."
+    },
+    "The home page tab": {
+      type: "list, open, delete",
+      description: "The library's widget has no create and no rename. That tab is close to read-only."
+    }
+  }}
+/>
+
+## Pitfalls
+
+<Accordions>
+
+<Accordion title="Two collections can end up with the same name">
+
+Creating one refuses a duplicate name, and so does updating a single one. But the rename on Mint's page
+goes through the bulk update, which performs **no uniqueness check at all**.
+
+Observable: two rows with the same name, and `?b=<name>` resolving to only one of them.
+
+</Accordion>
+
+<Accordion title="A bookmark's parent-folder label never appears">
+
+The library's template renders it when the field is present. Nothing ever writes it. Two neighbouring
+icon fields are neither written nor read, and `source` is written and never read.
+
+</Accordion>
+
+<Accordion title="`removeFromBasket()` adds instead of removing">
+
+A real defect in the library: the body is a copy of the add method — same loop, same push, same
+`Basket_AddDoc` audit event.
+
+**No symptom today**, because nothing calls it: the add-to-collection dialog goes through the update
+method instead. It is a trap waiting for a caller, not an active bug. Worth knowing before wiring it up.
+
+</Accordion>
+
+<Accordion title="Attaching, deleting or renaming reports success and does not persist">
+
+All three variants of the storage pitfalls — the optimistic toast, the pre-await splice, and the silent
+no-op before the first load. See [Where user data lives](./storage.mdx); they apply to both features here
+and they are the most common failure in this area.
+
+</Accordion>
+
+<Accordion title="The checkbox position is not the store index">
+
+The add-to-collection dialog resolves the collection **by name** before writing, rather than by its
+position in the rendered list. That is correct, and worth knowing if you extend the dialog: the index in
+a virtualised list is not the index in the store.
+
+</Accordion>
+
+</Accordions>
+
+## What's next
+
+<Cards>
+  <Card title="Saved and recent searches" href="./saved-and-recent-searches.mdx">
+    The other two kinds of user data, and what a replayed search loses.
+  </Card>
+  <Card title="Where user data lives" href="./storage.mdx">
+    The endpoint, and the three ways a write silently fails.
+  </Card>
+  <Card title="Tabs and sorting" href="../search/tabs-and-sorting.mdx">
+    Why switching tabs can drop the basket and empty the page.
+  </Card>
+</Cards>

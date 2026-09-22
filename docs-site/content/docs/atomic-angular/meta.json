@@ -1,0 +1,21 @@
+{
+  "title": "Atomic Angular",
+  "description": "Search features built on atomic and galactik",
+  "icon": "Component",
+  "root": true,
+  "pages": [
+    "index",
+    "start",
+    "auth",
+    "filters",
+    "dataviz",
+    "preview",
+    "collections-and-labels",
+    "bookmarks-and-searches",
+    "theming-and-shell",
+    "notifications",
+    "integration",
+    "results",
+    "reference"
+  ]
+}

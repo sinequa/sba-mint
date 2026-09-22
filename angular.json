@@ -52,7 +52,6 @@
             ],
             "styles": [
               "src/styles.css",
-              "src/highlights.css",
               { "input": "src/assets/preview.css", "inject": false },
               { "input": "node_modules/prismjs/themes/prism-okaidia.css", "bundleName": "highlight" }
             ],
@@ -118,8 +117,8 @@
                   "with": "src/main.spfx.ts"
                 },
                 {
-                  "replace": "src/config/interceptors/http-interceptors.ts",
-                  "with": "src/config/spfx/http-interceptors.spfx.ts"
+                  "replace": "src/core/http/http-interceptors.ts",
+                  "with": "src/core/spfx/http-interceptors.spfx.ts"
                 }
               ]
             },
@@ -147,8 +146,8 @@
                   "with": "src/main.spfx.ts"
                 },
                 {
-                  "replace": "src/config/interceptors/http-interceptors.ts",
-                  "with": "src/config/spfx/http-interceptors.spfx.ts"
+                  "replace": "src/core/http/http-interceptors.ts",
+                  "with": "src/core/spfx/http-interceptors.spfx.ts"
                 },
                 {
                   "replace": "src/environments/environment.ts",

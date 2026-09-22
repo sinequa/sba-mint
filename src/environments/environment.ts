@@ -6,4 +6,3 @@ export const environment: Environment = {
   // autoSAMLProvider: 'identity-dev',
   autoOAuthProvider: "identity-dev"
 };
-

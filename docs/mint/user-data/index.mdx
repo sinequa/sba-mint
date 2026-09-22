@@ -1,0 +1,52 @@
+---
+title: User data
+description: Bookmarks, collections, saved and recent searches — where they live, which widget renders them, and why the same feature behaves differently in two places.
+icon: UserRound
+---
+
+Four kinds of user data, all stored the same way, all rendered by **two different implementations**
+depending on where you are looking. Both of those facts cause more confusion than the features
+themselves, so they come first.
+
+<Callout title="Everything is server-side">
+
+Nothing is in `localStorage`. All four kinds live in the Sinequa **user settings**, behind a single
+endpoint, scoped to one user **and one application**. So two SBAs on the same server have separate
+bookmarks — and a shared link never carries them.
+
+The consequences, including the three ways a write silently does nothing, are on
+[Where user data lives](./storage.mdx). Read it before the others; they refer to it rather than
+repeating it.
+
+</Callout>
+
+<Callout type="warn" title="There are two of every widget, and they are not the same">
+
+Each of these features has **two implementations with the same class name**:
+
+- the **library's** version, rendered by the home page tabs and the sidebar popovers — a list panel,
+  five rows, delete on hover;
+- **Mint's own**, rendered by the `/widgets/*` routes — an ARIA grid, a page heading, day grouping for
+  history, drag-and-drop for collections.
+
+They behave differently, and two of them even have overlapping selectors, so an import can pick the
+wrong one. Any statement about "the bookmarks widget" is half wrong unless it says **where**.
+
+</Callout>
+
+<Cards>
+  <Card title="Where user data lives" href="./storage.mdx">
+    One endpoint, one write path, and the three cases where a success message is a lie.
+  </Card>
+  <Card title="The home page and its widgets" href="./home-and-widgets.mdx">
+    What the home page actually contains, the three surfaces a widget can appear on, and what an
+    integrator can change.
+  </Card>
+  <Card title="Bookmarks and collections" href="./bookmarks-and-collections.mdx">
+    Setting a document aside — one at a time, or in a named set the server resolves.
+  </Card>
+  <Card title="Saved and recent searches" href="./saved-and-recent-searches.mdx">
+    Automatic versus deliberate, what each one stores, and how much of a search survives being
+    replayed.
+  </Card>
+</Cards>

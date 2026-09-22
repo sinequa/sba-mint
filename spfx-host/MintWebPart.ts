@@ -43,7 +43,7 @@ export default class MintWebPart extends BaseClientSideWebPart<IMintWebPartProps
 
     const [aadHttpClient, aadTokenProvider] = await Promise.all([
       this.context.aadHttpClientFactory.getClient(this.properties.resourceUri),
-      this.context.aadTokenProviderFactory.getTokenProvider(),
+      this.context.aadTokenProviderFactory.getTokenProvider()
     ]);
 
     const ctx: MintSpfxContext = {
@@ -51,7 +51,7 @@ export default class MintWebPart extends BaseClientSideWebPart<IMintWebPartProps
       aadTokenProvider,
       resourceUri: this.properties.resourceUri,
       backendUrl: this.properties.backendUrl,
-      app: this.properties.app,
+      app: this.properties.app
     };
     (window as unknown as { __MINT_SPFX_CONTEXT__?: MintSpfxContext }).__MINT_SPFX_CONTEXT__ = ctx;
 
@@ -76,12 +76,12 @@ export default class MintWebPart extends BaseClientSideWebPart<IMintWebPartProps
                 PropertyPaneTextField("backendUrl", { label: "Sinequa server URL" }),
                 PropertyPaneTextField("app", { label: "Sinequa application" }),
                 PropertyPaneTextField("resourceUri", { label: "AAD resource URI / App ID" }),
-                PropertyPaneTextField("assetsBaseUrl", { label: "Mint assets base URL" }),
-              ],
-            },
-          ],
-        },
-      ],
+                PropertyPaneTextField("assetsBaseUrl", { label: "Mint assets base URL" })
+              ]
+            }
+          ]
+        }
+      ]
     };
   }
 }

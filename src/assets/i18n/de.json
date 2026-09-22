@@ -9,6 +9,8 @@
   "delete": "Löschen",
   "extracts": "Auszüge",
   "export": "Exportieren",
+  "filterOnValue": "Nach {value} filtern",
+  "renameCollection": "Sammlung umbenennen",
   "filters": "Filter",
   "from": "Von",
   "myCollections": "Meine Sammlungen",
@@ -65,17 +67,27 @@
     "geo": "Ort",
     "modified": "Datum",
     "persons": "Personen",
-    "person": "Person"
+    "person": "Person",
+    "money": "Geld",
+    "entity12": "Entität",
+    "matchlocations": "Suchbegriffe",
+    "matchingpassages": "Übereinstimmende Passagen",
+    "extractslocations": "Standorte der Auszüge"
   },
   "nextPage": "Nächste Seite",
   "open": "Öffnen",
+  "openPreview": "Vorschau öffnen",
   "opensInNewWindow": "(öffnet in einem neuen Fenster)",
   "moveTo": "Gehe zu {target}",
   "people": "Personen",
   "previewUnavailable": "Vorschau für diese Datei ist leider nicht verfügbar.",
   "previousPage": "Vorherige Seite",
+  "resultCount": "{count} Ergebnisse",
+  "searchInProgress": "Suche läuft…",
+  "searchResults": "Suchergebnisse",
   "save": "Speichern",
   "search": "Suche",
+  "sitemap": "Sitemap",
   "home": "Startseite",
   "chats": "Chats",
   "agent": "Agent",
@@ -103,7 +115,9 @@
   "help": "Hilfe",
   "administration": "Verwaltung",
   "askAI": "KI fragen",
+  "aiOverview": "KI-Übersicht",
   "pageTitle": {
+    "sitemap": "Sitemap",
     "home": "Startseite",
     "search": "Suche",
     "assistant": "Assistent",
@@ -124,8 +138,13 @@
     "upload": "Hochladen",
     "uploaded": "Hochgeladen",
     "delete-all": "Alle löschen",
-    "refresh": "Aktualisieren"
+    "refresh": "Aktualisieren",
+    "expand-saved-chats": "Mehr Unterhaltungen anzeigen",
+    "collapse-saved-chats": "Weniger Unterhaltungen anzeigen"
   },
+  "skipToContent": "Zum Hauptinhalt springen",
+  "navigation": "Hauptnavigation",
+  "homeWidgetTabs": "Widget-Liste der Startseite",
   "toggleDocumentSelection": "Dokumentenauswahl umschalten",
   "previewDialog": {
     "expand": "Expandieren",
@@ -135,10 +154,69 @@
     "collapseSidebar": "Seitenleiste minimieren",
     "expandSidebar": "Erweitern Sie die Seitenleiste"
   },
+  "previewNavbar": {
+    "copyPreviewLink": "Vorschau-Link kopieren",
+    "linkCopiedToClipboard": "Link in die Zwischenablage kopiert"
+  },
+  "previewTabs": {
+    "summarize": "Zusammenfassung",
+    "discussion": "Diskussion"
+  },
   "userMenu": {
     "tryNewLayout": "Die neue UI ausprobieren"
   },
   "closeSidebar": "Seitenleiste schließen",
   "openSidebar": "Seitenleiste öffnen",
-  "all": "alles"
+  "all": "alles",
+  "searchFailed": "Die Suche konnte nicht abgeschlossen werden.",
+  "searchFailedSuggestion": "Der Server hat die Anfrage abgelehnt. Versuchen Sie es erneut und wenden Sie sich an Ihren Administrator, wenn das Problem bestehen bleibt.",
+  "retry": "Erneut versuchen",
+  "searchZones": {
+    "query": "Suchanfrage",
+    "categories": "Ergebniskategorien",
+    "filters": "Filter",
+    "options": "Ergebnisoptionen",
+    "results": "Ergebnisse",
+    "overview": "KI-Zusammenfassung",
+    "filtersPanel": "Filterbereich"
+  },
+  "shortcuts": {
+    "title": "Tastenkombinationen",
+    "help": "Tastenkombinationen anzeigen",
+    "featureFlags": "Feature-Flags öffnen",
+    "navigation": "Navigation",
+    "results": "Ergebnisse",
+    "toggleExtract": "Auszug des fokussierten Ergebnisses aus- oder einklappen",
+    "toggleSidebar": "Navigationsleiste ein- oder ausblenden"
+  },
+  "autocomplete": {
+    "suggestions": "Suchvorschläge"
+  },
+  "pageZones": {
+    "title": "Seitenbereiche",
+    "skipTo": "Zu einem Bereich springen",
+    "nextZone": "Nächster Seitenbereich",
+    "previousZone": "Vorheriger Seitenbereich"
+  },
+  "homeZones": {
+    "query": "Suchanfrage",
+    "filters": "Filter",
+    "widgets": "Verknüpfungen und Verlauf"
+  },
+  "widgets": "Widgets",
+  "clearSearch": "Suche löschen",
+  "previewTabs": "Tabs der Dokumentvorschau",
+  "toggleSidebar": "Seitenleiste ein- oder ausblenden",
+  "toast": {
+    "region": "Benachrichtigungen",
+    "close": "Benachrichtigung schließen",
+    "action": "Aktion",
+    "type": {
+      "success": "Erfolg",
+      "error": "Fehler",
+      "info": "Information",
+      "warning": "Warnung",
+      "loading": "Wird geladen"
+    }
+  }
 }

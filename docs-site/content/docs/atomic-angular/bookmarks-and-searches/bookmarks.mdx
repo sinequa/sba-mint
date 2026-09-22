@@ -1,0 +1,110 @@
+---
+title: Bookmarks
+description: A starred toggle button on any document, and a paginated list of the user's bookmarks — reopening one re-runs the query it came from to land back on the exact record.
+icon: Bookmark
+---
+
+Bookmarking marks a single document for later, independently of any collection or label. `<bookmark-button>`
+is the toggle a result row or a preview header shows; `<bookmarks>` is the paginated list of everything the
+user has bookmarked.
+
+## Minimal example
+
+<CodeSample id="bookmarks-basic" title="A bookmark toggle on a result row">
+
+<Lang value="angular">
+
+```ts title="result-row.component.ts"
+import { Component, input } from "@angular/core";
+import { BookmarkButtonComponent } from "@sinequa/atomic-angular";
+import type { Article } from "@sinequa/atomic";
+
+@Component({
+  selector: "result-row",
+  imports: [BookmarkButtonComponent],
+  template: `<bookmark-button [article]="article()" />`,
+})
+export class ResultRowComponent {
+  readonly article = input.required<Article>();
+}
+```
+
+</Lang>
+
+</CodeSample>
+
+The button reads its own pressed state from `UserSettingsStore.isBookmarked(article)` — there is nothing else
+to wire for the toggle itself to reflect reality after a bookmark is added elsewhere in the app.
+
+## How it works
+
+```mermaid
+flowchart TD
+    Button["BookmarkButtonComponent"] -- "isBookmarked(article)" --> Store["UserSettingsStore"]
+    User -- click --> Button
+    Button -- "bookmark()/unbookmark()" --> Store
+    Store -- persists --> Backend
+
+    List["BookmarksComponent"] -- "reads bookmarks()" --> Store
+    List -- "itemClick(bookmark)" --> Search["re-run bookmark.queryName, filter on id"]
+    Search -- "no record found" --> Fallback["re-run the app's default query instead"]
+```
+
+Opening a bookmark from the list is a **search**, not a direct navigation to a stored document: `<bookmarks>`
+re-runs the query the bookmark was made from (`bookmark.queryName`), filtered to that document's id, and opens
+the first matching record in the drawer. When that query no longer returns the record — the source query was
+removed from the app, say — it falls back to the app's default query before giving up and warning the user the
+bookmark looks outdated.
+
+## Options
+
+<TypeTable
+  type={{
+    article: { type: "Article", description: "BookmarkButtonComponent, required. The document the toggle bookmarks." },
+    variant: { type: "ButtonVariants[\"variant\"]", default: '"tertiary"', description: "BookmarkButtonComponent." },
+    size: { type: "ButtonVariants[\"size\"]", default: '"md"', description: "BookmarkButtonComponent." },
+    tabIndex: {
+      type: "number | undefined",
+      description:
+        "BookmarkButtonComponent. Forwarded to the inner native button — needed when a caller manages focus itself (a roving tabindex, an @angular/aria grid cell), since the host custom element itself is never focusable.",
+    },
+    options: {
+      type: "BookmarksConfig",
+      description: "BookmarksComponent. { itemsPerPage?, showLoadMore?, routerLink? }, merged over BOOKMARKS_CONFIG's default (10 items, load-more shown, /bookmarks).",
+    },
+  }}
+/>
+
+## Pitfalls
+
+<Accordions>
+
+<Accordion title="A roving-tabindex list of bookmark buttons has an extra tab stop per card">
+
+`<bookmark-button>` is a custom element; only the native `<button>` inside it is focusable, and a caller that
+manages focus itself (an `@angular/aria` grid, a manual roving tabindex) can move focus onto it but not remove
+it from the natural tab order on top of that. Set `[tabIndex]="-1"` (or whatever the roving pattern expects)
+explicitly rather than assuming the host element's own absence from the DOM tabindex chain is enough.
+
+</Accordion>
+
+<Accordion title="Opening an old bookmark shows a &quot;this bookmark looks outdated&quot; warning">
+
+Expected once the record it points to is genuinely gone from both the original query and the app's default
+query — not a bug in the list itself. The warning is the fallback path's own signal that neither search found
+the document, distinct from a bookmark that simply has not loaded yet.
+
+</Accordion>
+
+</Accordions>
+
+## What's next
+
+<Cards>
+  <Card title="Saved searches" href="./saved-searches.mdx">
+    Name and reopen a whole search — text, filters and all — rather than a single document.
+  </Card>
+  <Card title="Recent searches" href="./recent-searches.mdx">
+    The same list, populated automatically from search history.
+  </Card>
+</Cards>

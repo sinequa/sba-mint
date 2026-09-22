@@ -1,0 +1,5 @@
+{
+  "title": "Theming & app shell",
+  "pages": ["theme", "theme-provider", "theme-selector", "theme-toggle", "navbar-tabs", "backdrop", "error", "loading"],
+  "pagesIndex": "index"
+}

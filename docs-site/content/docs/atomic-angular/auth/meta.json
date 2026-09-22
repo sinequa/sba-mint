@@ -1,0 +1,14 @@
+{
+  "title": "Authentication",
+  "pages": [
+    "sign-in",
+    "authentication-flows",
+    "auth-guard",
+    "principal-store",
+    "auth-interceptor",
+    "change-password",
+    "forgot-password",
+    "signed-out"
+  ],
+  "pagesIndex": "index"
+}
