@@ -119,11 +119,19 @@ npm run changeset:version  # (CI uniquement) appliquer le bump + générer le CH
 
 ## F. Deux lignes indépendantes
 
-Le système tourne en parallèle sur deux branches, chacune avec son propre `.changeset/config.json` (donc son propre `baseBranch`), son propre `CHANGELOG.md` et ses propres jobs CI — aucun partage entre les deux :
+Le système tourne en parallèle sur deux lignes, chacune avec son propre `.changeset/config.json` (donc son propre `baseBranch`), son propre `CHANGELOG.md` et son propre `buildVersion` — aucun partage entre les deux :
 
-- `release/11.14.0` (Angular 20) — `baseBranch: release/11.14.0`, `version` figée à `11.14.0`.
+- `release/11.14.0` (Angular 20) — `baseBranch: release/11.14.0`, `version` figée à `11.14.0`, jobs CI qui lui sont propres (scopés à `release/11.14.0` uniquement).
 - `develop` (Angular 22, cette branche) — `baseBranch: develop`, `version` figée à `11.15.0`.
 
-Les deux réutilisent la même variable CI/CD `GITLAB_TOKEN` (project-scoped, protégée) : `develop` figure dans les branches protégées GitLab, donc la variable y est exposée sans configuration supplémentaire.
+**`release/11.15.0`** a été alignée sur le contenu de `develop` (rupture d'architecture :
+Angular 22 + galactik, `version` déjà figée à `11.15.0` côté `develop`) et **partage
+l'instance CI de `develop`** plutôt que d'avoir la sienne : `workflow.rules`,
+`changeset-check.rules` et `changeset-release.rules` matchent désormais
+`develop` OU `release/11.15.0` (`$CI_COMMIT_BRANCH =~ /^(develop|release\/11\.15\.0)$/`,
+même principe côté `CI_MERGE_REQUEST_TARGET_BRANCH_NAME`). Chaque branche garde tout de
+même son propre `changeset-release/<branch>` (donc son propre `CHANGELOG.md` et son propre
+`buildVersion`, qui peuvent diverger entre deux merges forward) — seul le déclenchement CI
+est mutualisé.
 
-Une éventuelle future ligne `release/*` dérivée de `develop` reprendrait le même mécanisme via `git-flow`/backport habituel — pas de mise à jour anticipée nécessaire ici tant qu'elle n'existe pas.
+Les deux réutilisent la même variable CI/CD `GITLAB_TOKEN` (project-scoped, protégée) : `develop` et `release/*` figurent tous les deux dans les branches protégées GitLab, donc la variable y est exposée sans configuration supplémentaire.
