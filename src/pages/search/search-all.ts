@@ -105,7 +105,8 @@ const RESULT_ROW_SELECTORS = ["[role='gridcell'][tabindex='0']", "[role='gridcel
       :host {
         /* to avoid z-index collisions */
         isolation: isolate;
-        --search-content-height: calc(100dvh - 3.5rem);
+        /* 1rem = top + bottom md:m-(--spacing-2xs) margin on the sidebar-inset ancestor (app.html) */
+        --search-content-height: calc(100dvh - 1rem);
       }
       app-overview-people:not(.hidden) + app-overview-slides {
         margin-top: 1rem;
