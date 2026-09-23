@@ -164,6 +164,175 @@ changeset-check:
       echo "Changeset(s) found:"
       echo "$ADDED"
 
+# ─── docs-validate ───────────────────────────────────────────────────────────
+# Validation only. This job PUBLISHES NOTHING: no artifact, no `environment`, no
+# Pages deployment. Publishing the documentation stays manual and stays on
+# github.com — deploy-public.yml, workflow_dispatch — and this file deliberately adds
+# no GitLab equivalent.
+#
+# Manual and optional: `when: manual` with `allow_failure: true`. It never runs on its
+# own and it never blocks a merge request; it appears as a play button on merge
+# requests touching `docs/` or `docs-site/`, for whoever wants the answer.
+#
+# `allow_failure: true` is load-bearing, not decorative. `when: manual` **inside
+# `rules`** defaults `allow_failure` to false — the default is only true for a
+# job-level `when: manual` — and without it the pipeline would sit blocked on a job
+# nobody started. That would be worse than having no job at all.
+#
+# Why manual, with the numbers, which the move to Fumadocs changed sharply. The
+# Docusaurus build took 226s on this runner against 65s on a 12-core laptop: webpack
+# compiled client and server, then 618 pages rendered statically for 60MB of output.
+# The Fumadocs build is Vite and rolldown, renders 233 pages, and takes about 40s
+# locally for 41MB. Four minutes has become well under one — but a shared Docker runner
+# still has no distributed cache (`No URL provided, cache will not be downloaded from
+# shared cache server`), so the npm install is cold every time and dominates. Manual is
+# still the right default; it is simply much cheaper to press now.
+#
+# What it actually checks, since it is no longer obvious from the script:
+#
+#   npm run build        chains three things. `sync` fills content/docs/ from the three
+#                        sources and fails on an admonition type it does not know or a
+#                        Mint page with no `title`. `react-router build` compiles and
+#                        prerenders all 233 pages. `postbuild` verifies every internal
+#                        link in the output and exits non-zero on a dead one — that is
+#                        the replacement for `onBrokenLinks: 'throw'`, and the reason
+#                        this job is a validation and not just a build.
+#   npm run types:check  last, and least: it says nothing about the content.
+#
+# One thing this cannot check, and no CI could: the sync reads `../atomic` and
+# `../atomic-angular` when they are beside the repository, and a runner clones only
+# this one. It therefore validates the committed copies under content/docs/ rather than
+# the libraries' current sources. Those copies are refreshed by whoever runs the sync
+# locally, which is the same arrangement the previous `sync-docs.ts` had.
+#
+# Its own cache key: docs-site/package-lock.json is a separate lockfile from the root
+# one, and sharing a key would thrash both caches.
+#
+# Not extending .npm, because that template keys its cache on the root lockfile.
+#
+# stage: validate, alongside docs-check/docs-api-check below — grouped in the same
+# pipeline stage/column even though this one stays manual, so the three don't split
+# across two stages (it used to sit in `build`, for no documented reason).
+docs-validate:
+  extends: .egress
+  stage: validate
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+      changes:
+        # Two paths since the move to Fumadocs: Mint's source content, and the site
+        # that renders it. Touching one without the other is the common case.
+        - docs/**/*
+        - docs-site/**/*
+        - .gitlab-ci.yml
+      when: manual
+      # Required, not decorative: `when: manual` inside `rules` defaults this to
+      # false, which blocks the pipeline until someone starts it.
+      allow_failure: true
+  variables:
+    npm_config_cache: "$CI_PROJECT_DIR/.npm"
+  cache:
+    key:
+      files:
+        - docs-site/package-lock.json
+    paths:
+      - .npm/
+  script:
+    - cd docs-site
+    - npm ci
+    # `build` chains sync -> react-router build -> postbuild.
+    #
+    # The sync will not find `../../atomic` or `../../atomic-angular` on a runner,
+    # which only clones this repository. It then keeps the committed copies under
+    # content/docs/ and re-syncs Mint alone — which is exactly why those copies are
+    # version-controlled.
+    #
+    # `postbuild` is what makes this a validation rather than just a build: it checks
+    # every internal link in the output and exits non-zero on a dead one. That is the
+    # replacement for Docusaurus' `onBrokenLinks: 'throw'`.
+    - npm run build
+    # Type-check last, where `verify` used to sit. It says nothing about the content,
+    # and a failing build is more useful information than a type error on a route file.
+    - npm run types:check
+
+# ─── docs-check ──────────────────────────────────────────────────────────────
+# Les deux contrôles de contenu qui ne coûtent rien : frontmatter et liens internes.
+#
+# Automatique, contrairement à `docs-validate` — et c'est toute leur raison d'être.
+# `docs-validate` est manuel parce qu'il installe puis build tout le site ; ces deux
+# scripts n'ont AUCUNE dépendance et lisent `docs/` directement, donc ils tournent sur un
+# clone nu en quelques secondes. Rien ne justifierait de les cacher derrière un bouton.
+#
+# Ce qu'ils attrapent, et que le build attrape mal ou pas :
+#   check-content  frontmatter YAML invalide (le build échoue, mais sur une trace
+#                  js-yaml qui ne nomme jamais le fichier), `description`/`icon`
+#                  absentes, restes de Docusaurus — clés de frontmatter ignorées en
+#                  silence, admonitions `:::` rendues en texte brut parce que le contenu
+#                  de Mint est recopié verbatim, marqueurs `highlight-next-line` inertes.
+#   check-links    un lien de page sans extension ou vers une page inexistante. La
+#                  détection définitive est celle de postbuild, sur la sortie réelle ;
+#                  celle-ci a l'avantage de porter sur la SOURCE, là où sync-docs.mjs se
+#                  contentait de réparer les liens de Mint en silence.
+#
+# `mint/tutorial` est exclu par les scripts eux-mêmes : il est gelé.
+#
+# Ni `.egress` ni `.npm` : aucun réseau, aucune installation. `.gitlab-ci.yml` n'est PAS
+# dans `changes:` : `changes:` matche des chemins, pas des hunks, donc ce fichier y
+# déclencherait ce job sur n'importe quelle édition de la pipeline, même sans rapport
+# avec la doc (ex. un job docker ailleurs dans le fichier).
+#
+# Non bloquant pour l'instant, comme `docs-api-check` : les 27 pages qui restent à
+# réécrire échouent en masse, et un job rouge en permanence n'informe plus personne — il
+# apprend seulement à ne plus le regarder. `allow_failure` tombe quand la réécriture est
+# terminée. C'est une dette explicite, avec une condition de sortie, pas un réglage.
+docs-check:
+  stage: validate
+  allow_failure: true
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+      changes:
+        - docs/**/*
+        - docs-site/scripts/check-*.mjs
+  script:
+    - npm run docs:check
+
+# ─── docs-api-check ──────────────────────────────────────────────────────────
+# Les deux contrôles qui exigent les librairies installées.
+#
+#   check-imports  chaque symbole importé par un exemple existe-t-il encore dans le
+#                  `.d.ts` publié du paquet ? C'est là que cette documentation pourrit :
+#                  Mint n'exporte rien mais consomme cinq librairies qui bougent, et un
+#                  exemple de documentation n'est compilé par personne. Son premier
+#                  lancement a trouvé un `FlagGermanIconComponent` qui n'existe pas.
+#   check-types    chaque exemple compile-t-il, en `strict` ? Un lecteur copie la page
+#                  dans son éditeur : un exemple qui ne compile pas n'est pas un exemple.
+#
+# Séparé de `docs-check` parce qu'il paye un `npm ci` de la racine — dont le postinstall
+# va chercher @sinequa/assistant et @sinequa/agent sur npm.sinequa.com, d'où `.npm` qui
+# apporte le proxy et le cache clé sur le lockfile de la racine.
+#
+# `package-lock.json` reste dans `changes:`, lui : c'est exactement le fichier dont un
+# changement casse silencieusement un exemple (un bump d'une des cinq libs qui retire un
+# symbole, comme `FlagGermanIconComponent` ci-dessus) — contrairement à `.gitlab-ci.yml`
+# (retiré, même raison que sur `docs-check` ci-dessus), aucun exemple ici n'est compilé
+# ailleurs qu'ici.
+#
+# Non bloquant pour l'instant : les 27 pages qui restent à réécrire échouent en masse, et
+# un job rouge en permanence ne dit plus rien. `allow_failure` tombe quand la réécriture
+# est terminée — c'est une dette explicite, pas un réglage définitif.
+docs-api-check:
+  extends: .npm
+  stage: validate
+  allow_failure: true
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+      changes:
+        - docs/**/*
+        - docs-site/scripts/check-*.mjs
+        - package-lock.json
+  script:
+    - npm ci
+    - npm run docs:check:api
+
 # ─── build ───────────────────────────────────────────────────────────────────
 # Equivalent: .github/workflows/pull-request.yml
 # `npm ci` runs the postinstall, which pulls @sinequa/assistant (and @sinequa/agent
@@ -174,7 +343,7 @@ changeset-check:
 # to the runner's owner (cited in this file's header). Manual rather than removed so a merge request
 # can still opt to run it (press the play button) while this is unresolved, without every MR being
 # blocked by a job that fails on its own. `allow_failure: true` is load-bearing here, the same way it
-# is on `docs-validate` below: `when: manual` inside `rules` defaults it to false, and without it the
+# is on `docs-validate` above: `when: manual` inside `rules` defaults it to false, and without it the
 # pipeline would sit blocked on a job nobody started. Revert this whole block (rules + allow_failure)
 # once the runner has more memory or the shiki chunk-bloat fix lands and lowers the build's footprint.
 build:
@@ -227,163 +396,6 @@ build:
     - echo "Node's own os.totalmem():"; node -e "console.log(require('os').totalmem())"
     - npm ci
     - npm run build
-
-# ─── docs-validate ───────────────────────────────────────────────────────────
-# Validation only. This job PUBLISHES NOTHING: no artifact, no `environment`, no
-# Pages deployment. Publishing the documentation stays manual and stays on
-# github.com — deploy-public.yml, workflow_dispatch — and this file deliberately adds
-# no GitLab equivalent.
-#
-# Manual and optional: `when: manual` with `allow_failure: true`. It never runs on its
-# own and it never blocks a merge request; it appears as a play button on merge
-# requests touching `docs/` or `docs-site/`, for whoever wants the answer.
-#
-# `allow_failure: true` is load-bearing, not decorative. `when: manual` **inside
-# `rules`** defaults `allow_failure` to false — the default is only true for a
-# job-level `when: manual` — and without it the pipeline would sit blocked on a job
-# nobody started. That would be worse than having no job at all.
-#
-# Why manual, with the numbers, which the move to Fumadocs changed sharply. The
-# Docusaurus build took 226s on this runner against 65s on a 12-core laptop: webpack
-# compiled client and server, then 618 pages rendered statically for 60MB of output.
-# The Fumadocs build is Vite and rolldown, renders 233 pages, and takes about 40s
-# locally for 41MB. Four minutes has become well under one — but a shared Docker runner
-# still has no distributed cache (`No URL provided, cache will not be downloaded from
-# shared cache server`), so the npm install is cold every time and dominates. Manual is
-# still the right default; it is simply much cheaper to press now.
-#
-# What it actually checks, since it is no longer obvious from the script:
-#
-#   npm run build        chains three things. `sync` fills content/docs/ from the three
-#                        sources and fails on an admonition type it does not know or a
-#                        Mint page with no `title`. `react-router build` compiles and
-#                        prerenders all 233 pages. `postbuild` verifies every internal
-#                        link in the output and exits non-zero on a dead one — that is
-#                        the replacement for `onBrokenLinks: 'throw'`, and the reason
-#                        this job is a validation and not just a build.
-#   npm run types:check  last, and least: it says nothing about the content.
-#
-# One thing this cannot check, and no CI could: the sync reads `../atomic` and
-# `../atomic-angular` when they are beside the repository, and a runner clones only
-# this one. It therefore validates the committed copies under content/docs/ rather than
-# the libraries' current sources. Those copies are refreshed by whoever runs the sync
-# locally, which is the same arrangement the previous `sync-docs.ts` had.
-#
-# Its own cache key: docs-site/package-lock.json is a separate lockfile from the root
-# one, and sharing a key would thrash both caches.
-#
-# Not extending .npm, because that template keys its cache on the root lockfile.
-docs-validate:
-  extends: .egress
-  stage: build
-  rules:
-    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
-      changes:
-        # Two paths since the move to Fumadocs: Mint's source content, and the site
-        # that renders it. Touching one without the other is the common case.
-        - docs/**/*
-        - docs-site/**/*
-        - .gitlab-ci.yml
-      when: manual
-      # Required, not decorative: `when: manual` inside `rules` defaults this to
-      # false, which blocks the pipeline until someone presses the button.
-      allow_failure: true
-  variables:
-    npm_config_cache: "$CI_PROJECT_DIR/.npm"
-  cache:
-    key:
-      files:
-        - docs-site/package-lock.json
-    paths:
-      - .npm/
-  script:
-    - cd docs-site
-    - npm ci
-    # `build` chains sync -> react-router build -> postbuild.
-    #
-    # The sync will not find `../../atomic` or `../../atomic-angular` on a runner,
-    # which only clones this repository. It then keeps the committed copies under
-    # content/docs/ and re-syncs Mint alone — which is exactly why those copies are
-    # version-controlled.
-    #
-    # `postbuild` is what makes this a validation rather than just a build: it checks
-    # every internal link in the output and exits non-zero on a dead one. That is the
-    # replacement for Docusaurus' `onBrokenLinks: 'throw'`.
-    - npm run build
-    # Type-check last, where `verify` used to sit. It says nothing about the content,
-    # and a failing build is more useful information than a type error on a route file.
-    - npm run types:check
-# ─── docs-check ──────────────────────────────────────────────────────────────
-# Les deux contrôles de contenu qui ne coûtent rien : frontmatter et liens internes.
-#
-# Automatique, contrairement à `docs-validate` — et c'est toute leur raison d'être.
-# `docs-validate` est manuel parce qu'il installe puis build tout le site ; ces deux
-# scripts n'ont AUCUNE dépendance et lisent `docs/` directement, donc ils tournent sur un
-# clone nu en quelques secondes. Rien ne justifierait de les cacher derrière un bouton.
-#
-# Ce qu'ils attrapent, et que le build attrape mal ou pas :
-#   check-content  frontmatter YAML invalide (le build échoue, mais sur une trace
-#                  js-yaml qui ne nomme jamais le fichier), `description`/`icon`
-#                  absentes, restes de Docusaurus — clés de frontmatter ignorées en
-#                  silence, admonitions `:::` rendues en texte brut parce que le contenu
-#                  de Mint est recopié verbatim, marqueurs `highlight-next-line` inertes.
-#   check-links    un lien de page sans extension ou vers une page inexistante. La
-#                  détection définitive est celle de postbuild, sur la sortie réelle ;
-#                  celle-ci a l'avantage de porter sur la SOURCE, là où sync-docs.mjs se
-#                  contentait de réparer les liens de Mint en silence.
-#
-# `mint/tutorial` est exclu par les scripts eux-mêmes : il est gelé.
-#
-# Ni `.egress` ni `.npm` : aucun réseau, aucune installation.
-#
-# Non bloquant pour l'instant, comme `docs-api-check` : les 27 pages qui restent à
-# réécrire échouent en masse, et un job rouge en permanence n'informe plus personne — il
-# apprend seulement à ne plus le regarder. `allow_failure` tombe quand la réécriture est
-# terminée. C'est une dette explicite, avec une condition de sortie, pas un réglage.
-docs-check:
-  stage: validate
-  allow_failure: true
-  rules:
-    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
-      changes:
-        - docs/**/*
-        - docs-site/scripts/check-*.mjs
-        - .gitlab-ci.yml
-  script:
-    - npm run docs:check
-
-# ─── docs-api-check ──────────────────────────────────────────────────────────
-# Les deux contrôles qui exigent les librairies installées.
-#
-#   check-imports  chaque symbole importé par un exemple existe-t-il encore dans le
-#                  `.d.ts` publié du paquet ? C'est là que cette documentation pourrit :
-#                  Mint n'exporte rien mais consomme cinq librairies qui bougent, et un
-#                  exemple de documentation n'est compilé par personne. Son premier
-#                  lancement a trouvé un `FlagGermanIconComponent` qui n'existe pas.
-#   check-types    chaque exemple compile-t-il, en `strict` ? Un lecteur copie la page
-#                  dans son éditeur : un exemple qui ne compile pas n'est pas un exemple.
-#
-# Séparé de `docs-check` parce qu'il paye un `npm ci` de la racine — dont le postinstall
-# va chercher @sinequa/assistant et @sinequa/agent sur npm.sinequa.com, d'où `.npm` qui
-# apporte le proxy et le cache clé sur le lockfile de la racine.
-#
-# Non bloquant pour l'instant : les 27 pages qui restent à réécrire échouent en masse, et
-# un job rouge en permanence ne dit plus rien. `allow_failure` tombe quand la réécriture
-# est terminée — c'est une dette explicite, pas un réglage définitif.
-docs-api-check:
-  extends: .npm
-  stage: validate
-  allow_failure: true
-  rules:
-    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
-      changes:
-        - docs/**/*
-        - docs-site/scripts/check-*.mjs
-        - package-lock.json
-        - .gitlab-ci.yml
-  script:
-    - npm ci
-    - npm run docs:check:api
 
 # ─── changeset-release ───────────────────────────────────────────────────────
 # On push to develop or release/11.15.0: if changesets are pending, consumes
