@@ -10,6 +10,8 @@ type SitemapNode = {
   labelKey: string;
   /** Null for a grouping node, which names its children without being a destination itself. */
   path: string | null;
+  /** Search tabs also need `t=<segment>` to select the right server-side results tab. */
+  queryParams: Record<string, string> | null;
   children: SitemapNode[];
 };
 
@@ -59,6 +61,7 @@ type SitemapNode = {
               <a
                 class="rounded-(--radius-xs) underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--stroke-focus)"
                 [routerLink]="node.path"
+                [queryParams]="node.queryParams"
                 routerLinkActive
                 ariaCurrentWhenActive="page">
                 {{ node.labelKey | transloco }}
@@ -134,7 +137,18 @@ export class SitemapComponent {
         (route.children ?? []).some(child => child.path === "" || child.path === "**") ||
         ((route.children ?? []).length === 0 && (route.component !== undefined || route.loadComponent !== undefined));
 
-      return [{ labelKey, path: answersOwnUrl ? `/${segments.join("/")}` : null, children }];
+      // A search tab (e.g. /search/documents), not the /search group itself: its results page reads
+      // its tab from `t`, not from the route segment, so the link needs both.
+      const isSearchTab = segments[0] === "search" && segments.length > 1;
+
+      return [
+        {
+          labelKey,
+          path: answersOwnUrl ? `/${segments.join("/")}` : null,
+          queryParams: isSearchTab ? { t: path } : null,
+          children
+        }
+      ];
     });
   }
 }
