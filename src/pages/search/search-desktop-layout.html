@@ -1,4 +1,4 @@
-<div class="relative flex h-(--search-content-height) gap-2">
+<div class="search-row relative flex h-(--search-content-height) justify-center gap-2">
   @if (state.hasAsideFilters()) {
     <ng-container *ngTemplateOutlet="filtersDrawerTemplate()" />
   }
@@ -6,7 +6,12 @@
        flex item (persistent state), its width is subtracted from this wrapper's available space by
        the browser, so the % widths below resolve against the space actually left over — not the
        full row including the drawer. -->
-  <div class="relative flex w-full min-w-0 grow gap-2">
+  <!-- `fit-main`: with the drawer persistent (very wide screens) and no preview, the wrapper stops at
+       the main column's own max-width instead of filling the row. The row centers [drawer + wrapper]
+       as one block, so the drawer stays against the results list rather than at the far left with a
+       gap of empty space the centered column used to leave. With a preview the wrapper takes the
+       whole row again and the drawer already sits next to the (50%) main column. -->
+  <div class="columns-wrapper relative flex w-full min-w-0 grow gap-2" [class.fit-main]="state.filtersPersistent() && !(state.hasPreview() && inlinePreview())">
     <!-- column 2 — main results. Centered by default; only the preview pushes it left, so it can
        claim the room it needs to stay usable. `mx-auto` stays on in both states: the auto margins
        only have slack to center it while there is no preview claiming the rest of the row. Width
@@ -16,7 +21,7 @@
        resolves to its min-content size, and a min-width WINS over a max-width. Without it the column
        simply grew past the 50% cap, and the options bar — whose labels could not truncate on their
        own — painted over the preview panel instead of squeezing. -->
-    <div class="main-column relative mx-auto flex w-full min-w-0 flex-col px-2.5" [class.with-preview]="state.hasPreview()">
+    <div class="main-column relative mx-auto flex w-full min-w-0 flex-col px-2.5" [class.with-preview]="state.hasPreview() && inlinePreview()">
       <!-- See the mobile branch: the page needs one level-one heading, and the search bar already
          carries the same information on screen. -->
       <ng-container *ngTemplateOutlet="zoneSkipLinksTemplate()" />
@@ -97,18 +102,22 @@
 
     <!-- column 3 — preview only. The overview no longer trades places with it (it now sits above
        the results list), so the slide-out/relay classes are gone. -->
-    @if (state.hasPreview()) {
+    @if (state.hasPreview() && inlinePreview()) {
       <!-- no explicit width: `grow` claims whatever the main column's max-width leaves, so the two
          can never add up past the row and fight over the gap and margins -->
       <!-- Same corner radius as a dialog surface (--radius-lg, what galactik's modal uses): a bare
          `rounded` resolved to Tailwind's own --radius, 4px, which read as a different kind of
          surface from the preview shown in the dialog. -->
-      <div
-        class="m-4 hidden h-full grow rounded-(--radius-lg) border border-(--stroke-neutral-disabled) lg:block"
-        animate.enter="preview-enter"
-        animate.leave="preview-leave">
+      <div class="m-4 h-full grow rounded-(--radius-lg) border border-(--stroke-neutral-disabled)" animate.enter="preview-enter" animate.leave="preview-leave">
         <preview class="size-full bg-(--layer-page-layer) shadow-(--shadow-3)" />
       </div>
     }
   </div>
 </div>
+
+<!-- Below 1800px the preview would squeeze the results column, so it opens in a right-hand sheet
+     (75% wide), like on /home. `compact` is explicit: left unset it follows the galactik service,
+     which only switches at 768px, and this layout only renders above 1024px anyway. -->
+@if (!inlinePreview()) {
+  <sheet-previewer [compact]="false" />
+}
