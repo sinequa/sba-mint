@@ -79,5 +79,8 @@ Thumbs.db
 proxy.conf.insight.json
 /src/environments/environment.insight.ts
 
+# Insiders configuration
+proxy.conf.agent.json
+
 # SPFx local dev proxy (generated from proxy.conf.spfx.template.json by `npm run spfx:enable`)
 proxy.conf.spfx.json
