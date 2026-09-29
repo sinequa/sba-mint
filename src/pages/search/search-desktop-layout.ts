@@ -2,6 +2,8 @@ import { NgTemplateOutlet } from "@angular/common";
 import { Component, input, TemplateRef, viewChild } from "@angular/core";
 import { SearchOverviewComponent } from "@pages/assistant";
 import { PreviewComponent } from "@shared/preview/preview";
+import { SheetPreviewerComponent } from "@shared/preview/sheet-previewer";
+import { injectInlinePreviewBreakpoint } from "@core/composables/inject-inline-preview-breakpoint";
 import { SearchWithAutocompleteComponent } from "./search-with-autocomplete";
 import { TranslocoPipe } from "@jsverse/transloco";
 import { FiltersBarComponent } from "@sinequa/atomic-angular";
@@ -17,6 +19,7 @@ import { cn } from "cn";
     NgTemplateOutlet,
     SearchOverviewComponent,
     PreviewComponent,
+    SheetPreviewerComponent,
     SearchWithAutocompleteComponent,
     SearchActionsComponent,
     FiltersBarComponent,
@@ -31,18 +34,33 @@ import { cn } from "cn";
          "mx-auto max-w-5xl" to "grow w-[30%]", and max-width none/auto is not interpolable. A
          single max-width, always a length or a percentage, is — so the column slides instead of
          snapping. Only the >=64rem breakpoints matter here: below 1024px the template takes the
-         isMobile() branch. */
-      .main-column {
+         isMobile() branch. The preview only pushes the column (with-preview) from 1800px, below
+         which it opens in a sheet instead. */
+      .search-row {
         --main-column-max-width: 56rem;
+      }
 
+      @media (min-width: 80rem) {
+        .search-row {
+          --main-column-max-width: 64rem;
+        }
+      }
+
+      .main-column {
         max-width: var(--main-column-max-width);
         transition: max-width 300ms ease-out;
       }
 
-      @media (min-width: 80rem) {
-        .main-column {
-          --main-column-max-width: 64rem;
-        }
+      /* Columns 2+3 wrapper: 100% by default, the main column's max-width when the results are
+         alone next to a persistent drawer (see the template). Animated like .main-column, both
+         ends being lengths/percentages. */
+      .columns-wrapper {
+        max-width: 100%;
+        transition: max-width 300ms ease-out;
+      }
+
+      .columns-wrapper.fit-main {
+        max-width: var(--main-column-max-width);
       }
 
       /* two classes, so it outranks the breakpoint rule above whatever the source order */
@@ -51,7 +69,8 @@ import { cn } from "cn";
       }
 
       @media (prefers-reduced-motion: reduce) {
-        .main-column {
+        .main-column,
+        .columns-wrapper {
           transition-duration: 1ms;
         }
       }
@@ -103,6 +122,7 @@ export class SearchDesktopLayoutComponent {
   cn = cn;
 
   protected readonly state = injectSearchLayoutState();
+  protected readonly inlinePreview = injectInlinePreviewBreakpoint().isInlinePreview;
 
   zoneSkipLinksTemplate = input.required<TemplateRef<unknown>>();
   categoriesZoneTemplate = input.required<TemplateRef<unknown>>();
