@@ -31,6 +31,7 @@
     "start": "ng serve",
     "start:docs": "cd docs-site && npm run dev",
     "start:local": "ng serve --ssl=true --proxy-config=proxy.conf.local.json",
+    "start:agent": "ng serve --ssl=true --proxy-config=proxy.conf.agent.json",
     "start:spfx": "npm run spfx:enable && ng serve --configuration spfx",
     "spfx:disable": "node scripts/spfx-mode.mjs disable",
     "spfx:enable": "node scripts/spfx-mode.mjs enable",
