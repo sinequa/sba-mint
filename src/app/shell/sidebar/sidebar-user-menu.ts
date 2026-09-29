@@ -46,6 +46,7 @@ import {
   UserIcon,
   UserSecretIcon
 } from "@sinequa/ui";
+import { injectTabletBreakpoint } from "@core/composables/inject-tablet-breakpoint";
 import { injectCurrentUrl } from "@core/utils/routing";
 
 const THEME = ["light", "dark", "system"] as const;
@@ -115,11 +116,14 @@ export class SidebarUserMenuComponent {
   private readonly appStore = inject(AppStore);
   private readonly transloco = inject(TranslocoService);
   private readonly breakpointService = inject(BreakpointObserverService);
+  private readonly isTabletOrMobile = injectTabletBreakpoint().isTabletOrMobile;
 
   private readonly currentUrl = injectCurrentUrl();
   readonly isAgentRoute = computed(() => this.currentUrl()?.startsWith("/chat") ?? false);
   agentInstanceId = inject(AGENT_INSTANCE_ID);
   allowAgent = computed(() => this.appStore.isAgentAllowed(this.agentInstanceId) && this.isAgentRoute());
+  // ES-33420: the debug panel isn't usable on touch viewports (iPad/mobile) — hide the toggle there
+  allowAgentDebug = computed(() => this.allowAgent() && !this.isTabletOrMobile());
 
   /**
    * Determines whether password change functionality should be enabled for the current user.
@@ -155,7 +159,10 @@ export class SidebarUserMenuComponent {
     // enable agent's debug mode
     effect(() => {
       const debug = this.debug();
-      this.agentsStore.setDebugEnabled(debug);
+      // ES-33420: debug mode isn't usable on touch viewports (iPad/mobile) — force it off in the
+      // agent's runtime store regardless of the persisted preference, without overwriting that
+      // preference itself (it must come back as-is once the viewport widens again).
+      this.agentsStore.setDebugEnabled(debug && !this.isTabletOrMobile());
       untracked(() => {
         this.userSettingsStore.setDebugMode(debug).catch(err => error("set debug mode failed", err));
       });
