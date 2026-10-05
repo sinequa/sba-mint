@@ -6,7 +6,6 @@ import { ApplicationConfig, LOCALE_ID, provideAppInitializer, provideZonelessCha
 import { provideRouter, RouteReuseStrategy, withComponentInputBinding, withHashLocation } from "@angular/router";
 import { CustomReuseStrategy } from "@core/bootstrap/custom-reuse-strategy";
 import { appInterceptors } from "@core/http/http-interceptors";
-import { provideAgent } from "@pages/agent";
 import { provideAssistant } from "@pages/assistant/assistant.providers";
 import { provideToasts } from "@core/providers/toast.providers";
 import { provideTranslocoProviders } from "@core/i18n/transloco-providers";
@@ -100,8 +99,7 @@ export const appConfig: ApplicationConfig = {
 
     /* assistant's providers */
     provideAssistant(),
-    /* agent's providers */
-    provideAgent(),
+    // the agent's providers live on the lazy `/chat` route (pages/agent/agent.routes.ts)
 
     { provide: LOCALE_ID, useValue: "fr-FR" },
 

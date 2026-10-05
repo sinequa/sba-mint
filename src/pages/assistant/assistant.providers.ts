@@ -3,7 +3,6 @@ import { provideNoopAnimations } from "@angular/platform-browser/animations";
 // @ts-expect-error
 import Flow from "@flowjs/flow.js";
 import { FlowInjectionToken } from "@flowjs/ngx-flow";
-import { markdownItCodeBlockPlugin, markdownItLinkPlugin } from "@sinequa/agent";
 import {
   ASSISTANT_CUSTOM_ELEMENTS,
   ASSISTANT_MARKDOWN_IT_PLUGINS,
@@ -11,8 +10,10 @@ import {
   DocumentReferenceComponent,
   ImageReferenceComponent,
   initializeCustomElements,
+  markdownItCodeBlockPlugin,
   markdownItDocumentReferencePlugin,
   markdownItImageReferencePlugin,
+  markdownItLinkPlugin,
   markdownItPageReferencePlugin,
   markdownItTableToolsPlugin,
   PageReferenceComponent,

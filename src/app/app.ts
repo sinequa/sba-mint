@@ -3,7 +3,6 @@ import { Component, computed, DestroyRef, effect, inject, viewChild } from "@ang
 import { toSignal } from "@angular/core/rxjs-interop";
 import { RouterOutlet } from "@angular/router";
 import { TranslocoPipe, TranslocoService } from "@jsverse/transloco";
-import { LoggerService } from "@sinequa/agent";
 import {
   ApplicationStore,
   FeatureFlags,
@@ -30,7 +29,6 @@ import { MainSidebarComponent } from "./shell/sidebar/sidebar";
     TranslocoPipe,
     NgTemplateOutlet
   ],
-  providers: [LoggerService],
   templateUrl: "./app.html"
 })
 export class AppComponent {
