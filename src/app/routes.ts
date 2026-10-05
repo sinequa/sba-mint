@@ -1,7 +1,6 @@
 import { Data, Route } from "@angular/router";
 
 import { AuthGuard, AuthPageComponent, ErrorComponent, queryNameResolver } from "@sinequa/atomic-angular";
-import { AgentLayoutComponent } from "@pages/agent";
 import { HomeComponent } from "@pages/home";
 import { SearchLayoutComponent, SearchAllComponent } from "@pages/search";
 
@@ -32,21 +31,11 @@ export const routes: ExtendedRoutes = [
     data: { display: "pageTitle.assistant", reuse: true } // This route will be "frozen" when we navigate away from it, and "thawed" when we come back to it
   },
   {
+    // Lazy: this is the only way `@sinequa/agent` enters the application (kept out of the initial bundle).
     path: "chat",
     canActivate: [AuthGuard()],
-    component: AgentLayoutComponent,
-    children: [
-      {
-        path: "new",
-        loadComponent: () => import("@pages/agent/new.page").then(m => m.ChatNewPage),
-        data: { display: "pageTitle.agent" }
-      },
-      {
-        path: ":id",
-        loadComponent: () => import("@pages/agent/id.page").then(m => m.ChatIdPage)
-      },
-      { path: "**", redirectTo: "new", pathMatch: "full" }
-    ]
+    loadChildren: () => import("@pages/agent/agent.routes"),
+    data: { display: "pageTitle.agent" }
   },
   {
     path: "widgets",

@@ -135,7 +135,7 @@ export class SitemapComponent {
       // carries a component and no children, or a child answers the empty path or the wildcard.
       const answersOwnUrl =
         (route.children ?? []).some(child => child.path === "" || child.path === "**") ||
-        ((route.children ?? []).length === 0 && (route.component !== undefined || route.loadComponent !== undefined));
+        ((route.children ?? []).length === 0 && (route.component !== undefined || route.loadComponent !== undefined || route.loadChildren !== undefined));
 
       // A search tab (e.g. /search/documents), not the /search group itself: its results page reads
       // its tab from `t`, not from the route segment, so the link needs both.

@@ -4,8 +4,8 @@ import { Router } from "@angular/router";
 import { Placement } from "@floating-ui/dom";
 import { provideTranslocoScope, TranslocoPipe, TranslocoService } from "@jsverse/transloco";
 import { getState } from "@ngrx/signals";
-import { AGENT_INSTANCE_ID, AgentsStore } from "@sinequa/agent";
 import { error } from "@sinequa/atomic";
+import { AGENT_INSTANCE_ID_VALUE } from "@pages/agent/agent.constants";
 import {
   injectAtomicClient,
   AppStore,
@@ -110,7 +110,6 @@ export class SidebarUserMenuComponent {
   private readonly userOverride = inject(UserOverrideService);
 
   protected readonly principalStore = inject(PrincipalStore);
-  protected readonly agentsStore = inject(AgentsStore);
   private readonly router = inject(Router);
   private readonly userSettingsStore = inject(UserSettingsStore);
   private readonly appStore = inject(AppStore);
@@ -120,7 +119,7 @@ export class SidebarUserMenuComponent {
 
   private readonly currentUrl = injectCurrentUrl();
   readonly isAgentRoute = computed(() => this.currentUrl()?.startsWith("/chat") ?? false);
-  agentInstanceId = inject(AGENT_INSTANCE_ID);
+  agentInstanceId = AGENT_INSTANCE_ID_VALUE;
   allowAgent = computed(() => this.appStore.isAgentAllowed(this.agentInstanceId) && this.isAgentRoute());
   // ES-33420: the debug panel isn't usable on touch viewports (iPad/mobile) — hide the toggle there
   allowAgentDebug = computed(() => this.allowAgent() && !this.isTabletOrMobile());
@@ -156,13 +155,10 @@ export class SidebarUserMenuComponent {
   readonly menuPosition = computed<Placement>(() => (this.breakpointService.isMobile() ? "bottom-start" : "right-start"));
 
   constructor() {
-    // enable agent's debug mode
+    // persist the debug mode. The agent's runtime store follows the persisted preference from
+    // `AgentLayoutComponent` (the library is only loaded with the `/chat` route).
     effect(() => {
       const debug = this.debug();
-      // ES-33420: debug mode isn't usable on touch viewports (iPad/mobile) — force it off in the
-      // agent's runtime store regardless of the persisted preference, without overwriting that
-      // preference itself (it must come back as-is once the viewport widens again).
-      this.agentsStore.setDebugEnabled(debug && !this.isTabletOrMobile());
       untracked(() => {
         this.userSettingsStore.setDebugMode(debug).catch(err => error("set debug mode failed", err));
       });

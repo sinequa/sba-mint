@@ -1,10 +1,12 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, inject } from "@angular/core";
+import { ChangeDetectionStrategy, Component, DestroyRef, effect, EnvironmentInjector, inject } from "@angular/core";
 import { takeUntilDestroyed } from "@angular/core/rxjs-interop";
 import { RouterModule } from "@angular/router";
 import { TranslocoService } from "@jsverse/transloco";
-import { AgentReconnectingDetail, NotificationsService, SIGNALR_RETRY_DELAYS, SIGNALR_RETRY_DELAYS_DEFAULT } from "@sinequa/agent";
+import { AgentReconnectingDetail, AgentsStore, NotificationsService, SIGNALR_RETRY_DELAYS, SIGNALR_RETRY_DELAYS_DEFAULT } from "@sinequa/agent";
 import { notify } from "@sinequa/atomic";
-import { ApplicationService } from "@sinequa/atomic-angular";
+import { ApplicationService, UserSettingsStore } from "@sinequa/atomic-angular";
+import { injectTabletBreakpoint } from "@core/composables/inject-tablet-breakpoint";
+import { AgentRouteInjector } from "./agent-route-injector";
 import { disableAgentTheme, enableAgentTheme } from "./agent-theme";
 
 @Component({
@@ -25,8 +27,22 @@ export class AgentLayoutComponent {
   retryDelays = inject(SIGNALR_RETRY_DELAYS, { optional: true }) ?? SIGNALR_RETRY_DELAYS_DEFAULT;
   private readonly applicationService = inject(ApplicationService);
   private readonly transloco = inject(TranslocoService);
+  private readonly agentsStore = inject(AgentsStore);
+  private readonly userSettingsStore = inject(UserSettingsStore);
+  private readonly isTabletOrMobile = injectTabletBreakpoint().isTabletOrMobile;
 
   constructor() {
+    // Lets the sidebar (outside of this route) host agent components with this route's injector.
+    const routeInjector = inject(AgentRouteInjector);
+    routeInjector.injector.set(inject(EnvironmentInjector));
+    this.destroyRef.onDestroy(() => routeInjector.injector.set(null));
+
+    // Follows the persisted debug preference (toggled from the user menu, which can't reach the
+    // library: it is lazy). ES-33420: debug mode isn't usable on touch viewports (iPad/mobile) —
+    // force it off in the runtime store regardless of the preference, without overwriting that
+    // preference itself (it must come back as-is once the viewport widens again).
+    effect(() => this.agentsStore.setDebugEnabled(this.userSettingsStore.isDebugMode() && !this.isTabletOrMobile()));
+
     // Switch the agent library's theme on for the whole /chat feature (this layout spans /chat and
     // all its children, so moving between /chat/new and /chat/:id never toggles it), and off again
     // when leaving. See agent-theme.ts for why the values are gated rather than the rules.

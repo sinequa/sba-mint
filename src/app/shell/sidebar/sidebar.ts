@@ -1,7 +1,7 @@
 import { Component, computed, DestroyRef, effect, inject, linkedSignal, signal, untracked, viewChild } from "@angular/core";
 import { toSignal } from "@angular/core/rxjs-interop";
 import { NavigationEnd, Router, RouterLink, RouterLinkActive } from "@angular/router";
-import { SidebarGroupAgentComponent, SidebarGroupAgentHistoryComponent } from "@pages/agent";
+import { AgentSidebarSlotComponent, SidebarGroupAgentComponent } from "@pages/agent";
 import { SidebarGroupAssistantComponent } from "@pages/assistant/sidebar-group-assistant";
 import { SidebarGroupNavigationComponent } from "./sidebar-group-navigation";
 import { SidebarUserMenuComponent } from "./sidebar-user-menu";
@@ -44,7 +44,7 @@ import { injectSidebarCollapsed } from "@core/composables/inject-sidebar-collaps
     TooltipDirective,
     SidebarGroupNavigationComponent,
     SidebarGroupAgentComponent,
-    SidebarGroupAgentHistoryComponent,
+    AgentSidebarSlotComponent,
     SidebarGroupAssistantComponent,
     AvatarImageComponent,
     UserIcon,
@@ -109,7 +109,7 @@ import { injectSidebarCollapsed } from "@core/composables/inject-sidebar-collaps
 
         <!-- Agent saved-chats history: its own scroll region below the fixed navigation
              (only rendered on the agent route). -->
-        <app-sidebar-group-agent-history />
+        <app-agent-sidebar-slot kind="history" />
       </nav>
 
       <div sidebarFooter class="px-3 py-6">
