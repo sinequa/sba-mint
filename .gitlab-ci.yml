@@ -9,7 +9,7 @@
 # Two runner facts this file depends on — both measured on the instance, not assumed:
 #   1. The shared runners expose BOTH docker and shell executors, all accepting
 #      untagged jobs. A shell runner ignores `image:` entirely and has no
-#      node/npm, so any job that runs `npm` must pin `tags: [sinequa]` (docker runners) — the
+#      node/npm, so any job that runs `npm` must pin `tags: [sinequa]` (shell executor: jobs needing node run it through `docker run`) — the
 #      `default:` below does this for everyone. Without it the very first
 #      pipeline of this project died on `npm: command not found`.
 #      The two jobs that need neither node nor npm (jira-check, changeset-check
@@ -228,7 +228,7 @@ eol-check:
 # `npm ci` runs the postinstall, which pulls @sinequa/assistant (and @sinequa/agent
 # on 11.14.0) from npm.sinequa.com — reachable through the proxy above.
 #
-# Runs on the `sinequa` docker runners again (the former runners had 1.9GB RAM and OOM-killed or
+# Runs on the `sinequa` runner again (the former runners had 1.9GB RAM and OOM-killed or
 # hung this build — it had been made manual on 2026-09-03). The memory diagnostics in `script:`
 # are kept to check that the new runners are big enough; if the job turns flaky again, put back
 # `when: manual` on the rule and `allow_failure: true` on the job.
@@ -240,6 +240,7 @@ build:
           $CI_MERGE_REQUEST_TARGET_BRANCH_NAME =~ /^(release\/.*|dev\/.*|develop)$/
   variables:
     CI: "true"
+    BUILD_IMAGE: "node:22"
   cache:
     # Two independent caches, both spelled out here rather than split between this job and the
     # `.npm` template: `extends` REPLACES a hash-typed `cache:` with an array-typed one instead of
@@ -272,14 +273,33 @@ build:
     # lowers the actual memory the build needs. Do not re-attempt another resource-limiting env var
     # here without new evidence — the pattern has repeated across two unrelated mechanisms.
     #
+    # The `sinequa` runner is a SHELL executor: `image:` is ignored and node is not installed on
+    # the host, so the build runs in a throwaway container started with the docker CLI.
+    # The project dir is bind-mounted and the container runs as the runner's own uid/gid, so no
+    # root-owned file is left behind in the build dir (it would break the runner's cleanup).
+    # Debian-based node image on purpose, not Alpine: the lockfile carries glibc native binaries
+    # (lightningcss, oxc...) and a musl image would need the -musl entries instead.
     # These diagnostics stay: informational only, never fail the job.
-    - echo "--- container memory diagnostics ---"
-    - free -h || true
-    - echo "cgroup v2 memory.max:"; cat /sys/fs/cgroup/memory.max 2>/dev/null || echo "n/a"
-    - echo "cgroup v1 memory.limit_in_bytes:"; cat /sys/fs/cgroup/memory/memory.limit_in_bytes 2>/dev/null || echo "n/a"
-    - echo "Node's own os.totalmem():"; node -e "console.log(require('os').totalmem())"
-    - npm ci
-    - npm run build
+    - |
+      docker run --rm --name "build-$CI_JOB_ID" \
+        --user "$(id -u):$(id -g)" \
+        -v "$CI_PROJECT_DIR:/app" -w /app \
+        -e HOME=/tmp -e CI \
+        -e npm_config_cache=/app/.npm \
+        -e http_proxy -e https_proxy -e no_proxy \
+        "$BUILD_IMAGE" bash -euc '
+          echo "--- container memory diagnostics ---"
+          free -h || true
+          echo "cgroup v2 memory.max:"; cat /sys/fs/cgroup/memory.max 2>/dev/null || echo "n/a"
+          echo "Node os.totalmem():"; node -e "console.log(require(\"os\").totalmem())"
+          npm ci
+          npm run build
+        '
+  # Safety net if the job is cancelled or times out while the container is still running.
+  # `--rm` already removes it on a normal exit. The image itself is the shared node image
+  # pulled by docker (not built here), so it is deliberately left in the host's layer cache.
+  after_script:
+    - docker rm -f "build-$CI_JOB_ID" 2>/dev/null || true
 
 # ─── changeset-release ───────────────────────────────────────────────────────
 # On push to develop or release/11.15.0: if changesets are pending, consumes
@@ -307,6 +327,9 @@ build:
 changeset-release:
   extends: .npm
   stage: release
+  # Needs node on the host: the `sinequa` runner is a shell executor without it, so keep
+  # this job on the docker runners until it is adapted the same way as `build`.
+  tags: [docker]
   rules:
     - if: $CI_COMMIT_BRANCH =~ /^(develop|release\/11\.15\.0)$/ && $CI_PIPELINE_SOURCE == "push"
   # Serialises concurrent runs: two close pushes to develop would otherwise
