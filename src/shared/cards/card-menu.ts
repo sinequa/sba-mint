@@ -36,8 +36,7 @@ type Article = A & {
   ],
   template: `
     @let buttonLabel = "article.openMenu" | transloco;
-    <!-- galactik's button rather than the icon-button of @sinequa/ui: [iconOnly] is the equivalent
-         there, and it squares the button (w-6 at this size) so its radius-2xl closes into a circle.
+    <!-- galactik's button with [iconOnly] (the former icon-button): it squares the button (w-6 at this size) so its radius-2xl closes into a circle.
          size="sm" puts it at 24px — the size of the preview button right beside it, which this one
          did not match, and the 24×24 floor of WCAG 2.5.8. -->
     <button

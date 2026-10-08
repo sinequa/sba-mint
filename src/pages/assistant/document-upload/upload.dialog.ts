@@ -36,7 +36,7 @@ import {
   ],
   template: `
     <div dialog #uploadDialog="dialog" (closed)="call.end($event)">
-      <!-- size="md" (520px) matches the sm:max-w-lg the @sinequa/ui modal used to apply;
+      <!-- size="md" (520px) matches the sm:max-w-lg the previous modal applied;
            galactik's default size is 400px. The body has to sit in the DialogBody slot: the
            modal skin carries its padding, scroll and full width on the .modal-body class, and
            the surface itself is items-start, so a direct child gets none of it. -->

@@ -12,9 +12,9 @@ import { SparklesIcon, SpinnerIcon } from "@sinequa/galactik";
   template: `
     @if (allowAI()) {
       <div class="h-full [--height:350px]">
-        <!-- former Card/CardHeader/CardContent (@sinequa/ui): galactik dropped the component, and
-             its "ai" variant only pulled the removed --ai-from/--ai-via/--ai-to tokens. Plain markup
-             plus accent tokens instead — the slots carried almost no classes of their own. -->
+        <!-- galactik has no Card component, and the former "ai" card variant only pulled the removed
+             --ai-from/--ai-via/--ai-to tokens. Plain markup plus accent tokens instead — the slots
+             carried almost no classes of their own. -->
         <!-- This section IS the page zone of the AI overview (F6 cycle — see core/composables/page-zones.ts).
              The container lives here rather than around <app-search-overview> in search-all.html:
              that template writes the component twice, once per responsive branch, so a wrapper would

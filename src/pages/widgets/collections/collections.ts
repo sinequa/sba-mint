@@ -32,7 +32,7 @@ import { BarsIcon, ButtonComponent, InboxIcon, InputControlDirective, PenToSquar
     <!-- No tabindex on any of these buttons. They carried tabindex="0" and tabindex="1": a positive
          value pulls the button ahead of every other control on the page, which is why it is an
          anti-pattern. DOM order already gives the right sequence.
-         The input-control attribute is galactik's equivalent of the @sinequa/ui directive that used
+         The input-control attribute is galactik's equivalent of the legacy directive that used
          to style input[type=text] implicitly — galactik styles inputs only when asked. -->
     @if (creating()) {
       <span class="flex gap-(--spacing-2xs)">
@@ -83,7 +83,7 @@ import { BarsIcon, ButtonComponent, InboxIcon, InputControlDirective, PenToSquar
           <!-- The row opens the collection in search, so it is a link rather than a clickable li:
                onClick did nothing but router.navigate(["/search"], { queryParams: { b: name } }).
                The role="listitem" is gone too — redundant on a li, and it silently pulled in the
-               ListItem directive of @sinequa/ui, whose entire colour layer is dead. -->
+               legacy ListItem directive, whose entire colour layer is dead. -->
           <div
             class="group grid grid-cols-[auto_min-content_min-content_min-content] items-center rounded-(--radius-xs) hover:bg-(--bg-primary-lighter)"
             cdkDrag>

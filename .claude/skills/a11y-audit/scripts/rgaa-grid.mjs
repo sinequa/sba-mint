@@ -98,7 +98,7 @@ export const OWNERS = {
   "7.1": {
     repo: "atomic-angular",
     file: "projects/atomic-angular/features/filters/aggregation/tree/aggregation-tree.html",
-    note: "le fautif d'origine — le bouton de pliage du panneau latéral d'@sinequa/ui — est corrigé (sr-only + aria-expanded, sidebar-trigger.component.ts). Ce qui restait ensuite était le chevron de dépliage de l'arbre de facettes, un <button> déjà retiré de l'arbre d'accessibilité et de la tabulation, devenu un <span> : le clavier déplie aux flèches, ce bouton n'existait que pour la souris"
+    note: "le fautif d'origine — le bouton de pliage du panneau latéral (alors dans @sinequa/ui, aujourd'hui galactik) — est corrigé (sr-only + aria-expanded, sidebar-trigger.component.ts). Ce qui restait ensuite était le chevron de dépliage de l'arbre de facettes, un <button> déjà retiré de l'arbre d'accessibilité et de la tabulation, devenu un <span> : le clavier déplie aux flèches, ce bouton n'existait que pour la souris"
   },
   "11.5": {
     repo: "atomic-angular",

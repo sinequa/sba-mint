@@ -37,7 +37,7 @@ A modern Angular 20+ application boilerplate for building scalable, maintainable
 
 ## 🧩 Libraries Used
 
-- [`@sinequa/ui`](https://www.npmjs.com/package/@sinequa/ui): Sinequa's UI component library (framework-agnostic)
+- [`@sinequa/galactik`](https://www.npmjs.com/package/@sinequa/galactik): Sinequa's design system (UI components and tokens)
 - [`@sinequa/atomic`](https://www.npmjs.com/package/@sinequa/atomic): Sinequa's core Atomic library (framework-agnostic logic, services, and utilities)
 - [`@sinequa/atomic-angular`](https://www.npmjs.com/package/@sinequa/atomic-angular): Angular-specific Sinequa components and features
 
@@ -96,7 +96,7 @@ Build artifacts are stored in the `dist/` directory.
 - Angular 20+ with Signals and Standalone Components
 - Modular structure: `/app` for business logic
 - Sinequa integration (search, analytics, user settings)
-- UI components from `@sinequa/ui`, core logic from `@sinequa/atomic`, and Angular features from `@sinequa/atomic-angular`
+- UI components from `@sinequa/galactik`, core logic from `@sinequa/atomic`, and Angular features from `@sinequa/atomic-angular`
 - State management with NgRx Signals and TanStack Query
 - Internationalization with Transloco
 - TailwindCSS for utility-first styling and custom plugins
@@ -126,7 +126,7 @@ migration touched them.
 
 - **Framework:** Angular 20+
 - **State Management:** NgRx Signals, TanStack Query
-- **UI Libraries:** @sinequa/ui, @sinequa/atomic, @sinequa/atomic-angular, Angular CDK
+- **UI Libraries:** @sinequa/galactik, @sinequa/atomic, @sinequa/atomic-angular, Angular CDK
 - **Internationalization:** Transloco
 - **Styling:** TailwindCSS, CSS
 - **Linting & Formatting:** ESLint, Prettier

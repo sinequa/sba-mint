@@ -1,7 +1,7 @@
 import { effect, signal, WritableSignal } from "@angular/core";
 
 const COOKIE_NAME = "sidebar_state";
-const COOKIE_MAX_AGE = 60 * 60 * 24 * 7; // 1 week — same as the previous @sinequa/ui SidebarService
+const COOKIE_MAX_AGE = 60 * 60 * 24 * 7; // 1 week — same as the legacy sidebar service
 
 function readCookie(name: string): string | undefined {
   return document.cookie
@@ -11,7 +11,7 @@ function readCookie(name: string): string | undefined {
 }
 
 /**
- * Persists the sidebar's collapsed state the same way the previous `@sinequa/ui` `SidebarService`
+ * Persists the sidebar's collapsed state the same way the legacy sidebar service
  * did internally — a `sidebar_state` cookie, 1 week — so an existing user's preference survives
  * the migration to the new, presentation-only galactik `Sidebar`, which persists nothing on its own
  * (galactik has no side effects of its own — persistence is always the consuming app's job).

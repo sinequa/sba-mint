@@ -183,8 +183,8 @@ export class MainSidebarComponent {
    * not a descendant of `<Sidebar>` — `SIDEBAR_REF` only flows down the tree it's projected into). */
   readonly sidebarRef = viewChild.required(SidebarComponent);
 
-  /** Persisted the same way the previous `@sinequa/ui` `SidebarService` did: a `sidebar_state`
-   * cookie, 1 week — kept identical so an existing user's preference survives the migration. */
+  /** Persisted in a `sidebar_state` cookie (1 week) — the name and lifetime the legacy sidebar
+   * service used, kept identical so an existing user's preference survives the migration. */
   protected readonly collapsed = injectSidebarCollapsed();
 
   constructor() {

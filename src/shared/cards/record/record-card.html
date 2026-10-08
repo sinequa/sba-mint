@@ -4,7 +4,7 @@
      (SelectArticleDirective on the host); the keyboard reaches it through the grid cell that wraps
      it in search-all.html — ↑↓ from one card to the next, Tab into this card's own controls.
 
-     A plain `div` rather than the `Card` directive of @sinequa/ui, which galactik does not provide
+     A plain `div`, since galactik provides no Card directive
      — and a `div` rather than an `article` or a `section`: the card fills a grid cell, and a node
      with a role of its own would be a child the row is not allowed to contain.
 
@@ -118,7 +118,7 @@
         </section>
 
         <section class="flex items-center gap-(--spacing-2xs) text-(length:--size-sm)">
-          <!-- galactik's Tag, the Badge of @sinequa/ui being broken here: `variant="outline"` asked
+          <!-- galactik's Tag, the former Badge being broken here: `variant="outline"` asked
                for `--badge-sage-*`, defined in neither the app nor the library, and `hover="yes"`
                is not one of its inputs.
                `secondary` — an outline, as the badge used to be — rather than a filled tag, for two
