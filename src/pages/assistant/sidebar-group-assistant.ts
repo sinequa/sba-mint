@@ -2,7 +2,6 @@ import { Component, computed, effect, inject, signal } from "@angular/core";
 import { Router, RouterLink, RouterLinkActive } from "@angular/router";
 import { TranslocoPipe } from "@jsverse/transloco";
 import { AppStore, KeyboardShortcutsService } from "@sinequa/atomic-angular";
-import { TooltipDirective } from "@sinequa/ui";
 import { CommentIcon, SIDEBAR_REF, SidebarItemDirective, SidebarItemLabelDirective } from "@sinequa/galactik";
 import { NAV_SHORTCUTS } from "@core/navigation-shortcuts";
 
@@ -12,8 +11,7 @@ import { NAV_SHORTCUTS } from "@core/navigation-shortcuts";
     @if (allowAI()) {
       <a
         sidebarItem
-        [tooltip]="isCollapsed() ? ('chats' | transloco) : ''"
-        tooltip-position="right"
+        [title]="isCollapsed() ? ('chats' | transloco) : ''"
         routerLink="/assistant"
         routerLinkActive
         [ariaCurrentWhenActive]="'page'"
@@ -23,7 +21,7 @@ import { NAV_SHORTCUTS } from "@core/navigation-shortcuts";
       </a>
     }
   `,
-  imports: [SidebarItemDirective, SidebarItemLabelDirective, RouterLink, RouterLinkActive, TooltipDirective, TranslocoPipe, CommentIcon],
+  imports: [SidebarItemDirective, SidebarItemLabelDirective, RouterLink, RouterLinkActive, TranslocoPipe, CommentIcon],
   host: {
     class: "contents"
   }

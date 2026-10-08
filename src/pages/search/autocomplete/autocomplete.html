@@ -20,7 +20,7 @@
           @for (suggest of suggestions(); track $index) {
             @if (suggest.$isDivider) {
               <!-- decorative: hidden from AT, a separator is not a valid listbox child -->
-              <Separator class="bg-(--stroke-primary-light)" aria-hidden="true" />
+              <div class="h-px w-full bg-(--stroke-primary-light)" aria-hidden="true"></div>
             } @else if (suggest.$isTitle) {
               <!-- sticky: needs its own opaque background so rows scroll underneath -->
               <li
@@ -67,7 +67,7 @@
         </ul>
       }
       @if (advancedSearch()) {
-        <Separator class="my-0 bg-(--stroke-primary-light)" />
+        <div role="separator" class="h-px w-full bg-(--stroke-primary-light)"></div>
         <!-- `secondary` is the only button variant fully driven by galactik tokens -->
         <button
           variant="secondary"

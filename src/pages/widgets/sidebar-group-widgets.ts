@@ -19,7 +19,6 @@ import {
   SidebarItemLabelDirective,
   StarIcon
 } from "@sinequa/galactik";
-import { TooltipDirective } from "@sinequa/ui";
 import { filter, map, startWith } from "rxjs";
 
 export type NavbarMenu = {
@@ -59,7 +58,7 @@ let widgetsSidebarGroupUid = 0;
             <!-- On mobile, navigate to a dedicated route -->
             @if (menu.name !== "alerts") {
               <a sidebarItem [routerLink]="menu.routerLink" routerLinkActive [ariaCurrentWhenActive]="'page'">
-                <span [tooltip]="isCollapsed() ? (menu.display | transloco) : ''" tooltip-position="right" aria-hidden="true">
+                <span [title]="isCollapsed() ? (menu.display | transloco) : ''" aria-hidden="true">
                   <ng-container *ngComponentOutlet="menu.icon" />
                 </span>
                 <span sidebarItemLabel>{{ menu.display | transloco }}</span>
@@ -71,7 +70,7 @@ let widgetsSidebarGroupUid = 0;
                  calling popoverRef.toggle() on top of that double-fires: the native invocation opens
                  it first, then the manual toggle() immediately closes it again on the same click. -->
             <button type="button" sidebarItem [attr.popovertarget]="popoverId">
-              <span [tooltip]="isCollapsed() ? (menu.display | transloco) : ''" tooltip-position="right" aria-hidden="true">
+              <span [title]="isCollapsed() ? (menu.display | transloco) : ''" aria-hidden="true">
                 <ng-container *ngComponentOutlet="menu.icon" />
               </span>
               <span sidebarItemLabel>{{ menu.display | transloco }}</span>
@@ -93,7 +92,7 @@ let widgetsSidebarGroupUid = 0;
                  <a>, absolutely positioned within it, not nested inside the button. -->
             <div class="relative">
               <button type="button" sidebarItem class="pr-8" [attr.aria-current]="rla.isActive ? 'page' : null" [attr.popovertarget]="popoverId">
-                <span [tooltip]="isCollapsed() ? (menu.display | transloco) : ''" tooltip-position="right" aria-hidden="true">
+                <span [title]="isCollapsed() ? (menu.display | transloco) : ''" aria-hidden="true">
                   <ng-container *ngComponentOutlet="menu.icon" />
                 </span>
                 <span sidebarItemLabel>{{ menu.display | transloco }}</span>
@@ -122,7 +121,6 @@ let widgetsSidebarGroupUid = 0;
   `,
   imports: [
     TranslocoPipe,
-    TooltipDirective,
     RouterLink,
     RouterLinkActive,
     NgComponentOutlet,

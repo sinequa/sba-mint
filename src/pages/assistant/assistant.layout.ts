@@ -9,8 +9,7 @@ import { HeaderExtrasService } from "@core/services/header-extras.service";
 import { SavedChatsComponent } from "@sinequa/assistant/chat";
 import { SpellingCorrectionMode } from "@sinequa/atomic";
 import { AggregationComponent } from "@sinequa/atomic-angular";
-import { BreakpointObserverService, ButtonComponent } from "@sinequa/galactik";
-import { BarsIcon, ChevronDownIconComponent, ChevronUpIcon, CommentsIcon, PlusIcon, XMarkIcon } from "@sinequa/ui";
+import { BarsIcon, BreakpointObserverService, ButtonComponent, ChevronDownIcon, ChevronUpIcon, CommentsIcon, PlusIcon, XMarkIcon } from "@sinequa/galactik";
 import { cn } from "cn";
 import { injectAssistantLayout } from "./inject-assistant-layout";
 import { injectTabletBreakpoint } from "@core/composables/inject-tablet-breakpoint";
@@ -30,7 +29,7 @@ import { injectTabletBreakpoint } from "@core/composables/inject-tablet-breakpoi
     CommentsIcon,
     PlusIcon,
     ChevronUpIcon,
-    ChevronDownIconComponent,
+    ChevronDownIcon,
     BarsIcon,
     XMarkIcon
   ],
@@ -180,7 +179,7 @@ import { injectTabletBreakpoint } from "@core/composables/inject-tablet-breakpoi
                 <div class="flex items-center justify-between">
                   <span class="font-semibold">{{ 'assistant.workspace' | transloco }}</span>
                   <button variant="tertiary" [iconOnly]="true" size="sm" (click)="closeSidebarColumn()" [attr.aria-label]="'close' | transloco">
-                    <xmark-icon />
+                    <x-mark-icon />
                   </button>
                 </div>
                 <div class="flex flex-1 scrollbar-thin flex-col gap-2 overflow-y-auto">

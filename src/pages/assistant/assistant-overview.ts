@@ -4,7 +4,7 @@ import { TranslocoPipe } from "@jsverse/transloco";
 import { getState } from "@ngrx/signals";
 import { CCApp, debug } from "@sinequa/atomic";
 import { AppStore, QueryParamsStore, UserSettingsStore } from "@sinequa/atomic-angular";
-import { SparklesIcon, SpinnerIcon } from "@sinequa/ui";
+import { SparklesIcon, SpinnerIcon } from "@sinequa/galactik";
 
 @Component({
   selector: "app-search-overview",

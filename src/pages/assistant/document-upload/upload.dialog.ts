@@ -9,11 +9,13 @@ import {
   DialogContentComponent,
   DialogFooterComponent,
   DialogHeaderComponent,
-  type DialogResult,
   DialogTitleComponent,
-  injectCallRef
+  FolderOpenIcon,
+  injectCallRef,
+  SyncIcon,
+  TrashIcon,
+  type DialogResult
 } from "@sinequa/galactik";
-import { FolderOpenIcon, SyncIcon, TrashIcon } from "@sinequa/ui";
 
 @Component({
   selector: "upload-dialog",

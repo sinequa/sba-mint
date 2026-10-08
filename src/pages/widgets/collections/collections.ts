@@ -6,8 +6,7 @@ import { TranslocoPipe, TranslocoService } from "@jsverse/transloco";
 import { error } from "@sinequa/atomic";
 
 import { ApplicationService, Basket, DeleteCollection, TranslocoDateImpurePipe, UserSettingsStore } from "@sinequa/atomic-angular";
-import { ButtonComponent, InputControlDirective, RowGridComponent } from "@sinequa/galactik";
-import { BarsIcon, InboxIcon, PenToSquareIcon, TrashIcon } from "@sinequa/ui";
+import { BarsIcon, ButtonComponent, InboxIcon, InputControlDirective, PenToSquareIcon, RowGridComponent, TrashIcon } from "@sinequa/galactik";
 
 @Component({
   selector: "Collections",

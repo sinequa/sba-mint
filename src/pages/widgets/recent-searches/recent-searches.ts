@@ -3,8 +3,7 @@ import { Router, RouterModule } from "@angular/router";
 import { provideTranslocoScope, TranslocoPipe, TranslocoService } from "@jsverse/transloco";
 import { getRelativeDate, notify } from "@sinequa/atomic";
 import { ApplicationService, SearchItem, TranslocoDateImpurePipe, UserSettingsStore } from "@sinequa/atomic-angular";
-import { ButtonComponent, RowGridComponent } from "@sinequa/galactik";
-import { HistoryIcon, TrashIcon } from "@sinequa/ui";
+import { ButtonComponent, HistoryIcon, RowGridComponent, TrashIcon } from "@sinequa/galactik";
 
 /** A row of the history grid: either a day heading, or one of that day's searches. */
 type HistoryRow = { kind: "day"; date: string } | { kind: "search"; search: SearchItem };

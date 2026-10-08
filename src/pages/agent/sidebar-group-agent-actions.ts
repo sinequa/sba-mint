@@ -4,7 +4,6 @@ import { TranslocoPipe } from "@jsverse/transloco";
 import { AGENT_INSTANCE_ID, AgentsStore, createAgentNewChatEvent, type SavedChat, SavedChatsDialogComponent } from "@sinequa/agent";
 import { error } from "@sinequa/atomic";
 import { MagnifyingGlassIcon, NewChatIcon, SIDEBAR_REF, SidebarItemDirective, SidebarItemLabelDirective } from "@sinequa/galactik";
-import { TooltipDirective } from "@sinequa/ui";
 
 /**
  * The agent's sub-entries of the sidebar (new chat, chat search), shown on `/chat` only. Split from
@@ -23,15 +22,14 @@ import { TooltipDirective } from "@sinequa/ui";
       sidebarItem
       class="aria-disabled:cursor-not-allowed"
       [disabled]="!canNavigate()"
-      [tooltip]="isCollapsed() ? newChat : ''"
-      tooltip-position="right"
+      [title]="isCollapsed() ? newChat : ''"
       (click)="onNewChat()">
       <NewChatIcon aria-hidden="true" />
       <span sidebarItemLabel>{{ newChat }}</span>
     </button>
 
     @let searchChats = 'searchChats' | transloco;
-    <button type="button" sidebarItem [tooltip]="isCollapsed() ? searchChats : ''" tooltip-position="right" (click)="savedChatsDialog.open()">
+    <button type="button" sidebarItem [title]="isCollapsed() ? searchChats : ''" (click)="savedChatsDialog.open()">
       <MagnifyingGlassIcon aria-hidden="true" />
       <span sidebarItemLabel>{{ searchChats }}</span>
     </button>
@@ -40,7 +38,7 @@ import { TooltipDirective } from "@sinequa/ui";
          dialog closes itself — same wiring as the agent demo's app-sidebar. -->
     <SavedChatsDialog #savedChatsDialog [instanceId]="instanceId" (chatSelected)="onChatSelected($event)" />
   `,
-  imports: [SidebarItemDirective, SidebarItemLabelDirective, TooltipDirective, TranslocoPipe, NewChatIcon, MagnifyingGlassIcon, SavedChatsDialogComponent],
+  imports: [SidebarItemDirective, SidebarItemLabelDirective, TranslocoPipe, NewChatIcon, MagnifyingGlassIcon, SavedChatsDialogComponent],
   host: {
     class: "contents"
   }

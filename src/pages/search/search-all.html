@@ -155,7 +155,7 @@
         <span class="font-semibold">{{ "filters" | transloco }}</span>
         @if (!filtersPersistent()) {
           <button variant="tertiary" [iconOnly]="true" (click)="toggleFilters()" [attr.aria-label]="'close' | transloco">
-            <xmark-icon />
+            <x-mark-icon />
           </button>
         }
       </div>

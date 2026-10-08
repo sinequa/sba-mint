@@ -12,8 +12,7 @@ import {
   SponsoredResultsComponent,
   UserSettingsStore
 } from "@sinequa/atomic-angular";
-import { ButtonComponent, SwitchComponent } from "@sinequa/galactik";
-import { SquareCheckBigIcon, SquareIcon, SquareMinusIcon } from "@sinequa/ui";
+import { ButtonComponent, SquareCheckBigIcon, SquareIcon, SquareMinusIcon, SwitchComponent } from "@sinequa/galactik";
 
 @Component({
   selector: "app-search-actions",

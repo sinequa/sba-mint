@@ -5,17 +5,21 @@ import { Article, CCApp, Query } from "@sinequa/atomic";
 import { AdvancedSearchTabs, AppStore, focusWhenReady, PreviewContentComponent, PreviewService, SelectionStore } from "@sinequa/atomic-angular";
 import {
   ButtonComponent,
+  ChevronsLeftIcon,
+  ChevronsRightIcon,
+  CommentsIcon,
   DialogComponent,
   DialogContentComponent,
   DialogHeaderComponent,
   DialogTitleComponent,
+  MagnifyingGlassIcon,
+  SparklesIcon,
   TabComponent,
   TabListComponent,
   TabsComponent
 } from "@sinequa/galactik";
 // icons only — galactik does not export them yet. `Separator` has no galactik equivalent either:
 // replaced by native markup + tokens in the template (see GALACTIK_TOKENS_MIGRATION.md).
-import { ChevronsLeftIcon, ChevronsRightIcon, CommentsIcon, MagnifyingGlassIcon, SparklesIcon } from "@sinequa/ui";
 import { AssistantComponent } from "@pages/assistant";
 
 /**

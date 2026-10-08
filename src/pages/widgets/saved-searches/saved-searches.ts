@@ -4,8 +4,7 @@ import { provideTranslocoScope, TranslocoPipe, TranslocoService } from "@jsverse
 
 import { getQueryParamsFromUrl, notify } from "@sinequa/atomic";
 import { ApplicationService, SavedSearchesService, SearchItem } from "@sinequa/atomic-angular";
-import { ButtonComponent, RowGridComponent } from "@sinequa/galactik";
-import { StarIcon, TrashIcon } from "@sinequa/ui";
+import { ButtonComponent, RowGridComponent, StarIcon, TrashIcon } from "@sinequa/galactik";
 
 @Component({
   selector: "SavedSearches",

@@ -41,15 +41,11 @@ import {
   LightbulbIcon,
   MapPinIcon,
   SearchIcon,
-  Separator,
+  SheetComponent,
   SlidersIcon,
   StarIcon,
   UserIcon
-} from "@sinequa/ui";
-// The sheet is the one component of this file already available in galactik. Its
-// ButtonComponent is not imported here: this template still uses the one from
-// @sinequa/ui, and both match the `button` selector.
-import { SheetComponent } from "@sinequa/galactik";
+} from "@sinequa/galactik";
 import { cn } from "cn";
 
 import { SearchComponent } from "../search";
@@ -90,7 +86,6 @@ export type ActiveSuggestion = { id: string; item: S } | undefined;
     Option,
     HighlightWordPipe,
     TranslocoPipe,
-    Separator,
     ButtonComponent,
     SheetComponent,
     SlidersIcon,

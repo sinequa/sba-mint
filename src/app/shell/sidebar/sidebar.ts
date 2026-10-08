@@ -25,7 +25,6 @@ import {
   SidebarTriggerDirective,
   UserIcon
 } from "@sinequa/galactik";
-import { TooltipDirective } from "@sinequa/ui";
 import { filter } from "rxjs";
 import { injectSidebarCollapsed } from "@core/composables/inject-sidebar-collapsed";
 
@@ -41,7 +40,6 @@ import { injectSidebarCollapsed } from "@core/composables/inject-sidebar-collaps
     SidebarTriggerDirective,
     AvatarComponent,
     AvatarFallbackComponent,
-    TooltipDirective,
     SidebarGroupNavigationComponent,
     SidebarGroupAgentComponent,
     AgentSidebarSlotComponent,
@@ -75,8 +73,7 @@ import { injectSidebarCollapsed } from "@core/composables/inject-sidebar-collaps
             <button
               type="button"
               sidebarTrigger
-              [tooltip]="'openSidebar' | transloco"
-              tooltip-position="right"
+              [title]="'openSidebar' | transloco"
               [aria-label]="'openSidebar' | transloco">
               <PanelLeftIcon />
             </button>
@@ -88,8 +85,7 @@ import { injectSidebarCollapsed } from "@core/composables/inject-sidebar-collaps
           <button
             type="button"
             sidebarTrigger
-            [tooltip]="'closeSidebar' | transloco"
-            tooltip-position="right"
+            [title]="'closeSidebar' | transloco"
             class="flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-(--radius-xs) border-0 bg-transparent p-0 hover:bg-(--sidebar-accent) hover:text-(--sidebar-accent-foreground) active:bg-(--sidebar-active) group-data-[collapsed=true]:hidden"
             [aria-label]="'closeSidebar' | transloco">
             <PanelLeftIcon />
@@ -115,13 +111,13 @@ import { injectSidebarCollapsed } from "@core/composables/inject-sidebar-collaps
       <div sidebarFooter class="px-3 py-6">
         @if (isAdminOrDelegatedAdmin()) {
           @let administration = "administration" | transloco;
-          <button type="button" sidebarItem [tooltip]="isCollapsed() ? administration : ''" tooltip-position="right" (click)="openAdmin()">
+          <button type="button" sidebarItem [title]="isCollapsed() ? administration : ''" (click)="openAdmin()">
             <GearIcon aria-hidden="true" />
             <span sidebarItemLabel>{{ administration }}</span>
           </button>
         }
         @let help = "help" | transloco;
-        <button type="button" sidebarItem [tooltip]="isCollapsed() ? help : ''" tooltip-position="right" (click)="openHelp()">
+        <button type="button" sidebarItem [title]="isCollapsed() ? help : ''" (click)="openHelp()">
           <QuestionCircleIcon aria-hidden="true" />
           <span sidebarItemLabel>{{ help }}</span>
         </button>
@@ -129,7 +125,7 @@ import { injectSidebarCollapsed } from "@core/composables/inject-sidebar-collaps
         <!-- The site map, RGAA 12.1's second navigation system. Placed here, in the footer, it sits
              at the same spot on every page, which is what 12.2 asks of a navigation system. -->
         @let sitemap = "sitemap" | transloco;
-        <a sidebarItem routerLink="/sitemap" routerLinkActive [ariaCurrentWhenActive]="'page'" [tooltip]="isCollapsed() ? sitemap : ''" tooltip-position="right">
+        <a sidebarItem routerLink="/sitemap" routerLinkActive [ariaCurrentWhenActive]="'page'" [title]="isCollapsed() ? sitemap : ''">
           <ListIcon aria-hidden="true" />
           <span sidebarItemLabel>{{ sitemap }}</span>
         </a>

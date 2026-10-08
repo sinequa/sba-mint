@@ -3,8 +3,7 @@ import { afterNextRender, Component, computed, effect, inject, signal, Type } fr
 import { provideTranslocoScope, TranslocoPipe, TranslocoService } from "@jsverse/transloco";
 import { Article, error, LegacyFilter, notify, Query } from "@sinequa/atomic";
 import { ApplicationService, AppStore, Bookmark, QueryService, SelectionService, UserSettingsStore } from "@sinequa/atomic-angular";
-import { RowGridComponent } from "@sinequa/galactik";
-import { BookmarkIcon, TrashCanIcon } from "@sinequa/ui";
+import { BookmarkIcon, RowGridComponent, TrashCanIcon } from "@sinequa/galactik";
 import { firstValueFrom } from "rxjs";
 import { getComponentsForDocumentType } from "../../../core/registry/document-type-registry";
 

@@ -2,7 +2,7 @@ import { Component, input, output } from "@angular/core";
 import { TranslocoPipe } from "@jsverse/transloco";
 
 import { DocumentOverviewComponent } from "@sinequa/assistant/chat";
-import { FolderOpenIcon } from "@sinequa/ui";
+import { FolderOpenIcon } from "@sinequa/galactik";
 
 import { UploadDialog } from "./upload.dialog";
 

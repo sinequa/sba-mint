@@ -72,7 +72,6 @@
     "@sinequa/atomic": "^2.7.0",
     "@sinequa/atomic-angular": "^2.0.0-next.48",
     "@sinequa/galactik": "^2.0.0-next.39",
-    "@sinequa/ui": "^2.0.0-next.25",
     "@tailwindcss/postcss": "^4.1.3",
     "@tanstack/angular-query-experimental": "^5.40.0",
     "@tanstack/angular-virtual": "^6.0.0",

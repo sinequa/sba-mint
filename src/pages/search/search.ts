@@ -9,8 +9,7 @@ import { debounceTime, Subject } from "rxjs";
 
 import { CCApp, notify, warn } from "@sinequa/atomic";
 import { AppStore, QueryParamsStore, SavedSearchPopover, SearchItem } from "@sinequa/atomic-angular";
-import { ButtonComponent, SearchBarComponent, type SearchBarVariants } from "@sinequa/galactik";
-import { SparklesIcon } from "@sinequa/ui";
+import { ButtonComponent, SearchBarComponent, SparklesIcon, type SearchBarVariants } from "@sinequa/galactik";
 import { cn } from "cn";
 
 @Component({

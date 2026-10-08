@@ -2,8 +2,17 @@ import { Component, inject, Injector, input, model } from "@angular/core";
 import { TranslocoPipe } from "@jsverse/transloco";
 import { Article as A, error } from "@sinequa/atomic";
 import { AddToCollection, AppStore, EditLabels, SelectionStore } from "@sinequa/atomic-angular";
-import { ButtonComponent, MenuComponent, MenuContentComponent, MenuItemComponent, MenuTriggerDirective } from "@sinequa/galactik";
-import { EllipsisVerticalIcon, InboxIcon, PaperclipIcon, TagIcon } from "@sinequa/ui";
+import {
+  ButtonComponent,
+  EllipsisVerticalIcon,
+  InboxIcon,
+  MenuComponent,
+  MenuContentComponent,
+  MenuItemComponent,
+  MenuTriggerDirective,
+  PaperclipIcon,
+  TagIcon
+} from "@sinequa/galactik";
 import { QueryClient } from "@tanstack/angular-query-experimental";
 
 type Article = A & {

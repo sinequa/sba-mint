@@ -32,9 +32,8 @@ import {
 } from "@sinequa/agent";
 import { error } from "@sinequa/atomic";
 import { PrincipalStore, SelectionStore } from "@sinequa/atomic-angular";
-import { BreakpointObserverService, SheetComponent } from "@sinequa/galactik";
+import { BreakpointObserverService, ResizableHandleComponent, ResizablePanelComponent, ResizablePanelGroupComponent, SheetComponent } from "@sinequa/galactik";
 // the resizable panels have no galactik equivalent yet (see GALACTIK_TOKENS_MIGRATION.md)
-import { ResizableHandleComponent, ResizablePanelComponent, ResizablePanelGroupComponent } from "@sinequa/ui";
 import { injectTabletBreakpoint } from "@core/composables/inject-tablet-breakpoint";
 import { PreviewComponent } from "@shared/preview/preview";
 import { AgentDebugDirective } from "./directives/debug.directive";
