@@ -13,7 +13,7 @@
 #      `default:` below does this for everyone. Without it the very first
 #      pipeline of this project died on `npm: command not found`.
 #      The two jobs that need neither node nor npm (jira-check, changeset-check
-#      — grep/git only) instead pin `tags: [sinequa, shell]`, so the two jobs that run
+#      — grep/git only) instead pin `tags: [shell]`, so the two jobs that run
 #      on every single MR pipeline don't spin up a container each time.
 #   2. Containers reach the internal network directly (gitlab.chapsvision.in) but
 #      have NO direct internet access and NO proxy variables of their own.
@@ -94,9 +94,9 @@ default:
 # Talks to nothing external: no `.egress` needed.
 jira-check:
   stage: validate
-  # No node/npm needed (grep/echo only) — overrides the docker tag from `default:`
+  # No node/npm needed (grep/echo only) — overrides the sinequa tag from `default:`
   # so this doesn't spin up a container on every single MR pipeline.
-  tags: [sinequa, shell]
+  tags: [shell]
   rules:
     - if: $CI_PIPELINE_SOURCE == "merge_request_event"
   script:
@@ -128,9 +128,9 @@ jira-check:
 # Talks to gitlab.chapsvision.in only: no `.egress` needed.
 changeset-check:
   stage: validate
-  # No node/npm needed (git/grep only) — overrides the docker tag from `default:`
+  # No node/npm needed (git/grep only) — overrides the sinequa tag from `default:`
   # so this doesn't spin up a container on every single MR pipeline.
-  tags: [sinequa, shell]
+  tags: [shell]
   rules:
     - if: >-
         $CI_PIPELINE_SOURCE == "merge_request_event" &&
@@ -173,9 +173,9 @@ changeset-check:
 # Talks to nothing external: no `.egress` needed.
 eol-check:
   stage: validate
-  # No node/npm needed (git/grep only) — overrides the docker tag from `default:`
+  # No node/npm needed (git/grep only) — overrides the sinequa tag from `default:`
   # so this doesn't spin up a container on every single MR pipeline.
-  tags: [sinequa, shell]
+  tags: [shell]
   rules:
     - if: $CI_PIPELINE_SOURCE == "merge_request_event"
   variables:
