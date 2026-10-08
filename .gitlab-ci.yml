@@ -9,7 +9,7 @@
 # Two runner facts this file depends on — both measured on the instance, not assumed:
 #   1. The shared runners expose BOTH docker and shell executors, all accepting
 #      untagged jobs. A shell runner ignores `image:` entirely and has no
-#      node/npm, so any job that runs `npm` must pin `tags: [sinequa]` (carried by docker AND shell executors; see `build`) — the
+#      node/npm, so any job that runs `npm` must pin `tags: [sinequa, docker]` — the
 #      `default:` below does this for everyone. Without it the very first
 #      pipeline of this project died on `npm: command not found`.
 #      The two jobs that need neither node nor npm (jira-check, changeset-check
@@ -62,7 +62,7 @@ default:
   # matters because the Alpine repositories are unreachable from here.
   image: node:22
   # Mandatory: an untagged job can land on a shell runner that ignores `image:`.
-  tags: [sinequa]
+  tags: [sinequa, docker]
   interruptible: true
 
 # ─── templates ───────────────────────────────────────────────────────────────
@@ -228,7 +228,7 @@ eol-check:
 # `npm ci` runs the postinstall, which pulls @sinequa/assistant (and @sinequa/agent
 # on 11.14.0) from npm.sinequa.com — reachable through the proxy above.
 #
-# Runs on the `sinequa` runner again (the former runners had 1.9GB RAM and OOM-killed or
+# Runs on the `sinequa` docker runners again (the former runners had 1.9GB RAM and OOM-killed or
 # hung this build — it had been made manual on 2026-09-03). The memory diagnostics in `script:`
 # are kept to check that the new runners are big enough; if the job turns flaky again, put back
 # `when: manual` on the rule and `allow_failure: true` on the job.
@@ -240,7 +240,6 @@ build:
           $CI_MERGE_REQUEST_TARGET_BRANCH_NAME =~ /^(release\/.*|dev\/.*|develop)$/
   variables:
     CI: "true"
-    BUILD_IMAGE: "node:22"
   cache:
     # Two independent caches, both spelled out here rather than split between this job and the
     # `.npm` template: `extends` REPLACES a hash-typed `cache:` with an array-typed one instead of
@@ -273,40 +272,13 @@ build:
     # lowers the actual memory the build needs. Do not re-attempt another resource-limiting env var
     # here without new evidence — the pattern has repeated across two unrelated mechanisms.
     #
-    # The `sinequa` tag is carried by BOTH executor types, and we cannot choose which one picks
-    # the job: a docker executor honours `image:` (node is there), a shell executor ignores it and
-    # has no node on the host. Run directly when node is available, otherwise through a
-    # throwaway container started with the docker CLI (project dir bind-mounted, runner's own
-    # uid/gid so no root-owned file is left in the build dir). Debian-based node image on
-    # purpose, not Alpine: the lockfile carries glibc native binaries (lightningcss, oxc...).
-    # The diagnostics stay: informational only, never fail the job.
-    - |
-      BUILD_CMDS='
-        echo "--- memory diagnostics ---"
-        free -h || true
-        echo "cgroup v2 memory.max:"; cat /sys/fs/cgroup/memory.max 2>/dev/null || echo "n/a"
-        echo "Node os.totalmem():"; node -p "os.totalmem()"
-        npm ci
-        npm run build
-      '
-      if command -v node >/dev/null 2>&1; then
-        echo "node found on the runner (docker executor): building directly"
-        bash -euc "$BUILD_CMDS"
-      else
-        echo "no node on the runner (shell executor): building in a $BUILD_IMAGE container"
-        docker run --rm --name "build-$CI_JOB_ID" \
-          --user "$(id -u):$(id -g)" \
-          -v "$CI_PROJECT_DIR:/app" -w /app \
-          -e HOME=/tmp -e CI -e npm_config_cache=/app/.npm \
-          -e http_proxy -e https_proxy -e no_proxy \
-          "$BUILD_IMAGE" bash -euc "$BUILD_CMDS"
-      fi
-  # Shell-executor path only: safety net if the job is cancelled or times out while the container
-  # is still running (`--rm` already removes it on a normal exit). `|| true` covers the docker
-  # executor, which has no docker CLI. The image is the shared node image pulled by docker,
-  # not built here, so it is deliberately left in the host's layer cache.
-  after_script:
-    - docker rm -f "build-$CI_JOB_ID" 2>/dev/null || true
+    # Diagnostics: informational only, never fail the job.
+    - echo "--- container memory diagnostics ---"
+    - free -h || true
+    - echo "cgroup v2 memory.max:"; cat /sys/fs/cgroup/memory.max 2>/dev/null || echo "n/a"
+    - echo "Node's own os.totalmem():"; node -p "os.totalmem()"
+    - npm ci
+    - npm run build
 
 # ─── changeset-release ───────────────────────────────────────────────────────
 # On push to develop or release/11.15.0: if changesets are pending, consumes
@@ -334,9 +306,6 @@ build:
 changeset-release:
   extends: .npm
   stage: release
-  # Needs node: the `sinequa` tag also lands on shell executors without it, so keep this job on
-  # the docker tag until it is adapted the same way as `build`.
-  tags: [docker]
   rules:
     - if: $CI_COMMIT_BRANCH =~ /^(develop|release\/11\.15\.0)$/ && $CI_PIPELINE_SOURCE == "push"
   # Serialises concurrent runs: two close pushes to develop would otherwise
