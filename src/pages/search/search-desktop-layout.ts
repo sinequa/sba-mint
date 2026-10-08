@@ -7,8 +7,7 @@ import { injectInlinePreviewBreakpoint } from "@core/composables/inject-inline-p
 import { SearchWithAutocompleteComponent } from "./search-with-autocomplete";
 import { TranslocoPipe } from "@jsverse/transloco";
 import { FiltersBarComponent } from "@sinequa/atomic-angular";
-import { ButtonComponent } from "@sinequa/galactik";
-import { FilterIcon } from "@sinequa/ui";
+import { ButtonComponent, FilterIcon } from "@sinequa/galactik";
 import { SearchActionsComponent } from "./search-actions";
 import { injectSearchLayoutState } from "./search-layout-state";
 import { cn } from "cn";

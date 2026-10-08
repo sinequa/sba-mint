@@ -1,6 +1,6 @@
 ---
 name: a11y-audit
-description: Audite l'accessibilité (WCAG 2.2 AA + ARIA) d'une page de Mint en pilotant un vrai Edge via CDP — scan axe-core, arbre d'accessibilité, parcours clavier, thèmes clair/sombre, reflow 320 px — puis classe chaque correctif entre l'app et les librairies (galactik / atomic-ui / atomic-angular). À déclencher quand on demande de « vérifier l'accessibilité / l'a11y / l'ARIA » d'une page, ou de rejouer l'audit après correction.
+description: Audite l'accessibilité (WCAG 2.2 AA + ARIA) d'une page de Mint en pilotant un vrai Edge via CDP — scan axe-core, arbre d'accessibilité, parcours clavier, thèmes clair/sombre, reflow 320 px — puis classe chaque correctif entre l'app et les librairies (galactik / atomic-angular). À déclencher quand on demande de « vérifier l'accessibilité / l'a11y / l'ARIA » d'une page, ou de rejouer l'audit après correction.
 argument-hint: "[route] (ex. /home, /search, /chat/new)"
 ---
 
@@ -33,7 +33,7 @@ La route à auditer, `/home` par défaut. Si l'utilisateur n'en donne pas, deman
   jetable — un Edge déjà ouvert sur le profil par défaut ignorerait le port de debug.
 - **Thème sombre** : classe `dark` sur `<html>`, synchronisée depuis les settings utilisateur
   (`src/app/app.component.ts:78`). Le script émule `prefers-color-scheme` **et** force la classe.
-- **Sources des librairies en local** : `C:\dev\atomic-angular/projects/{galactik,atomic-ui,atomic-angular}`.
+- **Sources des librairies en local** : `C:\dev\atomic-angular/projects/{galactik,atomic-angular}`.
 
 ## Procédure
 
@@ -73,7 +73,7 @@ Chaque violation doit être reliée à **son** composant, puis rangée dans un d
 | Seau | Où corriger | Indices |
 |---|---|---|
 | **Mint** | `src/components/**`, `src/app/**` | sélecteurs `app-*`, `widgets-*`, `search-*`, `sheet-previewer` |
-| **Librairies** | `C:\dev\atomic-angular/projects/…` | `SearchBar`, `Tabs`, `Sidebar`, `Dialog` → galactik ; `filters-bar`, widgets métier → atomic-angular ; icônes, `TooltipDirective` → atomic-ui |
+| **Librairies** | `C:\dev\atomic-angular/projects/…` | `SearchBar`, `Tabs`, `Sidebar`, `Dialog` → galactik ; `filters-bar`, widgets métier → atomic-angular ; icônes, `TooltipDirective` → galactik |
 | **Tiers** | contournement côté Mint uniquement | `@sinequa/assistant` (panneau de chat) |
 
 Vérifier dans quel dépôt vit réellement le composant (`grep` du sélecteur dans

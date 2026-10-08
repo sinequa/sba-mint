@@ -17,16 +17,6 @@ import {
   UserSettingsStore
 } from "@sinequa/atomic-angular";
 import {
-  MenuComponent,
-  MenuContentComponent,
-  MenuItemComponent,
-  MenuTriggerDirective,
-  SIDEBAR_REF,
-  SidebarItemDirective,
-  SubMenuComponent,
-  SwitchComponent
-} from "@sinequa/galactik";
-import {
   ArrowRightFromBracketIcon,
   ArrowUpRightFromSquareIcon,
   BreakpointObserverService,
@@ -38,14 +28,21 @@ import {
   FlagFrenchIcon,
   FlagGermanIcon,
   KeyIcon,
+  MenuComponent,
+  MenuContentComponent,
+  MenuItemComponent,
+  MenuTriggerDirective,
   MoonIcon,
   PaletteIcon,
+  SIDEBAR_REF,
+  SidebarItemDirective,
+  SubMenuComponent,
   SunBrightIcon,
-  TooltipDirective,
+  SwitchComponent,
   TrashIcon,
   UserIcon,
   UserSecretIcon
-} from "@sinequa/ui";
+} from "@sinequa/galactik";
 import { injectTabletBreakpoint } from "@core/composables/inject-tablet-breakpoint";
 import { injectCurrentUrl } from "@core/utils/routing";
 
@@ -79,8 +76,7 @@ const isSupportedLanguage = (value: string): value is SupportedLanguage => SUPPO
     TrashIcon,
     SubMenuComponent,
     MenuTriggerDirective,
-    SidebarItemDirective,
-    TooltipDirective
+    SidebarItemDirective
   ],
   templateUrl: "./sidebar-user-menu.html",
   providers: [provideTranslocoScope("user-menu")]

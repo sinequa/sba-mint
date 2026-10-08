@@ -239,15 +239,10 @@ exportés dans `public-api.ts` (`ToggleComponent`, `ToggleItemComponent`, `Toggl
 donnait comme non disponibles ("WIP") — ce n'est plus le cas, voir `docs/form/toggle.md` pour la
 documentation complète.
 
-## Note — collisions de noms avec atomic-ui
+## Note — Galactik est la seule lib de composants
 
-Certains noms existent **aussi** côté `atomic-ui`/legacy (autre lib, autre import), avec une
-implémentation différente : `Toggle`, `Input Group`, `Icon Button`, `Button Group`, `Split
-Button`, `Quantity`, `Form Field`, `Label`, `Bullet`, `Tooltip`, `Sidebar`, `Separator`,
-`Scrollbar`, ainsi que `Dropdown`/`Popover` (atomic-ui a son propre `Dropdown`/`Popover` sur
-`@sinequa/ui`, distinct du `PopoverDirective` de Galactik documenté ci-dessus). `Menu` en
-revanche est déjà 100 % migré vers Galactik — pas de doublon à ce sujet.
-
-**Pour tout nouveau travail, Galactik (`@sinequa/galactik`, Angular 22 + `@angular/aria`) est la
-cible.** En cas de doute sur un nom ambigu, vérifier le chemin d'import réellement utilisé avant
-de supposer qu'il s'agit de la version Galactik.
+Mint n'importe plus rien de `@sinequa/ui` (ni `atomic-angular`) : tout vient de `@sinequa/galactik`
+(Angular 22 + `@angular/aria`). Des noms comme `Toggle`, `Tooltip`, `Sidebar`, `Dropdown` ou
+`Popover` existent encore dans l'ancienne lib `@sinequa/ui`, avec une implémentation différente ;
+elle peut rester installée parce que `@sinequa/agent` la référence dans ses `.d.ts`. Ne jamais
+l'importer, et en cas de doute sur un nom ambigu vérifier le chemin d'import réellement utilisé.

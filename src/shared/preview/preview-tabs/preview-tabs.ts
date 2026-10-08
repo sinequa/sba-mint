@@ -3,9 +3,8 @@ import { Component, computed, DestroyRef, effect, inject, input, output, signal,
 import { TranslocoPipe } from "@jsverse/transloco";
 import { Article } from "@sinequa/atomic";
 import { CConverter, PreviewContentComponent, PREVIEW_ASSISTANT_COMPONENT, SelectionStore } from "@sinequa/atomic-angular";
-import { TabComponent, TabListComponent, TabPanelComponent, TabsComponent } from "@sinequa/galactik";
+import { CommentsIcon, SparklesIcon, SpinnerIcon, TabComponent, TabListComponent, TabPanelComponent, TabsComponent } from "@sinequa/galactik";
 // icons only — galactik does not export them yet (see GALACTIK_TOKENS_MIGRATION.md)
-import { CommentsIcon, SparklesIcon, SpinnerIcon } from "@sinequa/ui";
 
 export type PreviewTab = "summary" | "preview" | "discussion";
 

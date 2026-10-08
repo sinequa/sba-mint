@@ -2,8 +2,17 @@ import { Component, inject, Injector, input, model } from "@angular/core";
 import { TranslocoPipe } from "@jsverse/transloco";
 import { Article as A, error } from "@sinequa/atomic";
 import { AddToCollection, AppStore, EditLabels, SelectionStore } from "@sinequa/atomic-angular";
-import { ButtonComponent, MenuComponent, MenuContentComponent, MenuItemComponent, MenuTriggerDirective } from "@sinequa/galactik";
-import { EllipsisVerticalIcon, InboxIcon, PaperclipIcon, TagIcon } from "@sinequa/ui";
+import {
+  ButtonComponent,
+  EllipsisVerticalIcon,
+  InboxIcon,
+  MenuComponent,
+  MenuContentComponent,
+  MenuItemComponent,
+  MenuTriggerDirective,
+  PaperclipIcon,
+  TagIcon
+} from "@sinequa/galactik";
 import { QueryClient } from "@tanstack/angular-query-experimental";
 
 type Article = A & {
@@ -27,8 +36,7 @@ type Article = A & {
   ],
   template: `
     @let buttonLabel = "article.openMenu" | transloco;
-    <!-- galactik's button rather than the icon-button of @sinequa/ui: [iconOnly] is the equivalent
-         there, and it squares the button (w-6 at this size) so its radius-2xl closes into a circle.
+    <!-- galactik's button with [iconOnly] (the former icon-button): it squares the button (w-6 at this size) so its radius-2xl closes into a circle.
          size="sm" puts it at 24px — the size of the preview button right beside it, which this one
          did not match, and the 24×24 floor of WCAG 2.5.8. -->
     <button

@@ -31,7 +31,7 @@
     <!-- title on previewDialog.expand, not the bare `expand` key: that one does not exist in any
          i18n file, so transloco was echoing the key itself as the tooltip. -->
     <button variant="tertiary" size="md" [iconOnly]="true" [attr.title]="'previewDialog.expand' | transloco" (click)="onExpand()">
-      <!-- no equivalent icon in @sinequa/ui: ArrowsMaximizeIcon already stands for "zoom fit" in
+      <!-- no equivalent icon in galactik: ArrowsMaximizeIcon already stands for "zoom fit" in
            <preview-actions>, so this one stays inline. -->
       <svg class="size-(--icon-md) shrink-0" xmlns="http://www.w3.org/2000/svg" fill="currentColor" viewBox="0 0 256 256" aria-hidden="true">
         <path

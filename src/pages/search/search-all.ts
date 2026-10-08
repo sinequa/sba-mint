@@ -25,8 +25,7 @@ import {
   SelectionStore,
   UserSettingsStore
 } from "@sinequa/atomic-angular";
-import { BreakpointObserverService, ButtonComponent, RowGridComponent } from "@sinequa/galactik";
-import { FrownIcon, XMarkIcon } from "@sinequa/ui";
+import { BreakpointObserverService, ButtonComponent, FrownIcon, RowGridComponent, XMarkIcon } from "@sinequa/galactik";
 import { injectInfiniteQuery } from "@tanstack/angular-query-experimental";
 import { HeaderExtrasService } from "@core/services/header-extras.service";
 import { EXTRACT_SHORTCUT_LABEL_KEY, RECORD_CARD_SELECTOR, TOGGLE_EXTRACT_EVENT } from "@shared/cards/record/record-card";

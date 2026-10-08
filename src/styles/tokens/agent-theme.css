@@ -191,7 +191,7 @@ html.agent-theme {
   /* ── Sidebar interne du SettingsModal de la lib ────────────────────────────────────────────
      On relaie les variables applicatives de Mint (styles.css) plutôt que de redéfinir une palette.
      Le filtre compte doublement ici : `bg-sidebar` / `text-sidebar-foreground` sont aussi dans le
-     `cva` de `sidebar-group` (@sinequa/ui), donc les rendre vivantes globalement repeindrait la
+     `cva` de `sidebar-group` (ancienne sidebar), donc les rendre vivantes globalement repeindrait la
      sidebar de l'application. */
   --color-sidebar: var(--agt-gate, var(--sidebar));
   --color-sidebar-foreground: var(--agt-gate, var(--sidebar-foreground));

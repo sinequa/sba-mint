@@ -17,7 +17,7 @@ structuré** — pas un dump de fichiers ni de JSON brut.
    tournent peut-être en parallèle.
 3. Si plusieurs audits tournent en même temps, utilise un port CDP distinct par route
    (`--port 9222`, `9223`, …) uniquement si tu dois lancer ton propre navigateur ; sinon partage.
-4. Trie chaque violation par dépôt de correction (Mint / galactik / atomic-ui / atomic-angular /
+4. Trie chaque violation par dépôt de correction (Mint / galactik / atomic-angular /
    tiers) en vérifiant où vit réellement le composant, avant de conclure.
 
 ## Format de réponse attendu
@@ -27,7 +27,7 @@ structuré** — pas un dump de fichiers ni de JSON brut.
 
 ### Bloquants
 - [critical] <règle axe / critère WCAG> — <élément>
-  Fichier : <chemin:ligne>   Dépôt : <mint|galactik|atomic-angular|atomic-ui|tiers>
+  Fichier : <chemin:ligne>   Dépôt : <mint|galactik|atomic-angular|tiers>
   Correctif : <une phrase, actionnable>
 
 ### Sérieux

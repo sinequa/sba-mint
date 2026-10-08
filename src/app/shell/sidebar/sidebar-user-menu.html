@@ -2,8 +2,7 @@
   type="button"
   sidebarItem
   [menuTrigger]="userMenu"
-  [tooltip]="isCollapsed() ? (ariaLabel() ?? '') : ''"
-  tooltip-position="right"
+  [title]="isCollapsed() ? (ariaLabel() ?? '') : ''"
   class="rounded-(--radius-sm)"
   [attr.aria-label]="ariaLabel()">
   <ng-content />

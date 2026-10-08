@@ -1,7 +1,6 @@
 import { Component, computed, DestroyRef, inject } from "@angular/core";
 import { Router, RouterLink, RouterLinkActive } from "@angular/router";
 import { TranslocoPipe } from "@jsverse/transloco";
-import { TooltipDirective } from "@sinequa/ui";
 import {
   HomeIcon,
   MagnifyingGlassIcon,
@@ -24,8 +23,7 @@ import { WidgetsSidebarGroupComponent } from "@pages/widgets";
 
       <a
         sidebarItem
-        [tooltip]="isCollapsed() ? ('home' | transloco) : ''"
-        tooltip-position="right"
+        [title]="isCollapsed() ? ('home' | transloco) : ''"
         routerLink="/home"
         routerLinkActive
         [ariaCurrentWhenActive]="'page'"
@@ -36,8 +34,7 @@ import { WidgetsSidebarGroupComponent } from "@pages/widgets";
 
       <a
         sidebarItem
-        [tooltip]="isCollapsed() ? ('search' | transloco) : ''"
-        tooltip-position="right"
+        [title]="isCollapsed() ? ('search' | transloco) : ''"
         routerLink="/search"
         routerLinkActive
         [ariaCurrentWhenActive]="'page'"
@@ -64,7 +61,6 @@ import { WidgetsSidebarGroupComponent } from "@pages/widgets";
     RouterLinkActive,
     WidgetsSidebarGroupComponent,
     TranslocoPipe,
-    TooltipDirective,
     HomeIcon,
     MagnifyingGlassIcon
   ],

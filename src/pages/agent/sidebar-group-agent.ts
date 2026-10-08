@@ -2,7 +2,6 @@ import { ChangeDetectionStrategy, Component, computed, effect, inject } from "@a
 import { Router, RouterLink, RouterLinkActive } from "@angular/router";
 import { TranslocoPipe } from "@jsverse/transloco";
 import { AppStore, KeyboardShortcutsService } from "@sinequa/atomic-angular";
-import { TooltipDirective } from "@sinequa/ui";
 import { RobotIcon, SIDEBAR_REF, SidebarItemDirective, SidebarItemLabelDirective } from "@sinequa/galactik";
 import { injectCurrentUrl } from "../../core/utils/routing";
 import { NAV_SHORTCUTS } from "@core/navigation-shortcuts";
@@ -28,8 +27,7 @@ import { AGENT_INSTANCE_ID_VALUE } from "./agent.constants";
          (Pas de backtick dans ce commentaire : le gabarit est une chaîne à gabarit.) -->
     <a
       sidebarItem
-      [tooltip]="isCollapsed() ? agent : ''"
-      tooltip-position="right"
+      [title]="isCollapsed() ? agent : ''"
       routerLink="/chat/new"
       routerLinkActive
       [ariaCurrentWhenActive]="'page'"
@@ -45,16 +43,7 @@ import { AGENT_INSTANCE_ID_VALUE } from "./agent.constants";
     }
   }
   `,
-  imports: [
-    SidebarItemDirective,
-    SidebarItemLabelDirective,
-    TooltipDirective,
-    RouterLink,
-    RouterLinkActive,
-    TranslocoPipe,
-    RobotIcon,
-    AgentSidebarSlotComponent
-  ],
+  imports: [SidebarItemDirective, SidebarItemLabelDirective, RouterLink, RouterLinkActive, TranslocoPipe, RobotIcon, AgentSidebarSlotComponent],
   host: {
     class: "contents"
   }

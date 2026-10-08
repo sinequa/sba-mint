@@ -66,28 +66,24 @@ The nineteen other matches are legitimate and worth recognising, so nobody "fixe
 ## Icons, and the one system that renders
 
 There is **no `fa-` class in any template**, and FontAwesome is not a declared dependency. Every icon
-rendered comes from an SVG component in `@sinequa/ui`.
+rendered comes from an SVG component in `@sinequa/galactik`.
 
 The FontAwesome bundle is nevertheless still vendored and still imported, into a `vendor` CSS layer — which
 is why icon *fonts* work while the text font does not. That layer's position is load-bearing; see
 [Theming](../core/theming.mdx).
 
-## galactik over `@sinequa/ui`
+## galactik, not `@sinequa/ui`
 
-The direction is settled: galactik is the target for new work.
+The migration is done: Mint imports every component and icon from galactik, and nothing from
+`@sinequa/ui`. Keep it that way.
 
-<Callout type="warn" title="The migration cannot be completed from this repository">
+<Callout type="info" title="The package may still be installed">
 
-Of the seventy-nine `@sinequa/ui` symbols still in use, **sixty-five are icons** — and galactik's published
-package exports **no icon components at all**. Its sources contain 124 of them; its public API exports
-none.
+`@sinequa/agent`, installed by the postinstall, still references `@sinequa/ui` in its type declarations,
+so the package can remain in `node_modules`. That is a dependency of the agent library, not something
+Mint uses.
 
-So the remaining work is not Mint's. What is left beyond icons is thirteen symbols — the sidebar family,
-the resizable family, a separator, a tooltip — and those are precisely the ones the migration notes mark
-as absent from galactik.
-
-Nothing enforces the preference either: there is no restricted-import rule anywhere. It is a discipline,
-and a page that promised a completable migration would be lying.
+Nothing enforces the rule either: there is no restricted-import rule anywhere. It is a discipline.
 
 </Callout>
 

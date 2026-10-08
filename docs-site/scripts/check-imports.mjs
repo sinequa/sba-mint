@@ -35,7 +35,7 @@ const DOCS_DIR = join(REPO, "docs");
 const MODULES_DIR = join(REPO, "node_modules");
 
 /** Les librairies dont les exemples de cette documentation importent des symboles. */
-const PACKAGES = ["@sinequa/atomic", "@sinequa/atomic-angular", "@sinequa/ui", "@sinequa/galactik", "@sinequa/agent", "@sinequa/assistant"];
+const PACKAGES = ["@sinequa/atomic", "@sinequa/atomic-angular", "@sinequa/galactik", "@sinequa/agent", "@sinequa/assistant"];
 
 /** `mint/tutorial` est gele : ses exemples ne sont pas notre affaire pour l'instant. */
 const FROZEN = ["mint/tutorial"];
@@ -106,7 +106,7 @@ function resolveDeclaration(from, specifier) {
  *
  * Deux formes coexistent chez @sinequa, et il faut les deux : `@sinequa/atomic` publie un
  * barrel de `export * from "./x"` a resoudre en cascade, tandis que les paquets construits
- * par ng-packagr (atomic-angular, ui, galactik) publient un unique fichier aplati de
+ * par ng-packagr (atomic-angular, galactik) publient un unique fichier aplati de
  * 17 000 lignes termine par un seul `export { ... }`.
  */
 function exportsOf(file, seen = new Set()) {

@@ -3,8 +3,7 @@ import { Component, inject, signal, Type } from "@angular/core";
 import { toSignal } from "@angular/core/rxjs-interop";
 import { TranslocoPipe, TranslocoService } from "@jsverse/transloco";
 import { BookmarksComponent, CollectionsComponent, RecentSearchesComponent, SavedSearchesComponent } from "@sinequa/atomic-angular";
-import { TabComponent, TabListComponent, TabPanelComponent, TabsComponent } from "@sinequa/galactik";
-import { BookmarkIcon, HistoryIcon, InboxIcon, Separator, StarIcon, TooltipDirective } from "@sinequa/ui";
+import { BookmarkIcon, HistoryIcon, InboxIcon, StarIcon, TabComponent, TabListComponent, TabPanelComponent, TabsComponent } from "@sinequa/galactik";
 
 type HomeTab = {
   name: string;
@@ -74,7 +73,7 @@ const homeFeatures: HomeTab[] = [
  */
 @Component({
   selector: "widgets-tabs",
-  imports: [NgComponentOutlet, TranslocoPipe, TabsComponent, TabListComponent, TabComponent, TabPanelComponent, Separator, TooltipDirective],
+  imports: [NgComponentOutlet, TranslocoPipe, TabsComponent, TabListComponent, TabComponent, TabPanelComponent],
   template: `
     <!-- Titre de section, visuellement masqué : donne un point d'entrée à la navigation par
          en-têtes, que la page d'accueil n'offrait nulle part. -->
@@ -87,7 +86,7 @@ const homeFeatures: HomeTab[] = [
       <TabList class="flex w-full font-semibold" [selectedTab]="tabs()[0].name" [attr.aria-label]="sectionTitle()">
         @for (tab of tabs(); track tab.name) {
           @let label = tab.label | transloco;
-          <Tab tooltip="{{ label }}" [value]="tab.name" class="w-fit overflow-hidden" [attr.disabled]="tab.disabled ?? null">
+          <Tab [title]="label" [value]="tab.name" class="w-fit overflow-hidden" [attr.disabled]="tab.disabled ?? null">
             <ng-container *ngComponentOutlet="tab.icon" />
             <span class="truncate">{{ label }}</span>
           </Tab>
@@ -107,7 +106,7 @@ const homeFeatures: HomeTab[] = [
         }
       </div>
 
-      <Separator />
+      <div role="separator" class="h-px w-full shrink-0 bg-(--stroke-primary-light)"></div>
     </Tabs>
 
     <!-- Mobile view can be added here in the future -->

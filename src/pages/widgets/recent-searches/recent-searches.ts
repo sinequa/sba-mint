@@ -3,8 +3,7 @@ import { Router, RouterModule } from "@angular/router";
 import { provideTranslocoScope, TranslocoPipe, TranslocoService } from "@jsverse/transloco";
 import { getRelativeDate, notify } from "@sinequa/atomic";
 import { ApplicationService, SearchItem, TranslocoDateImpurePipe, UserSettingsStore } from "@sinequa/atomic-angular";
-import { ButtonComponent, RowGridComponent } from "@sinequa/galactik";
-import { HistoryIcon, TrashIcon } from "@sinequa/ui";
+import { ButtonComponent, HistoryIcon, RowGridComponent, TrashIcon } from "@sinequa/galactik";
 
 /** A row of the history grid: either a day heading, or one of that day's searches. */
 type HistoryRow = { kind: "day"; date: string } | { kind: "search"; search: SearchItem };
@@ -43,7 +42,7 @@ type HistoryRow = { kind: "day"; date: string } | { kind: "search"; search: Sear
               <!-- The row is a link, not a clickable container. It used to be the li itself, which
                    RouterLink made focusable with a tabindex but which a screen reader still
                    announced as a plain list item — and whose focus ring was removed by the dead
-                   ListItem cva of @sinequa/ui, pulled in silently by role="listitem". -->
+                   legacy ListItem cva, pulled in silently by role="listitem". -->
               <div class="group grid grid-cols-[1fr_min-content] items-center rounded-(--radius-xs) hover:bg-(--bg-primary-lighter)">
               <a
                 class="grid grid-cols-[auto_20%] items-center p-(--spacing-3xs) focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-(--stroke-focus)"
