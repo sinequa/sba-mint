@@ -9,7 +9,7 @@
 # Two runner facts this file depends on — both measured on the instance, not assumed:
 #   1. The shared runners expose BOTH docker and shell executors, all accepting
 #      untagged jobs. A shell runner ignores `image:` entirely and has no
-#      node/npm, so any job that runs `npm` must pin `tags: [sinequa]` (shell executor: jobs needing node run it through `docker run`) — the
+#      node/npm, so any job that runs `npm` must pin `tags: [sinequa]` (carried by docker AND shell executors; see `build`) — the
 #      `default:` below does this for everyone. Without it the very first
 #      pipeline of this project died on `npm: command not found`.
 #      The two jobs that need neither node nor npm (jira-check, changeset-check
@@ -273,31 +273,38 @@ build:
     # lowers the actual memory the build needs. Do not re-attempt another resource-limiting env var
     # here without new evidence — the pattern has repeated across two unrelated mechanisms.
     #
-    # The `sinequa` runner is a SHELL executor: `image:` is ignored and node is not installed on
-    # the host, so the build runs in a throwaway container started with the docker CLI.
-    # The project dir is bind-mounted and the container runs as the runner's own uid/gid, so no
-    # root-owned file is left behind in the build dir (it would break the runner's cleanup).
-    # Debian-based node image on purpose, not Alpine: the lockfile carries glibc native binaries
-    # (lightningcss, oxc...) and a musl image would need the -musl entries instead.
-    # These diagnostics stay: informational only, never fail the job.
+    # The `sinequa` tag is carried by BOTH executor types, and we cannot choose which one picks
+    # the job: a docker executor honours `image:` (node is there), a shell executor ignores it and
+    # has no node on the host. Run directly when node is available, otherwise through a
+    # throwaway container started with the docker CLI (project dir bind-mounted, runner's own
+    # uid/gid so no root-owned file is left in the build dir). Debian-based node image on
+    # purpose, not Alpine: the lockfile carries glibc native binaries (lightningcss, oxc...).
+    # The diagnostics stay: informational only, never fail the job.
     - |
-      docker run --rm --name "build-$CI_JOB_ID" \
-        --user "$(id -u):$(id -g)" \
-        -v "$CI_PROJECT_DIR:/app" -w /app \
-        -e HOME=/tmp -e CI \
-        -e npm_config_cache=/app/.npm \
-        -e http_proxy -e https_proxy -e no_proxy \
-        "$BUILD_IMAGE" bash -euc '
-          echo "--- container memory diagnostics ---"
-          free -h || true
-          echo "cgroup v2 memory.max:"; cat /sys/fs/cgroup/memory.max 2>/dev/null || echo "n/a"
-          echo "Node os.totalmem():"; node -e "console.log(require(\"os\").totalmem())"
-          npm ci
-          npm run build
-        '
-  # Safety net if the job is cancelled or times out while the container is still running.
-  # `--rm` already removes it on a normal exit. The image itself is the shared node image
-  # pulled by docker (not built here), so it is deliberately left in the host's layer cache.
+      BUILD_CMDS='
+        echo "--- memory diagnostics ---"
+        free -h || true
+        echo "cgroup v2 memory.max:"; cat /sys/fs/cgroup/memory.max 2>/dev/null || echo "n/a"
+        echo "Node os.totalmem():"; node -p "os.totalmem()"
+        npm ci
+        npm run build
+      '
+      if command -v node >/dev/null 2>&1; then
+        echo "node found on the runner (docker executor): building directly"
+        bash -euc "$BUILD_CMDS"
+      else
+        echo "no node on the runner (shell executor): building in a $BUILD_IMAGE container"
+        docker run --rm --name "build-$CI_JOB_ID" \
+          --user "$(id -u):$(id -g)" \
+          -v "$CI_PROJECT_DIR:/app" -w /app \
+          -e HOME=/tmp -e CI -e npm_config_cache=/app/.npm \
+          -e http_proxy -e https_proxy -e no_proxy \
+          "$BUILD_IMAGE" bash -euc "$BUILD_CMDS"
+      fi
+  # Shell-executor path only: safety net if the job is cancelled or times out while the container
+  # is still running (`--rm` already removes it on a normal exit). `|| true` covers the docker
+  # executor, which has no docker CLI. The image is the shared node image pulled by docker,
+  # not built here, so it is deliberately left in the host's layer cache.
   after_script:
     - docker rm -f "build-$CI_JOB_ID" 2>/dev/null || true
 
@@ -327,8 +334,8 @@ build:
 changeset-release:
   extends: .npm
   stage: release
-  # Needs node on the host: the `sinequa` runner is a shell executor without it, so keep
-  # this job on the docker runners until it is adapted the same way as `build`.
+  # Needs node: the `sinequa` tag also lands on shell executors without it, so keep this job on
+  # the docker tag until it is adapted the same way as `build`.
   tags: [docker]
   rules:
     - if: $CI_COMMIT_BRANCH =~ /^(develop|release\/11\.15\.0)$/ && $CI_PIPELINE_SOURCE == "push"
