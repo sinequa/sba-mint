@@ -5,6 +5,7 @@
     "atomic-scope",
     "atomic-notifications",
     "bootstrap-app",
+    "document-lang",
     "interceptors",
     "pipes",
     "utils",

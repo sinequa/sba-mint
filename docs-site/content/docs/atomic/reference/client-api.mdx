@@ -180,6 +180,7 @@ removed — so `client.api.query.search(query)` is `fetchQuery(query, ctx)`.
     <File name="userid(id) → Principal" />
     <File name="userids(ids) → Principal[]" />
     <File name="search({ offset, limit, search }, signal?) → SecurityPrincipalSearchResponse" />
+    <File name="byIds(userIds) → SecurityPrincipal[]" />
   </Folder>
   <Folder name="query" defaultOpen>
     <File name="search(query, audit?, intent?) → Result" />
@@ -214,7 +215,7 @@ removed — so `client.api.query.search(query)` is `fetchQuery(query, ctx)`.
     <File name="get · create · patch · deleteProperty" />
   </Folder>
   <Folder name="containers">
-    <File name="list · get · create · update · delete · listDocuments · deleteDocuments" />
+    <File name="list · get · create · update · delete · listDocuments · addDocuments · deleteDocuments · uploadStatus" />
   </Folder>
   <Folder name="password">
     <File name="change(next, current?) → ChangePasswordResponse" />

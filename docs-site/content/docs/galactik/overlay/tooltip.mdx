@@ -1,0 +1,277 @@
+---
+title: Tooltip
+description: A short description shown next to any element on hover and keyboard focus, placed in the top layer — the galactik replacement of the @sinequa/ui tooltip directive.
+icon: MessageSquareText
+---
+
+`TooltipDirective` (`[tooltip]`) shows a short text, or a template, next to the element it sits on. It opens on
+hover **and** on keyboard focus, closes on `Escape`, on blur and on scroll, and lets the pointer move onto the
+tooltip without closing it.
+
+<Callout title="Concept — a tooltip describes, it does not name">
+The host gets `aria-describedby` pointing at the tooltip **while it is open**. A screen reader reads the
+description after the element's own name, so an icon-only button still needs an `aria-label`: the tooltip is
+never its accessible name. Keep the text short — anything the user must read or interact with belongs in a
+[Popover](./popover.mdx) or a [Dialog](./dialog.mdx).
+</Callout>
+
+## Minimal example
+
+<CodeSample id="tooltip-basic" title="A tooltip on a button">
+
+<Lang value="angular">
+
+```ts title="sample.component.ts"
+import { Component } from "@angular/core";
+import { TooltipDirective } from "@sinequa/galactik";
+
+@Component({
+  selector: "sample-component",
+  imports: [TooltipDirective],
+  template: `
+    <button type="button" aria-label="Delete" tooltip="Delete this item" tooltipPosition="top">Delete</button>
+  `,
+})
+export class SampleComponent {}
+```
+
+</Lang>
+
+</CodeSample>
+
+## How it works
+
+```mermaid
+sequenceDiagram
+    participant U as User
+    participant H as Host with tooltip
+    participant D as TooltipDirective
+    participant P as tooltip-panel
+    U->>H: mouseenter or keyboard focus
+    H->>D: event, after showDelay
+    D->>P: createComponent, appended to body
+    P->>P: injectFloatingPanel, top layer, autoUpdate, flip, shift
+    D->>H: aria-describedby gets the panel id
+    U->>D: Escape, blur, scroll, press, or the pointer leaves
+    D->>P: destroy, listeners and aria-describedby removed
+```
+
+The panel is a `role="tooltip"` element created on demand — inside the closest `<dialog>` or `[popover]` when the host is in one (a modal dialog makes everything outside it `inert`, and a popover closes on a click outside of it: left on `body`, the tooltip could no longer be hovered or clicked), in `body` otherwise — and positioned by
+[`injectFloatingPanel`](./floating-panel.mdx) as a manual popover: it renders in the top layer, above a `<dialog>`
+and outside the clipping of any ancestor, with no `z-index`. Nothing listens on the document while the tooltip is
+closed — the `Escape` and `scroll` listeners are added when it opens and removed when it closes.
+
+A press on the host (`pointerdown`, `click`) closes the tooltip, and the focus that a press gives a button does
+not open it again: only a keyboard focus does.
+
+## Recipes
+
+### A template as the content
+
+Pass a `TemplateRef`, or declare an `<ng-template tooltip-content>` inside the host.
+
+<CodeSample id="tooltip-template" title="A tooltip with a template">
+
+<Lang value="angular">
+
+```ts title="sample.component.ts"
+import { Component } from "@angular/core";
+import { KbdComponent, TooltipContentDirective, TooltipDirective } from "@sinequa/galactik";
+
+@Component({
+  selector: "sample-component",
+  imports: [KbdComponent, TooltipContentDirective, TooltipDirective],
+  template: `
+    <button type="button" [tooltip]="help">Search</button>
+    <ng-template #help>Press <kbd>Ctrl</kbd> + <kbd>K</kbd></ng-template>
+
+    <button type="button" tooltip>
+      Filters
+      <ng-template tooltip-content><em>Narrow the results</em></ng-template>
+    </button>
+  `,
+})
+export class SampleComponent {}
+```
+
+</Lang>
+
+</CodeSample>
+
+### Delays, lifetime, and which event opens it
+
+<CodeSample id="tooltip-timing" title="Delays and events">
+
+<Lang value="angular">
+
+```ts title="sample.component.ts"
+import { Component } from "@angular/core";
+import { TooltipDirective } from "@sinequa/galactik";
+
+@Component({
+  selector: "sample-component",
+  imports: [TooltipDirective],
+  template: `
+    <button type="button" tooltip="Opens after 800 ms" [showDelay]="800">Slow</button>
+    <button type="button" tooltip="Gone after 2 s" [life]="2000">Short-lived</button>
+    <button type="button" tooltip="Closes the moment you leave" [autoHide]="false">Strict</button>
+    <button type="button" tooltip="Keyboard focus only" tooltipEvent="focus">Focus</button>
+  `,
+})
+export class SampleComponent {}
+```
+
+</Lang>
+
+</CodeSample>
+
+### Everything in one object
+
+`[tooltipOptions]` takes the same settings as the inputs. An input set on its own wins over the object.
+
+<CodeSample id="tooltip-options" title="tooltipOptions">
+
+<Lang value="angular">
+
+```ts title="sample.component.ts"
+import { Component } from "@angular/core";
+import { TooltipDirective, type TooltipOptions } from "@sinequa/galactik";
+
+@Component({
+  selector: "sample-component",
+  imports: [TooltipDirective],
+  template: `<button type="button" tooltip [tooltipOptions]="options">Save</button>`,
+})
+export class SampleComponent {
+  protected readonly options: TooltipOptions = {
+    tooltipLabel: "Saves the document",
+    tooltipPosition: "right",
+    showDelay: 300,
+  };
+}
+```
+
+</Lang>
+
+</CodeSample>
+
+### Driving it from code
+
+`exportAs="tooltip"` gives the instance: `show()`, `hide()` and the `isOpen` signal.
+
+<CodeSample id="tooltip-programmatic" title="Show and hide from code">
+
+<Lang value="angular">
+
+```ts title="sample.component.ts"
+import { Component } from "@angular/core";
+import { TooltipDirective } from "@sinequa/galactik";
+
+@Component({
+  selector: "sample-component",
+  imports: [TooltipDirective],
+  template: `
+    <button type="button" tooltip="Copied" #copied="tooltip" (click)="copied.show()">Copy</button>
+  `,
+})
+export class SampleComponent {}
+```
+
+</Lang>
+
+</CodeSample>
+
+## Options
+
+<TypeTable
+  type={{
+    tooltip: { type: "string | TemplateRef<unknown> | null | undefined", description: "The content. Empty or blank shows nothing." },
+    tooltipPosition: { type: "Placement", default: '"bottom"', description: "Where it goes. top, bottom, left, right, or any Floating UI placement (top-start…)." },
+    tooltipEvent: { type: '"hover" | "focus" | "both"', default: '"both"', description: "What opens it." },
+    showDelay: { type: "number", default: "0", description: "Milliseconds before it opens." },
+    hideDelay: { type: "number", default: "0", description: "Milliseconds before it closes once the pointer left. With autoHide, never below a short grace of 100 ms." },
+    life: { type: "number", default: "0", description: "Closes it after that many milliseconds, even if the host is still hovered. 0 = no limit." },
+    tooltipArrow: { type: "boolean", default: "true", description: "A small arrow pointing at the host, on the side that touches it (follows the flip). false removes it." },
+    tooltipOffset: { type: "number", default: "8", description: "Distance to the host, in pixels." },
+    autoHide: { type: "boolean", default: "true", description: "Stays open while the pointer is over the tooltip (WCAG 1.4.13). Off, it ignores the pointer." },
+    hideOnEscape: { type: "boolean", default: "true", description: "Closes on Escape, and keeps that Escape from also closing a dialog around it." },
+    escape: { type: "boolean", default: "true", description: "The content is text. false renders it as HTML, sanitized by Angular." },
+    tooltipDisabled: { type: "boolean", default: "false", description: "Turns it off. PrimeNG calls this disabled, which is the native attribute of a button." },
+    tooltipStyleClass: { type: "string", description: "Classes merged last into the tooltip's own." },
+    tooltipOptions: { type: "TooltipOptions", description: "All of the above in one object (tooltipLabel for the text, id for the element id)." },
+  }}
+/>
+
+The tooltip's width is capped by the `--tooltip-max-w` custom property (default `20rem`); set it on the host
+or on an ancestor.
+
+## Migration from @sinequa/ui
+
+The selector is the same, so a consumer moves with an import change — and cannot use both directives in one
+template. What changed, and why:
+
+| `@sinequa/ui` | `@sinequa/galactik` |
+| --- | --- |
+| Hover only | Hover **and** keyboard focus (`tooltipEvent`), `Escape` closes it |
+| No ARIA | `role="tooltip"` and `aria-describedby` while open |
+| `tooltip-position` | `tooltipPosition` (the old name still works) |
+| `tooltip-delay` (delay before hiding) | `hideDelay` (the old name still works) |
+| `tooltip-offset` | `tooltipOffset` (the old name still works) |
+| `tooltip-duration`, default 3000 | `life`, default 0 — **a tooltip no longer closes by itself** (the old name still works) |
+| No arrow | An arrow by default (`[tooltipArrow]="false"` removes it) |
+| `[strategy]` | Removed: always `fixed`, in the top layer |
+| `.tooltip` class styled by the application | Styled by the library, from galactik tokens |
+| Appended to the closest `<dialog>` or `body` | Always in the top layer, above dialogs |
+| `document` scroll listener never removed | Listeners live only while the tooltip is open |
+
+## Pitfalls
+
+<Accordions>
+
+<Accordion title="A tooltip does not appear on a disabled button">
+
+A disabled `<button>` receives no pointer events in most browsers, so nothing opens the tooltip. Put the
+directive on a wrapper element, or use `aria-disabled="true"` instead of `disabled`.
+
+</Accordion>
+
+<Accordion title="Pressing Escape closed the tooltip but I expected it to close my dialog too">
+
+By design: the first `Escape` dismisses the tooltip and is `preventDefault`-ed, so the native `cancel` of the
+`<dialog>` does not fire; a second `Escape` closes the dialog. Set `[hideOnEscape]="false"` to opt out.
+
+</Accordion>
+
+<Accordion title="The tooltip disappears before the pointer reaches it">
+
+With `autoHide` off the tooltip closes the moment the pointer leaves the host, so it cannot be hovered.
+Leave `autoHide` on (the default): a 100 ms grace lets the pointer cross the gap.
+
+</Accordion>
+
+<Accordion title="Tooltip text is read twice, or not at all">
+
+The tooltip is a *description*. If the element has no accessible name, add an `aria-label` (an icon-only
+button), and do not repeat the same text in both: a screen reader reads the name, then the description.
+
+</Accordion>
+
+<Accordion title="Not supported on this browser">
+
+The tooltip uses the native Popover API, like [Popover](./popover.mdx): Chrome 114+, Edge 114+, Safari 17+,
+Firefox 125+. Without it the tooltip is still positioned, but without the top layer.
+
+</Accordion>
+
+</Accordions>
+
+## What's next
+
+<Cards>
+  <Card title="Floating panel" href="./floating-panel.mdx">
+    The positioning helper the tooltip is placed with.
+  </Card>
+  <Card title="Popover" href="./popover.mdx">
+    For floating content the user must read or interact with.
+  </Card>
+</Cards>

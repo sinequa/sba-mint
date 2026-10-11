@@ -20,15 +20,14 @@ here works against a mock — the client, the guard and the query service all ma
 ### Install
 
 `@sinequa/atomic-angular` composes two lower-level libraries — `@sinequa/galactik` (presentation) and
-`@sinequa/atomic` (the framework-agnostic client) — plus `@sinequa/ui`, still required for the handful of
-components not yet migrated to `galactik`. All three are peer dependencies, alongside `@angular/aria`.
+`@sinequa/atomic` (the framework-agnostic client). Both are peer dependencies, alongside `@angular/aria`.
 
 <CodeSample id="start-install" title="Install the library and its peer dependencies">
 
 <Lang value="angular">
 
 ```bash title="terminal" partial
-npm install @sinequa/atomic-angular @sinequa/atomic @sinequa/galactik @sinequa/ui @angular/aria
+npm install @sinequa/atomic-angular @sinequa/atomic @sinequa/galactik @angular/aria
 ```
 
 </Lang>
@@ -36,8 +35,9 @@ npm install @sinequa/atomic-angular @sinequa/atomic @sinequa/galactik @sinequa/u
 </CodeSample>
 
 `chart.js`/`chartjs-chart-matrix` and `markdown-it` are also peer dependencies, but only needed if you use the
-Chart.js-based [data visualization components](../dataviz/index.mdx) or the preview's Markdown fallback —
-skip them otherwise.
+Chart.js-based [data visualization components](./dataviz/index.mdx) or the preview's Markdown fallback —
+skip them otherwise. Likewise `vanilla-calendar-pro`, with the `@sinequa/atomic-angular/styles/calendar.css`
+stylesheet, is only needed for the custom range of a [date facet](./filters/aggregation-date.mdx#set-up-the-calendar).
 
 </Step>
 
@@ -71,7 +71,7 @@ export const appConfig: ApplicationConfig = {
 
 `bootstrapApp()` resolves the authentication mode, signs the user in if a session already exists, and
 initializes the application's stores before the first view renders — see [Provide a
-client](../integration/atomic-client.mdx) and [Bootstrap the application](../integration/bootstrap-app.mdx)
+client](./integration/atomic-client.mdx) and [Bootstrap the application](./integration/bootstrap-app.mdx)
 for the full contract, including what to do when part of the configuration is only known at runtime.
 
 </Step>
@@ -108,8 +108,8 @@ export const routes: Routes = [
 
 `AuthGuard()` checks the session, loads the signed-in user, and — in `credentials` mode — redirects to
 change-password when the session's password has expired; it never guards `/login`/`/logout` themselves. See
-[Sign In](../auth/sign-in.mdx) for embedding the form outside a full page, and [Authentication
-flows](../auth/authentication-flows.mdx) for how the guard, the interceptor, sign-in and logout fit together
+[Sign In](./auth/sign-in.mdx) for embedding the form outside a full page, and [Authentication
+flows](./auth/authentication-flows.mdx) for how the guard, the interceptor, sign-in and logout fit together
 end to end.
 
 </Step>
@@ -169,8 +169,8 @@ export class SearchComponent {
 
 Clicking a value in the "Sources" facet applies a filter to the shared query state and re-runs the search on
 its own — nothing in `SearchComponent` has to react to that click by hand. See [Filtering
-results](../filters/aggregation.mdx) for facet types, controlled mode and custom item templates, and
-[Query](../results/query.mdx) for paging, running several queries in parallel, and telling a failed request
+results](./filters/aggregation.mdx) for facet types, controlled mode and custom item templates, and
+[Query](./results/query.mdx) for paging, running several queries in parallel, and telling a failed request
 apart from a genuine zero-match.
 
 </Step>
@@ -180,16 +180,16 @@ apart from a genuine zero-match.
 ## What's next
 
 <Cards>
-  <Card title="Authentication flows" href="../auth/authentication-flows.mdx">
+  <Card title="Authentication flows" href="./auth/authentication-flows.mdx">
     How the guard, the interceptor, sign-in and logout fit together end to end.
   </Card>
-  <Card title="Filtering results" href="../filters/aggregation.mdx">
+  <Card title="Filtering results" href="./filters/aggregation.mdx">
     Facet types, controlled mode, custom item templates, and every input and pitfall in depth.
   </Card>
-  <Card title="Provide a client" href="../integration/atomic-client.mdx">
+  <Card title="Provide a client" href="./integration/atomic-client.mdx">
     Configuration resolved at runtime, reading the client without redirecting, and serving a second backend.
   </Card>
-  <Card title="Query" href="../results/query.mdx">
+  <Card title="Query" href="./results/query.mdx">
     Paging, running several queries in parallel, and the result/failure contract in full.
   </Card>
 </Cards>

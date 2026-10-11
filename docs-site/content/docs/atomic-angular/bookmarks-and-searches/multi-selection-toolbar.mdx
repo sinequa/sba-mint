@@ -9,11 +9,9 @@ more than one document — add them all to a collection, export them, or (when t
 allows it) attach them to an AI overview. It reads the current selection from `SelectionStore` and needs
 nothing wired to know when to appear.
 
-<Callout title="Concept — SelectionStore vs. selection-history">
+<Callout title="Concept — the two kinds of selection">
 `SelectionStore` holds two independent things: the single currently-**open** article (`article`), and the
-**multi-selection** (`multiSelection`, an `Article[]`) the toolbar acts on. `SelectionHistoryService` is a
-third, separate concept — a back/forward stack over *single* article selections, used by the preview drawer,
-not by this toolbar.
+**multi-selection** (`multiSelection`, an `Article[]`) the toolbar acts on.
 </Callout>
 
 ## Minimal example

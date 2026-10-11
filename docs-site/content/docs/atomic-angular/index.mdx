@@ -20,15 +20,14 @@ to the backend directly — every network call goes through `@sinequa/atomic`.
 ## What this library is not
 
 `@sinequa/atomic-angular` never renders raw presentation markup of its own where an equivalent already exists
-in `@sinequa/galactik` — new code here composes `galactik` components rather than reinventing them. It also
-still depends on `@sinequa/ui` (an older presentation library, in the process of being replaced by `galactik`
-component by component) for the handful of components not yet migrated; see this repository's `ARCHITECTURE.md`
-for the current state of that migration.
+in `@sinequa/galactik` — new code here composes `galactik` components rather than reinventing them. It no
+longer depends on `@sinequa/ui`, the older presentation library `galactik` replaces; see this repository's
+`ARCHITECTURE.md` for the state of that migration.
 
 ## What's next
 
 <Cards>
-  <Card title="Getting started" href="./start/index.mdx">
+  <Card title="Getting started" href="./start.mdx">
     Install the library, connect a Sinequa client, and render a first authenticated search screen.
   </Card>
   <Card title="Filtering results" href="./filters/aggregation.mdx">

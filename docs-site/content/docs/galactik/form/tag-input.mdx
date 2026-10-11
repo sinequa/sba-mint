@@ -1,0 +1,138 @@
+---
+title: Tag Input
+description: A free-text field that turns what is typed into removable tags — comma or Enter adds one, Backspace removes the last, duplicates are ignored.
+icon: Tags
+---
+
+`TagInput` collects a list of short free-text labels — keywords, categories, e-mail addresses — in one field. The tags
+sit inside the field, before the text being typed. It reuses [`InputGroup`](./input.mdx)'s visual system (border,
+focus, disabled and error states) and shows each tag as a [`Tag`](../display/tag.mdx) with a remove button.
+
+For a choice among known options, with suggestions, use [`Autocomplete`](./autocomplete.mdx) instead: `TagInput`
+never proposes anything and accepts any text.
+
+## Minimal example
+
+<CodeSample id="tag-input-basic" title="A field of tags">
+
+<Lang value="angular">
+
+```ts title="sample.component.ts"
+import { Component, signal } from "@angular/core";
+import { TagInputComponent } from "@sinequa/galactik";
+
+@Component({
+  selector: "sample-component",
+  imports: [TagInputComponent],
+  template: `<TagInput aria-label="Tags" placeholder="Type a tag and press comma…" [(value)]="tags" />`,
+})
+export class SampleComponent {
+  tags = signal<string[]>(["design", "angular"]);
+}
+```
+
+</Lang>
+
+</CodeSample>
+
+## How it works
+
+`TagInput` is a signal forms `FormValueControl<string[]>`: bind it with `[(value)]`, or as a form field.
+
+<CodeSample id="tag-input-form" title="As a signal forms field">
+
+<Lang value="angular">
+
+```ts title="sample.component.ts"
+import { Component, signal } from "@angular/core";
+import { form, FormField, required } from "@angular/forms/signals";
+import { TagInputComponent } from "@sinequa/galactik";
+
+@Component({
+  selector: "sample-component",
+  imports: [TagInputComponent, FormField],
+  template: `
+    <form>
+      <TagInput
+        aria-label="Keywords"
+        [scheme]="keywords().touched() && keywords().invalid() ? 'error' : 'default'"
+        [formField]="keywordsForm.keywords" />
+    </form>
+  `,
+})
+export class SampleComponent {
+  private readonly model = signal({ keywords: [] as string[] });
+  protected readonly keywordsForm = form(this.model, path => required(path.keywords));
+  protected readonly keywords = this.keywordsForm.keywords;
+}
+```
+
+</Lang>
+
+</CodeSample>
+
+What typing does:
+
+- **The separator** (`,` by default; `separator=",;"` gives several) and **Enter** add the tag being typed. Enter never
+  submits the surrounding form.
+- A tag is trimmed. An empty one is ignored, and so is a duplicate **whatever its case** — the first spelling stays.
+- **Backspace** in an empty field removes the last tag. The remove button of a tag removes that one.
+- **Pasting** `a, b, c` (or one tag per line) adds three tags.
+- **Leaving the field** adds what is typed (`addOnBlur`, on by default), so a Save button never loses the last word.
+
+## Options
+
+<TypeTable
+  type={{
+    value: { type: "string[]", default: "[]", description: "The tags, in the order they were added (two-way binding). Also the FormValueControl<string[]> contract member." },
+    placeholder: { type: "string", default: '"Add a tag…"', description: "Shown only while there is no tag." },
+    separator: { type: "string", default: '","', description: "The character(s) that add the tag being typed, besides Enter." },
+    addOnBlur: { type: "boolean", default: "true", description: "Adds what is typed when the field loses focus." },
+    disabled: { type: "boolean", default: "false", description: "Disables the field and every remove button; dims the host." },
+    readonly: { type: "boolean", default: "false", description: "The tags stay visible but cannot be changed." },
+    scheme: { type: '"default" | "success" | "error"', default: '"default"', description: "The InputGroup colour scheme; error also sets aria-invalid on the field." },
+    size: { type: '"sm" | "md" | "lg"', default: '"md"', description: "The InputGroup size; the field grows past it when the tags wrap." },
+    "aria-label": { type: "string", description: "The accessible name of the group — what the tags are. Written on the element, as for SearchInput." },
+    addLabel: { type: "string", default: '"Add a tag"', description: "The accessible name of the typing field." },
+    removeLabel: { type: "string", default: '"Remove {tag}"', description: "The accessible name of a remove button; {tag} is replaced." },
+    addedLabel: { type: "string", default: '"{tag} added"', description: "Announced politely after an addition; {tag} is replaced." },
+    removedLabel: { type: "string", default: '"{tag} removed"', description: "Announced politely after a removal; {tag} is replaced." },
+  }}
+/>
+
+Methods: `commit()` adds what is typed and clears the field, `add(text)` and `remove(tag)` do what the keyboard does,
+and `focus()` moves the focus into the field.
+
+Nothing in the library translates: pass the five labels translated.
+
+## Pitfalls
+
+<Accordions>
+
+<Accordion title="The last word typed is lost when the form is submitted">
+
+`addOnBlur` covers a click on a Save button, which takes the focus first. A form that submits with the field still
+focused — Enter in *another* field, or a programmatic `submit()` — has to call `commit()` first:
+`viewChild(TagInputComponent).commit()`.
+
+</Accordion>
+
+<Accordion title="A label with a for attribute does not name the field">
+
+`[formField]` rewrites the `id` of the inner input, and the host is a group, not a control. Name the field with
+`aria-label` (and show the visible label next to it), as the examples do.
+
+</Accordion>
+
+</Accordions>
+
+## What's next
+
+<Cards>
+  <Card title="Autocomplete" href="./autocomplete.mdx">
+    The async, backend-searched sibling, always tag-based.
+  </Card>
+  <Card title="Tag" href="../display/tag.mdx">
+    The chip each tag is drawn with.
+  </Card>
+</Cards>

@@ -1,11 +1,11 @@
 ---
 title: Preview Header
-description: A collapsible metadata panel for a document preview — you provide the rows, the component owns only the collapsible shell and their two-column layout.
+description: A collapsible metadata panel for a document preview — you provide the rows, the component owns only the collapsible shell and their two-column (key | value) layout.
 icon: PanelTop
 ---
 
 `<preview-header>` is a collapsible container for document-preview details: a title, a toggle chevron, and a
-table body whose rows are entirely projected by the caller. It owns only the shell — which metadata fields to
+two-column table (key | value) whose rows are entirely projected by the caller. It owns only the shell — which metadata fields to
 show, and what renders them, is entirely up to the consuming app.
 
 ## Minimal example
@@ -64,12 +64,11 @@ This component has no outputs — it manages its own open/collapsed state intern
 
 <Accordions>
 
-<Accordion title="Setting display: none / hidden on a projected row does nothing visible">
+<Accordion title="A row shows a third column, or its value is misaligned">
 
-The `<table>` is deliberately wrapped in `<details>`/`<summary>` rather than toggled with a plain class,
-because `table` renders as `flex` in this design system's stylesheet, and CSS `hidden`/`display: none` does
-not combine with `flex` the way it would with the default `table` display. Toggle a row's presence with `@if`,
-not a hidden/visible class.
+The table is a native two-column table: every projected `<tr>` must contain exactly one `<th>` (the key) and
+one `<td>` (the value). A cell given a non-table `display` (for example `inline-flex` on the `<td>`) leaves the
+table layout and is rendered as an extra anonymous cell. Put the layout on a `<div>` inside the `<td>` instead.
 
 </Accordion>
 

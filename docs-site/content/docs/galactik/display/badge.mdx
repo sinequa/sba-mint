@@ -43,8 +43,7 @@ Neither variant carries any positioning of its own — gluing a badge onto anoth
 
 ```ts title="sample.component.ts"
 import { Component } from "@angular/core";
-import { AvatarComponent, AvatarImageComponent, AvatarFallbackComponent, BadgeComponent } from "@sinequa/galactik";
-import { CircleCheckIcon } from "@sinequa/galactik/icons";
+import { AvatarComponent, AvatarImageComponent, AvatarFallbackComponent, BadgeComponent, CircleCheckIcon } from "@sinequa/galactik";
 
 @Component({
   selector: "sample-component",
@@ -98,10 +97,10 @@ and the given name, so the icon and its chrome are announced as one meaningful u
 
 </Accordion>
 
-<Accordion title="Galactik icon import resolves to the wrong component, or not at all">
+<Accordion title="Galactik icon import resolves to the wrong component">
 
-The generated icon catalog (`CircleCheckIcon`, `BellIcon`, …) is published from `@sinequa/galactik/icons`, not
-from the main barrel. `@sinequa/ui` exports over a hundred icons under the **same class names** — in a file
+The generated icon catalog (`CircleCheckIcon`, `BellIcon`, …) is exported from the main `@sinequa/galactik` barrel, like
+every other component. `@sinequa/ui` exports over a hundred icons under the **same class names** — in a file
 importing from both libraries, alias the import or take every icon from a single source to avoid silently
 picking the wrong one.
 

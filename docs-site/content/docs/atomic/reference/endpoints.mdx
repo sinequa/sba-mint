@@ -205,6 +205,13 @@ running on the default client. See [The client](../core/client.mdx) for when eac
       returns: "SecurityPrincipalSearchResponse",
       note: "Paginated and cancellable — the one for a people picker.",
     },
+    {
+      endpoint: "POST api/v1/security.principal (userids)",
+      client: "principal.byIds(userIds)",
+      free: "fetchPrincipalsByIds",
+      returns: "SecurityPrincipal[]",
+      note: "Resolves `domain|id` identities to names. Empty input skips the request; unknown ids are absent.",
+    },
   ]}
 />
 
@@ -316,11 +323,25 @@ running on the default client. See [The client](../core/client.mdx) for when eac
       returns: "ContainerDocumentListResponse",
     },
     {
+      endpoint: "POST .../container/{id}/documents",
+      client: "containers.addDocuments(id, documents)",
+      free: "addContainerDocuments",
+      returns: "ContainerDocument[]",
+      note: "Attaches existing documents, no file transfer. Provisional contract.",
+    },
+    {
       endpoint: "DELETE .../container/{id}/documents",
       client: "containers.deleteDocuments(id, fileIds)",
       free: "deleteContainerDocuments",
       returns: "void",
       note: "409 while indexing.",
+    },
+    {
+      endpoint: "GET api/v2/document-upload/status",
+      client: "containers.uploadStatus({ containerId?, initiatedBy?, skip?, take? }, options?)",
+      free: "fetchUploadStatus",
+      returns: "UploadStatusResponse",
+      note: "Reports jobs, never documents. Pass `options.signal` to abandon a poll.",
     },
   ]}
 />

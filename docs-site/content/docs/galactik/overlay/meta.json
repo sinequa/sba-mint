@@ -1,5 +1,5 @@
 {
   "title": "Overlay",
-  "pages": ["dialog", "sheet", "menu", "popover"],
+  "pages": ["dialog", "sheet", "menu", "popover", "floating-panel", "tooltip"],
   "pagesIndex": "index"
 }

@@ -1,14 +1,13 @@
 ---
 title: Sidebar
-description: An app navigation panel — collapsible to an icon rail on desktop, a native-dialog drawer below the mobile breakpoint — with no rail, no nested submenus, and closed accessibility gaps.
+description: An app navigation panel — collapsible to an icon rail on desktop, a native-dialog drawer below the mobile breakpoint — with no rail and no nested submenus.
 icon: PanelLeft
 ---
 
 `Sidebar` is an app navigation panel: collapsible to icons on desktop, a native `<dialog>` drawer
-([`Sheet`](../overlay/sheet.mdx)) below the mobile breakpoint. It replaces `@sinequa/ui`'s shadcn-derived
-sidebar for the common case — no rail, no nested submenus, no skeleton loading — while closing accessibility
-gaps that component never did: a real focusable trigger, a genuinely modal mobile drawer, and item labels that
-stay in the accessibility tree once the panel goes icon-only.
+([`Sheet`](../overlay/sheet.mdx)) below the mobile breakpoint. It covers the common case — no rail, no nested
+submenus, no skeleton loading — with a real focusable trigger, a genuinely modal mobile drawer, and item labels
+that stay in the accessibility tree once the panel goes icon-only.
 
 ## Minimal example
 
@@ -26,8 +25,10 @@ import {
   SidebarItemDirective,
   SidebarItemLabelDirective,
   SidebarTriggerDirective,
+  PanelLeftIcon,
+  HouseIcon,
+  FileSearchIcon,
 } from "@sinequa/galactik";
-import { PanelLeftIcon, HouseIcon, FileSearchIcon } from "@sinequa/galactik/icons";
 
 @Component({
   selector: "app-shell",
@@ -259,18 +260,6 @@ An `InjectionToken<SidebarRef>` a `<Sidebar>` provides for anything projected in
 
 <Accordions>
 
-<Accordion title="Sidebar text and icons render in a color nearly identical to the background">
-
-A real regression, found while building this component: an app that still carries the previous
-`@sinequa/ui` sidebar's `:root { --sidebar: ...; }` block (typically hand-written, plain global CSS, not
-inside any `@layer`) leaks those values straight into this component's identically-named variables, silently
-overriding every default — CSS Cascade Layers make an unlayered declaration win over a layered one (which is
-what every Tailwind-generated utility class is, `var(--x,fallback)` included) regardless of specificity or
-source order. If a migration keeps both sidebars around for a transition period, scope the old one's `:root`
-block (or move it inside `@layer`) instead of leaving it global.
-
-</Accordion>
-
 <Accordion title="A Menu/Popover/Dialog projected into the sidebar opens toward the sidebar's own edge instead of out into the page">
 
 Fixed in the current component, but worth knowing why it happened: `<aside>` used to carry an
@@ -296,10 +285,9 @@ property through `var()` on element A, make sure it is declared on A itself or o
 
 <Accordion title="No lowercase/kebab-case alias for Sidebar itself">
 
-Unlike most galactik roots, `Sidebar` has no `sidebar`/`sidebar` lowercase alias — `@sinequa/ui` still ships a
+Unlike most galactik roots, `Sidebar` has no `sidebar`/`sidebar` lowercase alias — `@sinequa/ui` also exports a
 `SidebarComponent` whose selector is exactly `sidebar`, and two components matching the same element is a
-compile error. Use the exact `Sidebar` PascalCase tag; the alias can be added once that deprecated component
-is retired.
+compile error. Use the exact `Sidebar` PascalCase tag.
 
 </Accordion>
 

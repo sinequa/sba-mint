@@ -1,15 +1,5 @@
 {
   "title": "Preview",
-  "pages": [
-    "preview-content",
-    "preview-actions",
-    "preview-header",
-    "preview",
-    "text-chunk",
-    "select-article",
-    "open-article-on-ctrl-enter",
-    "child-marker",
-    "drawer"
-  ],
+  "pages": ["preview-content", "preview-actions", "preview-header", "preview", "text-chunk", "select-article", "open-article-on-ctrl-enter", "child-marker"],
   "pagesIndex": "index"
 }

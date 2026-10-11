@@ -47,6 +47,7 @@ export class SampleComponent {
     value: { type: "string", default: '""', description: "The search text (two-way binding). Also the FormValueControl<string> contract member." },
     placeholder: { type: "string", default: '"Search..."', description: "Placeholder text of the inner input." },
     disabled: { type: "boolean", default: "false", description: "Disables the field and dims the host." },
+    clearLabel: { type: "string", default: '"Clear search"', description: "Accessible name of the clear button. Nothing in the library translates: pass it translated." },
     hotkey: { type: "string", description: "Value written to aria-keyshortcuts — informational only, no global key listener is wired." },
   }}
 />
@@ -54,6 +55,16 @@ export class SampleComponent {
 ## Pitfalls
 
 <Accordions>
+
+<Accordion title="A test on input.disabled fails although the field is disabled">
+
+`disabled` is conveyed by ARIA, not by the native property: the inner `<input>` carries the combobox directive, which takes
+over `[disabled]` and exposes `aria-disabled="true"` and `readonly`, while the host is dimmed and ignores the pointer. The
+DOM `disabled` property stays `false`, and the field stays reachable with `Tab`. Assert on
+`input.getAttribute("aria-disabled")` instead. This follows the combobox pattern, which wants a disabled field to remain
+focusable; a native `disabled` would take it out of the tab order.
+
+</Accordion>
 
 <Accordion title="Pressing Enter doesn't submit anything">
 

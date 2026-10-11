@@ -51,8 +51,8 @@ flowchart TD
 ```
 
 Opening a bookmark from the list is a **search**, not a direct navigation to a stored document: `<bookmarks>`
-re-runs the query the bookmark was made from (`bookmark.queryName`), filtered to that document's id, and opens
-the first matching record in the drawer. When that query no longer returns the record — the source query was
+re-runs the query the bookmark was made from (`bookmark.queryName`), filtered to that document's id, and makes
+the first matching record the current article (`SelectionService.setCurrentArticle`). When that query no longer returns the record — the source query was
 removed from the app, say — it falls back to the app's default query before giving up and warning the user the
 bookmark looks outdated.
 

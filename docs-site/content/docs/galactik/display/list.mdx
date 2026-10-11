@@ -23,8 +23,10 @@ import {
   ListItemLeftDirective,
   ListItemIconDirective,
   ListItemTextComponent,
+  FileIcon,
+  ImageIcon,
+  UserIcon,
 } from "@sinequa/galactik";
-import { FileIcon, ImageIcon, UserIcon } from "@sinequa/galactik/icons";
 
 @Component({
   selector: "sample-component",
@@ -102,8 +104,8 @@ import {
   ListItemAvatarDirective,
   ListItemTextComponent,
   ListItemActionComponent,
+  TrashIcon,
 } from "@sinequa/galactik";
-import { TrashIcon } from "@sinequa/galactik/icons";
 
 interface User {
   id: string;
@@ -168,8 +170,9 @@ import {
   ListItemIconDirective,
   ListItemTextComponent,
   ListItemExpanderComponent,
+  FolderIcon,
+  FileIcon,
 } from "@sinequa/galactik";
-import { FolderIcon, FileIcon } from "@sinequa/galactik/icons";
 
 @Component({
   selector: "sample-component",
@@ -212,7 +215,7 @@ export class SampleComponent {
     value: { type: "V[]", default: "[]", description: "Selection model, bind with [(value)]. Always an array, even for single selection." },
     multi: { type: "boolean", default: "false", description: "Enables multiple selection." },
     selectionMode: { type: '"follow" | "explicit"', default: '"follow"', description: "follow: selection tracks keyboard focus. explicit: select only via click/Space." },
-    focusMode: { type: '"roving" | "activedescendant"', default: '"roving"', description: 'activedescendant keeps DOM focus on a host input (used by SearchSelect); the "focused" row is then exposed via data-active, not native :focus.' },
+    focusMode: { type: '"roving" | "activedescendant"', default: '"roving"', description: 'activedescendant keeps DOM focus on a host input (used by Autocomplete); the "focused" row is then exposed via data-active, not native :focus.' },
   }}
 />
 

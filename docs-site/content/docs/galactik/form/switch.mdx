@@ -34,10 +34,46 @@ export class SampleComponent {
 
 </CodeSample>
 
+## Accessible name
+
+A switch projects no content, so its inner input has no name unless you give it one. Both inputs below are
+applied to the `<input role="switch">`. Do not wrap the switch in a `<label>`: it already renders its own, and
+nested labels are invalid.
+
+<CodeSample id="switch-accessible-name" title="Naming a switch from a text or from a visible label">
+
+<Lang value="angular">
+
+```ts title="sample.component.ts"
+import { Component, signal } from "@angular/core";
+import { SwitchComponent } from "@sinequa/galactik";
+
+@Component({
+  selector: "sample-component",
+  imports: [SwitchComponent],
+  template: `
+    <switch aria-label="Debug mode" [(checked)]="debug" />
+
+    <switch aria-labelledby="notifications-label" [(checked)]="notifications" />
+    <span id="notifications-label">Notifications</span>
+  `,
+})
+export class SampleComponent {
+  debug = signal(false);
+  notifications = signal(true);
+}
+```
+
+</Lang>
+
+</CodeSample>
+
 ## Options
 
 <TypeTable
   type={{
+    "aria-label": { type: "string | undefined", description: "Accessible name of the inner input." },
+    "aria-labelledby": { type: "string | undefined", description: "Id of the element that names the inner input; takes precedence over aria-label." },
     checked: { type: "boolean", default: "false", description: "Two-way bindable on/off state." },
     size: { type: '"small" | "xsmall"', default: '"small"', description: '"xs" is also accepted, identical to "xsmall".' },
     disabled: { type: "boolean", default: "false", description: "Disables the control; usable as a bare attribute." },
