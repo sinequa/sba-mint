@@ -36,7 +36,9 @@
 /* Utilities shipped by the agent library itself: backdrop-glass, shadow-menu(-dark),
    animate-thinking-dot (its thinking dots), pmenu-scrollbar, plus two .sheet-portal rules. */
 @import "../node_modules/@sinequa/agent/css/utilities.css";
-@import "@sinequa/atomic-angular/styles/datepicker.css";
+/* The date facet's custom-range calendar (vanilla-calendar-pro, colors on galactik tokens). Before the
+   overrides and brand.css, so a deployment can restyle it through the `--vc-*` properties. */
+@import "@sinequa/atomic-angular/styles/calendar.css";
 /* third-party component overrides — angular cdk, and the Assistant chat (bootstrap classes,
    --ast-* theming). Was imported by theme.css, which is gone. */
 @import "./styles/overrides/styles.css";

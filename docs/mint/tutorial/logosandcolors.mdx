@@ -142,7 +142,6 @@ The Mint application allows you to change the colors of the Mint UI in the **the
   --ai-via: #f6339a;
   --ai-to: #ff8904;
 
-  --color-datepicker-today: var(--color-orange-300);
   --muted-foreground: var(--color-gray-600);
 
   --backdrop: oklch(from var(--foreground) l c h / 50%);
@@ -169,6 +168,12 @@ The Mint application allows you to change the colors of the Mint UI in the **the
   & ul {
     color-scheme: dark;
   }
+}
+
+/* The date facet's calendar reads its colors from --vc-* properties set on its own element,
+   so they are overridden there, not on :root. */
+date-range-calendar {
+  --vc-date-today-bg: var(--color-orange-300);
 }
 ...
 ```

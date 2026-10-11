@@ -3,12 +3,6 @@ import { bootstrapApplication } from "@angular/platform-browser";
 import { getState } from "@ngrx/signals";
 import { error, info, setGlobalConfig } from "@sinequa/atomic";
 import { UserSettingsStore } from "@sinequa/atomic-angular";
-// datepicker i18n https://mymth.github.io/vanillajs-datepicker/#/i18n
-import Datepicker from "vanillajs-datepicker/Datepicker";
-// @ts-expect-error: missing types
-import de from "vanillajs-datepicker/locales/de";
-// @ts-expect-error: missing types
-import fr from "vanillajs-datepicker/locales/fr";
 import agent from "../node_modules/@sinequa/agent/package.json";
 import atomic from "../node_modules/@sinequa/atomic/package.json";
 import atomicAngular from "../node_modules/@sinequa/atomic-angular/package.json";
@@ -16,8 +10,6 @@ import galactik from "../node_modules/@sinequa/galactik/package.json";
 import { AppComponent } from "./app/app";
 import { appConfig } from "./app/app.config";
 import { environment } from "./environments/environment";
-
-Object.assign(Datepicker.locales, fr, de);
 
 // Configures the client backing the whole application: `ATOMIC_CLIENT` resolves to it (app.config.ts
 // deliberately provides no client of its own), and `@sinequa/agent` / `@sinequa/assistant` read this

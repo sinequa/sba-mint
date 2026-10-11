@@ -4,12 +4,6 @@ import { getState } from "@ngrx/signals";
 import { error, info, setGlobalConfig, warn } from "@sinequa/atomic";
 import { initializeAadHttpClient } from "@sinequa/atomic/spfx";
 import { UserSettingsStore } from "@sinequa/atomic-angular";
-// datepicker i18n https://mymth.github.io/vanillajs-datepicker/#/i18n
-import Datepicker from "vanillajs-datepicker/Datepicker";
-// @ts-expect-error: missing types
-import de from "vanillajs-datepicker/locales/de";
-// @ts-expect-error: missing types
-import fr from "vanillajs-datepicker/locales/fr";
 import agent from "../node_modules/@sinequa/agent/package.json";
 import atomic from "../node_modules/@sinequa/atomic/package.json";
 import atomicAngular from "../node_modules/@sinequa/atomic-angular/package.json";
@@ -19,8 +13,6 @@ import { appConfig } from "./app/app.config";
 import { AAD_RESOURCE_URI, AAD_TOKEN_PROVIDER, type MintSpfxContext } from "./core/spfx/spfx-context";
 import { createMockSpfxContext } from "./core/spfx/spfx-context.mock";
 import { environment } from "./environments/environment";
-
-Object.assign(Datepicker.locales, fr, de);
 
 // Same single configuration object as the web build (see main.ts): `ATOMIC_CLIENT` resolves to the
 // client backing it, and the agent/assistant libraries read it directly. Completed below with the
