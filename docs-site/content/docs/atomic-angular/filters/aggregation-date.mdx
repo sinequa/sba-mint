@@ -44,23 +44,27 @@ exactly like the list and tree facets — rather than applying instantly. Clicki
 
 ### The custom range dialog
 
-Selecting `"custom-range"` opens `<aggregation-date-range-dialog>`, which renders one of two pickers —
-`<aggregation-date-dual-pickers>` (two independent calendars) or `<aggregation-date-custom-range>` (one
-range-aware calendar), chosen by its `useDateRange` input:
+Selecting `"custom-range"` opens `<aggregation-date-range-dialog>`: one calendar showing two months side by
+side, in which the range is picked and stays visible — both ends, and every day in between, with a hover
+preview while picking the second end. A first click sets the start, a second one closes the range (clicking an
+earlier day swaps the two), and a localized summary under the calendar reads the result back. Validating after a
+single click means **that day alone** (`from` and `to` are the same day); the dialog cannot pick an open-ended
+range.
 
 ```mermaid
 flowchart TD
     A["radio: custom-range"] --> B["dialog.open()"]
-    B --> C{"useDateRange?"}
-    C -->|"false"| D["dual pickers (From, To)"]
-    C -->|"true"| E["one range picker"]
-    D --> F["confirm() -> rangeSelected"]
-    E --> F
-    F --> G["form seeded, Apply revealed"]
+    B --> C["two-month calendar, pre-filled with the applied range"]
+    C --> D{"clicks?"}
+    D -->|"one"| E["that day alone (from = to)"]
+    D -->|"two"| F["range between the two days"]
+    E --> G["confirm() -> rangeSelected"]
+    F --> G
+    G --> H["form seeded, Apply revealed"]
 ```
 
-The pickers are destroyed and recreated on every open (`@if (isDialogOpen())`) — a projected datepicker keeps
-its previous selection otherwise, leaving a stale "From"/"To" behind from the last time the dialog was used.
+The calendar is destroyed and recreated on every open (`@if (isDialogOpen())`) — a projected calendar keeps
+its previous selection otherwise, leaving a stale range behind from the last time the dialog was used.
 
 ### Controlled vs. uncontrolled, and `emitOn`
 
@@ -176,9 +180,80 @@ providers: [{ provide: FILTER_DATE_ALLOW_CUSTOM_RANGE, useValue: false }];
   }}
 />
 
+## Set up the calendar
+
+The custom-range dialog renders its two-month calendar with [vanilla-calendar-pro](https://vanilla-calendar.pro).
+The calendar is internal to `<aggregation-date>` — there is no component to declare or provider to register —
+but the application owns two pieces of setup.
+
+**1. Install the peer dependency.**
+
+```bash title="terminal"
+npm install vanilla-calendar-pro
+```
+
+**2. Import the stylesheet once**, from the application's global stylesheet (not from a component: at 26 kB
+it would break the default `anyComponentStyle` budget).
+
+```css title="styles.css"
+@import "@sinequa/atomic-angular/styles/calendar.css";
+```
+
+It bundles vanilla-calendar-pro's layout and light theme with every color mapped onto galactik's semantic
+tokens, so the calendar follows the light/dark theme with no extra rule. It is a single flat file with no
+nested import: without a bundler that resolves package exports, link it instead.
+
+```html title="index.html"
+<link rel="stylesheet" href="node_modules/@sinequa/atomic-angular/styles/calendar.css" />
+```
+
+Nothing else to configure: month and weekday names, and the first day of the week, come from the browser's
+`Intl` API for the active Transloco language — no locale file to register.
+
+### Customize the colors
+
+Every color of the calendar is a `--vc-*` custom property set on the `date-range-calendar` element. Override
+the ones to change **after** the `@import`, with the same selector (or a more specific one to restyle a single
+page). Pointing them at galactik tokens keeps the light/dark switch for free; a raw color applies to both themes.
+
+```css title="styles.css"
+@import "@sinequa/atomic-angular/styles/calendar.css";
+
+date-range-calendar {
+  --vc-date-selected-bg: var(--bg-accent-base);
+  --vc-date-range-middle-bg: var(--bg-neutral-hovered);
+  --vc-date-range-middle-color: var(--font-neutral-base);
+}
+```
+
+| Property | Paints | Default |
+| --- | --- | --- |
+| `--vc-bg` / `--vc-color` | calendar surface and text | `--bg-neutral-white` / `--font-neutral-base` |
+| `--vc-date-selected-bg` / `--vc-date-selected-color` | both ends of the range | `--bg-primary-base` / `--font-neutral-white` |
+| `--vc-date-range-middle-bg` / `--vc-date-range-middle-color` | days between the ends | `--bg-primary-lighter` / `--font-primary-base` |
+| `--vc-date-hover-bg` / `--vc-date-hover-edge-bg` | preview while picking the second end | `--bg-primary-lighter` / `--bg-primary-light` |
+| `--vc-date-today-bg` / `--vc-date-today-color` | today | `--bg-primary-lighter` / `--font-primary-base` |
+| `--vc-date-disabled-color` | disabled days | `--font-neutral-disabled` |
+| `--vc-focus-outline-color` | keyboard focus ring | `--stroke-focus` |
+
+The full list (month/year grids, days outside the month…) is in the generated stylesheet, under the
+`date-range-calendar` rule at its end. Layout — sizes, spacing, radii — comes from vanilla-calendar-pro and is
+best left alone; the dialog sizes itself to the two months.
+
 ## Pitfalls
 
 <Accordions>
+
+<Accordion title="The custom range calendar shows up unstyled, or with cyan and red days">
+
+Unstyled — a bare grid of buttons with no layout: `@sinequa/atomic-angular/styles/calendar.css` is not
+imported. Add it to the global stylesheet ([Set up the calendar](#set-up-the-calendar)).
+
+Laid out but in vanilla-calendar-pro's own colors (cyan selection, red weekends): the application imports one of
+the library's stylesheets (`vanilla-calendar-pro/styles/index.css` or a theme) on top of — or instead of — ours.
+Remove it: ours already contains the layout, and its colors come from the galactik tokens.
+
+</Accordion>
 
 <Accordion title="hideWhenEmpty has no effect on a date facet">
 
