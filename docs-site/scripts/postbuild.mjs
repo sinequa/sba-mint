@@ -79,6 +79,11 @@ if (basePath !== "") {
       moved++;
     }
     rmSync(nested, { recursive: true, force: true });
+    // Base path a plusieurs segments (`/sba-mint/11.15.0`) : retire aussi les parents
+    // devenus vides, sinon un dossier `sba-mint/` vide traine dans l'artefact.
+    for (let dir = path.dirname(nested); dir !== OUT; dir = path.dirname(dir)) {
+      if (existsSync(dir) && (await readdir(dir)).length === 0) rmSync(dir, { recursive: true });
+    }
     console.log(`[postbuild] base path "${basePath}" : ${moved} fichier(s) remontes a la racine de l'artefact`);
   }
 }
@@ -292,6 +297,13 @@ function isServed(pathname) {
 // "aucun lien interne casse, aucun lien de page non resolu".
 const KNOWN_BROKEN = new Set([]);
 
+// Pages servies a COTE de cet artefact, ajoutees par l'assemblage du workflow
+// (.github/workflows/deploy-public.yml) : la page de choix de version, frere du dossier
+// de ce build (`/sba-mint/11.15.0/` -> `/sba-mint/versions/`). Absentes de build/client,
+// donc a exclure du controle. Vide sans base path : rien n'est alors assemble autour.
+const SIBLING_PAGES =
+  basePath === "" ? [] : [`${path.posix.dirname(basePath)}/versions`.replace(/^\/\//, "/")];
+
 /** Un protocole (`http:`, `data:`, `mailto:`) ou un lien protocol-relative. */
 function isExternal(href) {
   return href.startsWith("//") || /^[a-z][a-z0-9+.-]*:/i.test(href);
@@ -334,7 +346,10 @@ for (const rel of htmlFiles) {
       continue;
     }
 
-    const pathname = stripBase(raw.split("#")[0].split("?")[0]);
+    const target = raw.split("#")[0].split("?")[0];
+    if (SIBLING_PAGES.includes(target.replace(/\/$/, ""))) continue;
+
+    const pathname = stripBase(target);
     if (pathname === "" || isServed(pathname) || KNOWN_BROKEN.has(pathname)) continue;
     if (!broken.has(pathname)) broken.set(pathname, new Set());
     broken.get(pathname).add(rel);

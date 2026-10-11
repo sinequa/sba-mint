@@ -18,5 +18,5 @@ export const docsContentRoute = "/llms.mdx/docs";
 export const gitConfig = {
   user: "sinequa",
   repo: "sba-mint",
-  branch: "release/11.14.0"
+  branch: "release/11.15.0"
 };
