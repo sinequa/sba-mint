@@ -66,7 +66,7 @@ A dark variant is optional: the demo app keeps its dark-mode token overrides in 
 ## Render a first component
 
 A small form: an `Input` bound to a signal, and a `Button` that opens a confirmation `Dialog` before
-"submitting" — the same `createCallable`/`injectCallRef` pattern the [Dialog](../overlay/dialog.mdx) page
+"submitting" — the same `createCallable`/`injectCallRef` pattern the [Dialog](./overlay/dialog.mdx) page
 teaches in full.
 
 <CodeSample id="start-first-render" title="A name field, confirmed before it is saved">
@@ -183,7 +183,7 @@ export class NameFormComponent {
 </CodeSample>
 
 `provideCallable()` must be registered once in your application's providers for `ConfirmSave.call(...)` to
-work without passing an explicit injector — see the [Dialog](../overlay/dialog.mdx#options) page's Options
+work without passing an explicit injector — see the [Dialog](./overlay/dialog.mdx#options) page's Options
 section.
 
 </Step>
@@ -193,13 +193,13 @@ section.
 ## What's next
 
 <Cards>
-  <Card title="Dialog" href="../overlay/dialog.mdx">
+  <Card title="Dialog" href="./overlay/dialog.mdx">
     The full imperative call/result API this page's example only introduces.
   </Card>
-  <Card title="Select" href="../form/select.mdx">
+  <Card title="Select" href="./form/select.mdx">
     A single- or multiple-choice dropdown, the other half of most forms.
   </Card>
-  <Card title="Sidebar" href="../navigation/sidebar.mdx">
+  <Card title="Sidebar" href="./navigation/sidebar.mdx">
     A collapsible app navigation panel, for the shell around pages like this one.
   </Card>
 </Cards>

@@ -5,7 +5,7 @@ icon: MousePointerClick
 ---
 
 `[selectArticle]` selects an article when its host element is clicked or receives an Enter keypress, using one
-of four strategies. It supersedes the deprecated `[selectArticleOnClick]`.
+of three strategies.
 
 ## Minimal example
 
@@ -38,9 +38,9 @@ export class ResultRowComponent {
   type={{
     article: { type: "Partial<Article> | undefined", description: "Required. The article to select on click or Enter." },
     strategy: {
-      type: '"replace" | "stack" | "redirect" | "emit"',
+      type: '"replace" | "redirect" | "emit"',
       default: '"replace"',
-      description: '"stack" currently behaves identically to "replace" — see Pitfalls.',
+      description: '"replace" makes the article the current selection, "redirect" navigates to a preview route, "emit" only fires `selected`.',
     },
     redirectUrl: { type: "string", default: '"/preview"', description: 'The route to navigate to when strategy is "redirect" (appended with the article\'s id).' },
   }}
@@ -52,29 +52,11 @@ This directive has one output, `selected` (`OutputEmitterRef<void>`), emitted on
 
 <Accordions>
 
-<Accordion title='strategy="stack" does not stack anything'>
-
-`SelectionStrategy` still declares `"stack"` as a valid value, but `[selectArticle]`'s own click handler has no
-case for it — it falls through to the same code path as `"replace"`. Picking `"stack"` today silently behaves
-exactly like `"replace"`, with no error and no visual difference. Use `"replace"`, `"redirect"` or `"emit"` for
-now; treat `"stack"` as reserved rather than functional.
-
-</Accordion>
-
 <Accordion title='strategy="redirect" replaces the current selection instead of navigating, for some articles'>
 
 `"redirect"` only navigates when the article has an `id`. Without one, it falls back to `"replace"` — the same
 behavior as if no strategy were set at all. Make sure the `article` passed in actually carries an `id` before
 relying on the redirect.
-
-</Accordion>
-
-<Accordion title="Migrating from the deprecated [selectArticleOnClick]">
-
-`[selectArticleOnClick]`'s own default strategy was `"stack"` (opening into a stacked drawer panel) — a
-behavior `[selectArticle]` does not reproduce (see the first pitfall above). Set an explicit `strategy` when
-migrating rather than assuming the same default carries over; `[selectArticle]` also adds `"redirect"` and
-`"emit"`, neither of which the old directive supported.
 
 </Accordion>
 

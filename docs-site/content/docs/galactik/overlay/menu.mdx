@@ -298,6 +298,46 @@ export class SampleComponent {
 (`menu.popover.show()`/`.close()`/`.toggle()`/`.state()`), which is what makes this kind of imperative control
 possible.
 
+### Give another panel the Menu's look
+
+A panel that is not a `Menu` — a listbox of search results, a custom popover — can wear the same surface through the
+class helpers the `Menu` itself is built from: `menuPanelVariants()` (rounded, shadowed, padded panel),
+`menuItemVariants()` (a row, with hover, active and disabled states), `menuContentVariants()` and
+`menuSeparatorVariants()`. They only return class names; the behaviour — roles, keyboard, positioning — stays yours.
+
+<CodeSample id="menu-surface-variants" title="A results list that looks like a Menu">
+
+<Lang value="angular">
+
+```ts title="sample.component.ts"
+import { Component } from "@angular/core";
+import { menuItemVariants, menuPanelVariants } from "@sinequa/galactik";
+
+@Component({
+  selector: "sample-component",
+  template: `
+    <ul role="listbox" [class]="panel">
+      @for (person of people; track person) {
+        <li role="option" [class]="item">{{ person }}</li>
+      }
+    </ul>
+  `,
+})
+export class SampleComponent {
+  protected readonly people = ["Alice", "Bob", "Carol"];
+  protected readonly panel = menuPanelVariants({ class: "max-h-60 overflow-auto" });
+  protected readonly item = menuItemVariants();
+}
+```
+
+</Lang>
+
+</CodeSample>
+
+A row that is the current one is tinted like a hovered item: `data-active="true"` for the Menu's own roving items and for
+the options of an `@angular/aria` listbox (which mark the current row that way), `aria-selected="true"` for a listbox written
+by hand following the APG.
+
 ## Options
 
 <TypeTable

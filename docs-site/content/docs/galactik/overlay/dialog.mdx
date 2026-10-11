@@ -460,6 +460,12 @@ export class DialogCloseButtonDirective {
       description:
         "Explicit aria-labelledby override, on DialogContent. Without it, DialogContent falls back to the id published by a projected DialogTitle.",
     },
+    closeLabel: {
+      type: "string",
+      default: '"Close"',
+      description:
+        "Accessible name of the built-in close button. Set on the <dialog>, it names the button of every DialogHeader inside — the default header included. Set on a DialogHeader, it wins over the dialog's. The icon is decorative, so this label is the button's only name — translate it.",
+    },
     class: {
       type: "string",
       description: "Additional CSS classes, merged via cn(). Available on every slot.",
@@ -508,6 +514,18 @@ dialog body resets on every reopen.
 
 For state that should survive a close/reopen cycle, lift it above the dialog (a parent component field, a
 service) rather than holding it in a component that only exists while the dialog is open.
+
+</Accordion>
+
+<Accordion title="The close button is announced in English in a translated application">
+
+The built-in close button is named by `closeLabel`, which defaults to the English `"Close"` — the library
+translates nothing. Set it **once on the `<dialog>`** and every `DialogHeader` inside inherits it, including the
+default header a `<dialog>` renders when you project no `DialogContent`:
+`<dialog closeLabel="Fermer">`. A `DialogHeader` that sets its own `closeLabel` keeps it.
+
+(A dialog with no `DialogTitle` has no accessible name whichever header it uses: project a titled
+`DialogContent` rather than relying on the default one.)
 
 </Accordion>
 
@@ -565,7 +583,7 @@ one; do not mix imports from `@sinequa/ui` and `@sinequa/galactik` in the same f
   <Card title="@sinequa/galactik overview" href="../index.mdx">
     What this library is, what it deliberately does not do, and how it relates to atomic-angular.
   </Card>
-  <Card title="Getting started" href="../start/index.mdx">
+  <Card title="Getting started" href="../start.mdx">
     Install the library and set up the tokens every component, Dialog included, renders from.
   </Card>
 </Cards>

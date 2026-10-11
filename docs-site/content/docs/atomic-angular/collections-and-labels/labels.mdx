@@ -60,7 +60,7 @@ flowchart TD
     Field -- "article[labelsField] = labels" --> Article[["bound article, via [(article)]"]]
 ```
 
-`MultiSelectLabelsComponent` wraps a `galactik` `<SearchSelect>` — suggestions come from
+`MultiSelectLabelsComponent` wraps a `galactik` `<Autocomplete>` — suggestions come from
 `client.api.labels.get(query, isPublic)`, and picking or removing a label calls
 `client.api.labels.add`/`remove` directly (not through `LabelService`, which exists mainly for the bulk and
 rights-checking operations used elsewhere).

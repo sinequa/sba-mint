@@ -79,23 +79,6 @@ TestBed.configureTestingModule({
 
 </Accordion>
 
-<Accordion title="Migrating from @sinequa/ui, the mobile state was stale right after injection">
-
-That was a real behavioural difference in the deprecated `@sinequa/ui` copy, not something to work around
-here: it reported `false` until a render happened, and never corrected itself when first injected after the
-last render — only a resize fixed it. This service's constructor-time read does not have that gap; the change
-needed migrating is only the import path.
-
-</Accordion>
-
-<Accordion title="An app still importing both @sinequa/ui and @sinequa/galactik sees two listeners">
-
-The `@sinequa/ui` copy is deprecated but still exported, because `SidebarService` in that package injects it.
-Until it is gone, an application reading both packages holds two instances observing the same media query —
-two listeners, never two different answers, so this is a performance concern rather than a correctness one.
-
-</Accordion>
-
 </Accordions>
 
 ## What's next

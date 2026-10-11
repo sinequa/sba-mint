@@ -252,6 +252,7 @@ Three calls touch principals, and they are not interchangeable:
 |---|---|---|
 | `principal.search` | `security.principal` | **Search-as-you-type.** Paginated, cancellable, users and groups. |
 | `principal.list` | `principal/list` | Browsing, with `isuser`/`isgroup` filters. Different response shape. |
+| `principal.byIds` | `security.principal` | Resolving `domain\|id` identities (a container's owners/readers) to names. |
 | `principal.userid(s)` | `principal?action=userid` | Resolving identifiers you already hold. |
 
 For a picker, `search` is the one: it is the only one with pagination and an `AbortSignal`.

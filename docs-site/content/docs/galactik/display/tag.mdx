@@ -42,8 +42,7 @@ label, sized automatically through the `.tag-icon` slot class:
 
 ```ts title="sample.component.ts"
 import { Component } from "@angular/core";
-import { TagComponent } from "@sinequa/galactik";
-import { CircleCheckIcon } from "@sinequa/galactik/icons";
+import { TagComponent, CircleCheckIcon } from "@sinequa/galactik";
 
 @Component({
   selector: "sample-component",
@@ -62,6 +61,48 @@ export class SampleComponent {}
 
 </CodeSample>
 
+### Removable tags
+
+A tag the user can take away carries a `tag-remove` after its label: a real `<button>` (Tab to reach it, Enter or Space
+to activate it) named after the tag, with an `removed` event.
+
+<CodeSample id="tag-removable" title="A list of removable tags">
+
+<Lang value="angular">
+
+```ts title="sample.component.ts"
+import { Component, signal } from "@angular/core";
+import { TagComponent, TagRemoveComponent } from "@sinequa/galactik";
+
+@Component({
+  selector: "sample-component",
+  imports: [TagComponent, TagRemoveComponent],
+  template: `
+    @for (tag of tags(); track tag) {
+      <tag scheme="grey" size="xs">
+        {{ tag }}
+        <tag-remove [aria-label]="'Remove ' + tag" (removed)="remove(tag)" />
+      </tag>
+    }
+  `,
+})
+export class SampleComponent {
+  protected readonly tags = signal(["design", "angular", "tokens"]);
+
+  protected remove(tag: string) {
+    this.tags.update(tags => tags.filter(t => t !== tag));
+  }
+}
+```
+
+</Lang>
+
+</CodeSample>
+
+`TagInput`, the principal picker's chips and `Autocomplete`'s chips all use it. It is an element with its own button, not an
+attribute on yours: a component that imports `ButtonComponent` (which matches every `button` of its template) would
+otherwise restyle it.
+
 ## Options
 
 <TypeTable
@@ -72,6 +113,16 @@ export class SampleComponent {}
   }}
 />
 
+`<tag-remove>`:
+
+<TypeTable
+  type={{
+    "aria-label": { type: "string", description: "Required. What the button removes (\"Remove design\"): an icon alone names nothing. Nothing in the library translates, so pass it translated and bind it as [aria-label]." },
+    disabled: { type: "boolean", default: "false", description: "The button stays in place and removes nothing." },
+    removed: { type: "void", description: "Output. Fires on a click, Enter or Space. The click does not bubble, so a handler on the field around the tags is not triggered." },
+  }}
+/>
+
 ## Pitfalls
 
 <Accordions>
@@ -79,7 +130,7 @@ export class SampleComponent {}
 <Accordion title="A removable/dismissible tag list doesn't build on Tag alone">
 
 `Tag` has no click handler, no `disabled` state, and no built-in remove/close button — it is read-only by
-design. For a removable tag list backed by search/selection state, reach for `SearchSelect`, which renders its
+design. For a removable tag list backed by search/selection state, reach for `Autocomplete`, which renders its
 applied values as `Tag`s internally and exposes the removal outputs; don't try to bolt dismiss behavior onto a
 bare `Tag`.
 

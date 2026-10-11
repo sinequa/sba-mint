@@ -66,6 +66,9 @@ state (`role="combobox"`, `aria-expanded`, `aria-haspopup="listbox"` on the trig
 positioned with `@floating-ui/dom` (`offset(4)`, `flip()`, `shift({ padding: 8 })`), its width bound to the
 trigger's, and reopening it scrolls the current selection into view automatically.
 
+The row under the mouse becomes the active row (`pointermove` on the `ngListbox`, via `activateOnHover`), so only one
+row is highlighted at a time and the arrow keys carry on from it; a still pointer under a scrolling list changes nothing.
+
 **Single vs. multiple** only changes the shape of `value` and whether the popup closes on pick: single mode
 (default) is `TOption | null` and closes the popup once a choice is made; `multiple` makes `value` an array,
 keeps the popup open across picks, and shows a check mark via the option template's `selected` context.
@@ -246,6 +249,12 @@ export class SortSelectComponent {
     placement: { type: "Placement (@floating-ui/dom)", default: '"bottom-start"', description: "Popup placement relative to the trigger." },
     key: { type: "(option: TOption) => unknown", default: "(option) => option", description: "Comparable identity of an option. Required for object options." },
     label: { type: "(option: TOption) => string", default: "(option) => String(option)", description: "Text label for typeahead and the default templates." },
+    fieldLabel: { type: "string", description: "Visible label above the trigger. It also names the default trigger and the popup's list: the trigger reads “<fieldLabel>, <value>”." },
+    "aria-label": {
+      type: "string",
+      description:
+        "Accessible name when there is no visible fieldLabel (a compact sort selector, say). Bound as aria-label=\"…\" or [aria-label]=\"expr\" — translate it. Ignored with a custom [selectTrigger], whose name is yours.",
+    },
     disabled: { type: "boolean", default: "false", description: "Disables the default trigger. Ignored with a custom [selectTrigger]." },
     noOptionsText: { type: "string", default: '"No options"', description: "Text shown in place of the list when options is empty." },
   }}
@@ -254,6 +263,23 @@ export class SortSelectComponent {
 ## Pitfalls
 
 <Accordions>
+
+<Accordion title="A select with no label is announced as its value alone">
+
+With neither `fieldLabel` nor `aria-label`, the default trigger has no accessible name beyond its own text — a
+screen reader says “Apple”, with no hint of what is being chosen. Give every select one of the two. The default
+trigger is then named `aria-labelledby` the label first and itself second (“Fruit, Apple”), so the current value
+stays part of the announcement; a native `<label for>` would not do that, since it replaces a button's content in
+the name. The popup's list carries the same name.
+
+A rich label that `fieldLabel` cannot express goes in a projected `.select-label` element, with
+`SelectLabelDirective` in the `imports` of the declaring component: the directive gives the element an id and the
+select names the trigger and the list from it (the projected label wins over `fieldLabel`). Without the directive
+the element is painted but is not part of the accessible name.
+
+One limit: a projected `[selectTrigger]` gets no automatic name — put an `aria-label` or `aria-labelledby` on it.
+
+</Accordion>
 
 <Accordion title="A signal-forms field reports NG01902 (orphan field) after clearing a select">
 
@@ -285,10 +311,10 @@ of the default-trigger inputs apply anymore.
 ## What's next
 
 <Cards>
-  <Card title="Search Select" href="./search-select.mdx">
+  <Card title="Autocomplete" href="./autocomplete.mdx">
     The async, backend-searched sibling of Select — same look, always multi-selection, always tag-based.
   </Card>
-  <Card title="Getting started" href="../start/index.mdx">
+  <Card title="Getting started" href="../start.mdx">
     Install galactik and set up its design tokens.
   </Card>
 </Cards>

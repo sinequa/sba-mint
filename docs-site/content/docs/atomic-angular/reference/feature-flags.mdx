@@ -93,7 +93,7 @@ what makes the tool suitable for testing a behavior without touching the deploym
     },
     allowChatDrawer: {
       type: "boolean",
-      description: "Inert — editable in this dialog, but nothing in the library reads this key to gate the assistant chat drawer.",
+      description: "Deprecated and inert — it gated the chat of the removed drawer. No longer listed in the dialog's catalog: it only shows up there, as an extra flag, when the stored configuration still carries it. Drop it from your configuration.",
     },
     expandPreview: {
       type: "boolean",
@@ -124,8 +124,8 @@ what makes the tool suitable for testing a behavior without touching the deploym
 
 <Accordion title="Toggling a flag in the editor changes nothing in the running app">
 
-Check it against the tables above first: `editablepartition`, `advancedSearch`, `allowChatDrawer` and
-`expandPreview` are all editable here because they exist in the `CFeatures` type, but no consumer in this
+Check it against the tables above first: `editablepartition`, `advancedSearch` and `expandPreview` are
+all editable here because they exist in the `CFeatures` type, but no consumer in this
 library reads them — toggling them only changes the stored configuration value, with no observable effect.
 This was confirmed by searching the library's sources for a reader of each key, not assumed from the name.
 

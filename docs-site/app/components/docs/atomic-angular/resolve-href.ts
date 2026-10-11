@@ -49,18 +49,14 @@ function normalize(path: string): string {
  * @param pages - Every page the host knows about.
  * @returns The resolved URL, or the href unchanged when it is not a relative page link.
  */
-export function resolveHref(
-  href: string,
-  fromPath: string,
-  pages: readonly PageRef[],
-): string {
+export function resolveHref(href: string, fromPath: string, pages: readonly PageRef[]): string {
   // Absolute, external and pure anchors are already what they need to be.
   if (!href.startsWith(".")) return href;
 
   const [path, anchor] = href.split("#");
   const target = normalize(`${parentOf(fromPath)}/${path}`);
 
-  const found = pages.find((page) => page.path === target);
+  const found = pages.find(page => page.path === target);
 
   // Unresolved is returned as-is rather than guessed at: a broken link should look
   // broken, and `scripts/check-links.mjs` is what catches it before publication.

@@ -1,0 +1,5 @@
+{
+  "title": "Document workspaces",
+  "pages": ["workspaces-shell", "list-and-detail", "upload-documents", "share-a-workspace", "preview-a-document", "save-to-workspace", "custom-elements"],
+  "pagesIndex": "index"
+}
