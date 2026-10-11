@@ -39,8 +39,7 @@
 /* The date facet's custom-range calendar (vanilla-calendar-pro, colors on galactik tokens). Before the
    overrides and brand.css, so a deployment can restyle it through the `--vc-*` properties. */
 @import "@sinequa/atomic-angular/styles/calendar.css";
-/* third-party component overrides — angular cdk, and the Assistant chat (bootstrap classes,
-   --ast-* theming). Was imported by theme.css, which is gone. */
+/* third-party component overrides — angular cdk. Was imported by theme.css, which is gone. */
 @import "./styles/overrides/styles.css";
 /* App-owned defaults (sidebar, tooltip, logo fallbacks, agent gap-fillers) — see the file itself. */
 @import "./styles/tokens/app-defaults.css";
@@ -58,9 +57,6 @@
 @source "../node_modules/@sinequa/galactik";
 @source "../node_modules/@sinequa/atomic-angular";
 @source "../node_modules/@sinequa/agent";
-/* the Assistant markup uses plenty of plain Tailwind class names: scanning it lets Tailwind emit
-   them, so styles/overrides/bootstrap-to-tailwind.css only has to cover real Bootstrap classes */
-@source "../node_modules/@sinequa/assistant";
 
 *,
 *::before,
@@ -83,15 +79,6 @@ html:has(.sheet-portal[open]) {
 body {
   font-family: "Hanken Grotesk", sans-serif;
   position: relative;
-}
-
-@layer utilities {
-  /* Reserves the scrollbar's width whether it is showing or not, so content does not shift
-     sideways when a list grows past its container. Tailwind has no equivalent; this utility used
-     to live in theme.css and is still referenced (assistant.layout.ts). */
-  .scrollbar-stable {
-    scrollbar-gutter: stable;
-  }
 }
 
 @layer components {

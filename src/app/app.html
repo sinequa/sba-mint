@@ -55,7 +55,7 @@
           [aria-label]="'toggleSidebar' | transloco">
           <PanelLeftIcon />
         </button>
-        <!-- Lets a page project its own content into this header (e.g. /assistant's panel toggle),
+        <!-- Lets a page project its own content into this header (e.g. a page's panel toggle),
              since this header has no other extension point. See HeaderExtrasService. -->
         <ng-container *ngTemplateOutlet="headerExtras.template()" />
       </header>

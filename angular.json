@@ -35,7 +35,7 @@
               "base": "dist/sinequa-mint",
               "browser": ""
             },
-            "allowedCommonJsDependencies": ["prismjs", "@messageformat/core", "lodash", "is-buffer", "extend", "@flowjs/flow.js", "@statelyai/inspect"],
+            "allowedCommonJsDependencies": ["@messageformat/core", "lodash", "is-buffer", "extend", "@statelyai/inspect"],
             "index": "src/index.html",
             "browser": "src/main.ts",
             "polyfills": ["src/polyfills.js"],
@@ -50,11 +50,7 @@
                 "output": "preview/"
               }
             ],
-            "styles": [
-              "src/styles.css",
-              { "input": "src/assets/preview.css", "inject": false },
-              { "input": "node_modules/prismjs/themes/prism-okaidia.css", "bundleName": "highlight" }
-            ],
+            "styles": ["src/styles.css", { "input": "src/assets/preview.css", "inject": false }],
             "scripts": []
           },
           "configurations": {
@@ -76,17 +72,6 @@
                 {
                   "replace": "src/environments/environment.ts",
                   "with": "src/environments/environment.production.ts"
-                }
-              ]
-            },
-            "assistant": {
-              "optimization": false,
-              "extractLicenses": false,
-              "sourceMap": true,
-              "fileReplacements": [
-                {
-                  "replace": "src/environments/environment.ts",
-                  "with": "src/environments/environment.assistant.ts"
                 }
               ]
             },
@@ -163,11 +148,6 @@
           "configurations": {
             "production": {
               "buildTarget": "sinequa-mint:build:production"
-            },
-            "assistant": {
-              "buildTarget": "sinequa-mint:build:assistant",
-              "ssl": true,
-              "proxyConfig": "proxy.conf.assistant.json"
             },
             "insight": {
               "buildTarget": "sinequa-mint:build:insight",

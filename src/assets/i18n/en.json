@@ -89,7 +89,6 @@
   "search": "Search",
   "sitemap": "Site map",
   "home": "Home",
-  "chats": "Chats",
   "agent": "Agent",
   "newChat": "New chat",
   "searchChats": "Search chats",
@@ -114,33 +113,12 @@
   "saved-search": "Saved searches",
   "help": "Help",
   "administration": "Administration",
-  "askAI": "Ask AI",
-  "aiOverview": "AI Overview",
   "pageTitle": {
     "sitemap": "Site map",
     "home": "Home",
     "search": "Search",
-    "assistant": "Assistant",
     "agent": "Agent",
     "preview": "Preview"
-  },
-  "assistant": {
-    "userPrompt": "Hi, my name is [[principal.fullName]].",
-    "connectionErrorMessage": "Connection lost! Please check your network connection and try again.",
-    "genericChatErrorMessage": "Sorry, an error happened while processing your request… 🥺",
-    "searchWarningMessage": "You must perform a full text search to retrieve some results.",
-    "disclaimer": "This content is AI-generated and may contain errors. Please verify the citations for accuracy.",
-    "panel": "Panel",
-    "workspace": "Workspace",
-    "saved-chats": "Discussions",
-    "new-discussion": "New discussion",
-    "my-documents": "My Documents",
-    "upload": "Upload",
-    "uploaded": "Uploaded",
-    "delete-all": "Delete All",
-    "refresh": "Refresh",
-    "expand-saved-chats": "Show more discussions",
-    "collapse-saved-chats": "Show fewer discussions"
   },
   "skipToContent": "Skip to main content",
   "navigation": "Main navigation",
@@ -167,8 +145,6 @@
   },
   "previewDialog": {
     "expand": "Expand",
-    "chat": "Chat",
-    "summary": "Summary",
     "find": "Find",
     "collapseSidebar": "Collapse sidebar",
     "expandSidebar": "Expand sidebar"
@@ -176,10 +152,6 @@
   "previewNavbar": {
     "copyPreviewLink": "Copy preview link",
     "linkCopiedToClipboard": "Link copied to clipboard"
-  },
-  "previewTabs": {
-    "summarize": "Summary",
-    "discussion": "Discussion"
   },
   "userMenu": {
     "tryNewLayout": "Try the new UI"
@@ -196,7 +168,6 @@
     "filters": "Filters",
     "options": "Result options",
     "results": "Results",
-    "overview": "AI overview",
     "filtersPanel": "Filters panel"
   },
   "shortcuts": {

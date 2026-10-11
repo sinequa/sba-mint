@@ -117,7 +117,7 @@ The three fields of one entry — and only two of them are read.
 Navigation comes from the **panels**, never from the document. Six components emit the `select` message
 — the highlight, entity, extract and match-location panels, plus two more — and Mint mounts the
 advanced-search panel that composes several of them in two places: the floating "search in document"
-panel, and the expanded dialog. The assistant and the preview's own ready handler send it too.
+panel, and the expanded dialog. The preview's own ready handler sends it too.
 
 Each sends an id of the form `<category>_<index>`, and **each forges it itself** from its own cursor. The
 extract worker mints ids of the same shape for the extract list — a different consumer, so do not read one
@@ -168,19 +168,6 @@ are stored, so a category added later starts on.
 
 The write is wrapped in a try/catch, so a failed persist degrades silently: the toggle works for the
 rest of the session and is forgotten on the next load.
-
-</Accordion>
-
-<Accordion title="Activating a highlight from the floating panel appears to do nothing">
-
-Only reachable from the advanced-search panel, and the mechanism is worse than "the iframe is hidden".
-With Summary or Chat in front, the preview content is not hidden — it has been **destroyed**, because the
-tabs do not preserve their content. So the message is posted to a window that is no longer attached, and
-the service is never told.
-
-Code to switch back to the document tab existed and is commented out. What survives of that effect is a
-single state reset. See [The preview panel](./preview.mdx) for the destruction itself, which costs more
-than this.
 
 </Accordion>
 

@@ -1,6 +1,6 @@
 ---
 title: Environment keys
-description: The five environment files, and for each key the fallback that applies when you leave it out — which is most of them.
+description: The four environment files, and for each key the fallback that applies when you leave it out — which is most of them.
 icon: Settings2
 ---
 
@@ -10,15 +10,17 @@ An environment file is `{ production: boolean }` plus **any** key of the global 
 That makes the interesting column not "what does this key do" but **"what happens if I omit it"** — and
 the answer is usually "something sensible", which is why the production build is nearly empty.
 
-## The five files
+## The four files
 
 | File | `production` | Other keys | Selected by |
 | --- | --- | --- | --- |
 | `environment.ts` | `false` | `app`, `autoOAuthProvider` | the default, and `development` |
 | `environment.production.ts` | `true` | **none** | `production` |
-| `environment.assistant.ts` | `false` | `app`, `autoOAuthProvider` | `assistant` |
 | `environment.spfx.production.ts` | `true` | none, deliberately | `spfx-production` |
 | `environment.insight.ts` | — | — | `insight` — **the file does not exist** |
+
+The `assistant` configuration and its `environment.assistant.ts` were removed along with the assistant —
+see [Reintegrate the assistant](../integration/reintegrate-assistant/index.mdx).
 
 <Callout type="warn" title="The `insight` configuration cannot build">
 

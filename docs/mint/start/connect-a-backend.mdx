@@ -90,8 +90,8 @@ flowchart TD
 **There is one `globalConfig`, and the default client's configuration *is* it.** `setGlobalConfig`
 copies your object into that module-level one — it does not keep your object — and the client
 backing the free functions holds a reference to it, not a snapshot. Everything downstream therefore
-sees the same values, including `@sinequa/agent` and `@sinequa/assistant`, which read
-`globalConfig.app`, `.backendUrl` and the impersonation fields directly and know nothing of any
+sees the same values, including `@sinequa/agent`, which reads
+`globalConfig.app`, `.backendUrl` and the impersonation fields directly and knows nothing of any
 client.
 
 That is why `app.config.ts` deliberately provides no `provideAtomicClient()`: an isolated client
@@ -160,8 +160,8 @@ configuration.
 
 ### Build for a different target
 
-`src/environments/` holds one file per build configuration — `environment.production.ts`,
-`environment.assistant.ts`, `environment.spfx.production.ts` — and `angular.json` swaps them in
+`src/environments/` holds one file per build configuration — `environment.production.ts`
+and `environment.spfx.production.ts` — and `angular.json` swaps them in
 through `fileReplacements`. Adding a target means adding a file and a configuration, not adding a
 runtime switch.
 
@@ -234,11 +234,11 @@ The same symptom on `api/v2/agent/…` specifically has a different cause: a cli
 
 </Accordion>
 
-<Accordion title="Every request answers 401, and only the agent or assistant pages are affected">
+<Accordion title="Every request answers 401, and only the agent page is affected">
 
 Two channels reach the backend and each carries its own authentication. `@sinequa/atomic`'s client
-adds the CSRF, bearer and impersonation headers itself. `@sinequa/agent` and `@sinequa/assistant`
-use Angular's `HttpClient` and build their own requests — for them, the headers come from the
+adds the CSRF, bearer and impersonation headers itself. `@sinequa/agent`
+uses Angular's `HttpClient` and builds its own requests — for it, the headers come from the
 interceptor chain registered in `app.config.ts`.
 
 Dropping `provideHttpClient(withInterceptors(appInterceptors))` therefore leaves the client's
@@ -291,8 +291,8 @@ Choosing among them is not something the interface does for you.
 
 `environment.ts` is compiled in, not read at runtime, so the dev server has to rebuild — usually it
 does. The case where nothing you edit is the file being used is a build configuration that swaps it
-through `fileReplacements`, and which ones do is worth checking rather than assuming: `production`,
-`assistant` and `spfx-production` replace the environment. The `spfx` configuration does **not** —
+through `fileReplacements`, and which ones do is worth checking rather than assuming: `production`
+and `spfx-production` replace the environment. The `spfx` configuration does **not** —
 it swaps only `main.ts` and the interceptors — so `ng serve --configuration spfx` really does read
 `environment.ts`.
 

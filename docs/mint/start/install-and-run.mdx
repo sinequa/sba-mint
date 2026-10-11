@@ -45,15 +45,17 @@ you to accept it once.
 
 More than either command suggests, and two parts of it are worth knowing before they surprise you.
 
-**`npm install` re-fetches two packages after resolving the lock file.** The postinstall installs
-`@sinequa/agent` and `@sinequa/assistant` with `--no-save`, by **dist-tag** rather than by version —
-so what lands is whatever those tags point at today, not what `package.json` resolved a moment
-earlier. They power the chat and assistant pages, and the pitfall below is the consequence.
+**`npm install` re-fetches one package after resolving the lock file.** The postinstall installs
+`@sinequa/agent` with `--no-save`, by **dist-tag** rather than by version —
+so what lands is whatever that tag points at today, not what `package.json` resolved a moment
+earlier. It powers the chat page, and the pitfall below is the consequence. (The deprecated
+`@sinequa/assistant` is no longer installed — see
+[Reintegrate the assistant](../integration/reintegrate-assistant/index.mdx).)
 
 ```mermaid
 flowchart TD
   A["npm install"] --> B["postinstall"]
-  B --> C["@sinequa/agent and @sinequa/assistant, with --no-save"]
+  B --> C["@sinequa/agent, with --no-save"]
   B --> D["transloco: extract the libraries' scoped translations"]
 ```
 
@@ -94,10 +96,10 @@ flowchart TD
 
 <Accordions>
 
-<Accordion title="The chat or assistant page is broken after `npm update`">
+<Accordion title="The chat page is broken after `npm update`">
 
-Both packages *are* declared in `package.json` — that is the trap. `npm update` resolves those
-declared ranges and installs the matching published version, replacing the tagged build the
+The package *is* declared in `package.json` — that is the trap. `npm update` resolves that
+declared range and installs the matching published version, replacing the tagged build the
 postinstall had fetched. So the package is present, at a plausible version, and simply missing the
 exports the application uses: a page failing on an unknown export rather than an absent dependency,
 which sends you looking in the wrong place.

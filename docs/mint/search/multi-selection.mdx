@@ -68,11 +68,6 @@ input.
       type: "POST api/v1/query.export",
       description:
         "Exports the selected documents rather than the result set — the request type switches to Selection when a selection exists. The selection is left in place afterwards."
-    },
-    "Add to the AI overview": {
-      type: "assistantIdsToAttach",
-      description:
-        "Only rendered when the search-results assistant has enabledUserInput. It writes the ids into the store and something else has to pick them up — see the pitfalls, this one has the sharpest edges."
     }
   }}
 />
@@ -138,19 +133,6 @@ layout's** teardown — and that layout wraps `/search` alone.
 
 So a selection made under `/widgets` survives to `/home`, with nothing on screen to explain the count
 and no way to empty it but the toolbar's own button.
-
-</Accordion>
-
-<Accordion title="Add to the AI overview does nothing at all">
-
-No toast, no error, no expansion. The action writes ids into the store, and the assistant picks them
-up only if one is mounted — on the search page its only host is the AI overview block, which starts
-collapsed. Nothing opens it when the action fires.
-
-There is a second edge behind it. Those ids are never reset once attached, and the two ways of
-queueing documents disagree: the toolbar **replaces** the list, a card's own menu **appends** to it.
-So documents queued one at a time from card menus are discarded the moment the toolbar action runs,
-and a later preview can re-attach a stale list — the same documents attached twice.
 
 </Accordion>
 

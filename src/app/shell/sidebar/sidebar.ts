@@ -2,7 +2,6 @@ import { Component, computed, DestroyRef, effect, inject, linkedSignal, signal, 
 import { toSignal } from "@angular/core/rxjs-interop";
 import { NavigationEnd, Router, RouterLink, RouterLinkActive } from "@angular/router";
 import { AgentSidebarSlotComponent, SidebarGroupAgentComponent } from "@pages/agent";
-import { SidebarGroupAssistantComponent } from "@pages/assistant/sidebar-group-assistant";
 import { SidebarGroupNavigationComponent } from "./sidebar-group-navigation";
 import { SidebarUserMenuComponent } from "./sidebar-user-menu";
 import { provideTranslocoScope, TranslocoPipe, TranslocoService } from "@jsverse/transloco";
@@ -43,7 +42,6 @@ import { injectSidebarCollapsed } from "@core/composables/inject-sidebar-collaps
     SidebarGroupNavigationComponent,
     SidebarGroupAgentComponent,
     AgentSidebarSlotComponent,
-    SidebarGroupAssistantComponent,
     AvatarImageComponent,
     UserIcon,
     GearIcon,
@@ -96,9 +94,6 @@ import { injectSidebarCollapsed } from "@core/composables/inject-sidebar-collaps
       <nav sidebarContent [attr.aria-label]="'navigation' | transloco">
         <!-- main navigation menu -->
         <app-sidebar-group-navigation>
-          <!-- assistant menu -->
-          <app-sidebar-group-assistant />
-
           <!-- agents and worksets menu -->
           <app-sidebar-group-agent />
         </app-sidebar-group-navigation>

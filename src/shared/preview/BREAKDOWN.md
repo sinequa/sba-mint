@@ -15,7 +15,7 @@ what to render:
   today resolves to `PreviewComponent` (this folder) as its `previewComponent` — a per-type preview
   component is possible (a different `docformat` could point at a different one), just unused so far.
 - **`SheetPreviewerComponent`** (`sheet-previewer.ts`) is the side-sheet host used almost everywhere
-  (`/search`, `/widgets`, `/home`, `/assistant`, mobile search). It opens a native `<dialog>` (galactik's
+  (`/search`, `/widgets`, `/home`, mobile search). It opens a native `<dialog>` (galactik's
   `Sheet`) whenever `SelectionStore.article` is set, and picks one of two layouts:
   - **compact** (mobile, or a layout that forces it): a header with the title, `<preview-content>`
     below — the tabs, navbar and header are skipped entirely, there is no room for them.
@@ -29,7 +29,7 @@ what to render:
   There used to be a separate, poorer sibling component (`agent-preview.ts`) for this; it was folded
   into `PreviewComponent` once the two had drifted enough to reproduce the same layout bug twice.
   These four inputs are the entire surface a narrower/leaner host needs to opt out of: tabs
-  (preview/summary/discussion), the search-in-document trigger/popover (threaded down to
+  (the document preview tab), the search-in-document trigger/popover (threaded down to
   `<preview-actions>`, see below), the wide-header padding/breakpoint, and the browser-tab-title side
   effect. `[navbarConfig]` still lets a caller fine-tune
   `PreviewNavbarConfig` on top (`/chat` uses it to hide the "expand" button below tablet width, where
@@ -52,9 +52,6 @@ flowchart TD
 
     TABS -->|showAdvancedSearch as showSearchActions| PC1["preview-content (lib)"]
     TABS --> CS["converter-select (lib)"]
-    TABS -->|NgComponentOutlet + PREVIEW_ASSISTANT_COMPONENT| ADAPT[AssistantSlotAdapter]
-    DLG -->|direct import, no token yet| ASSIST["assistant (@pages/assistant)"]
-    ADAPT --> ASSIST
 
     PC1 -.internal, not visible to Mint.-> PA["preview-actions (lib)"]
     PA -.showSearch && isPrimary.-> ADV["advanced-search-tabs (lib), behind a popover trigger — search + tabbed extracts/entities/match-locations/labels/similar-documents"]
@@ -87,7 +84,7 @@ record loads. Gating on `id` means `<preview-content>`/`<preview-tabs>` is creat
 selection and never destroyed/recreated while the article is still loading — only the header
 section (which needs the resolved title/metadata) has its own nested `article()` gate. This matters
 most for `/chat`, where a selection can carry only an `id` for a while (no `article` at all until the
-agent's tool call resolves one), but it also makes `/search`/`/home`/`/widgets`/`/assistant` show the
+agent's tool call resolves one), but it also makes `/search`/`/home`/`/widgets` show the
 document iframe a fraction of a second earlier than before (previously gated on `article()` too).
 
 ## What lives where, and why
@@ -100,27 +97,19 @@ document iframe a fraction of a second earlier than before (previously gated on 
 | `ConverterSelectComponent` | lib (`components/converter-select/converter-select.ts`) | Pure function of `general.converters` + `previewData.conversions`; zero Mint coupling. |
 | `MarkdownPipe` / `MarkdownRendererService` | lib (`pipes/`, `services/`) | `PreviewContentComponent`'s markdown fallback. `markdown-it` is an **optional peer dependency** of `@sinequa/atomic-angular` — installing it is only required for apps that render through this fallback (Mint does, hence it's in `package.json`). |
 | `PreviewComponent` (this folder's `preview.ts`) | Mint | The orchestrator: lays out navbar + header + tabs, and supplies the header's projected rows. `showAdvancedSearch` only threads a boolean down to `<preview-actions>` (lib) — the search feature itself lives entirely in the lib now. Nothing here is generic enough to promote as a whole, it's the *composition*, not a primitive. |
-| `PreviewNavbarComponent`, `PreviewDialogComponent`, `PreviewTabsComponent`, `SheetPreviewerComponent` | Mint | Still coupled to Mint concerns: `PreviewDialogComponent` imports `@pages/assistant`'s `AssistantComponent` directly (no token yet — see below); `PreviewTabsComponent` also composes `ConverterSelectComponent` (not promoted as part of `PreviewTabsComponent` itself, since promoting the whole component would drag its layout/tab decisions along). |
+| `PreviewNavbarComponent`, `PreviewDialogComponent`, `PreviewTabsComponent`, `SheetPreviewerComponent` | Mint | Still coupled to Mint concerns: `PreviewTabsComponent` also composes `ConverterSelectComponent` (not promoted as part of `PreviewTabsComponent` itself, since promoting the whole component would drag its layout/tab decisions along). |
 
-## The two DI tokens
+## The DI token
 
-Both patterns exist so the generic library components never import Mint code directly — Mint plugs
+This pattern exists so the generic library components never import Mint code directly — Mint plugs
 its own pieces in from the outside, through `src/app/app.config.ts`:
 
 - **`COMPONENTS_FOR_DOCUMENT_TYPE`** (`src/core/registry/document-type-registry.ts`) — resolves a
   `docformat` to the article-card and preview components to render for it.
-- **`PREVIEW_ASSISTANT_COMPONENT`** (`src/core/registry/preview-assistant-registry.ts`) — resolves a
-  `"summary" | "discussion"` tab to `{ component, inputs } | undefined` (`undefined` hides the tab).
-  `PreviewTabsComponent` mounts whatever it gets via `NgComponentOutlet`, merging in its own local UI
-  state (`showAssistant`, and an `onStreamingChange` callback standing in for an `@Output` — see
-  `PreviewAssistantInputs` in the lib — since `NgComponentOutlet` only binds inputs). The registry
-  function returns Mint's `AssistantSlotAdapter` (`src/pages/assistant/assistant-slot-adapter.ts`), a
-  thin wrapper that bridges `AssistantComponent`'s `(isStreaming)` output to that callback —
-  `AssistantComponent` itself stays untouched.
 
-  `PreviewDialogComponent` does **not** go through this token yet — it still imports `AssistantComponent`
-  directly. Wiring it through `PREVIEW_ASSISTANT_COMPONENT` too is the natural next step if/when its own
-  promotion to the library is worth doing.
+The Assistant integration (`PREVIEW_ASSISTANT_COMPONENT` slot, summary/discussion tabs, the dialog's
+chat/summary side panels) was removed from Mint with `@sinequa/assistant`. It is restored on
+demand by `npm run assistant:enable` — see `docs/mint/integration/reintegrate-assistant/index.mdx`.
 
 ## File map
 
@@ -128,6 +117,6 @@ its own pieces in from the outside, through `src/app/app.config.ts`:
 | --- | --- |
 | `preview.ts` / `preview.html` | The panel: navbar + header + tabs by default, each one an input away from being switched off (`showTabs`, `showAdvancedSearch`, `compactHeader`, `setPageTitle`, `navbarConfig`) — see `/chat`'s usage in `agent-page-layout.ts`. |
 | `preview-navbar/` | Toolbar above the document: back, open externally, expand-to-dialog, bookmark, copy link. The search-in-document trigger is not here — see `<preview-actions>` (lib), reached through `<preview-content>`. |
-| `dialog/preview-dialog.ts` | Modal "expanded" view — two-column layout, its own chat/summary/find sidebar. |
-| `preview-tabs/preview-tabs.ts` | The preview/summary/discussion `Tabs`, converter dropdown, assistant slot mounting. |
+| `dialog/preview-dialog.ts` | Modal "expanded" view — two-column layout, its own find sidebar. |
+| `preview-tabs/preview-tabs.ts` | The preview `Tabs`, converter dropdown. |
 | `sheet-previewer.ts` | Side-sheet host: picks the compact (mobile) or full layout, owns focus handover and open/close lifecycle. |

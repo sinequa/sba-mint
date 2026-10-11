@@ -89,7 +89,6 @@
   "search": "Rechercher",
   "sitemap": "Plan du site",
   "home": "Accueil",
-  "chats": "Discussions",
   "agent": "Agent",
   "newChat": "Nouveau chat",
   "searchChats": "Rechercher un chat",
@@ -114,33 +113,12 @@
   "saved-search": "Recherche enregistrée",
   "help": "Aide",
   "administration": "Administration",
-  "askAI": "Demander à l'IA",
-  "aiOverview": "Synthèse IA",
   "pageTitle": {
     "sitemap": "Plan du site",
     "home": "Accueil",
     "search": "Recherche",
-    "assistant": "Assistant",
     "agent": "Agent",
     "preview": "Aperçu"
-  },
-  "assistant": {
-    "userPrompt": "Bonjour, je m'appelle [[principal.fullName]].",
-    "connectionErrorMessage": "Erreur de connexion ! Veuillez vérifier votre connexion réseau et réessayer.",
-    "genericChatErrorMessage": "Désolé, une erreur s'est produite lors du traitement de votre demande… 🥺",
-    "searchWarningMessage": "Vous devez effectuer une recherche en texte intégral pour récupérer des résultats.",
-    "disclaimer": "Ce contenu est généré par l'IA et peut contenir des erreurs. Veuillez vérifier les citations pour leur exactitude.",
-    "panel": "Panneau",
-    "workspace": "Espace de travail",
-    "saved-chats": "Discussions",
-    "new-discussion": "Nouvelle discussion",
-    "my-documents": "Mes Documents",
-    "upload": "Téléverser",
-    "uploaded": "Importé",
-    "delete-all": "Tout supprimer",
-    "refresh": "Rafraîchir",
-    "expand-saved-chats": "Afficher plus de discussions",
-    "collapse-saved-chats": "Afficher moins de discussions"
   },
   "skipToContent": "Aller au contenu principal",
   "navigation": "Navigation principale",
@@ -167,8 +145,6 @@
   },
   "previewDialog": {
     "expand": "Étendre",
-    "chat": "Chat",
-    "summary": "Résumé",
     "find": "Rechercher",
     "collapseSidebar": "Réduire la barre latérale",
     "expandSidebar": "Étendre la barre latérale"
@@ -176,10 +152,6 @@
   "previewNavbar": {
     "copyPreviewLink": "Copier le lien de la prévisualisation",
     "linkCopiedToClipboard": "Lien copié dans le presse-papiers"
-  },
-  "previewTabs": {
-    "summarize": "Résumé",
-    "discussion": "Discussion"
   },
   "userMenu": {
     "tryNewLayout": "Essayer la nouvelle UI"
@@ -196,7 +168,6 @@
     "filters": "Filtres",
     "options": "Options des résultats",
     "results": "Résultats",
-    "overview": "Résumé IA",
     "filtersPanel": "Panneau de filtres"
   },
   "shortcuts": {

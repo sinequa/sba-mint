@@ -27,8 +27,8 @@ Enabling does **three** things, and the second is the one worth knowing:
 <Step>Installs `@microsoft/sp-http` — with `--no-save`, so it never appears in `package.json`.</Step>
 
 <Step>
-**Re-applies the `postinstall` override** for `@sinequa/agent` and `@sinequa/assistant`, in the same npm
-command. Without that, provisioning would silently downgrade those two libraries: any
+**Re-applies the `postinstall` override** for `@sinequa/agent`, in the same npm
+command. Without that, provisioning would silently downgrade that library: any
 `npm install --no-save` re-resolves the tree and undoes the `@latest` pin the `postinstall` had put
 there.
 </Step>
@@ -137,7 +137,7 @@ tell you. Check `npm run spfx:status`.
 <Accordion title="The agent page breaks on missing exports after enabling SPFx by hand">
 
 `npm install --no-save @microsoft/sp-http` on its own re-resolves the tree and erases the `postinstall`
-override that pins `@sinequa/agent` and `@sinequa/assistant` to `@latest`. That is the second thing
+override that pins `@sinequa/agent` to `@latest`. That is the second thing
 `spfx:enable` does, and doing it by hand skips it.
 
 </Accordion>

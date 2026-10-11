@@ -36,7 +36,7 @@ export interface UrlQueryParamsSyncOptions {
    * the store: any change to `QueryParamsStore` triggers a `router.navigate()`
    * with updated query params.
    *
-   * Set to `false` for a one-way (URL → Store) sync, e.g. on the assistant page
+   * Set to `false` for a one-way (URL → Store) sync, e.g. on a page
    * where the component reads search context from the URL but never modifies it.
    */
   syncToUrl?: boolean;
@@ -71,7 +71,7 @@ export interface UrlQueryParamsSyncOptions {
  * // Bidirectional (default) — used in search-all
  * injectUrlQueryParamsSync({ q: this.q, t: this.t, f: this.f, ... });
  *
- * // URL → Store only — used in assistant.layout (does not write back to URL)
+ * // URL → Store only (does not write back to URL)
  * injectUrlQueryParamsSync({ q: this.q, t: this.t, ... }, { syncToUrl: false });
  * ```
  *
@@ -140,7 +140,7 @@ export function injectUrlQueryParamsSync(inputs: UrlQueryParamInputs, options: U
   //
   // This effect is skipped entirely when `syncToUrl: false` is passed, which is
   // the case for components that only consume search context without modifying it
-  // (e.g. the assistant page).
+  // (e.g. a read-only context page).
   if (syncToUrl) {
     const router = inject(Router);
     const route = inject(ActivatedRoute);

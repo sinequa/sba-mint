@@ -2,7 +2,7 @@ import { computed, DestroyRef, inject, signal } from "@angular/core";
 import { BreakpointObserverService } from "@sinequa/galactik";
 
 /**
- * `BreakpointObserverService.isMobile()` only covers <768px. Several layouts (search, assistant,
+ * `BreakpointObserverService.isMobile()` only covers <768px. Several layouts (search, agent,
  * preview) also need to treat tablet widths (768-1024px, e.g. iPad) as "mobile" — this widens the
  * threshold to 1024px, OR-ed with the service's own signal so a touch device reported as mobile by
  * the service still counts even above 1024px wide. Inclusive: iPad Pro portrait is exactly 1024px

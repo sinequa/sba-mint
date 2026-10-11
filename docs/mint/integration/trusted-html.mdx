@@ -64,17 +64,16 @@ the pipe will not stop you.
 
 </Callout>
 
-## Three Markdown engines, and they share nothing
+## Two Markdown engines, and they share nothing
 
 | Engine | Configuration | Highlighting |
 | --- | --- | --- |
 | Mint's own | `html: true`, `linkify: true`, **no plugins** | none |
-| `@sinequa/assistant` | its own instance, recreated on every render | Prism |
 | `@sinequa/agent` | its own, plus plugins | Shiki, dual-theme |
 
-They are independent instances. Adding a plugin to Mint's renderer changes nothing in either chat, and the
-assistant's plugin token changes nothing in the preview. That is the single most common wrong assumption
-here.
+They are independent instances. Adding a plugin to Mint's renderer changes nothing in the chat. That is the
+single most common wrong assumption here. (The deprecated `@sinequa/assistant` brought a third engine, with
+Prism; it is no longer shipped — see [Reintegrate the assistant](./reintegrate-assistant/index.mdx).)
 
 <Callout title="The agent's About panel is the counter-example worth knowing">
 
@@ -86,8 +85,7 @@ A useful reminder that `html: true` is a choice per instance, not a house style.
 
 </Callout>
 
-Prism and Shiki are both in the tree for the same reason: one library each. Neither is wired to Mint's own
-renderer.
+Shiki is in the tree for the agent library, and is not wired to Mint's own renderer.
 
 ## Pitfalls
 

@@ -22,10 +22,10 @@ Nothing copies one into the other. The application configuration never reaches `
 ## Plane one: the live configuration object
 
 It is not injected, and `app.config.ts` explains at length why not: the library's free functions,
-`@sinequa/agent` and `@sinequa/assistant` all read that **module-level** object directly rather than
+and `@sinequa/agent` both read that **module-level** object directly rather than
 through Angular. The default client is built from it, by reference.
 
-Provide a second client through DI and the Angular tree gets one configuration while those three
+Provide a second client through DI and the Angular tree gets one configuration while those two
 consumers keep another — the agent would build its URLs from an `undefined` backend.
 
 So the configuration path is `setGlobalConfig`, not a provider.
@@ -130,8 +130,8 @@ It is hardcoded, and it does **not** set the interface language — that is Tran
 independent. Mint uses no native `date`, `number` or `currency` pipe anywhere, so it changes no formatting
 either.
 
-But it is not inert, and this is the part worth knowing: **the agent and the assistant both send it to
-their backends**, as the `x-language` and `ui-language` headers of their connections. So `fr-FR` is
+But it is not inert, and this is the part worth knowing: **the agent sends it to
+its backend**, as the `x-language` and `ui-language` headers of its connections. So `fr-FR` is
 announced for every user, whatever language they are reading the interface in.
 
 The one reader where it genuinely does nothing is a date pipe from the library, which passes Transloco's

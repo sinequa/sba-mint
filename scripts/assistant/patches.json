@@ -1,0 +1,559 @@
+{
+  "patches": [
+    {
+      "file": "src/app/app.config.ts",
+      "hunks": [
+        {
+          "before": "import { provideRouter, RouteReuseStrategy, withComponentInputBinding, withHashLocation } from \"@angular/router\";\nimport { CustomReuseStrategy } from \"@core/bootstrap/custom-reuse-strategy\";\nimport { appInterceptors } from \"@core/http/http-interceptors\";\nimport { provideAssistant } from \"@pages/assistant/assistant.providers\";\nimport { provideToasts } from \"@core/providers/toast.providers\";\nimport { provideTranslocoProviders } from \"@core/i18n/transloco-providers\";\nimport { getComponentsForDocumentType } from \"@core/registry/document-type-registry\";\nimport { providePreviewAssistantSlot } from \"@core/registry/preview-assistant-registry\";\nimport {\n  AppStore,\n  BOOKMARKS_CONFIG,\n  BOOKMARKS_OPTIONS,\n  bootstrapApp,",
+          "after": "import { provideRouter, RouteReuseStrategy, withComponentInputBinding, withHashLocation } from \"@angular/router\";\nimport { CustomReuseStrategy } from \"@core/bootstrap/custom-reuse-strategy\";\nimport { appInterceptors } from \"@core/http/http-interceptors\";\nimport { provideToasts } from \"@core/providers/toast.providers\";\nimport { provideTranslocoProviders } from \"@core/i18n/transloco-providers\";\nimport { getComponentsForDocumentType } from \"@core/registry/document-type-registry\";\nimport {\n  BOOKMARKS_CONFIG,\n  BOOKMARKS_OPTIONS,\n  bootstrapApp,"
+        },
+        {
+          "before": "  COMPONENTS_FOR_DOCUMENT_TYPE,\n  FILTERS_BREAKPOINT,\n  HIGHLIGHTS,\n  PREVIEW_ASSISTANT_COMPONENT,\n  PREVIEW_CONFIG,\n  provideKeyboardShortcuts,\n  RECENT_SEARCHES_CONFIG,\n  RECENT_SEARCHES_OPTIONS,\n  ROUTE_COMPONENTS,\n  SAVED_SEARCHES_CONFIG,\n  SAVED_SEARCHES_OPTIONS,\n  SelectionStore\n} from \"@sinequa/atomic-angular\";\nimport { provideCallable } from \"@sinequa/galactik\";\nimport { provideTanStackQuery, QueryClient } from \"@tanstack/angular-query-experimental\";",
+          "after": "  COMPONENTS_FOR_DOCUMENT_TYPE,\n  FILTERS_BREAKPOINT,\n  HIGHLIGHTS,\n  PREVIEW_CONFIG,\n  provideKeyboardShortcuts,\n  RECENT_SEARCHES_CONFIG,\n  RECENT_SEARCHES_OPTIONS,\n  ROUTE_COMPONENTS,\n  SAVED_SEARCHES_CONFIG,\n  SAVED_SEARCHES_OPTIONS\n} from \"@sinequa/atomic-angular\";\nimport { provideCallable } from \"@sinequa/galactik\";\nimport { provideTanStackQuery, QueryClient } from \"@tanstack/angular-query-experimental\";"
+        },
+        {
+          "before": "    provideRouter(routes, withHashLocation(), withComponentInputBinding()),\n    // Two channels reach the backend, and each carries its own authentication.\n    //  - `@sinequa/atomic`'s client: adds CSRF, bearer and impersonation headers itself.\n    //  - Angular's HttpClient: used by `@sinequa/agent` and `@sinequa/assistant`, which build their\n    //    own requests (`api/v1/dev.plugin`, `api/v2/agent/*`) and know nothing of the client.\n    // The interceptor chain below serves that second channel. Dropping it answered 401 on every\n    // agent call. It lives in its own file: the `spfx` build swaps it for http-interceptors.spfx.ts\n    // (fileReplacements in angular.json) to insert the Azure AD interceptor.",
+          "after": "    provideRouter(routes, withHashLocation(), withComponentInputBinding()),\n    // Two channels reach the backend, and each carries its own authentication.\n    //  - `@sinequa/atomic`'s client: adds CSRF, bearer and impersonation headers itself.\n    //  - Angular's HttpClient: used by `@sinequa/agent`, which builds its\n    //    own requests (`api/v2/agent/*`) and knows nothing of the client.\n    // The interceptor chain below serves that second channel. Dropping it answered 401 on every\n    // agent call. It lives in its own file: the `spfx` build swaps it for http-interceptors.spfx.ts\n    // (fileReplacements in angular.json) to insert the Azure AD interceptor."
+        },
+        {
+          "before": "\n    // NO `provideAtomicClient()` here, deliberately. `ATOMIC_CLIENT` then resolves to the client\n    // backing the free functions, whose configuration IS `globalConfig` — by live reference. That\n    // matters because `@sinequa/agent` and `@sinequa/assistant` read `globalConfig.backendUrl` /\n    // `.app` / `.userOverride*` directly and know nothing of the client: an isolated client keeps a\n    // *snapshot* of the configuration, so `initializeConfig()` would resolve `backendUrl` on the\n    // client alone and the agent would build `undefined/api/v2/agent/...`.\n    // One configuration object, so the impersonation toggle reaches the agent too, with no mirror",
+          "after": "\n    // NO `provideAtomicClient()` here, deliberately. `ATOMIC_CLIENT` then resolves to the client\n    // backing the free functions, whose configuration IS `globalConfig` — by live reference. That\n    // matters because `@sinequa/agent` reads `globalConfig.backendUrl` /\n    // `.app` / `.userOverride*` directly and knows nothing of the client: an isolated client keeps a\n    // *snapshot* of the configuration, so `initializeConfig()` would resolve `backendUrl` on the\n    // client alone and the agent would build `undefined/api/v2/agent/...`.\n    // One configuration object, so the impersonation toggle reaches the agent too, with no mirror"
+        },
+        {
+          "before": "    // it (and its dependent stores) before detection sets `backendUrl`.\n    provideAppInitializer(() => bootstrapApp({ createRoutes: true })),\n\n    /* assistant's providers */\n    provideAssistant(),\n    // the agent's providers live on the lazy `/chat` route (pages/agent/agent.routes.ts)\n\n    { provide: LOCALE_ID, useValue: \"fr-FR\" },",
+          "after": "    // it (and its dependent stores) before detection sets `backendUrl`.\n    provideAppInitializer(() => bootstrapApp({ createRoutes: true })),\n\n    // the agent's providers live on the lazy `/chat` route (pages/agent/agent.routes.ts)\n\n    { provide: LOCALE_ID, useValue: \"fr-FR\" },"
+        },
+        {
+          "before": "      useValue: getComponentsForDocumentType\n    },\n\n    // this token is used to configure the component to mount in a PreviewTabs assistant tab\n    // (\"summary\"/\"discussion\"); returning undefined hides that tab entirely\n    {\n      provide: PREVIEW_ASSISTANT_COMPONENT,\n      useFactory: providePreviewAssistantSlot,\n      deps: [AppStore, SelectionStore]\n    },\n\n    // those tokens are used to configure the path of the widgets\n    // by default, the routerLink is \"/xxx\", where xxx is the name of the widget\n    // if you want to change the path of the widget, you can use the routerLink property",
+          "after": "      useValue: getComponentsForDocumentType\n    },\n\n    // those tokens are used to configure the path of the widgets\n    // by default, the routerLink is \"/xxx\", where xxx is the name of the widget\n    // if you want to change the path of the widget, you can use the routerLink property"
+        }
+      ]
+    },
+    {
+      "file": "src/app/routes.ts",
+      "hunks": [
+        {
+          "before": "  { path: \"logout\", component: AuthPageComponent },\n  { path: \"auth/:mode\", component: AuthPageComponent },\n  { path: \"home\", component: HomeComponent, canActivate: [AuthGuard()], resolve: { queryName: queryNameResolver }, data: { display: \"pageTitle.home\" } },\n  {\n    path: \"assistant\",\n    loadComponent: () => import(\"@pages/assistant/assistant.layout\").then(m => m.AssistantLayoutComponent),\n    canActivate: [AuthGuard()],\n    resolve: { queryName: queryNameResolver },\n    data: { display: \"pageTitle.assistant\", reuse: true } // This route will be \"frozen\" when we navigate away from it, and \"thawed\" when we come back to it\n  },\n  {\n    // Lazy: this is the only way `@sinequa/agent` enters the application (kept out of the initial bundle).\n    path: \"chat\",",
+          "after": "  { path: \"logout\", component: AuthPageComponent },\n  { path: \"auth/:mode\", component: AuthPageComponent },\n  { path: \"home\", component: HomeComponent, canActivate: [AuthGuard()], resolve: { queryName: queryNameResolver }, data: { display: \"pageTitle.home\" } },\n  {\n    // Lazy: this is the only way `@sinequa/agent` enters the application (kept out of the initial bundle).\n    path: \"chat\","
+        }
+      ]
+    },
+    {
+      "file": "src/app/shell/sidebar/sidebar.ts",
+      "hunks": [
+        {
+          "before": "import { toSignal } from \"@angular/core/rxjs-interop\";\nimport { NavigationEnd, Router, RouterLink, RouterLinkActive } from \"@angular/router\";\nimport { AgentSidebarSlotComponent, SidebarGroupAgentComponent } from \"@pages/agent\";\nimport { SidebarGroupAssistantComponent } from \"@pages/assistant/sidebar-group-assistant\";\nimport { SidebarGroupNavigationComponent } from \"./sidebar-group-navigation\";\nimport { SidebarUserMenuComponent } from \"./sidebar-user-menu\";\nimport { provideTranslocoScope, TranslocoPipe, TranslocoService } from \"@jsverse/transloco\";",
+          "after": "import { toSignal } from \"@angular/core/rxjs-interop\";\nimport { NavigationEnd, Router, RouterLink, RouterLinkActive } from \"@angular/router\";\nimport { AgentSidebarSlotComponent, SidebarGroupAgentComponent } from \"@pages/agent\";\nimport { SidebarGroupNavigationComponent } from \"./sidebar-group-navigation\";\nimport { SidebarUserMenuComponent } from \"./sidebar-user-menu\";\nimport { provideTranslocoScope, TranslocoPipe, TranslocoService } from \"@jsverse/transloco\";"
+        },
+        {
+          "before": "    SidebarGroupNavigationComponent,\n    SidebarGroupAgentComponent,\n    AgentSidebarSlotComponent,\n    SidebarGroupAssistantComponent,\n    AvatarImageComponent,\n    UserIcon,\n    GearIcon,",
+          "after": "    SidebarGroupNavigationComponent,\n    SidebarGroupAgentComponent,\n    AgentSidebarSlotComponent,\n    AvatarImageComponent,\n    UserIcon,\n    GearIcon,"
+        },
+        {
+          "before": "      <nav sidebarContent [attr.aria-label]=\"'navigation' | transloco\">\n        <!-- main navigation menu -->\n        <app-sidebar-group-navigation>\n          <!-- assistant menu -->\n          <app-sidebar-group-assistant />\n\n          <!-- agents and worksets menu -->\n          <app-sidebar-group-agent />\n        </app-sidebar-group-navigation>",
+          "after": "      <nav sidebarContent [attr.aria-label]=\"'navigation' | transloco\">\n        <!-- main navigation menu -->\n        <app-sidebar-group-navigation>\n          <!-- agents and worksets menu -->\n          <app-sidebar-group-agent />\n        </app-sidebar-group-navigation>"
+        }
+      ]
+    },
+    {
+      "file": "src/core/navigation-shortcuts.ts",
+      "hunks": [
+        {
+          "before": "  home: \"Alt+1\",\n  /** Search — always available. */\n  search: \"Alt+2\",\n  /** Standalone assistant (`/assistant`) — registered only where the assistant is configured. */\n  assistant: \"Alt+3\",\n  /** Agent (`/chat/new`) — registered only where the agent is configured. */\n  agent: \"Alt+4\"\n} as const;",
+          "after": "  home: \"Alt+1\",\n  /** Search — always available. */\n  search: \"Alt+2\",\n  /** Agent (`/chat/new`) — registered only where the agent is configured. */\n  agent: \"Alt+4\"\n} as const;"
+        }
+      ]
+    },
+    {
+      "file": "src/pages/search/search-actions.ts",
+      "hunks": [
+        {
+          "before": "import { booleanAttribute, Component, computed, inject, input, output } from \"@angular/core\";\nimport { TranslocoPipe } from \"@jsverse/transloco\";\nimport { getState } from \"@ngrx/signals\";\nimport { Result } from \"@sinequa/atomic\";\nimport {\n  DidYouMeanComponent,",
+          "after": "import { Component, computed, inject, input, output } from \"@angular/core\";\nimport { TranslocoPipe } from \"@jsverse/transloco\";\nimport { Result } from \"@sinequa/atomic\";\nimport {\n  DidYouMeanComponent,"
+        },
+        {
+          "before": "  SelectionStore,\n  SortSelectorComponent,\n  SortingChoice,\n  SponsoredResultsComponent,\n  UserSettingsStore\n} from \"@sinequa/atomic-angular\";\nimport { ButtonComponent, SquareCheckBigIcon, SquareIcon, SquareMinusIcon, SwitchComponent } from \"@sinequa/galactik\";\n\n@Component({\n  selector: \"app-search-actions\",\n  imports: [\n    TranslocoPipe,\n    ButtonComponent,\n    SwitchComponent,\n    DidYouMeanComponent,\n    SponsoredResultsComponent,\n    SquareCheckBigIcon,",
+          "after": "  SelectionStore,\n  SortSelectorComponent,\n  SortingChoice,\n  SponsoredResultsComponent\n} from \"@sinequa/atomic-angular\";\nimport { ButtonComponent, SquareCheckBigIcon, SquareIcon, SquareMinusIcon } from \"@sinequa/galactik\";\n\n@Component({\n  selector: \"app-search-actions\",\n  imports: [\n    TranslocoPipe,\n    ButtonComponent,\n    DidYouMeanComponent,\n    SponsoredResultsComponent,\n    SquareCheckBigIcon,"
+        },
+        {
+          "before": "    @if (hasRowCount()) {\n      <!-- role=\"group\" and NOT role=\"toolbar\".\n           A toolbar would cut the zone from three tab stops to one, but it needs its roving focus to\n           reach the real focusable of each widget — and for both sort-selector and switch that\n           element lives inside the component, behind a host that is display:contents with no role.\n           Putting ngToolbarWidget on those hosts makes an inert element focusable while the inner\n           control keeps its own tab stop: two stops, one of them useless. Making it work needs focus",
+          "after": "    @if (hasRowCount()) {\n      <!-- role=\"group\" and NOT role=\"toolbar\".\n           A toolbar would cut the zone from three tab stops to one, but it needs its roving focus to\n           reach the real focusable of each widget — and for sort-selector that\n           element lives inside the component, behind a host that is display:contents with no role.\n           Putting ngToolbarWidget on those hosts makes an inert element focusable while the inner\n           control keeps its own tab stop: two stops, one of them useless. Making it work needs focus"
+        },
+        {
+          "before": "        <!-- min-w-0: the host is a flex item of this row, and its inner label already carries\n             hidden min-w-10 truncate sm:inline, so it stops shrinking at 40px instead of at its full width. -->\n        <sort-selector class=\"ms-auto min-w-0\" [result]=\"result()!\" position=\"bottom-start\" (onSort)=\"onSort($event)\" />\n\n        <!-- AI Overview visibility. One-way binding, not [(checked)]: the user settings store owns\n             the state (app-search-overview reads the same collapseAssistant). Nesting the switch in\n             a <label> is the pattern the library documents (docs/form/switch.md) — it has no\n             projected content of its own.\n\n             min-w-0 and NOT shrink-0: with a preview open the results column is capped at 50% of the\n             row, so this bar has to be able to squeeze. shrink-0 pinned the label at its max-content\n             width, and the text was a bare node with no way to truncate or wrap — so it spilled out of\n             the column and painted over the preview panel. Hence the span as well: only an element can\n             carry truncate. The accessible name is unchanged, the text stays whole in the DOM and only\n             its painting is cut. German (KI-Übersicht) is the worst case.\n\n             The switch keeps its incompressible 44px touch target (w-11 h-11 in switchRootVariants);\n             the min-content of the whole row still lands well under the width the column has left. -->\n        @if (allowAI()) {\n          <label class=\"ms-2 flex min-w-0 cursor-pointer items-center gap-2 text-sm\">\n            <switch size=\"xsmall\" [checked]=\"showOverview()\" (checkedChange)=\"onToggleOverview($event)\" />\n            <span class=\"truncate\">{{ \"aiOverview\" | transloco }}</span>\n          </label>\n        }\n      </section>\n    }\n  `",
+          "after": "        <!-- min-w-0: the host is a flex item of this row, and its inner label already carries\n             hidden min-w-10 truncate sm:inline, so it stops shrinking at 40px instead of at its full width. -->\n        <sort-selector class=\"ms-auto min-w-0\" [result]=\"result()!\" position=\"bottom-start\" (onSort)=\"onSort($event)\" />\n      </section>\n    }\n  `"
+        },
+        {
+          "before": "  protected readonly queryService = inject(QueryService);\n  protected readonly queryParamsStore = inject(QueryParamsStore);\n  protected readonly selectionStore = inject(SelectionStore);\n  protected readonly userSettingsStore = inject(UserSettingsStore);\n\n  selectAll = output();\n  selectedAll = input.required<\"all\" | \"some\" | \"none\">();\n\n  /** Gates the AI Overview switch — pointless when the assistant is not allowed. */\n  allowAI = input(false, { transform: booleanAttribute });\n\n  result = input.required<Result | undefined>();\n  hasRowCount = computed(() => (this.result()?.rowCount || 0) > 0);\n\n  /**\n   * Mirror of the persisted `collapseAssistant` setting, which app-search-overview also reads.\n   * Tested against `false` rather than negated: the setting is `undefined` until the user has ever\n   * toggled it, and app-search-overview starts collapsed in that case — `!undefined` would show the\n   * switch as on while the overview stays hidden.\n   */\n  protected readonly showOverview = computed(() => getState(this.userSettingsStore).collapseAssistant === false);\n\n  /** Persists the AI Overview visibility; app-search-overview picks the change up from the store. */\n  protected async onToggleOverview(checked: boolean): Promise<void> {\n    await this.userSettingsStore.updateAssistantCollapsed(!checked);\n  }\n\n  onSort(sort: SortingChoice): void {\n    const audit = {\n      type: \"Search_Sort\",",
+          "after": "  protected readonly queryService = inject(QueryService);\n  protected readonly queryParamsStore = inject(QueryParamsStore);\n  protected readonly selectionStore = inject(SelectionStore);\n\n  selectAll = output();\n  selectedAll = input.required<\"all\" | \"some\" | \"none\">();\n\n  result = input.required<Result | undefined>();\n  hasRowCount = computed(() => (this.result()?.rowCount || 0) > 0);\n\n  onSort(sort: SortingChoice): void {\n    const audit = {\n      type: \"Search_Sort\","
+        }
+      ]
+    },
+    {
+      "file": "src/pages/search/search-all.ts",
+      "hunks": [
+        {
+          "before": "import { TranslocoPipe, TranslocoService } from \"@jsverse/transloco\";\nimport { getState } from \"@ngrx/signals\";\nimport { getComponentsForDocumentType } from \"@core/registry/document-type-registry\";\nimport { MessageHandler } from \"@sinequa/assistant/chat\";\nimport { Aggregation, Article, bisect, CCApp, debug, isNotInputEvent, Query, QueryParams, Result as R, SpellingCorrectionMode } from \"@sinequa/atomic\";\nimport {\n  AggregationsStore,\n  AppStore,",
+          "after": "import { TranslocoPipe, TranslocoService } from \"@jsverse/transloco\";\nimport { getState } from \"@ngrx/signals\";\nimport { getComponentsForDocumentType } from \"@core/registry/document-type-registry\";\nimport { Aggregation, Article, bisect, debug, isNotInputEvent, Query, QueryParams, Result as R, SpellingCorrectionMode } from \"@sinequa/atomic\";\nimport {\n  AggregationsStore,\n  AppStore,"
+        },
+        {
+          "before": "  private readonly headerExtras = inject(HeaderExtrasService);\n\n  protected readonly appStore = inject(AppStore);\n  protected readonly appFeatures = this.appStore.general()?.features;\n  protected readonly aggregationsStore = inject(AggregationsStore);\n  protected readonly queryParamsStore = inject(QueryParamsStore);\n  protected readonly principalStore = inject(PrincipalStore);",
+          "after": "  private readonly headerExtras = inject(HeaderExtrasService);\n\n  protected readonly appStore = inject(AppStore);\n  protected readonly aggregationsStore = inject(AggregationsStore);\n  protected readonly queryParamsStore = inject(QueryParamsStore);\n  protected readonly principalStore = inject(PrincipalStore);"
+        },
+        {
+          "before": "  protected readonly queryText = signal<string>(\"\");\n  protected readonly currentKeys = signal<QueryParams | undefined>(undefined);\n\n  // the Assistant is expanded and visible by default\n  protected readonly assistantCollapsed = signal<boolean>(false);\n  protected readonly showAssistant = signal<boolean>(false);\n\n  // the aggregations are used to display the filters in the UI\n  // and are updated when the query is successful\n  protected aggregations: Aggregation[];",
+          "after": "  protected readonly queryText = signal<string>(\"\");\n  protected readonly currentKeys = signal<QueryParams | undefined>(undefined);\n\n  // the aggregations are used to display the filters in the UI\n  // and are updated when the query is successful\n  protected aggregations: Aggregation[];"
+        },
+        {
+          "before": "   * Whether the current parameters describe a search the server will actually run.\n   *\n   * The single gate of the whole page: when it is false NOTHING below the search field is rendered —\n   * no categories, no filters, no options, no AI overview, no result list — because there is no\n   * search. Landing on `/search` with no query text on an app whose query web service has \"Allow\n   * empty search\" off used to render the entire page around a result that never existed, down to a\n   * \"no results found\" message blaming a search nobody had run.",
+          "after": "   * Whether the current parameters describe a search the server will actually run.\n   *\n   * The single gate of the whole page: when it is false NOTHING below the search field is rendered —\n   * no categories, no filters, no options, no result list — because there is no\n   * search. Landing on `/search` with no query text on an app whose query web service has \"Allow\n   * empty search\" off used to render the entire page around a result that never existed, down to a\n   * \"no results found\" message blaming a search nobody had run."
+        },
+        {
+          "before": "    return ccQuery?.tabSearch.isActive ?? false;\n  });\n\n  /**\n   * Signal indicating whether streaming is currently active.\n   *\n   * @type {Signal<boolean>}\n   * - `true`: Streaming is active.\n   * - `false`: Streaming is inactive.\n   */\n  isStreaming = signal<boolean>(false);\n\n  /**\n   * Signal to control the visibility of the assistant.\n   *\n   * When set to `true`, the assistant is hidden. When set to `false`, the assistant is visible.\n   */\n  hideAssistant = signal(true);\n\n  /**\n   * Signal to track state of the selected all checkbox.\n   */",
+          "after": "    return ccQuery?.tabSearch.isActive ?? false;\n  });\n\n  /**\n   * Signal to track state of the selected all checkbox.\n   */"
+        },
+        {
+          "before": "    return false;\n  });\n\n  /**\n   * Assistant related properties\n   */\n  readonly instanceId = computed(() => {\n    const { usePrefixName = false } = this.appFeatures?.assistant || {};\n    if (usePrefixName) {\n      const { name } = getState(this.appStore) as CCApp;\n      return `${name}-search-results-assistant`;\n    }\n    return `search-results-assistant`;\n  });\n  // allowAI is true if we are not in a basket search and the assistant is allowed for the current instance id\n  // if the current search is a basket search, we don't want to show the assistant even if it's allowed, because the assistant is not designed to handle basket searches and it could lead to a bad user experience\n  // and search with empty text should not show assistant as well, as it would not provide any value and could lead to a bad user experience\n  readonly allowAI = computed(() => !this.b() && this.appStore.isAssistantAllowed(this.instanceId()) && (this.currentKeys()?.text?.length || 0) > 0);\n  readonly enabledUserInput = computed(() => this.appStore.assistants()[this.instanceId()]?.modeSettings?.enabledUserInput === true);\n  // assistantQuery: Query = { name: 'assistant' };\n\n  readonly hasPreview = computed(() => this.selectionStore.id?.() !== undefined);\n\n  /**",
+          "after": "    return false;\n  });\n\n  readonly hasPreview = computed(() => this.selectionStore.id?.() !== undefined);\n\n  /**"
+        },
+        {
+          "before": "  protected readonly hasCategoriesZone = computed(() => this.canSearch() && this.isTabSearchActive());\n\n  /**\n   * The AI overview block, asked for its own visibility.\n   *\n   * Deliberately the opposite of `hasFilterBarContent` above, which mirrors a library component's\n   * render condition and says so (\"admittedly fragile\", with a TODO to have the library expose it):\n   * this component is ours, so the condition exists once, where it belongs. Only one of the two\n   * responsive branches is ever instantiated, so the query resolves to a single instance.\n   *\n   * `viewChild(SearchOverviewComponent)` cannot reach across the layout components' boundary — a\n   * by-type query never traverses into a child component's own template — so it is resolved through\n   * each layout instead, bridged here. Only one of `mobileLayout`/`desktopLayout` is ever\n   * instantiated at a time, so there is no ambiguity.\n   */\n  private readonly mobileLayout = viewChild(SearchMobileLayoutComponent);\n  private readonly desktopLayout = viewChild(SearchDesktopLayoutComponent);\n  private readonly overview = computed(() => this.mobileLayout()?.overview() ?? this.desktopLayout()?.overview());\n\n  /**\n   * The six zones of the page, in DOM order.\n   *\n   * `available` gates the skip link AND the zone itself, so a link can never point at a zone that is\n   * not there — a single source of truth per zone, not two conditions to keep in step.",
+          "after": "  protected readonly hasCategoriesZone = computed(() => this.canSearch() && this.isTabSearchActive());\n\n  /**\n   * The five zones of the page, in DOM order.\n   *\n   * `available` gates the skip link AND the zone itself, so a link can never point at a zone that is\n   * not there — a single source of truth per zone, not two conditions to keep in step."
+        },
+        {
+          "before": "    { id: \"search-zone-categories\", labelKey: \"searchZones.categories\", available: () => this.hasCategoriesZone() },\n    { id: \"search-zone-filters\", labelKey: \"searchZones.filters\", available: () => this.hasFiltersZone() },\n    { id: \"search-zone-options\", labelKey: \"searchZones.options\", available: () => this.hasRowCount() },\n    // No `target`: the overview is there to be READ, so the container — named by its own heading — is\n    // the honest destination. Its container lives in the component, like the options zone's.\n    { id: \"search-zone-overview\", labelKey: \"searchZones.overview\", available: () => this.overview()?.visible() ?? false },\n    // `canSearch()`, not `true`: the zone takes in the skeleton, the error and the \"no results\"\n    // message, so it exists for any search that ran — but a search that never ran renders none of\n    // them, and a skip link to an absent region is a dead end.\n    { id: \"search-zone-results\", labelKey: \"searchZones.results\", available: () => this.canSearch(), target: RESULT_ROW_SELECTORS }\n  ]);\n\n  conditionalMessageHandler: Map<string, MessageHandler<{ result: string }>> = new Map();\n\n  /**\n   * Declares Shift+T — unfold the extract of the focused result card — once, for the whole page.\n   *",
+          "after": "    { id: \"search-zone-categories\", labelKey: \"searchZones.categories\", available: () => this.hasCategoriesZone() },\n    { id: \"search-zone-filters\", labelKey: \"searchZones.filters\", available: () => this.hasFiltersZone() },\n    { id: \"search-zone-options\", labelKey: \"searchZones.options\", available: () => this.hasRowCount() },\n    // `canSearch()`, not `true`: the zone takes in the skeleton, the error and the \"no results\"\n    // message, so it exists for any search that ran — but a search that never ran renders none of\n    // them, and a skip link to an absent region is a dead end.\n    { id: \"search-zone-results\", labelKey: \"searchZones.results\", available: () => this.canSearch(), target: RESULT_ROW_SELECTORS }\n  ]);\n\n  /**\n   * Declares Shift+T — unfold the extract of the focused result card — once, for the whole page.\n   *"
+        },
+        {
+          "before": "      hasPreview: this.hasPreview,\n      result: this.result,\n      selectedAll: this.selectedAll,\n      allowAI: this.allowAI,\n      toggleFilters: () => this.toggleFilters(),\n      selectAll: () => this.selectAll()\n    } satisfies Partial<SearchLayoutState>);",
+          "after": "      hasPreview: this.hasPreview,\n      result: this.result,\n      selectedAll: this.selectedAll,\n      toggleFilters: () => this.toggleFilters(),\n      selectAll: () => this.selectAll()\n    } satisfies Partial<SearchLayoutState>);"
+        },
+        {
+          "before": "      this.hideFeedback.set(false);\n    });\n\n    // Project search-with-autocomplete into the global fixed mobile header (<768px) — see\n    // assistant.layout.ts for the same pattern. /search isn't route-reuse-cached, so\n    // destroyRef.onDestroy alone is enough cleanup (no detach-without-destroy case to handle).\n    effect(() => {\n      const template = this.headerSearchTemplate();\n      if (!template) return;",
+          "after": "      this.hideFeedback.set(false);\n    });\n\n    // Project search-with-autocomplete into the global fixed mobile header (<768px).\n    // /search isn't route-reuse-cached, so destroyRef.onDestroy alone is enough cleanup\n    // (no detach-without-destroy case to handle).\n    effect(() => {\n      const template = this.headerSearchTemplate();\n      if (!template) return;"
+        },
+        {
+          "before": "    });\n\n    effect(() => {\n      debug(\"effect - 7. update assistant query from current keys\");\n      const { page, tab, basket, spellingCorrectionMode, text } = this.currentKeys() || {};\n      const q = this.queryParamsStore.getQuery();\n      const query = { ...q, page, tab, basket, spellingCorrectionMode, text } as Query;\n\n      // this.assistantQuery = { ...this.assistantQuery, ...query };\n\n      untracked(() => {\n        // Record only on a genuine new search (params changed), non-empty text.\n        // Prevents re-recording when the query re-fires purely due to a user-override toggle. ES-32053.",
+          "after": "    });\n\n    effect(() => {\n      debug(\"effect - 7. record the search and sync the query text\");\n      const { page, tab, basket, spellingCorrectionMode, text } = this.currentKeys() || {};\n      const q = this.queryParamsStore.getQuery();\n      const query = { ...q, page, tab, basket, spellingCorrectionMode, text } as Query;\n\n      untracked(() => {\n        // Record only on a genuine new search (params changed), non-empty text.\n        // Prevents re-recording when the query re-fires purely due to a user-override toggle. ES-32053."
+        },
+        {
+          "before": "      });\n    });\n\n    this.conditionalMessageHandler.set(\"SkillsTester\", {\n      handler: message => this.handleConditionalDisplayMessage(message),\n      isGlobalHandler: false\n    });\n\n    // When the component is destroyed, clear the aggregations store\n    // to avoid memory leaks and ensure that the aggregations are reset\n    destroyRef.onDestroy(() => this.aggregationsStore.clear());",
+          "after": "      });\n    });\n\n    // When the component is destroyed, clear the aggregations store\n    // to avoid memory leaks and ensure that the aggregations are reset\n    destroyRef.onDestroy(() => this.aggregationsStore.clear());"
+        },
+        {
+          "before": "    return getComponentsForDocumentType(docType).articleComponent;\n  }\n\n  handleConditionalDisplayMessage(message: { result: string }) {\n    const { result } = message;\n    if (result.toLocaleLowerCase().includes(\"show overview\")) {\n      this.hideAssistant.set(false);\n    } else {\n      this.hideAssistant.set(true);\n    }\n  }\n\n  onFeedbackClose() {\n    this.hideFeedback.set(true);\n  }",
+          "after": "    return getComponentsForDocumentType(docType).articleComponent;\n  }\n\n  onFeedbackClose() {\n    this.hideFeedback.set(true);\n  }"
+        }
+      ]
+    },
+    {
+      "file": "src/pages/search/search-all.html",
+      "hunks": [
+        {
+          "before": "          (rowActivate)=\"openArticle($event)\"\n          (endApproached)=\"nextPage()\">\n          <ng-template let-article>\n            <ng-container\n              *ngComponentOutlet=\"getArticleType(article?.docformat); inputs: { article, strategy: 'replace', allowAI: allowAI() && enabledUserInput() }\" />\n          </ng-template>\n        </row-grid>\n",
+          "after": "          (rowActivate)=\"openArticle($event)\"\n          (endApproached)=\"nextPage()\">\n          <ng-template let-article>\n            <ng-container *ngComponentOutlet=\"getArticleType(article?.docformat); inputs: { article, strategy: 'replace' }\" />\n          </ng-template>\n        </row-grid>\n"
+        }
+      ]
+    },
+    {
+      "file": "src/pages/search/search-desktop-layout.ts",
+      "hunks": [
+        {
+          "before": "import { NgTemplateOutlet } from \"@angular/common\";\nimport { Component, input, TemplateRef, viewChild } from \"@angular/core\";\nimport { SearchOverviewComponent } from \"@pages/assistant\";\nimport { PreviewComponent } from \"@shared/preview/preview\";\nimport { SheetPreviewerComponent } from \"@shared/preview/sheet-previewer\";\nimport { injectInlinePreviewBreakpoint } from \"@core/composables/inject-inline-preview-breakpoint\";",
+          "after": "import { NgTemplateOutlet } from \"@angular/common\";\nimport { Component, input, TemplateRef } from \"@angular/core\";\nimport { PreviewComponent } from \"@shared/preview/preview\";\nimport { SheetPreviewerComponent } from \"@shared/preview/sheet-previewer\";\nimport { injectInlinePreviewBreakpoint } from \"@core/composables/inject-inline-preview-breakpoint\";"
+        },
+        {
+          "before": "  selector: \"app-search-desktop-layout\",\n  imports: [\n    NgTemplateOutlet,\n    SearchOverviewComponent,\n    PreviewComponent,\n    SheetPreviewerComponent,\n    SearchWithAutocompleteComponent,",
+          "after": "  selector: \"app-search-desktop-layout\",\n  imports: [\n    NgTemplateOutlet,\n    PreviewComponent,\n    SheetPreviewerComponent,\n    SearchWithAutocompleteComponent,"
+        },
+        {
+          "before": "  categoriesZoneTemplate = input.required<TemplateRef<unknown>>();\n  filtersDrawerTemplate = input.required<TemplateRef<unknown>>();\n  resultsListTemplate = input.required<TemplateRef<unknown>>();\n\n  readonly overview = viewChild(SearchOverviewComponent);\n}",
+          "after": "  categoriesZoneTemplate = input.required<TemplateRef<unknown>>();\n  filtersDrawerTemplate = input.required<TemplateRef<unknown>>();\n  resultsListTemplate = input.required<TemplateRef<unknown>>();\n}"
+        }
+      ]
+    },
+    {
+      "file": "src/pages/search/search-desktop-layout.html",
+      "hunks": [
+        {
+          "before": "          [class]=\"cn('z-1 flex flex-col gap-1 bg-background')\"\n          [result]=\"state.result()\"\n          [selectedAll]=\"state.selectedAll()\"\n          [allowAI]=\"state.allowAI()\"\n          (selectAll)=\"state.selectAll()\" />\n      }\n",
+          "after": "          [class]=\"cn('z-1 flex flex-col gap-1 bg-background')\"\n          [result]=\"state.result()\"\n          [selectedAll]=\"state.selectedAll()\"\n          (selectAll)=\"state.selectAll()\" />\n      }\n"
+        },
+        {
+          "before": "         infinite-scroll sentinel once `hasNextPage()` is false) has nowhere left to scroll to and\n         its ring stays clipped at the bottom edge. This padding is that room, unconditionally. -->\n      <div class=\"relative scrollbar-thin overflow-y-auto px-1 pb-3\">\n        <!-- always instantiated: the component gates itself on `allowAI` and hides itself when the\n           switch is off, so toggling never tears the chat session down. No `block` class here —\n           its :host owns `display`, which the collapse transition animates as a discrete\n           property. -->\n        <app-search-overview class=\"mt-2 w-full\" />\n        <ng-container *ngTemplateOutlet=\"resultsListTemplate()\" />\n      </div>\n    </div>",
+          "after": "         infinite-scroll sentinel once `hasNextPage()` is false) has nowhere left to scroll to and\n         its ring stays clipped at the bottom edge. This padding is that room, unconditionally. -->\n      <div class=\"relative scrollbar-thin overflow-y-auto px-1 pb-3\">\n        <ng-container *ngTemplateOutlet=\"resultsListTemplate()\" />\n      </div>\n    </div>"
+        }
+      ]
+    },
+    {
+      "file": "src/pages/search/search-mobile-layout.ts",
+      "hunks": [
+        {
+          "before": "import { NgTemplateOutlet } from \"@angular/common\";\nimport { Component, inject, input, TemplateRef, viewChild } from \"@angular/core\";\nimport { SearchOverviewComponent } from \"@pages/assistant\";\nimport { SheetPreviewerComponent } from \"@shared/preview/sheet-previewer\";\nimport { TranslocoPipe } from \"@jsverse/transloco\";\nimport { BreakpointObserverService } from \"@sinequa/galactik\";",
+          "after": "import { NgTemplateOutlet } from \"@angular/common\";\nimport { Component, inject, input, TemplateRef } from \"@angular/core\";\nimport { SheetPreviewerComponent } from \"@shared/preview/sheet-previewer\";\nimport { TranslocoPipe } from \"@jsverse/transloco\";\nimport { BreakpointObserverService } from \"@sinequa/galactik\";"
+        },
+        {
+          "before": "\n@Component({\n  selector: \"app-search-mobile-layout\",\n  imports: [NgTemplateOutlet, SearchOverviewComponent, SheetPreviewerComponent, SearchActionsComponent, TranslocoPipe],\n  templateUrl: \"./search-mobile-layout.html\"\n})\nexport class SearchMobileLayoutComponent {",
+          "after": "\n@Component({\n  selector: \"app-search-mobile-layout\",\n  imports: [NgTemplateOutlet, SheetPreviewerComponent, SearchActionsComponent, TranslocoPipe],\n  templateUrl: \"./search-mobile-layout.html\"\n})\nexport class SearchMobileLayoutComponent {"
+        },
+        {
+          "before": "  headerSearchTemplate = input.required<TemplateRef<unknown>>();\n  categoriesZoneTemplate = input.required<TemplateRef<unknown>>();\n  resultsListTemplate = input.required<TemplateRef<unknown>>();\n\n  readonly overview = viewChild(SearchOverviewComponent);\n}",
+          "after": "  headerSearchTemplate = input.required<TemplateRef<unknown>>();\n  categoriesZoneTemplate = input.required<TemplateRef<unknown>>();\n  resultsListTemplate = input.required<TemplateRef<unknown>>();\n}"
+        }
+      ]
+    },
+    {
+      "file": "src/pages/search/search-mobile-layout.html",
+      "hunks": [
+        {
+          "before": "        [class]=\"cn('z-1 flex flex-col gap-1 bg-background')\"\n        [result]=\"state.result()\"\n        [selectedAll]=\"state.selectedAll()\"\n        [allowAI]=\"state.allowAI()\"\n        (selectAll)=\"state.selectAll()\" />\n    }\n",
+          "after": "        [class]=\"cn('z-1 flex flex-col gap-1 bg-background')\"\n        [result]=\"state.result()\"\n        [selectedAll]=\"state.selectedAll()\"\n        (selectAll)=\"state.selectAll()\" />\n    }\n"
+        },
+        {
+          "before": "         infinite-scroll sentinel once `hasNextPage()` is false) has nowhere left to scroll to and\n         its ring stays clipped at the bottom edge. This padding is that room, unconditionally. -->\n    <div class=\"relative min-h-0 flex-1 scrollbar-thin overflow-y-auto px-1 pb-3\">\n      <!-- always instantiated: the component gates itself on `allowAI` and hides itself when the\n           switch is off, so toggling never tears the chat session down. No `block` class here —\n           its :host owns `display`, which the collapse transition animates as a discrete\n           property. -->\n      <app-search-overview class=\"mt-2 w-full\" />\n      <ng-container *ngTemplateOutlet=\"resultsListTemplate()\" />\n    </div>\n  </div>",
+          "after": "         infinite-scroll sentinel once `hasNextPage()` is false) has nowhere left to scroll to and\n         its ring stays clipped at the bottom edge. This padding is that room, unconditionally. -->\n    <div class=\"relative min-h-0 flex-1 scrollbar-thin overflow-y-auto px-1 pb-3\">\n      <ng-container *ngTemplateOutlet=\"resultsListTemplate()\" />\n    </div>\n  </div>"
+        }
+      ]
+    },
+    {
+      "file": "src/pages/search/search-layout-state.ts",
+      "hunks": [
+        {
+          "before": "  hasPreview!: Signal<boolean>;\n  result!: Signal<Result | undefined>;\n  selectedAll!: Signal<\"all\" | \"some\" | \"none\">;\n  allowAI!: Signal<boolean>;\n  toggleFilters!: () => void;\n  selectAll!: () => void;\n}",
+          "after": "  hasPreview!: Signal<boolean>;\n  result!: Signal<Result | undefined>;\n  selectedAll!: Signal<\"all\" | \"some\" | \"none\">;\n  toggleFilters!: () => void;\n  selectAll!: () => void;\n}"
+        }
+      ]
+    },
+    {
+      "file": "src/pages/search/search.ts",
+      "hunks": [
+        {
+          "before": "import { booleanAttribute, Component, computed, DestroyRef, effect, ElementRef, inject, input, model, output, signal, viewChild } from \"@angular/core\";\nimport { takeUntilDestroyed } from \"@angular/core/rxjs-interop\";\nimport { FormControl, FormGroup, ReactiveFormsModule } from \"@angular/forms\";\nimport { ActivatedRoute, Router } from \"@angular/router\";\nimport { provideTranslocoScope, TranslocoPipe, TranslocoService } from \"@jsverse/transloco\";\nimport { getState } from \"@ngrx/signals\";\nimport { debounceTime, Subject } from \"rxjs\";\n\nimport { CCApp, notify, warn } from \"@sinequa/atomic\";\nimport { AppStore, QueryParamsStore, SavedSearchPopover, SearchItem } from \"@sinequa/atomic-angular\";\nimport { ButtonComponent, SearchBarComponent, SparklesIcon, type SearchBarVariants } from \"@sinequa/galactik\";\nimport { cn } from \"cn\";\n\n@Component({\n  selector: \"app-search\",\n  imports: [ReactiveFormsModule, TranslocoPipe, ButtonComponent, SparklesIcon, SearchBarComponent, SavedSearchPopover],\n  templateUrl: \"./search.html\",\n  host: {\n    \"(keydown.enter)\": \"emitText($event)\",",
+          "after": "import { booleanAttribute, Component, computed, DestroyRef, effect, ElementRef, inject, input, model, output, signal, viewChild } from \"@angular/core\";\nimport { takeUntilDestroyed } from \"@angular/core/rxjs-interop\";\nimport { FormControl, FormGroup, ReactiveFormsModule } from \"@angular/forms\";\nimport { ActivatedRoute } from \"@angular/router\";\nimport { provideTranslocoScope, TranslocoPipe, TranslocoService } from \"@jsverse/transloco\";\nimport { getState } from \"@ngrx/signals\";\nimport { debounceTime, Subject } from \"rxjs\";\n\nimport { notify, warn } from \"@sinequa/atomic\";\nimport { AppStore, QueryParamsStore, SavedSearchPopover, SearchItem } from \"@sinequa/atomic-angular\";\nimport { SearchBarComponent, type SearchBarVariants } from \"@sinequa/galactik\";\n\n@Component({\n  selector: \"app-search\",\n  imports: [ReactiveFormsModule, TranslocoPipe, SearchBarComponent, SavedSearchPopover],\n  templateUrl: \"./search.html\",\n  host: {\n    \"(keydown.enter)\": \"emitText($event)\","
+        },
+        {
+          "before": "  providers: [provideTranslocoScope(\"search-input\")]\n})\nexport class SearchComponent {\n  cn = cn;\n\n  // search bar reference (optional: read before view init by the projected autocomplete)\n  inputComponent = viewChild<SearchBarComponent>(SearchBarComponent);\n",
+          "after": "  providers: [provideTranslocoScope(\"search-input\")]\n})\nexport class SearchComponent {\n  // search bar reference (optional: read before view init by the projected autocomplete)\n  inputComponent = viewChild<SearchBarComponent>(SearchBarComponent);\n"
+        },
+        {
+          "before": "  combobox = computed(() => this.inputComponent()?.combobox());\n\n  protected readonly route = inject(ActivatedRoute);\n  protected readonly router = inject(Router);\n  protected readonly queryParamsStore = inject(QueryParamsStore);\n  protected readonly appStore = inject(AppStore);\n  protected readonly translocoService = inject(TranslocoService);\n  protected readonly appFeatures = this.appStore.general()?.features;\n\n  public readonly showSave = input(true, { transform: booleanAttribute });\n  /** galactik SearchBar scale — `medium` keeps the 36px height the former SearchInput had. */",
+          "after": "  combobox = computed(() => this.inputComponent()?.combobox());\n\n  protected readonly route = inject(ActivatedRoute);\n  protected readonly queryParamsStore = inject(QueryParamsStore);\n  protected readonly appStore = inject(AppStore);\n  protected readonly translocoService = inject(TranslocoService);\n\n  public readonly showSave = input(true, { transform: booleanAttribute });\n  /** galactik SearchBar scale — `medium` keeps the 36px height the former SearchInput had. */"
+        },
+        {
+          "before": "  public readonly searchInputText = model<string>(\"\");\n  private debounceInputText = new Subject<string>();\n\n  filters = computed(() => {\n    const { filters } = getState(this.queryParamsStore);\n    return filters ? JSON.stringify(filters) : undefined;\n  });\n\n  hasFilters = computed(() => {\n    // when the query parameters store updates, update the hasFilters signal\n    // to show or hide the clear filters button",
+          "after": "  public readonly searchInputText = model<string>(\"\");\n  private debounceInputText = new Subject<string>();\n\n  hasFilters = computed(() => {\n    // when the query parameters store updates, update the hasFilters signal\n    // to show or hide the clear filters button"
+        },
+        {
+          "before": "    return Array.isArray(filters) && filters.length > 0;\n  });\n\n  protected readonly allowAI = computed(() => this.appStore.isAssistantAllowed(this.instanceId()));\n  readonly instanceId = computed(() => {\n    const { usePrefixName = false } = this.appFeatures?.assistant || {};\n    if (usePrefixName) {\n      const { name } = getState(this.appStore) as CCApp;\n      return `${name}-standalone-assistant`;\n    } else {\n      return \"standalone-assistant\";\n    }\n  });\n\n  protected allowEmptySearch = computed(() => {\n    const { queryName } = this.route.snapshot.data;\n    return this.appStore.allowEmptySearch(queryName);",
+          "after": "    return Array.isArray(filters) && filters.length > 0;\n  });\n\n  protected allowEmptySearch = computed(() => {\n    const { queryName } = this.route.snapshot.data;\n    return this.appStore.allowEmptySearch(queryName);"
+        },
+        {
+          "before": "    this.selected.emit(element);\n    this.collapse();\n  }\n\n  handleRouting(e: Event): void {\n    // to prevent the routerLink to be triggered when selecting an autocomplete item with the keyboard\n    e.preventDefault();\n    e.stopImmediatePropagation();\n    // the button is only `aria-disabled` (see the template), so guard here too\n    if (this.searchInputText() === \"\") return;\n    this.router.navigate([\"/assistant\"], { queryParams: { q: this.searchInputText(), f: this.filters() } });\n  }\n}",
+          "after": "    this.selected.emit(element);\n    this.collapse();\n  }\n}"
+        }
+      ]
+    },
+    {
+      "file": "src/pages/search/search.html",
+      "hunks": [
+        {
+          "before": "         descendant: the whole pill turns grey, `cursor-not-allowed` and\n         `pointer-events: none` — the search field itself becomes unusable.\n         Use `aria-disabled` + `pointer-events-none opacity-50` + `tabindex=\"-1\"`\n         instead, and guard the handler (see the askAI button below). -->\n    <!-- pe-(--spacing-3xs): the bar's own px-(--spacing-md) leaves 16px on the right,\n         while the 24px-high action buttons sit 5px from the top/bottom border\n         ((36px bar - 2px border - 24px button) / 2). 4px lines the trailing button up",
+          "after": "         descendant: the whole pill turns grey, `cursor-not-allowed` and\n         `pointer-events: none` — the search field itself becomes unusable.\n         Use `aria-disabled` + `pointer-events-none opacity-50` + `tabindex=\"-1\"`\n         instead, and guard the handler. -->\n    <!-- pe-(--spacing-3xs): the bar's own px-(--spacing-md) leaves 16px on the right,\n         while the 24px-high action buttons sit 5px from the top/bottom border\n         ((36px bar - 2px border - 24px button) / 2). 4px lines the trailing button up"
+        },
+        {
+          "before": "      @if (showSave() && (searchInputText() !== \"\" || hasFilters())) {\n        <SavedSearchPopover [queryText]=\"searchInputText()\" (onSavedSearch)=\"saved.emit($event)\" />\n      }\n\n      <!-- slot=\"trailing\" keeps the CTA after the send button, while the saved-search star above\n           stays unmarked and therefore sits before it. The marker is on the <ng-container> and not\n           on the <button>: Angular only hoists a block's marker when the block has a single root\n           node, and the two @let below already break that (NG8011). -->\n      <ng-container slot=\"trailing\">\n        @if (allowAI()) {\n          @let askAI = \"askAI\" | transloco;\n          @let askAIDisabled = searchInputText() === \"\";\n          <!-- `aria-disabled`, never `disabled` — see the warning on SearchBar above -->\n          <!-- galactik has no `ai` variant (the former one relied on the removed\n               --ai-from/--ai-via/--ai-to tokens): `accent` is its highlight variant -->\n          <button\n            variant=\"accent\"\n            size=\"sm\"\n            [class]=\"cn('hidden transition-opacity sm:inline-flex', askAIDisabled && 'pointer-events-none opacity-50')\"\n            [attr.title]=\"askAI\"\n            [attr.aria-label]=\"askAI\"\n            [attr.aria-disabled]=\"askAIDisabled\"\n            [tabindex]=\"askAIDisabled ? -1 : 0\"\n            (click)=\"handleRouting($event)\">\n            <sparkles-icon class=\"me-1\" aria-hidden=\"true\" />\n            {{ askAI }}\n          </button>\n        }\n      </ng-container>\n    </SearchBar>\n  </form>\n  <!-- autocomplete: declares the ngComboboxPopup template attached to the SearchBar combobox -->",
+          "after": "      @if (showSave() && (searchInputText() !== \"\" || hasFilters())) {\n        <SavedSearchPopover [queryText]=\"searchInputText()\" (onSavedSearch)=\"saved.emit($event)\" />\n      }\n    </SearchBar>\n  </form>\n  <!-- autocomplete: declares the ngComboboxPopup template attached to the SearchBar combobox -->"
+        }
+      ]
+    },
+    {
+      "file": "src/shared/cards/card-menu.ts",
+      "hunks": [
+        {
+          "before": "import { Component, inject, Injector, input, model } from \"@angular/core\";\nimport { TranslocoPipe } from \"@jsverse/transloco\";\nimport { Article as A, error } from \"@sinequa/atomic\";\nimport { AddToCollection, AppStore, EditLabels, SelectionStore } from \"@sinequa/atomic-angular\";\nimport {\n  ButtonComponent,\n  EllipsisVerticalIcon,",
+          "after": "import { Component, inject, Injector, input, model } from \"@angular/core\";\nimport { TranslocoPipe } from \"@jsverse/transloco\";\nimport { Article as A, error } from \"@sinequa/atomic\";\nimport { AddToCollection, AppStore, EditLabels } from \"@sinequa/atomic-angular\";\nimport {\n  ButtonComponent,\n  EllipsisVerticalIcon,"
+        },
+        {
+          "before": "  MenuContentComponent,\n  MenuItemComponent,\n  MenuTriggerDirective,\n  PaperclipIcon,\n  TagIcon\n} from \"@sinequa/galactik\";\nimport { QueryClient } from \"@tanstack/angular-query-experimental\";",
+          "after": "  MenuContentComponent,\n  MenuItemComponent,\n  MenuTriggerDirective,\n  TagIcon\n} from \"@sinequa/galactik\";\nimport { QueryClient } from \"@tanstack/angular-query-experimental\";"
+        },
+        {
+          "before": "    EllipsisVerticalIcon,\n    TagIcon,\n    InboxIcon,\n    PaperclipIcon,\n    MenuTriggerDirective\n  ],\n  template: `",
+          "after": "    EllipsisVerticalIcon,\n    TagIcon,\n    InboxIcon,\n    MenuTriggerDirective\n  ],\n  template: `"
+        },
+        {
+          "before": "          <InboxIcon />\n          <span>{{ \"article.addToCollection\" | transloco }}</span>\n        </MenuItem>\n        @if (allowAI()) {\n          <!-- variant=\"ai\" was inert: galactik's MenuItem only takes a class input. -->\n          <MenuItem value=\"attachToAssistant\" class=\"whitespace-nowrap\">\n            <PaperclipIcon />\n            <span>{{ \"article.addToAIOverview\" | transloco }}</span>\n          </MenuItem>\n        }\n      </MenuContent>\n    </Menu>\n  `\n})\nexport class CardMenuComponent {\n  private readonly injector = inject(Injector);\n  selectionStore = inject(SelectionStore);\n  appStore = inject(AppStore);\n  queryClient = inject(QueryClient);\n\n  article = model<Article>();\n\n  // by default add to assistant is disabled\n  readonly allowAI = input(false);\n\n  /**\n   * Tab index applied to the trigger button.\n   *",
+          "after": "          <InboxIcon />\n          <span>{{ \"article.addToCollection\" | transloco }}</span>\n        </MenuItem>\n      </MenuContent>\n    </Menu>\n  `\n})\nexport class CardMenuComponent {\n  private readonly injector = inject(Injector);\n  appStore = inject(AppStore);\n  queryClient = inject(QueryClient);\n\n  article = model<Article>();\n\n  /**\n   * Tab index applied to the trigger button.\n   *"
+        },
+        {
+          "before": "      case \"addToCollection\":\n        this.addToCollection();\n        break;\n      case \"attachToAssistant\":\n        this.attachToAssistant();\n        break;\n    }\n  }\n",
+          "after": "      case \"addToCollection\":\n        this.addToCollection();\n        break;\n    }\n  }\n"
+        },
+        {
+          "before": "      })\n      .catch(e => error(\"CollectionsDialog error\", e));\n  }\n\n  attachToAssistant(): void {\n    const id = this.article()?.id;\n    if (!id) return;\n\n    const assistantIdsToAttach = this.selectionStore.assistantIdsToAttach();\n    const ids = assistantIdsToAttach || [];\n\n    if ((assistantIdsToAttach || []).indexOf(id) === -1) {\n      ids.push(id);\n    }\n\n    // update the selection store with the new list of article ids to attach,\n    // the spread operator is used to create a new array, which is necessary to trigger change detection in the store\n    this.selectionStore.update({ assistantIdsToAttach: [...ids] });\n  }\n}",
+          "after": "      })\n      .catch(e => error(\"CollectionsDialog error\", e));\n  }\n}"
+        }
+      ]
+    },
+    {
+      "file": "src/shared/cards/record/record-card.ts",
+      "hunks": [
+        {
+          "before": "  public readonly article = model<Article>({} as Article);\n  public readonly strategy = input<SelectionStrategy>();\n\n  // by default add to assistant is disabled\n  public readonly allowAI = input<boolean>(false);\n\n  destroyRef = inject(DestroyRef);\n  sanitize = inject(DomSanitizer);\n  selectionStore = inject(SelectionStore);",
+          "after": "  public readonly article = model<Article>({} as Article);\n  public readonly strategy = input<SelectionStrategy>();\n\n  destroyRef = inject(DestroyRef);\n  sanitize = inject(DomSanitizer);\n  selectionStore = inject(SelectionStore);"
+        }
+      ]
+    },
+    {
+      "file": "src/shared/cards/record/record-card.html",
+      "hunks": [
+        {
+          "before": "          </button>\n\n          <!-- card context-menu -->\n          <card-menu [tabIndex]=\"controlTabIndex()\" [(article)]=\"article\" [allowAI]=\"allowAI()\" />\n        </section>\n\n        <section class=\"flex items-center gap-(--spacing-2xs) text-(length:--size-sm)\">",
+          "after": "          </button>\n\n          <!-- card context-menu -->\n          <card-menu [tabIndex]=\"controlTabIndex()\" [(article)]=\"article\" />\n        </section>\n\n        <section class=\"flex items-center gap-(--spacing-2xs) text-(length:--size-sm)\">"
+        }
+      ]
+    },
+    {
+      "file": "src/shared/cards/slide/slide-card.html",
+      "hunks": [
+        {
+          "before": "          </button>\n\n          <!-- card context-menu -->\n          <card-menu [tabIndex]=\"controlTabIndex()\" [(article)]=\"article\" [allowAI]=\"allowAI()\" />\n        </section>\n\n        <section class=\"flex items-center gap-(--spacing-2xs) text-(length:--size-sm)\">",
+          "after": "          </button>\n\n          <!-- card context-menu -->\n          <card-menu [tabIndex]=\"controlTabIndex()\" [(article)]=\"article\" />\n        </section>\n\n        <section class=\"flex items-center gap-(--spacing-2xs) text-(length:--size-sm)\">"
+        }
+      ]
+    },
+    {
+      "file": "src/shared/preview/dialog/preview-dialog.ts",
+      "hunks": [
+        {
+          "before": "import { Component, computed, DestroyRef, effect, inject, signal, viewChild } from \"@angular/core\";\nimport { TranslocoPipe } from \"@jsverse/transloco\";\nimport { getState } from \"@ngrx/signals\";\nimport { Article, CCApp, Query } from \"@sinequa/atomic\";\nimport { AdvancedSearchTabs, AppStore, focusWhenReady, PreviewContentComponent, PreviewService, SelectionStore } from \"@sinequa/atomic-angular\";\nimport {\n  ButtonComponent,\n  ChevronsLeftIcon,\n  ChevronsRightIcon,\n  CommentsIcon,\n  DialogComponent,\n  DialogContentComponent,\n  DialogHeaderComponent,\n  DialogTitleComponent,\n  MagnifyingGlassIcon,\n  SparklesIcon,\n  TabComponent,\n  TabListComponent,\n  TabsComponent\n} from \"@sinequa/galactik\";\n// icons only — galactik does not export them yet. `Separator` has no galactik equivalent either:\n// replaced by native markup + tokens in the template (see GALACTIK_TOKENS_MIGRATION.md).\nimport { AssistantComponent } from \"@pages/assistant\";\n\n/**\n * Preview dialog component",
+          "after": "import { Component, DestroyRef, inject, signal, viewChild } from \"@angular/core\";\nimport { TranslocoPipe } from \"@jsverse/transloco\";\nimport { Article } from \"@sinequa/atomic\";\nimport { AdvancedSearchTabs, AppStore, focusWhenReady, PreviewContentComponent, PreviewService, SelectionStore } from \"@sinequa/atomic-angular\";\nimport {\n  ButtonComponent,\n  ChevronsLeftIcon,\n  ChevronsRightIcon,\n  DialogComponent,\n  DialogContentComponent,\n  DialogHeaderComponent,\n  DialogTitleComponent,\n  MagnifyingGlassIcon,\n  TabComponent,\n  TabListComponent,\n  TabsComponent\n} from \"@sinequa/galactik\";\n// icons only — galactik does not export them yet. `Separator` has no galactik equivalent either:\n// replaced by native markup + tokens in the template (see GALACTIK_TOKENS_MIGRATION.md).\n\n/**\n * Preview dialog component"
+        },
+        {
+          "before": " * <preview-dialog></preview-dialog>\n * ```\n * This component provides a dialog interface for previewing articles.\n * It includes tabs for chat, summary, and find functionalities,\n * and integrates with the assistant feature for enhanced user interaction.\n *\n */\n@Component({",
+          "after": " * <preview-dialog></preview-dialog>\n * ```\n * This component provides a dialog interface for previewing articles.\n * It includes a side panel with the find functionality.\n *\n */\n@Component({"
+        },
+        {
+          "before": "    DialogHeaderComponent,\n    PreviewContentComponent,\n    TranslocoPipe,\n    AssistantComponent,\n    AdvancedSearchTabs,\n    ChevronsRightIcon,\n    ChevronsLeftIcon,\n    CommentsIcon,\n    SparklesIcon,\n    MagnifyingGlassIcon,\n    TabsComponent,\n    TabListComponent,",
+          "after": "    DialogHeaderComponent,\n    PreviewContentComponent,\n    TranslocoPipe,\n    AdvancedSearchTabs,\n    ChevronsRightIcon,\n    ChevronsLeftIcon,\n    MagnifyingGlassIcon,\n    TabsComponent,\n    TabListComponent,"
+        },
+        {
+          "before": "  protected readonly selectionStore = inject(SelectionStore);\n  protected readonly previewService = inject(PreviewService);\n  private readonly destroyRef = inject(DestroyRef);\n  protected readonly appFeatures = this.appStore.general()?.features;\n\n  public readonly article = signal<Article | undefined>(undefined);\n  public readonly activeTab = signal<\"chat\" | \"summary\" | \"find\">(\"chat\");\n  public readonly sidebarExpanded = signal<boolean>(true);\n\n  // dialog reference for controlling the dialog's visibility and behavior\n  readonly dialog = viewChild<DialogComponent>(DialogComponent);\n\n  chatWithDocQuery: Query = {} as Query;\n  miniPreviewQuery: Query = {} as Query;\n\n  readonly chatWithDocIntanceId = computed(() => {\n    const { usePrefixName = false } = this.appFeatures?.assistant || {};\n    if (usePrefixName) {\n      const { name } = getState(this.appStore) as CCApp;\n      return `${name}-preview-chatwithdoc-assistant`;\n    } else {\n      return \"preview-chatwithdoc-assistant\";\n    }\n  });\n\n  readonly summarizeInstanceId = computed(() => {\n    const { usePrefixName = false } = this.appFeatures?.assistant || {};\n    if (usePrefixName) {\n      const { name } = getState(this.appStore) as CCApp;\n      return `${name}-preview-summarize-assistant`;\n    } else {\n      return \"preview-summarize-assistant\";\n    }\n  });\n\n  displaySummaryContent = computed(() => this.appStore.isAssistantAllowed(this.summarizeInstanceId()));\n  displayChatWithDocContent = computed(() => this.appStore.isAssistantAllowed(this.chatWithDocIntanceId()));\n\n  constructor() {\n    effect(() => {\n      if (this.activeTab() === \"chat\" && !this.displayChatWithDocContent()) {\n        this.activeTab.set(this.displaySummaryContent() ? \"summary\" : \"find\");\n      } else if (this.activeTab() === \"summary\" && !this.displaySummaryContent()) {\n        this.activeTab.set(\"find\");\n      }\n    });\n  }\n\n  /**\n   * Mirrors the TabList's selection into {@link activeTab}, which drives the sidebar content.\n   *\n   * `selectedTab` is a model of @angular/aria/tabs holding the selected tab's `value`, so it is\n   * typed `string | undefined` — narrowed back here rather than in the template. `undefined` is\n   * ignored: the sidebar always shows one of the three panels.\n   */\n  onSelectedTabChange(value: string | undefined): void {\n    if (value === \"chat\" || value === \"summary\" || value === \"find\") {\n      this.activeTab.set(value);\n    }\n  }",
+          "after": "  protected readonly selectionStore = inject(SelectionStore);\n  protected readonly previewService = inject(PreviewService);\n  private readonly destroyRef = inject(DestroyRef);\n\n  public readonly article = signal<Article | undefined>(undefined);\n  public readonly activeTab = signal<\"find\">(\"find\");\n  public readonly sidebarExpanded = signal<boolean>(true);\n\n  // dialog reference for controlling the dialog's visibility and behavior\n  readonly dialog = viewChild<DialogComponent>(DialogComponent);\n\n  /**\n   * Mirrors the TabList's selection into {@link activeTab}, which drives the sidebar content.\n   *\n   * `selectedTab` is a model of @angular/aria/tabs holding the selected tab's `value`, so it is\n   * typed `string | undefined` — narrowed back here rather than in the template. `undefined` is\n   * ignored: the sidebar always shows its panel.\n   */\n  onSelectedTabChange(value: string | undefined): void {\n    if (value === \"find\") {\n      this.activeTab.set(value);\n    }\n  }"
+        },
+        {
+          "before": "   * Rail entry: reopens the sidebar straight onto the requested tab, so going from collapsed to\n   * \"read the summary\" is one click rather than expand-then-pick.\n   */\n  openOn(tab: \"chat\" | \"summary\" | \"find\"): void {\n    this.activeTab.set(tab);\n    this.sidebarExpanded.set(true);\n  }\n\n  open(article: Article) {\n    this.article.set(article);\n    // `Query.name` is a required string, and these two are the only places here that force one.\n    // Empty rather than `_query` when the application declares no default query: no app defines a\n    // web service under that name any more, so it would only ask the server for something that\n    // cannot exist. Empty is what `QueryParamsStore.getQuery()` itself falls back to.\n    this.chatWithDocQuery = {\n      name: this.appStore.getDefaultQuery()?.name || \"\",\n      text: article.title,\n      filters: { field: \"id\", value: article.id, operator: \"eq\" }\n    };\n    this.miniPreviewQuery = {\n      name: this.appStore.getDefaultQuery()?.name || \"\",\n      text: article.title,\n      filters: { field: \"id\", value: article.id, operator: \"eq\" }\n    };\n\n    const dialog = this.dialog();\n    if (dialog) {\n      dialog.showModal();",
+          "after": "   * Rail entry: reopens the sidebar straight onto the requested tab, so going from collapsed to\n   * \"read the summary\" is one click rather than expand-then-pick.\n   */\n  openOn(tab: \"find\"): void {\n    this.activeTab.set(tab);\n    this.sidebarExpanded.set(true);\n  }\n\n  open(article: Article) {\n    this.article.set(article);\n    const dialog = this.dialog();\n    if (dialog) {\n      dialog.showModal();"
+        }
+      ]
+    },
+    {
+      "file": "src/shared/preview/dialog/preview-dialog.html",
+      "hunks": [
+        {
+          "before": "      </button>\n    </DialogHeader>\n\n    <!-- Two columns: the preview on the left, the chat/summary/find sidebar on the right.\n         Deliberately NOT a <DialogBody>: that slot is styled from the parent modal cva through\n         `[&_.modal-body]:flex [&_.modal-body]:flex-col`, a two-class selector no local `flex-row`\n         can outrank — the columns would stack vertically. A plain div carries the modal's own",
+          "after": "      </button>\n    </DialogHeader>\n\n    <!-- Two columns: the preview on the left, the find sidebar on the right.\n         Deliberately NOT a <DialogBody>: that slot is styled from the parent modal cva through\n         `[&_.modal-body]:flex [&_.modal-body]:flex-col`, a two-class selector no local `flex-row`\n         can outrank — the columns would stack vertically. A plain div carries the modal's own"
+        },
+        {
+          "before": "\n        <!-- Collapsed, the sidebar becomes a 44px icon rail rather than a lone floating chevron:\n             each icon reopens the panel straight onto its tab, the way the app sidebar behaves\n             (collapsible=\"icon\"). Rail and sidebar are SIBLINGS toggled with [hidden], never @if —\n             the two <assistant> must stay mounted or the chat session dies on every collapse.\n             The width switch is deliberately not animated: transitioning it would reflow the iframe\n             on every frame, which is what froze the UI on large documents (ES-31592). -->\n        <div class=\"flex min-h-0 shrink-0\" [class]=\"sidebarExpanded() ? 'w-1/3' : 'w-(--row-height-lg)'\">",
+          "after": "\n        <!-- Collapsed, the sidebar becomes a 44px icon rail rather than a lone floating chevron:\n             each icon reopens the panel straight onto its tab, the way the app sidebar behaves\n             (collapsible=\"icon\"). Rail and sidebar are SIBLINGS toggled with [hidden], never @if.\n             The width switch is deliberately not animated: transitioning it would reflow the iframe\n             on every frame, which is what froze the UI on large documents (ES-31592). -->\n        <div class=\"flex min-h-0 shrink-0\" [class]=\"sidebarExpanded() ? 'w-1/3' : 'w-(--row-height-lg)'\">"
+        },
+        {
+          "before": "               tab, so a dedicated \"expand\" button here would only duplicate them; the header toggle\n               covers the case where no particular tab is wanted. -->\n          <div class=\"flex w-full flex-col items-center gap-(--spacing-3xs) py-(--spacing-2xs)\" [hidden]=\"sidebarExpanded()\">\n            <!-- one entry per tab, same icons and same conditions as the tab bar below.\n                 `title` and not the ui TooltipDirective: that one appends its tooltip to the <body>,\n                 which sits under a dialog opened with showModal() (top layer) — invisible. -->\n            @if (displayChatWithDocContent()) {\n              <button\n                variant=\"tertiary\"\n                [iconOnly]=\"true\"\n                size=\"md\"\n                [class]=\"activeTab() === 'chat' ? 'bg-(--bg-primary-lighter)' : ''\"\n                [attr.aria-current]=\"activeTab() === 'chat' ? 'true' : null\"\n                [attr.title]=\"'previewDialog.chat' | transloco\"\n                (click)=\"openOn('chat')\">\n                <comments-icon />\n                <span class=\"sr-only\">{{ \"previewDialog.chat\" | transloco }}</span>\n              </button>\n            }\n            @if (displaySummaryContent()) {\n              <button\n                variant=\"tertiary\"\n                [iconOnly]=\"true\"\n                size=\"md\"\n                [class]=\"activeTab() === 'summary' ? 'bg-(--bg-primary-lighter)' : ''\"\n                [attr.aria-current]=\"activeTab() === 'summary' ? 'true' : null\"\n                [attr.title]=\"'previewDialog.summary' | transloco\"\n                (click)=\"openOn('summary')\">\n                <sparkles-icon />\n                <span class=\"sr-only\">{{ \"previewDialog.summary\" | transloco }}</span>\n              </button>\n            }\n            <button\n              variant=\"tertiary\"\n              [iconOnly]=\"true\"",
+          "after": "               tab, so a dedicated \"expand\" button here would only duplicate them; the header toggle\n               covers the case where no particular tab is wanted. -->\n          <div class=\"flex w-full flex-col items-center gap-(--spacing-3xs) py-(--spacing-2xs)\" [hidden]=\"sidebarExpanded()\">\n            <!-- one entry per tab, same icons as the tab bar below.\n                 `title` and not the ui TooltipDirective: that one appends its tooltip to the <body>,\n                 which sits under a dialog opened with showModal() (top layer) — invisible. -->\n            <button\n              variant=\"tertiary\"\n              [iconOnly]=\"true\""
+        },
+        {
+          "before": "                  <!-- Same icon as the matching rail entry, so the collapsed and expanded states\n                       read as one control. The label always shows (there is room in a third of the\n                       screen); galactik's Tab truncates it on its own, hence the title. -->\n                  @if (displayChatWithDocContent()) {\n                    <Tab variant=\"secondary\" class=\"w-fit\" value=\"chat\" [attr.title]=\"'previewDialog.chat' | transloco\">\n                      <comments-icon />\n                      <span>{{ \"previewDialog.chat\" | transloco }}</span>\n                    </Tab>\n                  }\n                  @if (displaySummaryContent()) {\n                    <Tab variant=\"secondary\" class=\"w-fit\" value=\"summary\" [attr.title]=\"'previewDialog.summary' | transloco\">\n                      <sparkles-icon />\n                      <span>{{ \"previewDialog.summary\" | transloco }}</span>\n                    </Tab>\n                  }\n                  <Tab variant=\"secondary\" class=\"w-fit\" value=\"find\" [attr.title]=\"'previewDialog.find' | transloco\">\n                    <magnifying-glass-icon />\n                    <span>{{ \"previewDialog.find\" | transloco }}</span>",
+          "after": "                  <!-- Same icon as the matching rail entry, so the collapsed and expanded states\n                       read as one control. The label always shows (there is room in a third of the\n                       screen); galactik's Tab truncates it on its own, hence the title. -->\n                  <Tab variant=\"secondary\" class=\"w-fit\" value=\"find\" [attr.title]=\"'previewDialog.find' | transloco\">\n                    <magnifying-glass-icon />\n                    <span>{{ \"previewDialog.find\" | transloco }}</span>"
+        },
+        {
+          "before": "            </div>\n\n            <div class=\"relative overflow-hidden\">\n              @if (displayChatWithDocContent()) {\n                <assistant [hidden]=\"activeTab() !== 'chat'\" [instanceId]=\"chatWithDocIntanceId()\" [query]=\"chatWithDocQuery\" [showAssistant]=\"true\" />\n              }\n              @if (displaySummaryContent()) {\n                <assistant [hidden]=\"activeTab() !== 'summary'\" [instanceId]=\"summarizeInstanceId()\" [query]=\"miniPreviewQuery\" [showAssistant]=\"true\" />\n              }\n              <advanced-search-tabs\n                [hidden]=\"activeTab() !== 'find'\"\n                class=\"absolute h-full w-full\"",
+          "after": "            </div>\n\n            <div class=\"relative overflow-hidden\">\n              <advanced-search-tabs\n                [hidden]=\"activeTab() !== 'find'\"\n                class=\"absolute h-full w-full\""
+        }
+      ]
+    },
+    {
+      "file": "src/shared/preview/preview-tabs/preview-tabs.ts",
+      "hunks": [
+        {
+          "before": "import { NgComponentOutlet } from \"@angular/common\";\nimport { Component, computed, DestroyRef, effect, inject, input, output, signal, viewChild } from \"@angular/core\";\nimport { TranslocoPipe } from \"@jsverse/transloco\";\nimport { Article } from \"@sinequa/atomic\";\nimport { CConverter, PreviewContentComponent, PREVIEW_ASSISTANT_COMPONENT, SelectionStore } from \"@sinequa/atomic-angular\";\nimport { CommentsIcon, SparklesIcon, SpinnerIcon, TabComponent, TabListComponent, TabPanelComponent, TabsComponent } from \"@sinequa/galactik\";\n// icons only — galactik does not export them yet (see GALACTIK_TOKENS_MIGRATION.md)\n\nexport type PreviewTab = \"summary\" | \"preview\" | \"discussion\";\n\n/**\n * Preview tabs component",
+          "after": "import { Component, DestroyRef, effect, inject, input, output, signal, viewChild } from \"@angular/core\";\nimport { TranslocoPipe } from \"@jsverse/transloco\";\nimport { Article } from \"@sinequa/atomic\";\nimport { CConverter, PreviewContentComponent, SelectionStore } from \"@sinequa/atomic-angular\";\nimport { TabComponent, TabListComponent, TabPanelComponent, TabsComponent } from \"@sinequa/galactik\";\n\nexport type PreviewTab = \"preview\";\n\n/**\n * Preview tabs component"
+        },
+        {
+          "before": " * </preview-tabs>\n * ```\n * Where `article` is the article to preview.\n * This component displays the preview tabs including document preview, summary, and discussion.\n * The summary and discussion tabs are conditionally displayed based on application features.\n *\n */\n@Component({\n  selector: \"preview-tabs, PreviewTabs, previewtabs\",\n  standalone: true,\n  imports: [\n    TranslocoPipe,\n    TabsComponent,\n    TabListComponent,\n    TabPanelComponent,\n    NgComponentOutlet,\n    PreviewContentComponent,\n    SpinnerIcon,\n    SparklesIcon,\n    CommentsIcon,\n    TabComponent\n  ],\n  template: `\n    <Tabs class=\"@container flex h-full min-h-0 flex-col px-0.5\">\n      <!-- tabs list -->\n      <!-- Labelling rule. The first tab has no icon, so its label is the only affordance: it always\n           shows (galactik's Tab truncates it on its own, hence the title carrying the full text).\n           The icon tabs show icon + label whenever the tab bar is wide enough, and fall back to the\n           icon alone below @xl (36rem/576px). That threshold is measured, not guessed: the three\n           labelled tabs need 421px and the converter dropdown about 130px. Mind that a container\n           query resolves against the CONTENT box — the px-(--spacing-md) here means a 692px-wide tab\n           bar only queries as 660px, so a higher threshold silently never matches.\n           The label stays in the DOM as sr-only, so it is announced even when hidden. That pairing\n           only works because index.html now loads FontAwesome into a \"vendor\" cascade layer: its\n           unlayered .sr-only used to outrank Tailwind's layered .not-sr-only, and kept the label\n           hidden at every width.\n           (No backticks in this comment: it lives inside a TS template literal.) -->\n      <TabList class=\"hidden w-full @min-lg:flex\" variant=\"inner\" selectedTab=\"preview\" [attr.aria-label]=\"'previewTabs' | transloco\">\n        <Tab variant=\"secondary\" value=\"preview\" [attr.title]=\"'preview.documentPreview' | transloco\">\n          <span>{{ \"preview.documentPreview\" | transloco }}</span>\n        </Tab>\n\n        @if (displaySummary() || displayChatWithDoc()) {\n          @if (displaySummary()) {\n            <Tab variant=\"secondary\" value=\"summary\" [attr.title]=\"'previewTabs.summarize' | transloco\" (click)=\"setSummaryAssistant()\">\n              @if (isStreaming()) {\n                <SpinnerIcon class=\"size-(--icon-md) animate-spin\" />\n              } @else {\n                <sparkles-icon />\n              }\n              <span class=\"sr-only @min-xl:not-sr-only\">{{ \"previewTabs.summarize\" | transloco }}</span>\n            </Tab>\n          }\n\n          @if (displayChatWithDoc()) {\n            <Tab variant=\"secondary\" value=\"discussion\" [attr.title]=\"'previewTabs.discussion' | transloco\" (click)=\"setChatWithDocAssistant()\">\n              <comments-icon />\n              <span class=\"sr-only @min-xl:not-sr-only\">{{ \"previewTabs.discussion\" | transloco }}</span>\n            </Tab>\n          }\n        }\n      </TabList>\n      <!-- tabs content -->\n      <!-- Each panel is inset-0 inside this scroller, so its border box ends exactly on the",
+          "after": " * </preview-tabs>\n * ```\n * Where `article` is the article to preview.\n * This component displays the document preview tab.\n *\n */\n@Component({\n  selector: \"preview-tabs, PreviewTabs, previewtabs\",\n  standalone: true,\n  imports: [TranslocoPipe, TabsComponent, TabListComponent, TabPanelComponent, PreviewContentComponent, TabComponent],\n  template: `\n    <Tabs class=\"@container flex h-full min-h-0 flex-col px-0.5\">\n      <!-- tabs list -->\n      <!-- The tab has no icon, so its label is the only affordance: it always shows (galactik's Tab\n           truncates it on its own, hence the title carrying the full text).\n           (No backticks in this comment: it lives inside a TS template literal.) -->\n      <TabList class=\"hidden w-full @min-lg:flex\" variant=\"inner\" selectedTab=\"preview\" [attr.aria-label]=\"'previewTabs' | transloco\">\n        <Tab variant=\"secondary\" value=\"preview\" [attr.title]=\"'preview.documentPreview' | transloco\">\n          <span>{{ \"preview.documentPreview\" | transloco }}</span>\n        </Tab>\n      </TabList>\n      <!-- tabs content -->\n      <!-- Each panel is inset-0 inside this scroller, so its border box ends exactly on the"
+        },
+        {
+          "before": "           and the only room available is inside. -->\n      <div class=\"relative min-h-0 flex-1 overflow-auto rounded-b-(--radius-lg)\">\n        <!-- tab contents -->\n        <!-- Summary Tab Content -->\n        @if (summarySlot(); as slot) {\n          <TabPanel value=\"summary\" class=\"absolute inset-0 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-(--stroke-focus)\">\n            <ng-container *ngComponentOutlet=\"slot.component; inputs: summaryInputs()\" />\n          </TabPanel>\n        }\n\n        <!-- Chat with Doc Tab Content -->\n        @if (discussionSlot(); as slot) {\n          <TabPanel value=\"discussion\" class=\"absolute inset-0 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-(--stroke-focus)\">\n            <ng-container *ngComponentOutlet=\"slot.component; inputs: discussionInputs()\" />\n          </TabPanel>\n        }\n\n        <!-- Preview Tab Content -->\n        <TabPanel value=\"preview\" class=\"absolute inset-0 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-(--stroke-focus)\">\n          <preview-content class=\"h-full\" [showSearchActions]=\"showAdvancedSearch()\" (onConversionSelect)=\"onConversionChange($event)\" />",
+          "after": "           and the only room available is inside. -->\n      <div class=\"relative min-h-0 flex-1 overflow-auto rounded-b-(--radius-lg)\">\n        <!-- tab contents -->\n        <!-- Preview Tab Content -->\n        <TabPanel value=\"preview\" class=\"absolute inset-0 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-(--stroke-focus)\">\n          <preview-content class=\"h-full\" [showSearchActions]=\"showAdvancedSearch()\" (onConversionSelect)=\"onConversionChange($event)\" />"
+        },
+        {
+          "before": "\n  protected readonly destroyRef = inject(DestroyRef);\n  protected readonly selectionStore = inject(SelectionStore);\n  protected readonly getAssistantSlot = inject(PREVIEW_ASSISTANT_COMPONENT);\n\n  onConversionSelect = output<CConverter | undefined>();\n",
+          "after": "\n  protected readonly destroyRef = inject(DestroyRef);\n  protected readonly selectionStore = inject(SelectionStore);\n\n  onConversionSelect = output<CConverter | undefined>();\n"
+        },
+        {
+          "before": "\n  readonly article = signal<Article | undefined>(undefined);\n\n  /** `undefined` when the host app config hides that tab entirely (see PREVIEW_ASSISTANT_COMPONENT). */\n  readonly summarySlot = computed(() => this.getAssistantSlot(\"summary\"));\n  readonly discussionSlot = computed(() => this.getAssistantSlot(\"discussion\"));\n\n  showAssistants = signal<{ name: \"summary\" | \"discussion\"; enabled: boolean; visible: boolean }[]>([\n    { name: \"summary\", enabled: false, visible: !!this.summarySlot() },\n    { name: \"discussion\", enabled: false, visible: !!this.discussionSlot() }\n  ]);\n  showSummarizeAssistant = computed(() => this.showAssistants().find(assistant => assistant.name === \"summary\")?.enabled);\n  showChatWithDocAssistant = computed(() => this.showAssistants().find(assistant => assistant.name === \"discussion\")?.enabled);\n\n  protected readonly isStreaming = signal<boolean>(false);\n  displaySummary = computed(() => this.showAssistants().some(assistant => assistant.name === \"summary\" && assistant.visible));\n  displayChatWithDoc = computed(() => this.showAssistants().some(assistant => assistant.name === \"discussion\" && assistant.visible));\n\n  /** NgComponentOutlet inputs for the mounted \"summary\"/\"discussion\" assistant, merging the token's\n   *  slot inputs with this component's own local UI state (the callback replaces an @Output — see\n   *  PreviewAssistantInputs). */\n  readonly summaryInputs = computed(() => ({\n    ...this.summarySlot()?.inputs,\n    showAssistant: this.showSummarizeAssistant(),\n    onStreamingChange: (streaming: boolean) => this.handleStreaming(streaming)\n  }));\n  readonly discussionInputs = computed(() => ({\n    ...this.discussionSlot()?.inputs,\n    showAssistant: this.showChatWithDocAssistant()\n  }));\n\n  /** The converter/format currently selected in the <converter-select> dropdown. */\n  readonly conversion = signal<CConverter | undefined>(undefined);\n",
+          "after": "\n  readonly article = signal<Article | undefined>(undefined);\n\n  /** The converter/format currently selected in the <converter-select> dropdown. */\n  readonly conversion = signal<CConverter | undefined>(undefined);\n"
+        },
+        {
+          "before": "    this.conversion.set(conversion);\n    this.onConversionSelect.emit(conversion);\n  }\n\n  setSummaryAssistant() {\n    const assistants = this.showAssistants().filter(assistant => assistant.name !== \"summary\");\n    this.showAssistants.set([...assistants, { name: \"summary\", enabled: true, visible: true }]);\n  }\n  setChatWithDocAssistant() {\n    const assistants = this.showAssistants().filter(assistant => assistant.name !== \"discussion\");\n    this.showAssistants.set([...assistants, { name: \"discussion\", enabled: true, visible: true }]);\n  }\n\n  handleStreaming(isStreaming: boolean) {\n    this.isStreaming.set(isStreaming);\n  }\n}",
+          "after": "    this.conversion.set(conversion);\n    this.onConversionSelect.emit(conversion);\n  }\n}"
+        }
+      ]
+    },
+    {
+      "file": "angular.json",
+      "hunks": [
+        {
+          "before": "              \"base\": \"dist/sinequa-mint\",\n              \"browser\": \"\"\n            },\n            \"allowedCommonJsDependencies\": [\"prismjs\", \"@messageformat/core\", \"lodash\", \"is-buffer\", \"extend\", \"@flowjs/flow.js\", \"@statelyai/inspect\"],\n            \"index\": \"src/index.html\",\n            \"browser\": \"src/main.ts\",\n            \"polyfills\": [\"src/polyfills.js\"],",
+          "after": "              \"base\": \"dist/sinequa-mint\",\n              \"browser\": \"\"\n            },\n            \"allowedCommonJsDependencies\": [\"@messageformat/core\", \"lodash\", \"is-buffer\", \"extend\", \"@statelyai/inspect\"],\n            \"index\": \"src/index.html\",\n            \"browser\": \"src/main.ts\",\n            \"polyfills\": [\"src/polyfills.js\"],"
+        },
+        {
+          "before": "                \"output\": \"preview/\"\n              }\n            ],\n            \"styles\": [\n              \"src/styles.css\",\n              { \"input\": \"src/assets/preview.css\", \"inject\": false },\n              { \"input\": \"node_modules/prismjs/themes/prism-okaidia.css\", \"bundleName\": \"highlight\" }\n            ],\n            \"scripts\": []\n          },\n          \"configurations\": {",
+          "after": "                \"output\": \"preview/\"\n              }\n            ],\n            \"styles\": [\"src/styles.css\", { \"input\": \"src/assets/preview.css\", \"inject\": false }],\n            \"scripts\": []\n          },\n          \"configurations\": {"
+        },
+        {
+          "before": "                }\n              ]\n            },\n            \"assistant\": {\n              \"optimization\": false,\n              \"extractLicenses\": false,\n              \"sourceMap\": true,\n              \"fileReplacements\": [\n                {\n                  \"replace\": \"src/environments/environment.ts\",\n                  \"with\": \"src/environments/environment.assistant.ts\"\n                }\n              ]\n            },\n            \"insight\": {\n              \"optimization\": false,\n              \"extractLicenses\": false,",
+          "after": "                }\n              ]\n            },\n            \"insight\": {\n              \"optimization\": false,\n              \"extractLicenses\": false,"
+        },
+        {
+          "before": "            \"production\": {\n              \"buildTarget\": \"sinequa-mint:build:production\"\n            },\n            \"assistant\": {\n              \"buildTarget\": \"sinequa-mint:build:assistant\",\n              \"ssl\": true,\n              \"proxyConfig\": \"proxy.conf.assistant.json\"\n            },\n            \"insight\": {\n              \"buildTarget\": \"sinequa-mint:build:insight\",\n              \"ssl\": true,",
+          "after": "            \"production\": {\n              \"buildTarget\": \"sinequa-mint:build:production\"\n            },\n            \"insight\": {\n              \"buildTarget\": \"sinequa-mint:build:insight\",\n              \"ssl\": true,"
+        }
+      ]
+    },
+    {
+      "file": "transloco.config.ts",
+      "hunks": [
+        {
+          "before": "      src: \"@sinequa/atomic-angular\",\n      dist: [\"src/assets/i18n\"]\n    },\n    {\n      src: \"@sinequa/assistant\",\n      dist: [\"src/assets/i18n\"]\n    },\n    {\n      src: \"@sinequa/agent\",\n      dist: [\"src/assets/i18n\"]",
+          "after": "      src: \"@sinequa/atomic-angular\",\n      dist: [\"src/assets/i18n\"]\n    },\n    {\n      src: \"@sinequa/agent\",\n      dist: [\"src/assets/i18n\"]"
+        }
+      ]
+    },
+    {
+      "file": "src/styles.css",
+      "hunks": [
+        {
+          "before": "/* third-party component overrides — angular cdk, and the Assistant chat (bootstrap classes,\n   --ast-* theming). Was imported by theme.css, which is gone. */\n@import \"./styles/overrides/styles.css\";",
+          "after": "/* third-party component overrides — angular cdk. Was imported by theme.css, which is gone. */\n@import \"./styles/overrides/styles.css\";"
+        },
+        {
+          "before": "@source \"../node_modules/@sinequa/galactik\";\n@source \"../node_modules/@sinequa/atomic-angular\";\n@source \"../node_modules/@sinequa/agent\";\n/* the Assistant markup uses plenty of plain Tailwind class names: scanning it lets Tailwind emit\n   them, so styles/overrides/bootstrap-to-tailwind.css only has to cover real Bootstrap classes */\n@source \"../node_modules/@sinequa/assistant\";\n\n*,\n*::before,",
+          "after": "@source \"../node_modules/@sinequa/galactik\";\n@source \"../node_modules/@sinequa/atomic-angular\";\n@source \"../node_modules/@sinequa/agent\";\n\n*,\n*::before,"
+        },
+        {
+          "before": "  position: relative;\n}\n\n@layer utilities {\n  /* Reserves the scrollbar's width whether it is showing or not, so content does not shift\n     sideways when a list grows past its container. Tailwind has no equivalent; this utility used\n     to live in theme.css and is still referenced (assistant.layout.ts). */\n  .scrollbar-stable {\n    scrollbar-gutter: stable;\n  }\n}\n\n@layer components {\n  /* Collapsed sidebar: the small logo turns into the expand trigger on hover. `[sidebarTrigger]` is\n     the button itself now (no separate inner button to size, unlike the old sidebar-trigger custom",
+          "after": "  position: relative;\n}\n\n@layer components {\n  /* Collapsed sidebar: the small logo turns into the expand trigger on hover. `[sidebarTrigger]` is\n     the button itself now (no separate inner button to size, unlike the old sidebar-trigger custom"
+        }
+      ]
+    },
+    {
+      "file": "src/styles/overrides/styles.css",
+      "hunks": [
+        {
+          "before": "@import \"./angular-cdk.css\";\n\n/* chat v3 css overrides */\n@import \"./bootstrap-to-tailwind.css\";\n@import \"./chat-v3.css\";\n@import \"./saved-chat-v3.css\";",
+          "after": "@import \"./angular-cdk.css\";"
+        }
+      ]
+    },
+    {
+      "file": "src/assets/i18n/en.json",
+      "hunks": [
+        {
+          "before": "  \"search\": \"Search\",\n  \"sitemap\": \"Site map\",\n  \"home\": \"Home\",\n  \"chats\": \"Chats\",\n  \"agent\": \"Agent\",\n  \"newChat\": \"New chat\",\n  \"searchChats\": \"Search chats\",",
+          "after": "  \"search\": \"Search\",\n  \"sitemap\": \"Site map\",\n  \"home\": \"Home\",\n  \"agent\": \"Agent\",\n  \"newChat\": \"New chat\",\n  \"searchChats\": \"Search chats\","
+        },
+        {
+          "before": "  \"saved-search\": \"Saved searches\",\n  \"help\": \"Help\",\n  \"administration\": \"Administration\",\n  \"askAI\": \"Ask AI\",\n  \"aiOverview\": \"AI Overview\",\n  \"pageTitle\": {\n    \"sitemap\": \"Site map\",\n    \"home\": \"Home\",\n    \"search\": \"Search\",\n    \"assistant\": \"Assistant\",\n    \"agent\": \"Agent\",\n    \"preview\": \"Preview\"\n  },\n  \"assistant\": {\n    \"userPrompt\": \"Hi, my name is [[principal.fullName]].\",\n    \"connectionErrorMessage\": \"Connection lost! Please check your network connection and try again.\",\n    \"genericChatErrorMessage\": \"Sorry, an error happened while processing your request… 🥺\",\n    \"searchWarningMessage\": \"You must perform a full text search to retrieve some results.\",\n    \"disclaimer\": \"This content is AI-generated and may contain errors. Please verify the citations for accuracy.\",\n    \"panel\": \"Panel\",\n    \"workspace\": \"Workspace\",\n    \"saved-chats\": \"Discussions\",\n    \"new-discussion\": \"New discussion\",\n    \"my-documents\": \"My Documents\",\n    \"upload\": \"Upload\",\n    \"uploaded\": \"Uploaded\",\n    \"delete-all\": \"Delete All\",\n    \"refresh\": \"Refresh\",\n    \"expand-saved-chats\": \"Show more discussions\",\n    \"collapse-saved-chats\": \"Show fewer discussions\"\n  },\n  \"skipToContent\": \"Skip to main content\",\n  \"navigation\": \"Main navigation\",\n  \"toggleDocumentSelection\": \"Toggle document selection\",",
+          "after": "  \"saved-search\": \"Saved searches\",\n  \"help\": \"Help\",\n  \"administration\": \"Administration\",\n  \"pageTitle\": {\n    \"sitemap\": \"Site map\",\n    \"home\": \"Home\",\n    \"search\": \"Search\",\n    \"agent\": \"Agent\",\n    \"preview\": \"Preview\"\n  },\n  \"skipToContent\": \"Skip to main content\",\n  \"navigation\": \"Main navigation\",\n  \"toggleDocumentSelection\": \"Toggle document selection\","
+        },
+        {
+          "before": "  },\n  \"previewDialog\": {\n    \"expand\": \"Expand\",\n    \"chat\": \"Chat\",\n    \"summary\": \"Summary\",\n    \"find\": \"Find\",\n    \"collapseSidebar\": \"Collapse sidebar\",\n    \"expandSidebar\": \"Expand sidebar\"",
+          "after": "  },\n  \"previewDialog\": {\n    \"expand\": \"Expand\",\n    \"find\": \"Find\",\n    \"collapseSidebar\": \"Collapse sidebar\",\n    \"expandSidebar\": \"Expand sidebar\""
+        },
+        {
+          "before": "    \"copyPreviewLink\": \"Copy preview link\",\n    \"linkCopiedToClipboard\": \"Link copied to clipboard\"\n  },\n  \"previewTabs\": {\n    \"summarize\": \"Summary\",\n    \"discussion\": \"Discussion\"\n  },\n  \"userMenu\": {\n    \"tryNewLayout\": \"Try the new UI\"\n  },",
+          "after": "    \"copyPreviewLink\": \"Copy preview link\",\n    \"linkCopiedToClipboard\": \"Link copied to clipboard\"\n  },\n  \"userMenu\": {\n    \"tryNewLayout\": \"Try the new UI\"\n  },"
+        },
+        {
+          "before": "    \"filters\": \"Filters\",\n    \"options\": \"Result options\",\n    \"results\": \"Results\",\n    \"overview\": \"AI overview\",\n    \"filtersPanel\": \"Filters panel\"\n  },\n  \"shortcuts\": {",
+          "after": "    \"filters\": \"Filters\",\n    \"options\": \"Result options\",\n    \"results\": \"Results\",\n    \"filtersPanel\": \"Filters panel\"\n  },\n  \"shortcuts\": {"
+        }
+      ]
+    },
+    {
+      "file": "src/assets/i18n/fr.json",
+      "hunks": [
+        {
+          "before": "  \"search\": \"Rechercher\",\n  \"sitemap\": \"Plan du site\",\n  \"home\": \"Accueil\",\n  \"chats\": \"Discussions\",\n  \"agent\": \"Agent\",\n  \"newChat\": \"Nouveau chat\",\n  \"searchChats\": \"Rechercher un chat\",",
+          "after": "  \"search\": \"Rechercher\",\n  \"sitemap\": \"Plan du site\",\n  \"home\": \"Accueil\",\n  \"agent\": \"Agent\",\n  \"newChat\": \"Nouveau chat\",\n  \"searchChats\": \"Rechercher un chat\","
+        },
+        {
+          "before": "  \"saved-search\": \"Recherche enregistrée\",\n  \"help\": \"Aide\",\n  \"administration\": \"Administration\",\n  \"askAI\": \"Demander à l'IA\",\n  \"aiOverview\": \"Synthèse IA\",\n  \"pageTitle\": {\n    \"sitemap\": \"Plan du site\",\n    \"home\": \"Accueil\",\n    \"search\": \"Recherche\",\n    \"assistant\": \"Assistant\",\n    \"agent\": \"Agent\",\n    \"preview\": \"Aperçu\"\n  },\n  \"assistant\": {\n    \"userPrompt\": \"Bonjour, je m'appelle [[principal.fullName]].\",\n    \"connectionErrorMessage\": \"Erreur de connexion ! Veuillez vérifier votre connexion réseau et réessayer.\",\n    \"genericChatErrorMessage\": \"Désolé, une erreur s'est produite lors du traitement de votre demande… 🥺\",\n    \"searchWarningMessage\": \"Vous devez effectuer une recherche en texte intégral pour récupérer des résultats.\",\n    \"disclaimer\": \"Ce contenu est généré par l'IA et peut contenir des erreurs. Veuillez vérifier les citations pour leur exactitude.\",\n    \"panel\": \"Panneau\",\n    \"workspace\": \"Espace de travail\",\n    \"saved-chats\": \"Discussions\",\n    \"new-discussion\": \"Nouvelle discussion\",\n    \"my-documents\": \"Mes Documents\",\n    \"upload\": \"Téléverser\",\n    \"uploaded\": \"Importé\",\n    \"delete-all\": \"Tout supprimer\",\n    \"refresh\": \"Rafraîchir\",\n    \"expand-saved-chats\": \"Afficher plus de discussions\",\n    \"collapse-saved-chats\": \"Afficher moins de discussions\"\n  },\n  \"skipToContent\": \"Aller au contenu principal\",\n  \"navigation\": \"Navigation principale\",\n  \"toggleDocumentSelection\": \"Basculer la sélection du document\",",
+          "after": "  \"saved-search\": \"Recherche enregistrée\",\n  \"help\": \"Aide\",\n  \"administration\": \"Administration\",\n  \"pageTitle\": {\n    \"sitemap\": \"Plan du site\",\n    \"home\": \"Accueil\",\n    \"search\": \"Recherche\",\n    \"agent\": \"Agent\",\n    \"preview\": \"Aperçu\"\n  },\n  \"skipToContent\": \"Aller au contenu principal\",\n  \"navigation\": \"Navigation principale\",\n  \"toggleDocumentSelection\": \"Basculer la sélection du document\","
+        },
+        {
+          "before": "  },\n  \"previewDialog\": {\n    \"expand\": \"Étendre\",\n    \"chat\": \"Chat\",\n    \"summary\": \"Résumé\",\n    \"find\": \"Rechercher\",\n    \"collapseSidebar\": \"Réduire la barre latérale\",\n    \"expandSidebar\": \"Étendre la barre latérale\"",
+          "after": "  },\n  \"previewDialog\": {\n    \"expand\": \"Étendre\",\n    \"find\": \"Rechercher\",\n    \"collapseSidebar\": \"Réduire la barre latérale\",\n    \"expandSidebar\": \"Étendre la barre latérale\""
+        },
+        {
+          "before": "    \"copyPreviewLink\": \"Copier le lien de la prévisualisation\",\n    \"linkCopiedToClipboard\": \"Lien copié dans le presse-papiers\"\n  },\n  \"previewTabs\": {\n    \"summarize\": \"Résumé\",\n    \"discussion\": \"Discussion\"\n  },\n  \"userMenu\": {\n    \"tryNewLayout\": \"Essayer la nouvelle UI\"\n  },",
+          "after": "    \"copyPreviewLink\": \"Copier le lien de la prévisualisation\",\n    \"linkCopiedToClipboard\": \"Lien copié dans le presse-papiers\"\n  },\n  \"userMenu\": {\n    \"tryNewLayout\": \"Essayer la nouvelle UI\"\n  },"
+        },
+        {
+          "before": "    \"filters\": \"Filtres\",\n    \"options\": \"Options des résultats\",\n    \"results\": \"Résultats\",\n    \"overview\": \"Résumé IA\",\n    \"filtersPanel\": \"Panneau de filtres\"\n  },\n  \"shortcuts\": {",
+          "after": "    \"filters\": \"Filtres\",\n    \"options\": \"Options des résultats\",\n    \"results\": \"Résultats\",\n    \"filtersPanel\": \"Panneau de filtres\"\n  },\n  \"shortcuts\": {"
+        }
+      ]
+    },
+    {
+      "file": "src/assets/i18n/de.json",
+      "hunks": [
+        {
+          "before": "  \"search\": \"Suche\",\n  \"sitemap\": \"Sitemap\",\n  \"home\": \"Startseite\",\n  \"chats\": \"Chats\",\n  \"agent\": \"Agent\",\n  \"newChat\": \"Neuer Chat\",\n  \"searchChats\": \"Chats durchsuchen\",",
+          "after": "  \"search\": \"Suche\",\n  \"sitemap\": \"Sitemap\",\n  \"home\": \"Startseite\",\n  \"agent\": \"Agent\",\n  \"newChat\": \"Neuer Chat\",\n  \"searchChats\": \"Chats durchsuchen\","
+        },
+        {
+          "before": "  \"saved-search\": \"Gespeicherte Suchen\",\n  \"help\": \"Hilfe\",\n  \"administration\": \"Verwaltung\",\n  \"askAI\": \"KI fragen\",\n  \"aiOverview\": \"KI-Übersicht\",\n  \"pageTitle\": {\n    \"sitemap\": \"Sitemap\",\n    \"home\": \"Startseite\",\n    \"search\": \"Suche\",\n    \"assistant\": \"Assistent\",\n    \"agent\": \"Agent\",\n    \"preview\": \"Vorschau\"\n  },\n  \"assistant\": {\n    \"userPrompt\": \"Hallo, mein Name ist [[principal.fullName]].\",\n    \"connectionErrorMessage\": \"Verbindung verloren! Bitte überprüfen Sie Ihre Netzwerkverbindung und versuchen Sie es erneut.\",\n    \"genericChatErrorMessage\": \"Entschuldigung, bei der Bearbeitung Ihrer Anfrage ist ein Fehler aufgetreten… 🥺\",\n    \"searchWarningMessage\": \"Sie müssen eine Volltextsuche durchführen, um Ergebnisse zu erhalten.\",\n    \"disclaimer\": \"Dieser Inhalt wurde von KI generiert und kann Fehler enthalten. Bitte überprüfen Sie die Zitate auf Richtigkeit.\",\n    \"panel\": \"Bereich\",\n    \"workspace\": \"Arbeitsbereich\",\n    \"saved-chats\": \"Diskussionen\",\n    \"new-discussion\": \"Neue Diskussion\",\n    \"my-documents\": \"Meine Dokumente\",\n    \"upload\": \"Hochladen\",\n    \"uploaded\": \"Hochgeladen\",\n    \"delete-all\": \"Alle löschen\",\n    \"refresh\": \"Aktualisieren\",\n    \"expand-saved-chats\": \"Mehr Unterhaltungen anzeigen\",\n    \"collapse-saved-chats\": \"Weniger Unterhaltungen anzeigen\"\n  },\n  \"skipToContent\": \"Zum Hauptinhalt springen\",\n  \"navigation\": \"Hauptnavigation\",\n  \"homeWidgetTabs\": \"Widget-Liste der Startseite\",\n  \"toggleDocumentSelection\": \"Dokumentenauswahl umschalten\",\n  \"previewDialog\": {\n    \"expand\": \"Expandieren\",\n    \"chat\": \"Chat\",\n    \"summary\": \"Zusammenfassung\",\n    \"find\": \"Suchen\",\n    \"collapseSidebar\": \"Seitenleiste minimieren\",\n    \"expandSidebar\": \"Erweitern Sie die Seitenleiste\"",
+          "after": "  \"saved-search\": \"Gespeicherte Suchen\",\n  \"help\": \"Hilfe\",\n  \"administration\": \"Verwaltung\",\n  \"pageTitle\": {\n    \"sitemap\": \"Sitemap\",\n    \"home\": \"Startseite\",\n    \"search\": \"Suche\",\n    \"agent\": \"Agent\",\n    \"preview\": \"Vorschau\"\n  },\n  \"skipToContent\": \"Zum Hauptinhalt springen\",\n  \"navigation\": \"Hauptnavigation\",\n  \"homeWidgetTabs\": \"Widget-Liste der Startseite\",\n  \"toggleDocumentSelection\": \"Dokumentenauswahl umschalten\",\n  \"previewDialog\": {\n    \"expand\": \"Expandieren\",\n    \"find\": \"Suchen\",\n    \"collapseSidebar\": \"Seitenleiste minimieren\",\n    \"expandSidebar\": \"Erweitern Sie die Seitenleiste\""
+        },
+        {
+          "before": "    \"copyPreviewLink\": \"Vorschau-Link kopieren\",\n    \"linkCopiedToClipboard\": \"Link in die Zwischenablage kopiert\"\n  },\n  \"previewTabs\": {\n    \"summarize\": \"Zusammenfassung\",\n    \"discussion\": \"Diskussion\"\n  },\n  \"userMenu\": {\n    \"tryNewLayout\": \"Die neue UI ausprobieren\"\n  },",
+          "after": "    \"copyPreviewLink\": \"Vorschau-Link kopieren\",\n    \"linkCopiedToClipboard\": \"Link in die Zwischenablage kopiert\"\n  },\n  \"userMenu\": {\n    \"tryNewLayout\": \"Die neue UI ausprobieren\"\n  },"
+        },
+        {
+          "before": "    \"filters\": \"Filter\",\n    \"options\": \"Ergebnisoptionen\",\n    \"results\": \"Ergebnisse\",\n    \"overview\": \"KI-Zusammenfassung\",\n    \"filtersPanel\": \"Filterbereich\"\n  },\n  \"shortcuts\": {",
+          "after": "    \"filters\": \"Filter\",\n    \"options\": \"Ergebnisoptionen\",\n    \"results\": \"Ergebnisse\",\n    \"filtersPanel\": \"Filterbereich\"\n  },\n  \"shortcuts\": {"
+        }
+      ]
+    },
+    {
+      "file": "src/assets/i18n/article/en.json",
+      "hunks": [
+        {
+          "before": "  \"openMenu\": \"Open article menu\",\n  \"editLabels\": \"Edit labels\",\n  \"addToCollection\": \"Add to collection\",\n  \"addToAIOverview\": \"Add to the AI Overview\",\n  \"missingTerms\": \"Missing terms:\",\n  \"mustInclude\": \"Must include:\",\n  \"jobTitles\": \"Job Titles\"",
+          "after": "  \"openMenu\": \"Open article menu\",\n  \"editLabels\": \"Edit labels\",\n  \"addToCollection\": \"Add to collection\",\n  \"missingTerms\": \"Missing terms:\",\n  \"mustInclude\": \"Must include:\",\n  \"jobTitles\": \"Job Titles\""
+        }
+      ]
+    },
+    {
+      "file": "src/assets/i18n/article/fr.json",
+      "hunks": [
+        {
+          "before": "  \"openMenu\": \"Ouvrir le menu de l'article\",\n  \"editLabels\": \"Editer les labels\",\n  \"addToCollection\": \"Ajouter à une collection\",\n  \"addToAIOverview\": \"Ajouter à l'AI Overview\",\n  \"missingTerms\": \"Termes manquants:\",\n  \"mustInclude\": \"Doit inclure:\",\n  \"jobTitles\": \"Titres d'emploi\"",
+          "after": "  \"openMenu\": \"Ouvrir le menu de l'article\",\n  \"editLabels\": \"Editer les labels\",\n  \"addToCollection\": \"Ajouter à une collection\",\n  \"missingTerms\": \"Termes manquants:\",\n  \"mustInclude\": \"Doit inclure:\",\n  \"jobTitles\": \"Titres d'emploi\""
+        }
+      ]
+    },
+    {
+      "file": "src/assets/i18n/article/de.json",
+      "hunks": [
+        {
+          "before": "  \"openMenu\": \"Artikelmenü öffnen\",\n  \"editLabels\": \"Labels bearbeiten\",\n  \"addToCollection\": \"Zur Sammlung hinzufügen\",\n  \"addToAIOverview\": \"Zur KI-Übersicht hinzufügen\",\n  \"missingTerms\": \"Fehlende Begriffe:\",\n  \"mustInclude\": \"Muss enthalten:\",\n  \"jobTitles\": \"Berufsbezeichnungen\"",
+          "after": "  \"openMenu\": \"Artikelmenü öffnen\",\n  \"editLabels\": \"Labels bearbeiten\",\n  \"addToCollection\": \"Zur Sammlung hinzufügen\",\n  \"missingTerms\": \"Fehlende Begriffe:\",\n  \"mustInclude\": \"Muss enthalten:\",\n  \"jobTitles\": \"Berufsbezeichnungen\""
+        }
+      ]
+    }
+  ]
+}

@@ -18,8 +18,6 @@ export const NAV_SHORTCUTS = {
   home: "Alt+1",
   /** Search — always available. */
   search: "Alt+2",
-  /** Standalone assistant (`/assistant`) — registered only where the assistant is configured. */
-  assistant: "Alt+3",
   /** Agent (`/chat/new`) — registered only where the agent is configured. */
   agent: "Alt+4"
 } as const;

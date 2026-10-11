@@ -1,6 +1,6 @@
 ---
 title: Verifying a change
-description: There are no tests, so verification is manual and the details matter — the six build configurations, the HTTPS dev server, the flag that unblocks the keyboard, and what the pre-commit hook does and does not check.
+description: There are no tests, so verification is manual and the details matter — the five build configurations, the HTTPS dev server, the flag that unblocks the keyboard, and what the pre-commit hook does and does not check.
 icon: CircleCheck
 ---
 
@@ -53,13 +53,12 @@ Two more things about it worth knowing before debugging anything in a browser:
 - **`?noDevNotice=1` disarms the "under development" dialog**. That dialog traps focus, which quietly makes
   any keyboard or accessibility check look clean.
 
-## The six build configurations
+## The five build configurations
 
 | Configuration | Notes |
 | --- | --- |
 | `development` (default) | HTTPS, the dev proxy |
 | `production` | what ships |
-| `assistant` | a different application and OAuth provider |
 | `spfx` | needs provisioning first — see [SharePoint Framework](../integration/spfx.mdx) |
 | `spfx-production` | the deployable SPFx build, hashing disabled |
 | `insight` | **broken** — its environment file and proxy configuration do not exist |

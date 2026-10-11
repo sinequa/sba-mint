@@ -1,6 +1,6 @@
 # Composables
 
-Reusable Angular functions ("injectable function" pattern), generic across pages and components. Page-specific composables (e.g. `inject-assistant-layout.ts`) colocate with their page instead of living here.
+Reusable Angular functions ("injectable function" pattern), generic across pages and components. Page-specific composables (e.g. a page's own `inject-*-layout.ts`) colocate with their page instead of living here.
 
 ---
 
@@ -8,7 +8,7 @@ Reusable Angular functions ("injectable function" pattern), generic across pages
 
 ### Context
 
-Search components (`search-all`) and the assistant (`assistant.layout`) need to synchronize URL query params with the `QueryParamsStore`. This synchronization was duplicated as inline `effect()` calls in each component.
+Search components (`search-all`) need to synchronize URL query params with the `QueryParamsStore`. This synchronization was duplicated as inline `effect()` calls in each component.
 
 This composable extracts that logic into a single place.
 
@@ -59,9 +59,9 @@ function injectUrlQueryParamsSync(
 
 ### Usage
 
-#### Bidirectional — `search-all` and `assistant.layout` (URL ↔ Store)
+#### Bidirectional — `search-all` (URL ↔ Store)
 
-Both components synchronize bidirectionally: URL changes update the store, and store changes update the URL.
+The component synchronizes bidirectionally: URL changes update the store, and store changes update the URL.
 
 ```typescript
 export class SearchAllComponent {

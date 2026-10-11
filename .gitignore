@@ -62,7 +62,7 @@ Thumbs.db
 # meta.json compris, atterrit sous `(mint)/`.
 /docs-site/content/docs/(mint)/
 
-# Scoped translations copied from @sinequa/atomic-angular and @sinequa/assistant
+# Scoped translations copied from @sinequa/atomic-angular, @sinequa/agent (and @sinequa/assistant when enabled)
 # by `transloco-scoped-libs` (see transloco.config.ts), run from the npm postinstall.
 # Allow-list, not deny-list: everything under src/assets/i18n/ is generated EXCEPT the
 # app-owned scopes below, so a new scope published by a lib is ignored automatically.

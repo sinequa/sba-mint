@@ -116,17 +116,6 @@ reading that file for how autocomplete is audited.
 
 <Accordions>
 
-<Accordion title="One document opened once produces several `Doc_Preview` and `Preview_Close` pairs">
-
-The one to fix rather than document. The preview's tabs do not preserve their content — the input for that
-exists and Mint passes it nowhere — so switching to Summary or Chat **destroys** the preview component.
-
-Its teardown emits `Preview_Close`; remounting re-POSTs the preview and emits a second `Doc_Preview`. So
-every tab round-trip doubles both events, and the user sees a full reload with it. See
-[The preview panel](../documents/preview.mdx).
-
-</Accordion>
-
 <Accordion title="The log shows one `Search_Text` per scroll step and never `Search_GotoPage`">
 
 Both follow from the same design. Each page fetch calls the search with no audit argument, so it falls

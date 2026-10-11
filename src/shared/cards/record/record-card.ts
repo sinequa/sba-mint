@@ -97,9 +97,6 @@ export class RecordCard {
   public readonly article = model<Article>({} as Article);
   public readonly strategy = input<SelectionStrategy>();
 
-  // by default add to assistant is disabled
-  public readonly allowAI = input<boolean>(false);
-
   destroyRef = inject(DestroyRef);
   sanitize = inject(DomSanitizer);
   selectionStore = inject(SelectionStore);

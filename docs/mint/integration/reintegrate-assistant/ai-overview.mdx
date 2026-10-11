@@ -1,0 +1,360 @@
+---
+title: Manual step 7 - AI Overview on the search page
+description: Put the AI Overview block, its switch and its F6 zone back on the search page.
+icon: Sparkles
+---
+
+*Part of the [manual procedure](./manual-procedure.mdx). Green lines are to be added, red ones replaced; see [how to read the code blocks](./manual-procedure.mdx#how-to-read-the-code-blocks).*
+
+## Step 7: AI Overview on the search page
+
+Eleven changes in `src/pages/search/`, in the order the data flows: `search-all.ts` computes whether the
+overview is allowed and hands it to the layouts through `search-layout-state.ts`; the two layouts render
+`<app-search-overview>` and pass the flag on to `search-actions.ts` (the switch) and, through
+`search-all.html`, to every result card.
+
+| # | File | What it does |
+| --- | --- | --- |
+| 1–5 | `search-all.ts` | Computes `allowAI` (is the overview allowed for this search?), reaches the overview component, registers its page zone |
+| 6, 7 | `search-all.ts`, `search-layout-state.ts` | Hands `allowAI` to the two layouts |
+| 8 | `search-all.html` | Passes `allowAI` to every result card (for the result menu) |
+| 9, 10 | `search-desktop-layout.*`, `search-mobile-layout.*` | Renders `<app-search-overview>` and passes `allowAI` to the actions bar |
+| 11 | `search-actions.ts` | The "AI Overview" switch |
+
+Do items 1 to 7 and 9 to 11 before building: they depend on one another (`allowAI` is created in item 3, typed
+in item 7, and used in items 6, 9 and 10). Item 8 is the exception, below.
+
+<Callout type="warn" title="Item 8 belongs to the result menu">
+
+Item 8 passes `allowAI` to every result card, which fails at runtime (the list does not render) until the
+cards declare that input — [step 9](./ask-ai-and-result-menu.mdx#step-9-add-to-the-ai-overview-in-the-result-menu). Do item 8 **together with that
+step**, and skip it if you do not restore the result menu. The build does not catch the mistake.
+
+</Callout>
+
+<Callout type="info" title="What is not restored here">
+
+The removal also deleted some dead code from `search-all.ts` — `assistantCollapsed`, `showAssistant`,
+`hideAssistant`, `isStreaming`, `conditionalMessageHandler`, `handleConditionalDisplayMessage` and the `MessageHandler`
+import. Nothing read them, so the manual procedure leaves them out. `assistant:enable` does restore them,
+byte for byte.
+
+</Callout>
+
+**1. `search-all.ts` — import.** Add `CCApp` back to the `@sinequa/atomic` import (it prefixes the
+instance id with the application name). The line is long; only `CCApp` is new:
+
+```ts
+import { Aggregation, Article, bisect, debug, isNotInputEvent, Query, QueryParams, Result as R, SpellingCorrectionMode } from "@sinequa/atomic"; // [!code --]
+import { Aggregation, Article, bisect, CCApp, debug, isNotInputEvent, Query, QueryParams, Result as R, SpellingCorrectionMode } from "@sinequa/atomic"; // [!code ++]
+```
+
+**2. `search-all.ts` — the features.** In the field block at the top of the class, right after `appStore`:
+
+```ts
+  protected readonly appStore = inject(AppStore);
+  // [!code ++:1]
+  protected readonly appFeatures = this.appStore.general()?.features;
+  protected readonly aggregationsStore = inject(AggregationsStore);
+```
+
+**3. `search-all.ts` — the three signals.** After `hasRowCount`, before `hasPreview`:
+
+```ts
+  readonly hasRowCount = computed(() => {
+    // …
+  });
+
+  // [!code ++:14]
+  /**
+   * Assistant related properties
+   */
+  readonly instanceId = computed(() => {
+    const { usePrefixName = false } = this.appFeatures?.assistant || {};
+    if (usePrefixName) {
+      const { name } = getState(this.appStore) as CCApp;
+      return `${name}-search-results-assistant`;
+    }
+    return `search-results-assistant`;
+  });
+  // allowAI: not a basket search, the assistant is allowed for this instance id, and the search has text
+  readonly allowAI = computed(() => !this.b() && this.appStore.isAssistantAllowed(this.instanceId()) && (this.currentKeys()?.text?.length || 0) > 0);
+  readonly enabledUserInput = computed(() => this.appStore.assistants()[this.instanceId()]?.modeSettings?.enabledUserInput === true);
+
+  readonly hasPreview = computed(() => this.selectionStore.id?.() !== undefined);
+```
+
+`allowAI` gates the block and the switch. `enabledUserInput` additionally gates the card menu entry:
+attaching a document only makes sense when the assistant accepts user input.
+
+**4. `search-all.ts` — the bridge to the overview.** After `hasCategoriesZone`, before the `zones` field.
+The overview lives inside one of the two layout components, and a `viewChild` by type does not cross a
+component boundary, so each layout exposes it and `SearchAllComponent` reads it through them:
+
+```ts
+  protected readonly hasCategoriesZone = computed(() => this.canSearch() && this.isTabSearchActive());
+
+  // [!code ++:3]
+  private readonly mobileLayout = viewChild(SearchMobileLayoutComponent);
+  private readonly desktopLayout = viewChild(SearchDesktopLayoutComponent);
+  private readonly overview = computed(() => this.mobileLayout()?.overview() ?? this.desktopLayout()?.overview());
+
+  protected readonly zones = injectPageZones([
+```
+
+**5. `search-all.ts` — the page zone.** In the `injectPageZones([...])` array, between
+`search-zone-options` and `search-zone-results` — **above** the comment that belongs to the results zone. This
+makes the overview reachable with F6 and from the skip links. The JSDoc above the array says "The five zones
+of the page": it now has six; update it if you like.
+
+```ts
+    { id: "search-zone-options", labelKey: "searchZones.options", available: () => this.hasRowCount() },
+    // [!code ++:1]
+    { id: "search-zone-overview", labelKey: "searchZones.overview", available: () => this.overview()?.visible() ?? false },
+    // `canSearch()`, not `true`: the zone takes in the skeleton, the error and the "no results"
+    // message, so it exists for any search that ran — but a search that never ran renders none of
+    // them, and a skip link to an absent region is a dead end.
+    { id: "search-zone-results", labelKey: "searchZones.results", available: () => this.canSearch(), target: RESULT_ROW_SELECTORS }
+```
+
+**6. `search-all.ts` — the layout state.** In the `Object.assign(this.layoutState, {...})` call of the
+constructor:
+
+```ts
+    Object.assign(this.layoutState, {
+      // …
+      selectedAll: this.selectedAll,
+      // [!code ++:1]
+      allowAI: this.allowAI,
+      toggleFilters: () => this.toggleFilters(),
+      selectAll: () => this.selectAll()
+    } satisfies Partial<SearchLayoutState>);
+```
+
+**7. `search-layout-state.ts`** — declare it, after `selectedAll`:
+
+```ts
+  selectedAll!: Signal<"all" | "some" | "none">;
+  // [!code ++:1]
+  allowAI!: Signal<boolean>;
+  toggleFilters!: () => void;
+```
+
+**8. `search-all.html` — the card inputs** (do it with the result-menu step, see the warning above). In the `row-grid` of the results list (`@else if (hasRowCount())` branch), put
+`allowAI` back in the `ngComponentOutlet` inputs. This is what shows "Add to the AI Overview" in each result's menu (see the
+result menu step):
+
+```jsx
+      @else if (hasRowCount()) {
+        <!-- … comment on the grid … -->
+        <row-grid
+          class="mt-4 block"
+          [items]="allRows()"
+          [ariaLabel]="'searchResults' | transloco"
+          [ariaRowCount]="result()?.rowCount ?? null"
+          [trackBy]="trackArticle"
+          (rowActivate)="openArticle($event)"
+          (endApproached)="nextPage()">
+          <ng-template let-article>
+            <ng-container
+              *ngComponentOutlet="getArticleType(article?.docformat); inputs: { article, strategy: 'replace' }" // [!code --]
+              *ngComponentOutlet="getArticleType(article?.docformat); inputs: { article, strategy: 'replace', allowAI: allowAI() && enabledUserInput() }" // [!code ++]
+            />
+          </ng-template>
+        </row-grid>
+        // …
+      }
+```
+
+The `ng-container` is one element: only its `inputs` object changes. In the file the closing `/>` sits on
+the same line as the expression; it is shown apart here so the line stays readable.
+
+**9. `search-desktop-layout.ts` and `search-mobile-layout.ts`** — the same change in both. Import the
+component, add it to `imports`, and expose it. `viewChild` must be imported from `@angular/core` too. The
+desktop layout first, then the mobile one:
+
+```ts
+import { NgTemplateOutlet } from "@angular/common";
+import { Component, input, TemplateRef } from "@angular/core"; // [!code --]
+import { Component, input, TemplateRef, viewChild } from "@angular/core"; // [!code ++]
+// [!code ++:1]
+import { SearchOverviewComponent } from "@pages/assistant";
+import { PreviewComponent } from "@shared/preview/preview";
+// …
+
+@Component({
+  selector: "app-search-desktop-layout",
+  imports: [
+    NgTemplateOutlet,
+    // [!code ++:1]
+    SearchOverviewComponent,
+    PreviewComponent,
+    // …
+  ],
+  // …
+})
+export class SearchDesktopLayoutComponent {
+  // …
+  resultsListTemplate = input.required<TemplateRef<unknown>>();
+
+  // [!code ++:1]
+  readonly overview = viewChild(SearchOverviewComponent);
+}
+```
+
+In the **mobile** layout the edits are the same, but the lines look like this (the `imports` array is on a
+single line):
+
+```ts
+import { NgTemplateOutlet } from "@angular/common";
+import { Component, inject, input, TemplateRef } from "@angular/core"; // [!code --]
+import { Component, inject, input, TemplateRef, viewChild } from "@angular/core"; // [!code ++]
+// [!code ++:1]
+import { SearchOverviewComponent } from "@pages/assistant";
+import { SheetPreviewerComponent } from "@shared/preview/sheet-previewer";
+// …
+
+@Component({
+  selector: "app-search-mobile-layout",
+  imports: [NgTemplateOutlet, SheetPreviewerComponent, SearchActionsComponent, TranslocoPipe], // [!code --]
+  imports: [NgTemplateOutlet, SearchOverviewComponent, SheetPreviewerComponent, SearchActionsComponent, TranslocoPipe], // [!code ++]
+  templateUrl: "./search-mobile-layout.html"
+})
+export class SearchMobileLayoutComponent {
+  // …
+  resultsListTemplate = input.required<TemplateRef<unknown>>();
+
+  // [!code ++:1]
+  readonly overview = viewChild(SearchOverviewComponent);
+}
+```
+
+**10. `search-desktop-layout.html` and `search-mobile-layout.html`** — two changes in each. First, pass
+`allowAI` to `app-search-actions`:
+
+```jsx
+<app-search-actions
+  [class]="cn('z-1 flex flex-col gap-1 bg-background')"
+  [result]="state.result()"
+  [selectedAll]="state.selectedAll()"
+  [allowAI]="state.allowAI()" // [!code ++]
+  (selectAll)="state.selectAll()" />
+```
+
+Then render the overview **inside the scroll container of the results, above the results list**. It is
+always instantiated, never behind an `@if`: the component hides itself when `allowAI` is off, so toggling
+the switch does not tear the chat session down. No `block` class either — its `:host` owns `display`,
+which the collapse transition animates.
+
+```html
+<div class="relative scrollbar-thin overflow-y-auto px-1 pb-3">
+  <!-- [!code ++:1] -->
+  <app-search-overview class="mt-2 w-full" />
+  <ng-container *ngTemplateOutlet="resultsListTemplate()" />
+</div>
+```
+
+The mobile layout's container carries the extra classes `min-h-0 flex-1`; keep them.
+
+**11. `search-actions.ts`** — the "AI Overview" switch, in four places.
+
+*a. Imports:* three import lines change (in the second one, `SponsoredResultsComponent` only gains a trailing comma), one is new, and
+`SwitchComponent` joins the decorator's `imports`.
+
+```ts
+import { Component, computed, inject, input, output } from "@angular/core"; // [!code --]
+import { booleanAttribute, Component, computed, inject, input, output } from "@angular/core"; // [!code ++]
+import { TranslocoPipe } from "@jsverse/transloco";
+// [!code ++:1]
+import { getState } from "@ngrx/signals";
+import { Result } from "@sinequa/atomic";
+import {
+  DidYouMeanComponent,
+  QueryParamsStore,
+  QueryService,
+  SelectionStore,
+  SortSelectorComponent,
+  SortingChoice,
+  SponsoredResultsComponent // [!code --]
+  SponsoredResultsComponent, // [!code ++]
+  UserSettingsStore // [!code ++]
+} from "@sinequa/atomic-angular";
+import { ButtonComponent, SquareCheckBigIcon, SquareIcon, SquareMinusIcon } from "@sinequa/galactik"; // [!code --]
+import { ButtonComponent, SquareCheckBigIcon, SquareIcon, SquareMinusIcon, SwitchComponent } from "@sinequa/galactik"; // [!code ++]
+
+@Component({
+  selector: "app-search-actions",
+  imports: [
+    TranslocoPipe,
+    ButtonComponent,
+    // [!code ++:1]
+    SwitchComponent,
+    DidYouMeanComponent,
+    SponsoredResultsComponent,
+    SquareCheckBigIcon,
+    SquareMinusIcon,
+    SquareIcon,
+    SortSelectorComponent
+  ],
+  // …
+})
+```
+
+*b. The template.* It is the inline `template:` of the `@Component` decorator, further down in the same
+file. The switch goes in the `search-zone-options` `<section>` (the row with the "select all" checkbox and the
+sort selector): **after `<sort-selector …>` and before `</section>`**.
+
+```html
+@if (hasRowCount()) {
+  <section id="search-zone-options" data-page-zone="options" role="group" … class="flex items-center gap-1">
+    <button class="min-w-0" role="checkbox" … (click)="selectAll.emit()"> … </button>
+    <sort-selector class="ms-auto min-w-0" [result]="result()!" position="bottom-start" (onSort)="onSort($event)" />
+
+    <!-- [!code ++:6] -->
+    @if (allowAI()) {
+      <label class="ms-2 flex min-w-0 cursor-pointer items-center gap-2 text-sm">
+        <switch size="xsmall" [checked]="showOverview()" (checkedChange)="onToggleOverview($event)" />
+        <span class="truncate">{{ "aiOverview" | transloco }}</span>
+      </label>
+    }
+  </section>
+}
+```
+
+*c. The store*, with the other `inject()` fields:
+
+```ts
+  protected readonly selectionStore = inject(SelectionStore);
+  // [!code ++:1]
+  protected readonly userSettingsStore = inject(UserSettingsStore);
+```
+
+*d. The input and the two members*, around `result` and `hasRowCount`:
+
+```ts
+  selectedAll = input.required<"all" | "some" | "none">();
+
+  // [!code ++:2]
+  /** Gates the AI Overview switch — pointless when the assistant is not allowed. */
+  allowAI = input(false, { transform: booleanAttribute });
+
+  result = input.required<Result | undefined>();
+  hasRowCount = computed(() => (this.result()?.rowCount || 0) > 0);
+
+  // [!code ++:3]
+  // Tested against `false`, not negated: the setting is `undefined` until the user has ever toggled it,
+  // and the overview starts collapsed in that case.
+  protected readonly showOverview = computed(() => getState(this.userSettingsStore).collapseAssistant === false);
+
+  // [!code ++:4]
+  /** Persists the AI Overview visibility; app-search-overview picks the change up from the store. */
+  protected async onToggleOverview(checked: boolean): Promise<void> {
+    await this.userSettingsStore.updateAssistantCollapsed(!checked);
+  }
+```
+
+The switch and `app-search-overview` share one persisted setting, `collapseAssistant`, in the user
+settings store: that is why nothing connects them directly.
+
+Previous: [Step 6: route and sidebar](./route-and-sidebar.mdx)
+Next: [Steps 8 and 9: Ask AI and result menu](./ask-ai-and-result-menu.mdx)

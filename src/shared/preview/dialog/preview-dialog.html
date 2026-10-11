@@ -33,7 +33,7 @@
       </button>
     </DialogHeader>
 
-    <!-- Two columns: the preview on the left, the chat/summary/find sidebar on the right.
+    <!-- Two columns: the preview on the left, the find sidebar on the right.
          Deliberately NOT a <DialogBody>: that slot is styled from the parent modal cva through
          `[&_.modal-body]:flex [&_.modal-body]:flex-col`, a two-class selector no local `flex-row`
          can outrank — the columns would stack vertically. A plain div carries the modal's own
@@ -44,8 +44,7 @@
 
         <!-- Collapsed, the sidebar becomes a 44px icon rail rather than a lone floating chevron:
              each icon reopens the panel straight onto its tab, the way the app sidebar behaves
-             (collapsible="icon"). Rail and sidebar are SIBLINGS toggled with [hidden], never @if —
-             the two <assistant> must stay mounted or the chat session dies on every collapse.
+             (collapsible="icon"). Rail and sidebar are SIBLINGS toggled with [hidden], never @if.
              The width switch is deliberately not animated: transitioning it would reflow the iframe
              on every frame, which is what froze the UI on large documents (ES-31592). -->
         <div class="flex min-h-0 shrink-0" [class]="sidebarExpanded() ? 'w-1/3' : 'w-(--row-height-lg)'">
@@ -53,35 +52,9 @@
                tab, so a dedicated "expand" button here would only duplicate them; the header toggle
                covers the case where no particular tab is wanted. -->
           <div class="flex w-full flex-col items-center gap-(--spacing-3xs) py-(--spacing-2xs)" [hidden]="sidebarExpanded()">
-            <!-- one entry per tab, same icons and same conditions as the tab bar below.
+            <!-- one entry per tab, same icons as the tab bar below.
                  `title` and not the ui TooltipDirective: that one appends its tooltip to the <body>,
                  which sits under a dialog opened with showModal() (top layer) — invisible. -->
-            @if (displayChatWithDocContent()) {
-              <button
-                variant="tertiary"
-                [iconOnly]="true"
-                size="md"
-                [class]="activeTab() === 'chat' ? 'bg-(--bg-primary-lighter)' : ''"
-                [attr.aria-current]="activeTab() === 'chat' ? 'true' : null"
-                [attr.title]="'previewDialog.chat' | transloco"
-                (click)="openOn('chat')">
-                <comments-icon />
-                <span class="sr-only">{{ "previewDialog.chat" | transloco }}</span>
-              </button>
-            }
-            @if (displaySummaryContent()) {
-              <button
-                variant="tertiary"
-                [iconOnly]="true"
-                size="md"
-                [class]="activeTab() === 'summary' ? 'bg-(--bg-primary-lighter)' : ''"
-                [attr.aria-current]="activeTab() === 'summary' ? 'true' : null"
-                [attr.title]="'previewDialog.summary' | transloco"
-                (click)="openOn('summary')">
-                <sparkles-icon />
-                <span class="sr-only">{{ "previewDialog.summary" | transloco }}</span>
-              </button>
-            }
             <button
               variant="tertiary"
               [iconOnly]="true"
@@ -109,18 +82,6 @@
                   <!-- Same icon as the matching rail entry, so the collapsed and expanded states
                        read as one control. The label always shows (there is room in a third of the
                        screen); galactik's Tab truncates it on its own, hence the title. -->
-                  @if (displayChatWithDocContent()) {
-                    <Tab variant="secondary" class="w-fit" value="chat" [attr.title]="'previewDialog.chat' | transloco">
-                      <comments-icon />
-                      <span>{{ "previewDialog.chat" | transloco }}</span>
-                    </Tab>
-                  }
-                  @if (displaySummaryContent()) {
-                    <Tab variant="secondary" class="w-fit" value="summary" [attr.title]="'previewDialog.summary' | transloco">
-                      <sparkles-icon />
-                      <span>{{ "previewDialog.summary" | transloco }}</span>
-                    </Tab>
-                  }
                   <Tab variant="secondary" class="w-fit" value="find" [attr.title]="'previewDialog.find' | transloco">
                     <magnifying-glass-icon />
                     <span>{{ "previewDialog.find" | transloco }}</span>
@@ -130,12 +91,6 @@
             </div>
 
             <div class="relative overflow-hidden">
-              @if (displayChatWithDocContent()) {
-                <assistant [hidden]="activeTab() !== 'chat'" [instanceId]="chatWithDocIntanceId()" [query]="chatWithDocQuery" [showAssistant]="true" />
-              }
-              @if (displaySummaryContent()) {
-                <assistant [hidden]="activeTab() !== 'summary'" [instanceId]="summarizeInstanceId()" [query]="miniPreviewQuery" [showAssistant]="true" />
-              }
               <advanced-search-tabs
                 [hidden]="activeTab() !== 'find'"
                 class="absolute h-full w-full"

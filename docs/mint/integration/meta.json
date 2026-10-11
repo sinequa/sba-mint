@@ -2,6 +2,7 @@
   "title": "Integration",
   "pages": [
     "spfx",
+    "reintegrate-assistant",
     "notifications",
     "audit",
     "trusted-html"

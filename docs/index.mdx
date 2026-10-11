@@ -5,7 +5,7 @@ icon: LayoutDashboard
 ---
 
 Mint is a complete Angular search application for Sinequa: authentication, a search page with
-facets and tabs, document preview, an assistant, an agent chat, and the personal-data pages that
+facets and tabs, document preview, an agent chat, and the personal-data pages that
 go with them. You clone it, point it at a server, and change it.
 
 <Callout title="Not a library">
@@ -43,7 +43,6 @@ Angular layer above it. Use the documentation selector at the top of the sidebar
 |---|---|
 | **Search** | Full text with facets, tabs, sorting, autocomplete, infinite scroll, and the URL as the source of truth for all of it |
 | **Documents** | Preview with entity highlighting, metadata panels, extracts, and multi-selection |
-| **Assistant** | The `/assistant` page, backed by `@sinequa/assistant` — summarising, chatting with a document, uploading one |
 | **Agent** | The `/chat` page, backed by `@sinequa/agent`, with its own saved conversations |
 | **Personal data** | Recent searches, saved searches, bookmarks and collections, each a page and a home-page card |
 | **Accessibility** | Landmark zones, skip links, a site map as a second navigation system, and a keyboard shortcut engine |
@@ -57,7 +56,7 @@ Angular 22, zoneless, with signals throughout. TypeScript 6.
 | `@sinequa/atomic` | The Sinequa client: authentication, queries, everything that reaches the server |
 | `@sinequa/atomic-angular` | The Angular layer — stores, components, the injection tokens Mint configures |
 | `@sinequa/galactik` | The design system and its tokens: every component, icon and token Mint uses |
-| `@sinequa/assistant`, `@sinequa/agent` | The assistant and chat products, installed by the postinstall rather than the lock file |
+| `@sinequa/agent` | The chat product, installed by the postinstall rather than the lock file. The deprecated `@sinequa/assistant` is no longer shipped — see [Reintegrate the assistant](./mint/integration/reintegrate-assistant/index.mdx) |
 | `@ngrx/signals` | Signal stores, for state that outlives a component |
 | TanStack Query | Server state: the search itself, and its caching |
 | Transloco | Translations, including the libraries' own scoped ones |

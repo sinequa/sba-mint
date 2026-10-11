@@ -10,3 +10,4 @@
 *.html  text=auto eol=lf
 *.md    text=auto eol=lf
 *.mdx   text=auto eol=lf
+*.tpl   text eol=lf

@@ -17,7 +17,6 @@ export class SearchLayoutState {
   hasPreview!: Signal<boolean>;
   result!: Signal<Result | undefined>;
   selectedAll!: Signal<"all" | "some" | "none">;
-  allowAI!: Signal<boolean>;
   toggleFilters!: () => void;
   selectAll!: () => void;
 }

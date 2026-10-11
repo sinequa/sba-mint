@@ -18,7 +18,7 @@
   <rect x="50" y="75" width="1100" height="90" rx="8" fill="#FFF6DC" stroke="#B26A00" stroke-width="1.4" />
   <text x="70" y="97" font-size="12" font-weight="bold" fill="#7A4A00">preview-navbar (Mint)</text>
   <text x="70" y="120" font-size="12.5">back · open externally · expand · bookmark · copy link · toggle search</text>
-  <text x="70" y="142" font-size="11.5" fill="#555">'expand' opens → preview-dialog (modal — own chat / summary / find sidebar)</text>
+  <text x="70" y="142" font-size="11.5" fill="#555">'expand' opens → preview-dialog (modal — own find sidebar)</text>
 
   <line x1="600" y1="165" x2="600" y2="187" stroke="#555" stroke-width="1.3" marker-end="url(#arrow)" />
 
@@ -43,42 +43,23 @@
   <!-- ============ TABS ============ -->
   <rect x="50" y="455" width="1100" height="345" rx="8" fill="#FFF6DC" stroke="#B26A00" stroke-width="1.4" />
   <text x="70" y="477" font-size="12" font-weight="bold" fill="#7A4A00">preview-tabs (Mint)</text>
-  <text x="70" y="500" font-size="12.5">[ Preview ]   [ Summary ]   [ Discussion ]   · · · · · · · · · · · ·   converter-select (lib)</text>
+  <text x="70" y="500" font-size="12.5">[ Preview ]   · · · · · · · · · · · · · · · · · · · · · · · ·   converter-select (lib)</text>
 
   <!-- tab panel: preview -->
-  <rect x="70" y="512" width="680" height="270" rx="6" fill="#FAFAFA" stroke="#888" stroke-width="1.2" />
+  <rect x="70" y="512" width="1060" height="270" rx="6" fill="#FAFAFA" stroke="#888" stroke-width="1.2" />
   <text x="85" y="532" font-size="11" font-weight="bold" fill="#333">tab panel: "preview"</text>
 
-  <rect x="85" y="542" width="650" height="100" rx="6" fill="#E8F4FD" stroke="#1976D2" stroke-width="1.2" />
+  <rect x="85" y="542" width="1030" height="100" rx="6" fill="#E8F4FD" stroke="#1976D2" stroke-width="1.2" />
   <text x="100" y="560" font-size="11" font-weight="bold" fill="#0D47A1">preview-content (lib)</text>
   <text x="110" y="580" font-size="11.5">preview-navigator (lib) — page nav  «  ‹ page / total ›  »</text>
   <text x="110" y="598" font-size="11.5">preview-actions (lib) — zoom fit / in / out</text>
   <text x="110" y="616" font-size="11.5">  + slot="extra-actions" → Mint's AI-description toggle</text>
 
-  <rect x="85" y="655" width="650" height="110" rx="6" fill="#F0F8FF" stroke="#5B9BD5" stroke-width="1.2" />
+  <rect x="85" y="655" width="1030" height="110" rx="6" fill="#F0F8FF" stroke="#5B9BD5" stroke-width="1.2" />
   <text x="100" y="674" font-size="11" font-weight="bold" fill="#0D47A1">rendered document</text>
   <text x="110" y="694" font-size="11.5">iframe — converted document</text>
   <text x="110" y="712" font-size="11.5">— or MarkdownPipe (lib) fallback —</text>
   <text x="110" y="730" font-size="11.5">+ article-highlights (lib) overlay</text>
-
-  <!-- tab panel: summary / discussion -->
-  <rect x="770" y="512" width="375" height="220" rx="6" fill="#FAFAFA" stroke="#888" stroke-width="1.2" stroke-dasharray="6,4" />
-  <text x="785" y="532" font-size="11" font-weight="bold" fill="#333">tab panel: "summary" / "discussion"</text>
-  <text x="785" y="548" font-size="10" font-style="italic" fill="#666">only if the token resolves that kind</text>
-
-  <rect x="790" y="562" width="340" height="42" rx="6" fill="#FFFFFF" stroke="#888" stroke-width="1.2" />
-  <text x="805" y="580" font-size="11.5" font-weight="bold">NgComponentOutlet</text>
-  <text x="805" y="597" font-size="10" fill="#666">driven by PREVIEW_ASSISTANT_COMPONENT</text>
-
-  <line x1="960" y1="604" x2="960" y2="618" stroke="#555" stroke-width="1.2" marker-end="url(#arrow)" />
-
-  <rect x="790" y="620" width="340" height="34" rx="6" fill="#FFF6DC" stroke="#B26A00" stroke-width="1.2" />
-  <text x="805" y="641" font-size="11.5">AssistantSlotAdapter (Mint)</text>
-
-  <line x1="960" y1="654" x2="960" y2="668" stroke="#555" stroke-width="1.2" marker-end="url(#arrow)" />
-
-  <rect x="790" y="670" width="340" height="34" rx="6" fill="#FFF6DC" stroke="#B26A00" stroke-width="1.2" />
-  <text x="805" y="691" font-size="11.5">assistant (@pages/assistant, Mint)</text>
 
   <line x1="600" y1="800" x2="600" y2="822" stroke="#555" stroke-width="1.3" marker-end="url(#arrow)" />
 
