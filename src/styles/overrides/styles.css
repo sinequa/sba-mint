@@ -1,6 +1,1 @@
 @import "./angular-cdk.css";
-
-/* chat v3 css overrides */
-@import "./bootstrap-to-tailwind.css";
-@import "./chat-v3.css";
-@import "./saved-chat-v3.css";

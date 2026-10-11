@@ -28,7 +28,7 @@ The genuine exception is `agents`, and it is not the file — it is the reader. 
 | `filters` | `CFilter[]` | `name`, `column`, `icon`, `display`, `searchable`, `expandedLevel`, `hidden`, `homepage`, `position`, `items[]` — **all ten have readers** |
 | `general` | inline | `name`, `logo.{alt, light/dark.{small, large, sidebar}}`, `features.*`, `converters[]`, `feedback.{like, dislike, content, ui, lang, other}` |
 | `sources` | `CSources` | `collection.*`, `source.*`, `connector.*`, each `{ iconClass, iconPath }` — **plus an undeclared array form**, `[{ name, icon }]`, which the code handles and the type does not |
-| `assistants` | `Record<string, AssistantDetails>` | `defaultValues.service_id`, `defaultValues.systemPrompt`, `modeSettings.enabledUserInput`, `additionalWorkflowProperties`, `savedChatSettings.display` |
+| `assistants` | `Record<string, AssistantDetails>` | **Nothing in Mint reads it any more** — the assistant is no longer shipped ([Reintegrate the assistant](../integration/reintegrate-assistant/index.mdx)). The type remains in `@sinequa/atomic-angular` |
 | `agents` | `Record<string, …>` | read by the agent library through its own helper — see below |
 | `routes` | **untyped** | `path`, `wsName`, `wsQueryTab`, `display`, `icon` |
 
@@ -57,17 +57,17 @@ file.
 
 | `data` key | Written by | Read by |
 | --- | --- | --- |
-| `queryName` | a **resolver** on `/home`, `/assistant`, `/search/**`; static data on library-generated children | the filters, the query store, the tab links, `search.component` |
+| `queryName` | a **resolver** on `/home` and `/search/**`; static data on library-generated children | the filters, the query store, the tab links, `search.component` |
 | `display` | `routes.ts`, and the library for generated tabs | the **site map** — the presence of the key is the opt-in — and the tab label |
 | `wsQueryTab` | **only** the `routes` JSON | the tab count lookup and the tab link |
 | `icon` | **only** the `routes` JSON | the tab icon, and the tab's minimum width |
-| `reuse` | `routes.ts`, on `/assistant` only | `CustomReuseStrategy` |
+| `reuse` | no route sets it by default (it was `/assistant`) | `CustomReuseStrategy` |
 
 Two things the type does not tell you. **`reuse` is load-bearing and undeclared** — it reaches `data`
 through the index signature, so the four documented keys are an incomplete inventory of their own file.
 And **`queryName` arrives through a resolver**, which Angular merges *over* static `data` of the same
 name; that resolver ignores the route entirely and returns the default query. A hand-written
-`data.queryName` on one of those three routes would be silently overwritten.
+`data.queryName` on one of those routes would be silently overwritten.
 
 ## Declared and read by nobody
 
@@ -78,7 +78,7 @@ Six entries. They are typed, they autocomplete, and setting them does nothing.
     "tabs.<name>.filters": {
       type: "string[]",
       description:
-        "Reads like a way to give each tab its own facets. Nothing consumes it — searched across atomic, atomic-angular, agent, assistant and this repository. The facet set per tab is a server setting."
+        "Reads like a way to give each tab its own facets. Nothing consumes it — searched across atomic, atomic-angular, agent and this repository. The facet set per tab is a server setting."
     },
     "tabs.<name>.overviews.<n>.minRelevance": {
       type: "number",

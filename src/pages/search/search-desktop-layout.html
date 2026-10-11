@@ -71,7 +71,6 @@
           [class]="cn('z-1 flex flex-col gap-1 bg-background')"
           [result]="state.result()"
           [selectedAll]="state.selectedAll()"
-          [allowAI]="state.allowAI()"
           (selectAll)="state.selectAll()" />
       }
 
@@ -91,11 +90,6 @@
          infinite-scroll sentinel once `hasNextPage()` is false) has nowhere left to scroll to and
          its ring stays clipped at the bottom edge. This padding is that room, unconditionally. -->
       <div class="relative scrollbar-thin overflow-y-auto px-1 pb-3">
-        <!-- always instantiated: the component gates itself on `allowAI` and hides itself when the
-           switch is off, so toggling never tears the chat session down. No `block` class here —
-           its :host owns `display`, which the collapse transition animates as a discrete
-           property. -->
-        <app-search-overview class="mt-2 w-full" />
         <ng-container *ngTemplateOutlet="resultsListTemplate()" />
       </div>
     </div>

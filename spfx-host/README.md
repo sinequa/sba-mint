@@ -30,7 +30,7 @@ those who never touch SPFx. It is therefore provisioned **on demand**:
   just use `start:spfx` / `build:spfx`.
 - Without the mode enabled, an `spfx` build fails with
   `TS2307: Cannot find module '@microsoft/sp-http'`. That is expected, not a regression.
-- `spfx:enable` replays, **in the same npm command**, the `@sinequa/agent` / `@sinequa/assistant`
+- `spfx:enable` replays, **in the same npm command**, the `@sinequa/agent`
   override that `postinstall` applies (also `--no-save`): any other `npm install --no-save` re-reifies
   the tree and would otherwise silently downgrade the agent lib to the version pinned in
   `package.json`.

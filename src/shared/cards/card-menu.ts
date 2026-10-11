@@ -1,7 +1,7 @@
 import { Component, inject, Injector, input, model } from "@angular/core";
 import { TranslocoPipe } from "@jsverse/transloco";
 import { Article as A, error } from "@sinequa/atomic";
-import { AddToCollection, AppStore, EditLabels, SelectionStore } from "@sinequa/atomic-angular";
+import { AddToCollection, AppStore, EditLabels } from "@sinequa/atomic-angular";
 import {
   ButtonComponent,
   EllipsisVerticalIcon,
@@ -10,7 +10,6 @@ import {
   MenuContentComponent,
   MenuItemComponent,
   MenuTriggerDirective,
-  PaperclipIcon,
   TagIcon
 } from "@sinequa/galactik";
 import { QueryClient } from "@tanstack/angular-query-experimental";
@@ -31,7 +30,6 @@ type Article = A & {
     EllipsisVerticalIcon,
     TagIcon,
     InboxIcon,
-    PaperclipIcon,
     MenuTriggerDirective
   ],
   template: `
@@ -68,27 +66,16 @@ type Article = A & {
           <InboxIcon />
           <span>{{ "article.addToCollection" | transloco }}</span>
         </MenuItem>
-        @if (allowAI()) {
-          <!-- variant="ai" was inert: galactik's MenuItem only takes a class input. -->
-          <MenuItem value="attachToAssistant" class="whitespace-nowrap">
-            <PaperclipIcon />
-            <span>{{ "article.addToAIOverview" | transloco }}</span>
-          </MenuItem>
-        }
       </MenuContent>
     </Menu>
   `
 })
 export class CardMenuComponent {
   private readonly injector = inject(Injector);
-  selectionStore = inject(SelectionStore);
   appStore = inject(AppStore);
   queryClient = inject(QueryClient);
 
   article = model<Article>();
-
-  // by default add to assistant is disabled
-  readonly allowAI = input(false);
 
   /**
    * Tab index applied to the trigger button.
@@ -105,9 +92,6 @@ export class CardMenuComponent {
         break;
       case "addToCollection":
         this.addToCollection();
-        break;
-      case "attachToAssistant":
-        this.attachToAssistant();
         break;
     }
   }
@@ -133,21 +117,5 @@ export class CardMenuComponent {
         }
       })
       .catch(e => error("CollectionsDialog error", e));
-  }
-
-  attachToAssistant(): void {
-    const id = this.article()?.id;
-    if (!id) return;
-
-    const assistantIdsToAttach = this.selectionStore.assistantIdsToAttach();
-    const ids = assistantIdsToAttach || [];
-
-    if ((assistantIdsToAttach || []).indexOf(id) === -1) {
-      ids.push(id);
-    }
-
-    // update the selection store with the new list of article ids to attach,
-    // the spread operator is used to create a new array, which is necessary to trigger change detection in the store
-    this.selectionStore.update({ assistantIdsToAttach: [...ids] });
   }
 }

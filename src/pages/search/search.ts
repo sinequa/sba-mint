@@ -2,19 +2,18 @@ import { FocusMonitor, FocusOrigin } from "@angular/cdk/a11y";
 import { booleanAttribute, Component, computed, DestroyRef, effect, ElementRef, inject, input, model, output, signal, viewChild } from "@angular/core";
 import { takeUntilDestroyed } from "@angular/core/rxjs-interop";
 import { FormControl, FormGroup, ReactiveFormsModule } from "@angular/forms";
-import { ActivatedRoute, Router } from "@angular/router";
+import { ActivatedRoute } from "@angular/router";
 import { provideTranslocoScope, TranslocoPipe, TranslocoService } from "@jsverse/transloco";
 import { getState } from "@ngrx/signals";
 import { debounceTime, Subject } from "rxjs";
 
-import { CCApp, notify, warn } from "@sinequa/atomic";
+import { notify, warn } from "@sinequa/atomic";
 import { AppStore, QueryParamsStore, SavedSearchPopover, SearchItem } from "@sinequa/atomic-angular";
-import { ButtonComponent, SearchBarComponent, SparklesIcon, type SearchBarVariants } from "@sinequa/galactik";
-import { cn } from "cn";
+import { SearchBarComponent, type SearchBarVariants } from "@sinequa/galactik";
 
 @Component({
   selector: "app-search",
-  imports: [ReactiveFormsModule, TranslocoPipe, ButtonComponent, SparklesIcon, SearchBarComponent, SavedSearchPopover],
+  imports: [ReactiveFormsModule, TranslocoPipe, SearchBarComponent, SavedSearchPopover],
   templateUrl: "./search.html",
   host: {
     "(keydown.enter)": "emitText($event)",
@@ -25,8 +24,6 @@ import { cn } from "cn";
   providers: [provideTranslocoScope("search-input")]
 })
 export class SearchComponent {
-  cn = cn;
-
   // search bar reference (optional: read before view init by the projected autocomplete)
   inputComponent = viewChild<SearchBarComponent>(SearchBarComponent);
 
@@ -38,11 +35,9 @@ export class SearchComponent {
   combobox = computed(() => this.inputComponent()?.combobox());
 
   protected readonly route = inject(ActivatedRoute);
-  protected readonly router = inject(Router);
   protected readonly queryParamsStore = inject(QueryParamsStore);
   protected readonly appStore = inject(AppStore);
   protected readonly translocoService = inject(TranslocoService);
-  protected readonly appFeatures = this.appStore.general()?.features;
 
   public readonly showSave = input(true, { transform: booleanAttribute });
   /** galactik SearchBar scale — `medium` keeps the 36px height the former SearchInput had. */
@@ -60,27 +55,11 @@ export class SearchComponent {
   public readonly searchInputText = model<string>("");
   private debounceInputText = new Subject<string>();
 
-  filters = computed(() => {
-    const { filters } = getState(this.queryParamsStore);
-    return filters ? JSON.stringify(filters) : undefined;
-  });
-
   hasFilters = computed(() => {
     // when the query parameters store updates, update the hasFilters signal
     // to show or hide the clear filters button
     const { filters } = getState(this.queryParamsStore);
     return Array.isArray(filters) && filters.length > 0;
-  });
-
-  protected readonly allowAI = computed(() => this.appStore.isAssistantAllowed(this.instanceId()));
-  readonly instanceId = computed(() => {
-    const { usePrefixName = false } = this.appFeatures?.assistant || {};
-    if (usePrefixName) {
-      const { name } = getState(this.appStore) as CCApp;
-      return `${name}-standalone-assistant`;
-    } else {
-      return "standalone-assistant";
-    }
   });
 
   protected allowEmptySearch = computed(() => {
@@ -282,14 +261,5 @@ export class SearchComponent {
     this.searchInputText.set(text);
     this.selected.emit(element);
     this.collapse();
-  }
-
-  handleRouting(e: Event): void {
-    // to prevent the routerLink to be triggered when selecting an autocomplete item with the keyboard
-    e.preventDefault();
-    e.stopImmediatePropagation();
-    // the button is only `aria-disabled` (see the template), so guard here too
-    if (this.searchInputText() === "") return;
-    this.router.navigate(["/assistant"], { queryParams: { q: this.searchInputText(), f: this.filters() } });
   }
 }

@@ -89,7 +89,6 @@
   "search": "Suche",
   "sitemap": "Sitemap",
   "home": "Startseite",
-  "chats": "Chats",
   "agent": "Agent",
   "newChat": "Neuer Chat",
   "searchChats": "Chats durchsuchen",
@@ -114,33 +113,12 @@
   "saved-search": "Gespeicherte Suchen",
   "help": "Hilfe",
   "administration": "Verwaltung",
-  "askAI": "KI fragen",
-  "aiOverview": "KI-Übersicht",
   "pageTitle": {
     "sitemap": "Sitemap",
     "home": "Startseite",
     "search": "Suche",
-    "assistant": "Assistent",
     "agent": "Agent",
     "preview": "Vorschau"
-  },
-  "assistant": {
-    "userPrompt": "Hallo, mein Name ist [[principal.fullName]].",
-    "connectionErrorMessage": "Verbindung verloren! Bitte überprüfen Sie Ihre Netzwerkverbindung und versuchen Sie es erneut.",
-    "genericChatErrorMessage": "Entschuldigung, bei der Bearbeitung Ihrer Anfrage ist ein Fehler aufgetreten… 🥺",
-    "searchWarningMessage": "Sie müssen eine Volltextsuche durchführen, um Ergebnisse zu erhalten.",
-    "disclaimer": "Dieser Inhalt wurde von KI generiert und kann Fehler enthalten. Bitte überprüfen Sie die Zitate auf Richtigkeit.",
-    "panel": "Bereich",
-    "workspace": "Arbeitsbereich",
-    "saved-chats": "Diskussionen",
-    "new-discussion": "Neue Diskussion",
-    "my-documents": "Meine Dokumente",
-    "upload": "Hochladen",
-    "uploaded": "Hochgeladen",
-    "delete-all": "Alle löschen",
-    "refresh": "Aktualisieren",
-    "expand-saved-chats": "Mehr Unterhaltungen anzeigen",
-    "collapse-saved-chats": "Weniger Unterhaltungen anzeigen"
   },
   "skipToContent": "Zum Hauptinhalt springen",
   "navigation": "Hauptnavigation",
@@ -148,8 +126,6 @@
   "toggleDocumentSelection": "Dokumentenauswahl umschalten",
   "previewDialog": {
     "expand": "Expandieren",
-    "chat": "Chat",
-    "summary": "Zusammenfassung",
     "find": "Suchen",
     "collapseSidebar": "Seitenleiste minimieren",
     "expandSidebar": "Erweitern Sie die Seitenleiste"
@@ -157,10 +133,6 @@
   "previewNavbar": {
     "copyPreviewLink": "Vorschau-Link kopieren",
     "linkCopiedToClipboard": "Link in die Zwischenablage kopiert"
-  },
-  "previewTabs": {
-    "summarize": "Zusammenfassung",
-    "discussion": "Diskussion"
   },
   "userMenu": {
     "tryNewLayout": "Die neue UI ausprobieren"
@@ -177,7 +149,6 @@
     "filters": "Filter",
     "options": "Ergebnisoptionen",
     "results": "Ergebnisse",
-    "overview": "KI-Zusammenfassung",
     "filtersPanel": "Filterbereich"
   },
   "shortcuts": {

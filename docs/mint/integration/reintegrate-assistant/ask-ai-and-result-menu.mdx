@@ -1,0 +1,320 @@
+---
+title: Manual steps 8 and 9 - Ask AI and the result menu
+description: Put the "Ask AI" button of the search bar and the "Add to the AI Overview" entry of the result menu back.
+icon: MessageSquare
+---
+
+*Part of the [manual procedure](./manual-procedure.mdx). Green lines are to be added, red ones replaced; see [how to read the code blocks](./manual-procedure.mdx#how-to-read-the-code-blocks).*
+
+## Step 8: "Ask AI" in the search bar
+
+Two files: `src/pages/search/search.html` (the button) and `src/pages/search/search.ts` (what it needs).
+
+**1. `search.html` — the button.** It goes **inside `<SearchBar>`, after the saved-search popover and
+before `</SearchBar>`**, wrapped in a `<ng-container slot="trailing">`. The `slot="trailing"` marker is
+what places it after the send button (unmarked content lands between the clear and the send button, which
+is where the saved-search star sits):
+
+```html
+    <SearchBar
+      class="w-full gap-(--spacing-3xs)! pe-(--spacing-3xs)"
+      id="autocomplete-anchor"
+      [size]="size()"
+      [placeholder]="placeholder"
+      [ariaLabel]="placeholder"
+      [value]="searchInputText()"
+      (valueChange)="onValueChange($event)"
+      (search)="onSearchText($event)">
+      @if (showSave() && (searchInputText() !== "" || hasFilters())) {
+        <SavedSearchPopover [queryText]="searchInputText()" (onSavedSearch)="saved.emit($event)" />
+      }
+
+      <!-- [!code ++:19] -->
+      <ng-container slot="trailing">
+        @if (allowAI()) {
+          @let askAI = "askAI" | transloco;
+          @let askAIDisabled = searchInputText() === "";
+          <!-- `aria-disabled`, never `disabled` — see the warning on SearchBar above -->
+          <button
+            variant="accent"
+            size="sm"
+            [class]="cn('hidden transition-opacity sm:inline-flex', askAIDisabled && 'pointer-events-none opacity-50')"
+            [attr.title]="askAI"
+            [attr.aria-label]="askAI"
+            [attr.aria-disabled]="askAIDisabled"
+            [tabindex]="askAIDisabled ? -1 : 0"
+            (click)="handleRouting($event)">
+            <sparkles-icon class="me-1" aria-hidden="true" />
+            {{ askAI }}
+          </button>
+        }
+      </ng-container>
+    </SearchBar>
+```
+
+The button is only `aria-disabled`, never `disabled`: galactik's `SearchBar` styles the disabled state with
+`has-disabled:`, which matches **any** disabled descendant — the whole pill would turn grey and lose its
+pointer events, the search field included. Galactik has no `ai` variant; `accent` is its highlight one.
+
+**2. `search.ts` — imports.** Four changes: `Router` back in the `@angular/router` import, `CCApp` back in
+the `@sinequa/atomic` one, `ButtonComponent` and `SparklesIcon` back in the `@sinequa/galactik` one, and
+the `cn` import as a whole:
+
+```ts
+import { ActivatedRoute } from "@angular/router"; // [!code --]
+import { ActivatedRoute, Router } from "@angular/router"; // [!code ++]
+// …
+import { notify, warn } from "@sinequa/atomic"; // [!code --]
+import { CCApp, notify, warn } from "@sinequa/atomic"; // [!code ++]
+import { AppStore, QueryParamsStore, SavedSearchPopover, SearchItem } from "@sinequa/atomic-angular";
+import { SearchBarComponent, type SearchBarVariants } from "@sinequa/galactik"; // [!code --]
+import { ButtonComponent, SearchBarComponent, SparklesIcon, type SearchBarVariants } from "@sinequa/galactik"; // [!code ++]
+// [!code ++:1]
+import { cn } from "cn";
+```
+
+and the decorator's `imports` and the class gain what the template now uses (`cn` is read by the
+template, so it is a public field):
+
+```ts
+@Component({
+  selector: "app-search",
+  imports: [ReactiveFormsModule, TranslocoPipe, SearchBarComponent, SavedSearchPopover], // [!code --]
+  imports: [ReactiveFormsModule, TranslocoPipe, ButtonComponent, SparklesIcon, SearchBarComponent, SavedSearchPopover], // [!code ++]
+  // …
+})
+export class SearchComponent {
+  // [!code ++:1]
+  cn = cn;
+
+  // search bar reference (optional: read before view init by the projected autocomplete)
+  inputComponent = viewChild<SearchBarComponent>(SearchBarComponent);
+```
+
+**3. `search.ts` — the injected services.** In the `inject()` block, add `Router` after `route`, and
+`appFeatures` after `translocoService`:
+
+```ts
+  protected readonly route = inject(ActivatedRoute);
+  // [!code ++:1]
+  protected readonly router = inject(Router);
+  protected readonly queryParamsStore = inject(QueryParamsStore);
+  protected readonly appStore = inject(AppStore);
+  protected readonly translocoService = inject(TranslocoService);
+  // [!code ++:1]
+  protected readonly appFeatures = this.appStore.general()?.features;
+```
+
+**4. `search.ts` — the signals.** (`getState` is already imported in this file.) Between `searchInputText` / `debounceInputText` and `hasFilters`, the
+`filters` signal (the current filters serialised for the URL); and between `hasFilters` and
+`allowEmptySearch`, the two assistant signals:
+
+```ts
+  public readonly searchInputText = model<string>("");
+  private debounceInputText = new Subject<string>();
+
+  // [!code ++:4]
+  filters = computed(() => {
+    const { filters } = getState(this.queryParamsStore);
+    return filters ? JSON.stringify(filters) : undefined;
+  });
+
+  hasFilters = computed(() => {
+    // …
+  });
+
+  // [!code ++:10]
+  protected readonly allowAI = computed(() => this.appStore.isAssistantAllowed(this.instanceId()));
+  readonly instanceId = computed(() => {
+    const { usePrefixName = false } = this.appFeatures?.assistant || {};
+    if (usePrefixName) {
+      const { name } = getState(this.appStore) as CCApp;
+      return `${name}-standalone-assistant`;
+    } else {
+      return "standalone-assistant";
+    }
+  });
+
+  protected allowEmptySearch = computed(() => {
+```
+
+**5. `search.ts` — the click handler.** As the **last method of the class**, after `commitSuggestion`. It
+sends the search text and the filters to the assistant page through the URL (`q` and `f`):
+
+```ts
+  commitSuggestion(text: string, element: HTMLElement | null): void {
+    // …
+  }
+
+  // [!code ++:8]
+  handleRouting(e: Event): void {
+    // to prevent the routerLink to be triggered when selecting an autocomplete item with the keyboard
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    // the button is only `aria-disabled` (see the template), so guard here too
+    if (this.searchInputText() === "") return;
+    this.router.navigate(["/assistant"], { queryParams: { q: this.searchInputText(), f: this.filters() } });
+  }
+}
+```
+
+The button shows only when the assistant is allowed for the `standalone-assistant` instance
+(`features.assistant.usePrefixName` prefixes it with the application name), and it needs the `/assistant`
+route of the "route, sidebar and shortcut" step.
+
+## Step 9: "Add to the AI Overview" in the result menu
+
+Four files in `src/shared/cards/`. The flag travels `search-all.html` → `record-card` / `slide-card` →
+`card-menu`; the first hop is the "card inputs" change of the AI Overview step.
+
+**1. `card-menu.ts` — imports.** `SelectionStore` comes back in the `@sinequa/atomic-angular` import, and
+`PaperclipIcon` in the `@sinequa/galactik` import and in the component's `imports` array:
+
+```ts
+import { AddToCollection, AppStore, EditLabels } from "@sinequa/atomic-angular"; // [!code --]
+import { AddToCollection, AppStore, EditLabels, SelectionStore } from "@sinequa/atomic-angular"; // [!code ++]
+import {
+  ButtonComponent,
+  // …
+  MenuTriggerDirective,
+  // [!code ++:1]
+  PaperclipIcon,
+  TagIcon
+} from "@sinequa/galactik";
+
+@Component({
+  selector: "card-menu, CardMenu, cardmenu",
+  imports: [
+    // …
+    TagIcon,
+    InboxIcon,
+    // [!code ++:1]
+    PaperclipIcon,
+    MenuTriggerDirective
+  ],
+  // …
+})
+```
+
+**2. `card-menu.ts` — the menu entry.** In the template, **after the `addToCollection` item and before
+`</MenuContent>`**:
+
+```html
+      <MenuContent>
+        @if (appStore.allowLabels()) {
+          <MenuItem value="editLabels" class="whitespace-nowrap"> … </MenuItem>
+        }
+        <MenuItem value="addToCollection" class="whitespace-nowrap">
+          <InboxIcon />
+          <span>{{ "article.addToCollection" | transloco }}</span>
+        </MenuItem>
+        <!-- [!code ++:6] -->
+        @if (allowAI()) {
+          <MenuItem value="attachToAssistant" class="whitespace-nowrap">
+            <PaperclipIcon />
+            <span>{{ "article.addToAIOverview" | transloco }}</span>
+          </MenuItem>
+        }
+      </MenuContent>
+```
+
+**3. `card-menu.ts` — the class.** Four additions in `CardMenuComponent`:
+
+```ts
+export class CardMenuComponent {
+  private readonly injector = inject(Injector);
+  // [!code ++:1]
+  selectionStore = inject(SelectionStore);
+  appStore = inject(AppStore);
+  queryClient = inject(QueryClient);
+
+  article = model<Article>();
+
+  // [!code ++:2]
+  // by default add to assistant is disabled
+  readonly allowAI = input(false);
+
+  // …
+
+  handleClick(type: string) {
+    switch (type) {
+      case "editLabels":
+        this.editLabels();
+        break;
+      case "addToCollection":
+        this.addToCollection();
+        break;
+      // [!code ++:3]
+      case "attachToAssistant":
+        this.attachToAssistant();
+        break;
+    }
+  }
+
+  // …editLabels() and addToCollection() unchanged…
+
+  // [!code ++:3]
+  attachToAssistant(): void {
+    const id = this.article()?.id;
+    if (!id) return;
+
+    // [!code ++:2]
+    const assistantIdsToAttach = this.selectionStore.assistantIdsToAttach();
+    const ids = assistantIdsToAttach || [];
+
+    // [!code ++:3]
+    if ((assistantIdsToAttach || []).indexOf(id) === -1) {
+      ids.push(id);
+    }
+
+    // [!code ++:4]
+    // update the selection store with the new list of article ids to attach,
+    // the spread operator is used to create a new array, which is necessary to trigger change detection in the store
+    this.selectionStore.update({ assistantIdsToAttach: [...ids] });
+  }
+}
+```
+
+The store is the only link with the assistant: `AssistantComponent` reads `assistantIdsToAttach` and attaches
+those documents to the conversation. The new array (`[...ids]`) is what triggers change detection.
+
+**4. `record-card.ts` and `record-card.html`.** Declare the input, and forward it to the menu:
+
+```ts
+export class RecordCard {
+  cn = cn;
+  public readonly customMetadata = input<CustomMetadata[] | undefined>([{ title: "labels", fields: ["public_label", "private_label"] }]);
+  public readonly article = model<Article>({} as Article);
+  public readonly strategy = input<SelectionStrategy>();
+
+  // [!code ++:2]
+  // by default add to assistant is disabled
+  public readonly allowAI = input<boolean>(false);
+
+  destroyRef = inject(DestroyRef);
+```
+
+```html
+          <!-- card context-menu -->
+          <card-menu [tabIndex]="controlTabIndex()" [(article)]="article" /> <!-- [!code --] -->
+          <card-menu [tabIndex]="controlTabIndex()" [(article)]="article" [allowAI]="allowAI()" /> <!-- [!code ++] -->
+```
+
+**5. `slide-card.html`.** `SlideCard` extends `RecordCard`, so it inherits the `allowAI` input: only the
+template changes, with the same line as above, in the `card context-menu` section:
+
+```html
+          <card-menu [tabIndex]="controlTabIndex()" [(article)]="article" /> <!-- [!code --] -->
+          <card-menu [tabIndex]="controlTabIndex()" [(article)]="article" [allowAI]="allowAI()" /> <!-- [!code ++] -->
+```
+
+<Callout type="warn" title="Add the input on both sides, or on neither">
+
+The result component is mounted with `ngComponentOutlet`, which throws on an input the component does not
+declare. If you restore `allowAI` in `search-all.html` (AI Overview step) but not in `record-card.ts`, the
+result list fails to render.
+
+</Callout>
+
+Previous: [Step 7: AI Overview](./ai-overview.mdx)
+Next: [Step 10: preview tabs](./preview-tabs.mdx)

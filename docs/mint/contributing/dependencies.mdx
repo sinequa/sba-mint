@@ -1,11 +1,11 @@
 ---
 title: Dependencies
-description: Two Sinequa libraries that escape the lock file, one that is a symlink to a local checkout, the overrides that keep the audit at zero, and the commands that quietly undo all of it.
+description: One Sinequa library that escapes the lock file, one that is a symlink to a local checkout, the overrides that keep the audit at zero, and the commands that quietly undo all of it.
 icon: Package
 ---
 
-Angular 22, TypeScript 6. Every `@sinequa/*` dependency is a caret range — **none is pinned** — and two of
-them are not really governed by the lock file at all.
+Angular 22, TypeScript 6. Every `@sinequa/*` dependency is a caret range — **none is pinned** — and one of
+them is not really governed by the lock file at all.
 
 <Callout type="warn" title="There is no `engines` field">
 
@@ -14,16 +14,17 @@ to compare against, and a build on an unsupported Node fails **without ever nami
 
 </Callout>
 
-## Two libraries escape the lock
+## One library escapes the lock
 
-The `postinstall` script re-installs `@sinequa/agent` and `@sinequa/assistant` from dist-tags, with
-`--no-save`.
+The `postinstall` script re-installs `@sinequa/agent` from a dist-tag, with `--no-save`. The deprecated
+`@sinequa/assistant` is no longer part of it — see
+[Reintegrate the assistant](../integration/reintegrate-assistant/index.mdx).
 
 Consequences worth holding onto:
 
-- the declared range in `package.json` is **not** the installed version — both were at `4.1.0` while the
+- the declared range in `package.json` is **not** the installed version — it was at `4.1.0` while the
   file said `^4.0.4`;
-- the next `npm ci` will take whatever those tags point at **now**, with neither the lock nor
+- the next `npm ci` will take whatever that tag points at **now**, with neither the lock nor
   `package.json` objecting;
 - **any `npm install --no-save` undoes it**, by re-resolving the tree. That is why the SPFx script
   re-applies the override inside its own npm call — see [SharePoint Framework](../integration/spfx.mdx).

@@ -69,8 +69,7 @@ export class SidebarGroupAgentComponent {
     // Alt+4 goes to `/chat/new`, the destination of the entry above — not to `/chat`, which only
     // redirects. Registered from an effect because `ShortcutDefinition` carries no "disabled" flag and
     // the help dialog lists what is registered: where no agent is configured, the shortcut must not
-    // exist rather than exist and do nothing. `allowAgent` is route-independent, so unlike the
-    // assistant entry it can be used as-is.
+    // exist rather than exist and do nothing.
     effect(onCleanup => {
       if (!this.allowAgent()) return;
       const handle = this.shortcuts.register({

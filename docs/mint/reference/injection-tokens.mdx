@@ -82,10 +82,10 @@ Three tokens Mint leaves at the default that an integrator has a real reason to 
 The obvious move — provide the client through DI — is the wrong one here, and `app.config.ts` explains
 why at length.
 
-The library's free functions, `@sinequa/agent` and `@sinequa/assistant` all read the **module-level**
+The library's free functions and `@sinequa/agent` both read the **module-level**
 `globalConfig` object rather than an injected client. That object is live and shared by reference, and the
 default client is built from it. Providing a second client through DI would give the Angular tree one
-configuration and those three consumers another.
+configuration and those two consumers another.
 
 So the configuration path is `setGlobalConfig`, not a provider. Read that comment before changing it.
 

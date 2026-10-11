@@ -27,7 +27,7 @@ type is `Partial<AppGlobalConfig> & { production: boolean }`. It says which app 
 not what the interface looks like.
 
 **Global config** — the one object `setGlobalConfig()` installs and everything reads *live*, by
-reference. Not a copy: that is why `@sinequa/agent` and `@sinequa/assistant` see the same values
+reference. Not a copy: that is why `@sinequa/agent` sees the same values
 as the rest of the application without being told anything.
 
 ## Pages
@@ -36,8 +36,8 @@ as the rest of the application without being told anything.
 collections. Each is a route under `/widgets` and a card on the home page, configured through its
 own `*_CONFIG` injection token.
 
-**Assistant page** — the route at `/assistant`, backed by `@sinequa/assistant`. Frozen when you
-navigate away and restored when you come back, through `data: { reuse: true }` on its route.
+**Assistant page** — the former route at `/assistant`, backed by the deprecated `@sinequa/assistant`.
+No longer shipped; see [Reintegrate the assistant](../integration/reintegrate-assistant/index.mdx).
 
 **Agent page**, or **chat** — the route at `/chat`, backed by `@sinequa/agent`. A different
 product from the assistant, with its own theme contract and its own saved-conversation drawer.

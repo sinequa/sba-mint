@@ -1,6 +1,5 @@
 import { NgTemplateOutlet } from "@angular/common";
-import { Component, input, TemplateRef, viewChild } from "@angular/core";
-import { SearchOverviewComponent } from "@pages/assistant";
+import { Component, input, TemplateRef } from "@angular/core";
 import { PreviewComponent } from "@shared/preview/preview";
 import { SheetPreviewerComponent } from "@shared/preview/sheet-previewer";
 import { injectInlinePreviewBreakpoint } from "@core/composables/inject-inline-preview-breakpoint";
@@ -16,7 +15,6 @@ import { cn } from "cn";
   selector: "app-search-desktop-layout",
   imports: [
     NgTemplateOutlet,
-    SearchOverviewComponent,
     PreviewComponent,
     SheetPreviewerComponent,
     SearchWithAutocompleteComponent,
@@ -127,6 +125,4 @@ export class SearchDesktopLayoutComponent {
   categoriesZoneTemplate = input.required<TemplateRef<unknown>>();
   filtersDrawerTemplate = input.required<TemplateRef<unknown>>();
   resultsListTemplate = input.required<TemplateRef<unknown>>();
-
-  readonly overview = viewChild(SearchOverviewComponent);
 }

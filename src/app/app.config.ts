@@ -6,13 +6,10 @@ import { ApplicationConfig, LOCALE_ID, provideAppInitializer, provideZonelessCha
 import { provideRouter, RouteReuseStrategy, withComponentInputBinding, withHashLocation } from "@angular/router";
 import { CustomReuseStrategy } from "@core/bootstrap/custom-reuse-strategy";
 import { appInterceptors } from "@core/http/http-interceptors";
-import { provideAssistant } from "@pages/assistant/assistant.providers";
 import { provideToasts } from "@core/providers/toast.providers";
 import { provideTranslocoProviders } from "@core/i18n/transloco-providers";
 import { getComponentsForDocumentType } from "@core/registry/document-type-registry";
-import { providePreviewAssistantSlot } from "@core/registry/preview-assistant-registry";
 import {
-  AppStore,
   BOOKMARKS_CONFIG,
   BOOKMARKS_OPTIONS,
   bootstrapApp,
@@ -22,15 +19,13 @@ import {
   COMPONENTS_FOR_DOCUMENT_TYPE,
   FILTERS_BREAKPOINT,
   HIGHLIGHTS,
-  PREVIEW_ASSISTANT_COMPONENT,
   PREVIEW_CONFIG,
   provideKeyboardShortcuts,
   RECENT_SEARCHES_CONFIG,
   RECENT_SEARCHES_OPTIONS,
   ROUTE_COMPONENTS,
   SAVED_SEARCHES_CONFIG,
-  SAVED_SEARCHES_OPTIONS,
-  SelectionStore
+  SAVED_SEARCHES_OPTIONS
 } from "@sinequa/atomic-angular";
 import { provideCallable } from "@sinequa/galactik";
 import { provideTanStackQuery, QueryClient } from "@tanstack/angular-query-experimental";
@@ -47,8 +42,8 @@ export const appConfig: ApplicationConfig = {
     provideRouter(routes, withHashLocation(), withComponentInputBinding()),
     // Two channels reach the backend, and each carries its own authentication.
     //  - `@sinequa/atomic`'s client: adds CSRF, bearer and impersonation headers itself.
-    //  - Angular's HttpClient: used by `@sinequa/agent` and `@sinequa/assistant`, which build their
-    //    own requests (`api/v1/dev.plugin`, `api/v2/agent/*`) and know nothing of the client.
+    //  - Angular's HttpClient: used by `@sinequa/agent`, which builds its
+    //    own requests (`api/v2/agent/*`) and knows nothing of the client.
     // The interceptor chain below serves that second channel. Dropping it answered 401 on every
     // agent call. It lives in its own file: the `spfx` build swaps it for http-interceptors.spfx.ts
     // (fileReplacements in angular.json) to insert the Azure AD interceptor.
@@ -56,8 +51,8 @@ export const appConfig: ApplicationConfig = {
 
     // NO `provideAtomicClient()` here, deliberately. `ATOMIC_CLIENT` then resolves to the client
     // backing the free functions, whose configuration IS `globalConfig` — by live reference. That
-    // matters because `@sinequa/agent` and `@sinequa/assistant` read `globalConfig.backendUrl` /
-    // `.app` / `.userOverride*` directly and know nothing of the client: an isolated client keeps a
+    // matters because `@sinequa/agent` reads `globalConfig.backendUrl` /
+    // `.app` / `.userOverride*` directly and knows nothing of the client: an isolated client keeps a
     // *snapshot* of the configuration, so `initializeConfig()` would resolve `backendUrl` on the
     // client alone and the agent would build `undefined/api/v2/agent/...`.
     // One configuration object, so the impersonation toggle reaches the agent too, with no mirror
@@ -97,8 +92,6 @@ export const appConfig: ApplicationConfig = {
     // it (and its dependent stores) before detection sets `backendUrl`.
     provideAppInitializer(() => bootstrapApp({ createRoutes: true })),
 
-    /* assistant's providers */
-    provideAssistant(),
     // the agent's providers live on the lazy `/chat` route (pages/agent/agent.routes.ts)
 
     { provide: LOCALE_ID, useValue: "fr-FR" },
@@ -112,14 +105,6 @@ export const appConfig: ApplicationConfig = {
     {
       provide: COMPONENTS_FOR_DOCUMENT_TYPE,
       useValue: getComponentsForDocumentType
-    },
-
-    // this token is used to configure the component to mount in a PreviewTabs assistant tab
-    // ("summary"/"discussion"); returning undefined hides that tab entirely
-    {
-      provide: PREVIEW_ASSISTANT_COMPONENT,
-      useFactory: providePreviewAssistantSlot,
-      deps: [AppStore, SelectionStore]
     },
 
     // those tokens are used to configure the path of the widgets

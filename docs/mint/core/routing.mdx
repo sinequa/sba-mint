@@ -52,7 +52,7 @@ is an anchor, with a click handler that moves focus.)
 `withComponentInputBinding()` maps a query parameter onto a component input of the same name. No
 `ActivatedRoute` read, no subscription: `?q=` simply becomes the value of an input called `q`.
 
-Three components use it — the auth page, the search page and the assistant layout. The full round trip,
+Two components use it — the auth page and the search page. The full round trip,
 including the effect that writes the store back to the URL, is on
 [The URL as state](../search/url-state.mdx).
 
@@ -70,8 +70,9 @@ overwritten, because Angular merges resolved values over static data.
 ## The reuse strategy
 
 `CustomReuseStrategy` keeps a component alive across navigations when its route declares
-`data.reuse` — which **only `/assistant` does**. On re-attach it calls `onRouteAttached()` on the
-component, which the assistant layout implements.
+`data.reuse` — which **no route does any more**: only `/assistant` did, and that route is gone with the
+assistant (retired by default — see [Reintegrate the assistant](../integration/reintegrate-assistant/index.mdx)).
+On re-attach it calls `onRouteAttached()` on the component, if it implements it.
 
 `reuse` is a Mint convention: the key appears nowhere in the library.
 
@@ -80,10 +81,10 @@ component, which the assistant layout implements.
 | Key | Written where | Read by |
 | --- | --- | --- |
 | `display` | `routes.ts`, and the library for generated tabs | the **site map** — the key's presence is the opt-in — and the tab label |
-| `queryName` | a resolver, on three routes | the filters, the query store, the tab links |
+| `queryName` | a resolver, on two routes (`/home` and `/search/**`) | the filters, the query store, the tab links |
 | `wsQueryTab` | **only** the `routes` JSON | the tab count lookup |
 | `icon` | **only** the `routes` JSON | the tab icon and its minimum width |
-| `reuse` | `routes.ts`, on `/assistant` | `CustomReuseStrategy` |
+| `reuse` | no route sets it by default | `CustomReuseStrategy` |
 
 So on a hand-written route, only `display` and `reuse` do anything. `wsQueryTab` and `icon` are declared
 in the type and inert there — they exist for the routes the library synthesises.

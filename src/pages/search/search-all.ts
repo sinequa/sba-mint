@@ -6,8 +6,7 @@ import { canRunQuery, fetchServerPage, notifyEmptySearchNotAllowed } from "@core
 import { TranslocoPipe, TranslocoService } from "@jsverse/transloco";
 import { getState } from "@ngrx/signals";
 import { getComponentsForDocumentType } from "@core/registry/document-type-registry";
-import { MessageHandler } from "@sinequa/assistant/chat";
-import { Aggregation, Article, bisect, CCApp, debug, isNotInputEvent, Query, QueryParams, Result as R, SpellingCorrectionMode } from "@sinequa/atomic";
+import { Aggregation, Article, bisect, debug, isNotInputEvent, Query, QueryParams, Result as R, SpellingCorrectionMode } from "@sinequa/atomic";
 import {
   AggregationsStore,
   AppStore,
@@ -137,7 +136,6 @@ export class SearchAllComponent {
   private readonly headerExtras = inject(HeaderExtrasService);
 
   protected readonly appStore = inject(AppStore);
-  protected readonly appFeatures = this.appStore.general()?.features;
   protected readonly aggregationsStore = inject(AggregationsStore);
   protected readonly queryParamsStore = inject(QueryParamsStore);
   protected readonly principalStore = inject(PrincipalStore);
@@ -171,10 +169,6 @@ export class SearchAllComponent {
   protected readonly queryText = signal<string>("");
   protected readonly currentKeys = signal<QueryParams | undefined>(undefined);
 
-  // the Assistant is expanded and visible by default
-  protected readonly assistantCollapsed = signal<boolean>(false);
-  protected readonly showAssistant = signal<boolean>(false);
-
   // the aggregations are used to display the filters in the UI
   // and are updated when the query is successful
   protected aggregations: Aggregation[];
@@ -203,7 +197,7 @@ export class SearchAllComponent {
    * Whether the current parameters describe a search the server will actually run.
    *
    * The single gate of the whole page: when it is false NOTHING below the search field is rendered —
-   * no categories, no filters, no options, no AI overview, no result list — because there is no
+   * no categories, no filters, no options, no result list — because there is no
    * search. Landing on `/search` with no query text on an app whose query web service has "Allow
    * empty search" off used to render the entire page around a result that never existed, down to a
    * "no results found" message blaming a search nobody had run.
@@ -276,22 +270,6 @@ export class SearchAllComponent {
   });
 
   /**
-   * Signal indicating whether streaming is currently active.
-   *
-   * @type {Signal<boolean>}
-   * - `true`: Streaming is active.
-   * - `false`: Streaming is inactive.
-   */
-  isStreaming = signal<boolean>(false);
-
-  /**
-   * Signal to control the visibility of the assistant.
-   *
-   * When set to `true`, the assistant is hidden. When set to `false`, the assistant is visible.
-   */
-  hideAssistant = signal(true);
-
-  /**
    * Signal to track state of the selected all checkbox.
    */
   selectedAll = signal<"all" | "some" | "none">("none");
@@ -308,24 +286,6 @@ export class SearchAllComponent {
     }
     return false;
   });
-
-  /**
-   * Assistant related properties
-   */
-  readonly instanceId = computed(() => {
-    const { usePrefixName = false } = this.appFeatures?.assistant || {};
-    if (usePrefixName) {
-      const { name } = getState(this.appStore) as CCApp;
-      return `${name}-search-results-assistant`;
-    }
-    return `search-results-assistant`;
-  });
-  // allowAI is true if we are not in a basket search and the assistant is allowed for the current instance id
-  // if the current search is a basket search, we don't want to show the assistant even if it's allowed, because the assistant is not designed to handle basket searches and it could lead to a bad user experience
-  // and search with empty text should not show assistant as well, as it would not provide any value and could lead to a bad user experience
-  readonly allowAI = computed(() => !this.b() && this.appStore.isAssistantAllowed(this.instanceId()) && (this.currentKeys()?.text?.length || 0) > 0);
-  readonly enabledUserInput = computed(() => this.appStore.assistants()[this.instanceId()]?.modeSettings?.enabledUserInput === true);
-  // assistantQuery: Query = { name: 'assistant' };
 
   readonly hasPreview = computed(() => this.selectionStore.id?.() !== undefined);
 
@@ -383,24 +343,7 @@ export class SearchAllComponent {
   protected readonly hasCategoriesZone = computed(() => this.canSearch() && this.isTabSearchActive());
 
   /**
-   * The AI overview block, asked for its own visibility.
-   *
-   * Deliberately the opposite of `hasFilterBarContent` above, which mirrors a library component's
-   * render condition and says so ("admittedly fragile", with a TODO to have the library expose it):
-   * this component is ours, so the condition exists once, where it belongs. Only one of the two
-   * responsive branches is ever instantiated, so the query resolves to a single instance.
-   *
-   * `viewChild(SearchOverviewComponent)` cannot reach across the layout components' boundary — a
-   * by-type query never traverses into a child component's own template — so it is resolved through
-   * each layout instead, bridged here. Only one of `mobileLayout`/`desktopLayout` is ever
-   * instantiated at a time, so there is no ambiguity.
-   */
-  private readonly mobileLayout = viewChild(SearchMobileLayoutComponent);
-  private readonly desktopLayout = viewChild(SearchDesktopLayoutComponent);
-  private readonly overview = computed(() => this.mobileLayout()?.overview() ?? this.desktopLayout()?.overview());
-
-  /**
-   * The six zones of the page, in DOM order.
+   * The five zones of the page, in DOM order.
    *
    * `available` gates the skip link AND the zone itself, so a link can never point at a zone that is
    * not there — a single source of truth per zone, not two conditions to keep in step.
@@ -418,16 +361,11 @@ export class SearchAllComponent {
     { id: "search-zone-categories", labelKey: "searchZones.categories", available: () => this.hasCategoriesZone() },
     { id: "search-zone-filters", labelKey: "searchZones.filters", available: () => this.hasFiltersZone() },
     { id: "search-zone-options", labelKey: "searchZones.options", available: () => this.hasRowCount() },
-    // No `target`: the overview is there to be READ, so the container — named by its own heading — is
-    // the honest destination. Its container lives in the component, like the options zone's.
-    { id: "search-zone-overview", labelKey: "searchZones.overview", available: () => this.overview()?.visible() ?? false },
     // `canSearch()`, not `true`: the zone takes in the skeleton, the error and the "no results"
     // message, so it exists for any search that ran — but a search that never ran renders none of
     // them, and a skip link to an absent region is a dead end.
     { id: "search-zone-results", labelKey: "searchZones.results", available: () => this.canSearch(), target: RESULT_ROW_SELECTORS }
   ]);
-
-  conditionalMessageHandler: Map<string, MessageHandler<{ result: string }>> = new Map();
 
   /**
    * Declares Shift+T — unfold the extract of the focused result card — once, for the whole page.
@@ -477,7 +415,6 @@ export class SearchAllComponent {
       hasPreview: this.hasPreview,
       result: this.result,
       selectedAll: this.selectedAll,
-      allowAI: this.allowAI,
       toggleFilters: () => this.toggleFilters(),
       selectAll: () => this.selectAll()
     } satisfies Partial<SearchLayoutState>);
@@ -500,9 +437,9 @@ export class SearchAllComponent {
       this.hideFeedback.set(false);
     });
 
-    // Project search-with-autocomplete into the global fixed mobile header (<768px) — see
-    // assistant.layout.ts for the same pattern. /search isn't route-reuse-cached, so
-    // destroyRef.onDestroy alone is enough cleanup (no detach-without-destroy case to handle).
+    // Project search-with-autocomplete into the global fixed mobile header (<768px).
+    // /search isn't route-reuse-cached, so destroyRef.onDestroy alone is enough cleanup
+    // (no detach-without-destroy case to handle).
     effect(() => {
       const template = this.headerSearchTemplate();
       if (!template) return;
@@ -601,12 +538,10 @@ export class SearchAllComponent {
     });
 
     effect(() => {
-      debug("effect - 7. update assistant query from current keys");
+      debug("effect - 7. record the search and sync the query text");
       const { page, tab, basket, spellingCorrectionMode, text } = this.currentKeys() || {};
       const q = this.queryParamsStore.getQuery();
       const query = { ...q, page, tab, basket, spellingCorrectionMode, text } as Query;
-
-      // this.assistantQuery = { ...this.assistantQuery, ...query };
 
       untracked(() => {
         // Record only on a genuine new search (params changed), non-empty text.
@@ -620,11 +555,6 @@ export class SearchAllComponent {
         // Update the query text signal with the current query text
         this.queryText.set(this.currentKeys()?.text ?? "");
       });
-    });
-
-    this.conditionalMessageHandler.set("SkillsTester", {
-      handler: message => this.handleConditionalDisplayMessage(message),
-      isGlobalHandler: false
     });
 
     // When the component is destroyed, clear the aggregations store
@@ -734,15 +664,6 @@ export class SearchAllComponent {
 
   getArticleType(docType?: string): Type<unknown> {
     return getComponentsForDocumentType(docType).articleComponent;
-  }
-
-  handleConditionalDisplayMessage(message: { result: string }) {
-    const { result } = message;
-    if (result.toLocaleLowerCase().includes("show overview")) {
-      this.hideAssistant.set(false);
-    } else {
-      this.hideAssistant.set(true);
-    }
   }
 
   onFeedbackClose() {

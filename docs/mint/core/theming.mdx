@@ -1,11 +1,11 @@
 ---
 title: Theming
-description: How Mint supplies a theme to three libraries that do not ship one, why a single Tailwind pass is a constraint rather than a choice, and the gating mechanism that follows from it.
+description: How Mint supplies a theme to two libraries that do not ship one, why a single Tailwind pass is a constraint rather than a choice, and the gating mechanism that follows from it.
 icon: Paintbrush
 ---
 
-The interesting problem here is not light and dark. It is that Mint consumes **three libraries with
-three different theming contracts**, has to satisfy all of them at once, and can only run **one** Tailwind
+The interesting problem here is not light and dark. It is that Mint consumes **two libraries with
+two different theming contracts**, has to satisfy both at once, and can only run **one** Tailwind
 pass to do it.
 
 <Callout title="Mint does not use the library's theme engine">
@@ -51,7 +51,7 @@ therefore tree-shake away.
 
 </Callout>
 
-## The three contracts
+## The two contracts
 
 <TypeTable
   type={{
@@ -59,11 +59,6 @@ therefore tree-shake away.
       type: "--color-* through the gate",
       description:
         "Its own demo's theme.css is the reference shape. Mint reimplements it against galactik tokens, gated to the chat route, and imports the library's utilities.css for the handful of classes it defines itself."
-    },
-    "@sinequa/assistant": {
-      type: "--ast-* on :root",
-      description:
-        "About twenty-six tokens. The library ships its own dark block with an orange accent, duplicated across eighteen components, so it is injected at runtime — after the linked stylesheet. Which is why Mint's dark block uses :root.dark rather than a bare class: it needs the higher specificity to win."
     },
     "sonner-a11y": {
       type: "--sonner-* on the toaster host",

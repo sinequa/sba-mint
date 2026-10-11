@@ -4,7 +4,7 @@ description: Hosting Mint inside SharePoint, what reaches the user when somethin
 icon: Plug2
 ---
 
-Four subjects that share one thread: **which of the two HTTP channels a call uses.** That decides how it
+Four subjects (plus a how-to on reintegrating the assistant) that share one thread: **which of the two HTTP channels a call uses.** That decides how it
 authenticates under SharePoint, which mechanism reports its failure, whether its audit record is enriched,
 and whether a `fetch` override can see it at all.
 
@@ -26,5 +26,9 @@ rather than re-explaining it, on purpose — it is the one piece of shared machi
   <Card title="Trusted HTML" href="./trusted-html.mdx">
     Four places where sanitisation is deliberately turned off, where the trust boundary is, and the
     three Markdown engines that do not talk to each other.
+  </Card>
+  <Card title="Reintegrate the assistant" href="./reintegrate-assistant/index.mdx">
+    The deprecated `@sinequa/assistant` is no longer shipped. How to put it back with
+    `npm run assistant:enable`, and how to remove it again.
   </Card>
 </Cards>

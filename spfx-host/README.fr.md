@@ -33,8 +33,8 @@ ceux qui ne touchent jamais à SPFx. Elle est donc provisionnée **à la demande
 - Les `EBADENGINE` (engine Node 18/22 vs Node 24) n'apparaissent donc plus qu'à l'`spfx:enable`, et
   restent cosmétiques : les paquets `@microsoft/sp-*` ne sont jamais exécutés sous Node, seulement lus
   par TypeScript.
-- `spfx:enable` rejoue, **dans la même commande npm**, l'override `@sinequa/agent` /
-  `@sinequa/assistant` appliqué par `postinstall` (lui aussi en `--no-save`) : tout autre
+- `spfx:enable` rejoue, **dans la même commande npm**, l'override `@sinequa/agent`
+  appliqué par `postinstall` (lui aussi en `--no-save`) : tout autre
   `npm install --no-save` recalcule l'arbre et rétrograderait sinon silencieusement la lib agent vers
   la version épinglée dans `package.json`.
 

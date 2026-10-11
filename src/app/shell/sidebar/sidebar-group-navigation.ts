@@ -91,10 +91,10 @@ export class SidebarGroupNavigationComponent {
     // you are on the search page, so binding to the element would make Alt+2 exist on some pages only.
     // Navigating to the route you are already on is a harmless no-op.
     //
-    // Only the two unconditional destinations are registered here. Alt+3 (the assistant) and Alt+4
-    // (the agent) depend on the application's configuration, so each is registered by the group that
-    // owns that configuration — `sidebar-group-assistant` and `sidebar-group-agent` — which keeps the
-    // availability test in one place instead of copying it here. The digits themselves all come from
+    // Only the two unconditional destinations are registered here. Alt+4 (the agent) depends on
+    // the application's configuration, so it is registered by the group that owns that
+    // configuration — `sidebar-group-agent` — which keeps the availability test in one place
+    // instead of copying it here. The digits themselves all come from
     // `navigation-shortcuts.ts`, so the whole family is still allocated in a single file.
     const destroyRef = inject(DestroyRef);
     for (const [combo, route, labelKey] of [

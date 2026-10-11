@@ -1,20 +1,21 @@
 ---
 title: Assistant and agent
-description: Two generations of the same feature, both shipped today — the assistant, and the agentic version meant to replace it. What each one reads, and what they do not share.
+description: Two generations of the same feature — the agent, shipped with Mint, and the deprecated assistant, which is opt-in. What each one reads, and what they do not share.
 icon: Sparkles
 ---
 
-Mint ships **two generations of conversational search**. The **assistant** is the original; the **agent**
-is the agentic version, and it is intended to replace it.
+Mint knows **two generations of conversational search**. The **agent** is the agentic version and is part
+of Mint. The **assistant** is the original: it is deprecated and **no longer in Mint's default build**, but it can be put back with one command — see
+[Reintegrate the assistant](../integration/reintegrate-assistant/index.mdx).
 
-Both are offered today, on separate routes, and they share almost nothing in the code — different
-libraries, different configuration, different theming, different translations. So this section describes
-them separately, and the table below is what tells you which one you are looking at.
+They share almost nothing in the code — different libraries, different configuration, different theming,
+different translations. So this section describes them separately, and the table below is what tells you
+which one you are looking at.
 
 <Callout title="Which one to build on">
 
-New work belongs on the **agent**. The assistant is the version being superseded — it is documented here
-because it is still shipped and still supported, not because it is the target.
+New work belongs on the **agent**. The assistant is documented here because deployments that reintegrate
+it still need to understand it, not because it is the target.
 
 Nothing is shared between them, so nothing carries over: a change to one is not a change to the other.
 
@@ -24,7 +25,7 @@ Nothing is shared between them, so nothing carries over: a change to one is not 
 
 | | Assistant | Agent |
 | --- | --- | --- |
-| Status | the original, being superseded | the agentic version, the target |
+| Status | the original — deprecated, opt-in (`npm run assistant:enable`) | the agentic version, the target, shipped |
 | Route | `/assistant` | **`/chat`** |
 | Library | `@sinequa/assistant` | `@sinequa/agent` |
 | Configuration | the `assistants` JSON | the `agents` JSON |
@@ -48,7 +49,7 @@ anything by name.
 
 Very little in both cases, and knowing the boundary saves looking in the wrong repository.
 
-For the **assistant**, Mint owns one wrapper component — which serves four call sites, only one of which
+For the **assistant** (once reintegrated), Mint owns one wrapper component — which serves four call sites, only one of which
 is the page — plus the theme token bridge and the search context it passes in.
 
 For the **agent**, Mint mounts **one** library component on the page. Everything below it — the composer,

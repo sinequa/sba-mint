@@ -1,0 +1,26 @@
+---
+title: Maintaining the assistant kit
+description: "For the people who maintain Mint: how the reintegration kit is generated and kept in step with the files it patches."
+icon: Wrench
+---
+
+*This section is for the people who maintain Mint, not for those who reintegrate the assistant.*
+
+The kit is generated from the commit that removed the assistant, and it has to follow the files it
+patches. The `assistant-kit-check` CI job runs `npm run assistant:check` on every merge request and
+reports (without blocking) when a patched file changed in a way that hides a block.
+
+To regenerate the patches after such a change, from a state where the assistant is **disabled**:
+
+```bash
+node scripts/assistant/generate-patches.mjs <commit-where-the-assistant-was-wired-in>
+npm run assistant:check
+```
+
+To verify the round trip, run enable then disable on a clean tree: `git status` must be unchanged.
+
+```bash
+npm run assistant:enable -- --skip-install
+npm run assistant:disable -- --skip-install
+git status
+```

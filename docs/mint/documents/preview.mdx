@@ -78,13 +78,17 @@ deliberately, but the two are easy to confuse.
       description:
         "A galactik Sheet, with compact hardcoded to true. Hardcoded because this branch's threshold is the page's own 1024px, not the 768px of galactik's breakpoint service — left to the service, the panel rendered its desktop variant between 768 and 1023px, inside the mobile branch."
     },
-    "The home and assistant pages": {
+    "The home page": {
       type: "a full sheet",
       description:
-        "The same Sheet without compact, so it follows the service's 768px threshold. Between 768 and 1023px those two pages therefore show the full panel while /search shows the compact one."
+        "The same Sheet without compact, so it follows the service's 768px threshold. Between 768 and 1023px the home page therefore shows the full panel while /search shows the compact one."
     }
   }}
 />
+
+The panel has no Summary or Discussion tabs: it shows the document preview alone, and the expanded dialog
+keeps only its "Find" panel. Those tabs belonged to the assistant, which is no longer shipped — see
+[Reintegrate the assistant](../integration/reintegrate-assistant/index.mdx).
 
 The agent page uses a fourth arrangement — a resizable panel on desktop, a full-size sheet on mobile —
 because a resizable panel's percentage flex-basis put it underneath the shell's fixed header.
@@ -176,23 +180,6 @@ query string rather than merging it.
 What it does not do is clear the selection store. So the panel stays open, on the previous document,
 while the URL no longer mentions it — which means reloading the page does not reproduce what you are
 looking at.
-
-</Accordion>
-
-<Accordion title="Switching to the Summary or Chat tab reloads the document from scratch">
-
-The panel's tabs are galactik `TabPanel`s, which set `class="hidden"` on the inactive one *and* offer a
-`preserveContent` input. Mint does not pass it anywhere.
-
-So a tab round-trip destroys `<preview-content>`. Its teardown destroys the data resource and calls
-`previewService.close()` — **which fires a `Preview_Close` audit event** — and remounting re-POSTs
-`api/v1/preview`, firing a second `Doc_Preview`. Observable: a full spinner and reload on every tab
-round-trip, lost scroll position and zoom, doubled audit events, and both chat sessions in the panel
-die.
-
-The expanded dialog avoids exactly this, and says so in its template: it uses `[hidden]` instead of a
-block, *"the two `<assistant>` must stay mounted or the chat session dies on every collapse."* The
-panel's tabs never got the same treatment.
 
 </Accordion>
 

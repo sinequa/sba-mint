@@ -259,7 +259,7 @@ function main() {
           const known = surface.get(specifier);
           if (!known) continue;
 
-          const named = (pattern === IMPORT_NAMED ? match[1] : (match[2] ?? "")).split(",");
+          const named = (pattern === IMPORT_NAMED ? match[1] : (match[2] ?? "")).replace(/\/\/.*$/gm, "").split(/,|\r?\n/);
           // Un import par defaut n'est pas un nom exporte : on ne le controle pas.
           for (const part of named) {
             const raw = part.trim().replace(/^type\s+/, "");

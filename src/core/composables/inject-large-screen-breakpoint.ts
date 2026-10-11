@@ -3,7 +3,7 @@ import { computed, DestroyRef, inject, signal } from "@angular/core";
 /**
  * Screens wide enough for the /search left filters drawer to stay open as a permanent column
  * instead of a floating overlay. Not the same threshold as `injectTabletBreakpoint` (1024px, used
- * for the assistant page's own inline/floating split): validated against the real /search layout,
+ * for the inline/floating split of other layouts): validated against the real /search layout,
  * lower thresholds felt cramped at common laptop widths. `BreakpointObserverService.isMobile()`
  * only covers <768px, so there is no galactik service to OR this against — a plain resize signal.
  */

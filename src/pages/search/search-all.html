@@ -82,8 +82,7 @@
           (rowActivate)="openArticle($event)"
           (endApproached)="nextPage()">
           <ng-template let-article>
-            <ng-container
-              *ngComponentOutlet="getArticleType(article?.docformat); inputs: { article, strategy: 'replace', allowAI: allowAI() && enabledUserInput() }" />
+            <ng-container *ngComponentOutlet="getArticleType(article?.docformat); inputs: { article, strategy: 'replace' }" />
           </ng-template>
         </row-grid>
 
