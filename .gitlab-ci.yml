@@ -46,16 +46,20 @@ stages:
   - build
   - release
 
-# MR events, plus a push to develop or release/11.15.0 (needed for changeset-release
-# — see above; release/11.15.0 shares this instance with develop since the rupture
-# that gave it develop's content and Angular/galactik stack — see
-# CONTRIBUTING-changesets.md §F). A push pipeline only ever runs the release-stage
-# job: every other job keeps its own `merge_request_event`-only rule, so nothing
-# else doubles up.
+# MR events, plus a push/web pipeline on develop and release/* (needed for
+# changeset-release — see above; release/11.15.0 shares this instance with develop
+# since the rupture that gave it develop's content and Angular/galactik stack — see
+# CONTRIBUTING-changesets.md §F — and for the manual sync-github job). Such a
+# pipeline only ever runs those two jobs: every other job keeps its own
+# `merge_request_event`-only rule, so nothing else doubles up.
 workflow:
   rules:
     - if: $CI_PIPELINE_SOURCE == "merge_request_event"
-    - if: $CI_COMMIT_BRANCH =~ /^(develop|release\/11\.15\.0)$/ && $CI_PIPELINE_SOURCE == "push"
+    - if: $CI_COMMIT_BRANCH =~ /^(develop|release\/.*)$/ && $CI_PIPELINE_SOURCE =~ /^(push|web)$/
+
+include:
+  # GitHub mirror of develop and release/* - see the file's header.
+  - local: .gitlab/ci/sync-github.yml
 
 default:
   # node:22 (Debian) ships git and curl — no package install needed, which
