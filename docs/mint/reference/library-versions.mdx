@@ -58,27 +58,45 @@ core libraries.
 
 ```mermaid
 flowchart LR
-  subgraph L114["11.14 — Angular 20"]
-    M1["sba-mint"] --> A1["atomic 2.7.0"]
-    M1 --> AA1["atomic-angular 1.x"]
-    M1 --> U1["ui 1.x"]
-    M1 --> AS1["assistant 4.x"]
-    M1 --> AG1["agent 4.x"]
-    GA1["sba-GenAI"] --> AS1
-    WC1["web-component-assistant"] --> AS1
-    D1["Demo"] --> AG1
-    D1 --> AB1["agent-builder 4.x"]
-    AW1["Agent Web Components"] --> AG1
-    AW1 --> AB1
-    AS1 -.-> A1
-    AS1 -.-> AA1
-    AS1 -.-> U1
-    AS1 -.-> AG1
-    AG1 -.-> A1
-    AG1 -.-> AA1
-    AG1 -.-> U1
-    AB1 -.-> AG1
+  subgraph C1["Applications and clients"]
+    direction TB
+    M1["sba-mint"]
+    GA1["sba-GenAI"]
+    WC1["web-component-assistant"]
+    D1["Demo"]
+    AW1["Agent Web Components"]
   end
+  subgraph P1["Chat libraries"]
+    direction TB
+    AS1["assistant 4.x"]
+    AG1["agent 4.x"]
+    AB1["agent-builder 4.x"]
+  end
+  subgraph K1["Core libraries"]
+    direction TB
+    A1["atomic 2.7.0"]
+    AA1["atomic-angular 1.x"]
+    U1["ui 1.x"]
+  end
+  M1 --> AS1
+  M1 --> AG1
+  M1 --> A1
+  M1 --> AA1
+  M1 --> U1
+  GA1 --> AS1
+  WC1 --> AS1
+  D1 --> AG1
+  D1 --> AB1
+  AW1 --> AG1
+  AW1 --> AB1
+  AB1 -.-> AG1
+  AS1 -.-> AG1
+  AS1 -.-> A1
+  AS1 -.-> AA1
+  AS1 -.-> U1
+  AG1 -.-> A1
+  AG1 -.-> AA1
+  AG1 -.-> U1
 ```
 
 On **11.15**, Mint moves to galactik and drops `@sinequa/ui`. The assistant and both assistant clients are
