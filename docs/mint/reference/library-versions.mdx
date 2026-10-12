@@ -104,19 +104,35 @@ deprecated.
 
 ```mermaid
 flowchart LR
-  subgraph L115["11.15 — Angular 22"]
-    M2["sba-mint"] --> A2["atomic 2.7.0"]
-    M2 --> AA2["atomic-angular 2.x"]
-    M2 --> G2["galactik 2.x"]
-    M2 --> AG2["agent 5.x"]
-    M2 --> AB2["agent-builder 5.x"]
-    D2["Demo"] --> AS2["assistant 4.x (deprecated)"]
-    D2 --> AG2
-    AW2["Agent Web Components"] --> AG2
-    AW2 --> AB2
+  subgraph C2["Applications and clients"]
+    direction TB
+    M2["sba-mint"]
+    D2["Demo"]
+    AW2["Agent Web Components"]
     GA2["sba-GenAI (deprecated)"]
     WC2["web-component-assistant (deprecated)"]
   end
+  subgraph P2["Chat libraries"]
+    direction TB
+    AS2["assistant 4.x (deprecated)"]
+    AG2["agent 5.x"]
+    AB2["agent-builder 5.x"]
+  end
+  subgraph K2["Core libraries"]
+    direction TB
+    A2["atomic 2.7.0"]
+    AA2["atomic-angular 2.x"]
+    G2["galactik 2.x"]
+  end
+  M2 --> AG2
+  M2 --> AB2
+  M2 --> A2
+  M2 --> AA2
+  M2 --> G2
+  D2 --> AS2
+  D2 --> AG2
+  AW2 --> AG2
+  AW2 --> AB2
 ```
 
 <Callout type="warn" title="Deprecated on 11.15">
