@@ -1,0 +1,123 @@
+---
+title: Library versions
+description: Which version of each Sinequa library each Mint release line uses, which Angular it targets, and which of the surrounding projects are deprecated.
+icon: GitBranch
+---
+
+Mint is built on a handful of `@sinequa/*` libraries, and the line you are on decides which major of each
+one you get. The two lines in use side by side are **11.14 on Angular 20** and **11.15 on Angular 22**.
+
+<Callout type="info" title="State as of October 2026">
+
+`package.json` is the source of truth. This page shows the intended pairing for each line, and 11.15 is
+still being finalised: the versions you see in the repository while it is open can lag what is listed here.
+
+</Callout>
+
+## Versions per release line
+
+<TypeTable
+  type={{
+    "@sinequa/atomic": {
+      type: "2.7.0 on both lines",
+      description: "The Sinequa client. Latest release, shared by 11.14 and 11.15."
+    },
+    "@sinequa/atomic-angular": {
+      type: "1.x → 2.x",
+      description: "Latest 1.x on 11.14, latest 2.x on 11.15."
+    },
+    "@sinequa/galactik": {
+      type: "— → 2.x",
+      description: "The design system. Absent on 11.14, latest 2.x on 11.15."
+    },
+    "@sinequa/ui": {
+      type: "1.x → —",
+      description: "Latest 1.x on 11.14. Not part of 11.15, where galactik replaces it."
+    },
+    "@sinequa/assistant": {
+      type: "4.x → 4.x (deprecated)",
+      description:
+        "Latest 4.x on both lines, but deprecated on 11.15. See [Reintegrate the assistant](../integration/reintegrate-assistant/index.mdx)."
+    },
+    "@sinequa/agent": {
+      type: "4.x → 5.x",
+      description: "Latest 4.x on 11.14, latest 5.x on 11.15."
+    },
+    "@sinequa/agent-builder": {
+      type: "4.x → 5.x",
+      description: "Follows `@sinequa/agent`: latest 4.x on 11.14, latest 5.x on 11.15."
+    }
+  }}
+/>
+
+## Who depends on what
+
+On **11.14**, the two assistant clients depend on `@sinequa/assistant`, while the agent clients depend on
+`@sinequa/agent` and `@sinequa/agent-builder`. The assistant and agent libraries in turn depend on the
+core libraries.
+
+```mermaid
+flowchart LR
+  subgraph L114["11.14 — Angular 20"]
+    M1["sba-mint"] --> A1["atomic 2.7.0"]
+    M1 --> AA1["atomic-angular 1.x"]
+    M1 --> U1["ui 1.x"]
+    M1 --> AS1["assistant 4.x"]
+    M1 --> AG1["agent 4.x"]
+    GA1["sba-GenAI"] --> AS1
+    WC1["web-component-assistant"] --> AS1
+    D1["Demo"] --> AG1
+    D1 --> AB1["agent-builder 4.x"]
+    AW1["Agent Web Components"] --> AG1
+    AW1 --> AB1
+    AS1 -.-> A1
+    AS1 -.-> AA1
+    AS1 -.-> U1
+    AS1 -.-> AG1
+    AG1 -.-> A1
+    AG1 -.-> AA1
+    AG1 -.-> U1
+    AB1 -.-> AG1
+  end
+```
+
+On **11.15**, Mint moves to galactik and drops `@sinequa/ui`. The assistant and both assistant clients are
+deprecated.
+
+```mermaid
+flowchart LR
+  subgraph L115["11.15 — Angular 22"]
+    M2["sba-mint"] --> A2["atomic 2.7.0"]
+    M2 --> AA2["atomic-angular 2.x"]
+    M2 --> G2["galactik 2.x"]
+    M2 --> AG2["agent 5.x"]
+    M2 --> AB2["agent-builder 5.x"]
+    D2["Demo"] --> AS2["assistant 4.x (deprecated)"]
+    D2 --> AG2
+    AW2["Agent Web Components"] --> AG2
+    AW2 --> AB2
+    GA2["sba-GenAI (deprecated)"]
+    WC2["web-component-assistant (deprecated)"]
+  end
+```
+
+<Callout type="warn" title="Deprecated on 11.15">
+
+`sba-GenAI`, `web-component-assistant` and `@sinequa/assistant` are deprecated on 11.15. New work targets
+`@sinequa/agent` and `@sinequa/agent-builder`.
+
+</Callout>
+
+## What's next
+
+<Cards>
+  <Card title="Install and run" href="../start/install-and-run.mdx">
+    The Node and npm versions that go with Angular 22.
+  </Card>
+  <Card title="Dependencies" href="../contributing/dependencies.mdx">
+    How these libraries are installed, and the commands that quietly undo it.
+  </Card>
+  <Card title="Branches and releases" href="../contributing/branches-and-releases.mdx">
+    The release lines these versions belong to.
+  </Card>
+</Cards>
