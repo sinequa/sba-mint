@@ -1,6 +1,6 @@
 ---
 title: Manual step 10 - preview tabs
-description: Put the summary and discussion tabs, and the chat side panels of the preview dialog, back.
+description: Put the summary and discussion tabs of the preview, and the chat and summary panels of its expanded view, back.
 icon: PanelRight
 ---
 
@@ -9,8 +9,13 @@ icon: PanelRight
 ## Step 10: Preview tabs
 
 Three files in `src/shared/preview/`. `preview-tabs/preview-tabs.ts` is the preview panel (summary and
-discussion tabs); `dialog/preview-dialog.ts` and `dialog/preview-dialog.html` are the modal opened by
-"expand" (chat and summary side panels). Do the three before building.
+discussion tabs); `preview-sidebar/preview-sidebar.ts` and `preview-sidebar/preview-sidebar.html` are the sidebar of the
+expanded view (chat and summary panels, next to the document). Do the three before building.
+
+Both places follow the same rule: **the tab bar is only rendered when there is more than one tab**. Without the assistant
+there is a single tab, so there is no bar and the document gets its height back; adding the assistant's tabs is what
+makes the bar appear. That is why the `tabs` list below is turned into a `computed`, and the template condition into
+`tabs().length > 1`.
 
 <Callout type="warn" title="Do the Providers step first">
 
@@ -35,8 +40,8 @@ import { TranslocoPipe } from "@jsverse/transloco";
 import { Article } from "@sinequa/atomic";
 import { CConverter, PreviewContentComponent, SelectionStore } from "@sinequa/atomic-angular"; // [!code --]
 import { CConverter, PreviewContentComponent, PREVIEW_ASSISTANT_COMPONENT, SelectionStore } from "@sinequa/atomic-angular"; // [!code ++]
-import { TabComponent, TabListComponent, TabPanelComponent, TabsComponent } from "@sinequa/galactik"; // [!code --]
-import { CommentsIcon, SparklesIcon, SpinnerIcon, TabComponent, TabListComponent, TabPanelComponent, TabsComponent } from "@sinequa/galactik"; // [!code ++]
+import { TabComponent, TabListComponent, TabPanelComponent, TabsComponent, TooltipDirective } from "@sinequa/galactik"; // [!code --]
+import { CommentsIcon, SparklesIcon, SpinnerIcon, TabComponent, TabListComponent, TabPanelComponent, TabsComponent, TooltipDirective } from "@sinequa/galactik"; // [!code ++]
 
 export type PreviewTab = "preview";  // [!code --]
 // [!code ++:1]
@@ -47,8 +52,8 @@ and the decorator's `imports` array. It is on a single line today; with the new 
 formatter (`oxfmt`), which wants one name per line:
 
 ```ts
-  imports: [TranslocoPipe, TabsComponent, TabListComponent, TabPanelComponent, PreviewContentComponent, TabComponent], // [!code --]
-  // [!code ++:12]
+  imports: [TranslocoPipe, TabsComponent, TabListComponent, TabPanelComponent, PreviewContentComponent, TabComponent, TooltipDirective], // [!code --]
+  // [!code ++:13]
   imports: [
     TranslocoPipe,
     TabsComponent,
@@ -59,75 +64,91 @@ formatter (`oxfmt`), which wants one name per line:
     SpinnerIcon,
     SparklesIcon,
     CommentsIcon,
-    TabComponent
+    TabComponent,
+    TooltipDirective
   ],
 ```
 
-**2. The tab list.** In the template, inside `<TabList>`, **after the `preview` tab**:
+**2. The tab bar condition.** The whole `<Tabs>` is only rendered when there is more than one tab. `tabs` becomes a signal (see
+item 4), so the condition is a call:
 
 ```html
-      <TabList class="hidden w-full @min-lg:flex" variant="inner" selectedTab="preview" [attr.aria-label]="'previewTabs' | transloco">
-        <Tab variant="secondary" value="preview" [attr.title]="'preview.documentPreview' | transloco">
-          <span>{{ "preview.documentPreview" | transloco }}</span>
-        </Tab>
+    @if (tabs.length > 1) { <!-- [!code --] -->
+    @if (tabs().length > 1) { <!-- [!code ++] -->
+      <Tabs class="@container flex h-full min-h-0 flex-col px-0.5">
+```
 
-        <!-- [!code ++:11] -->
-        @if (displaySummary() || displayChatWithDoc()) {
-          @if (displaySummary()) {
-            <Tab variant="secondary" value="summary" [attr.title]="'previewTabs.summarize' | transloco" (click)="setSummaryAssistant()">
-              @if (isStreaming()) {
-                <SpinnerIcon class="size-(--icon-md) animate-spin" />
-              } @else {
-                <sparkles-icon />
-              }
-              <span class="sr-only @min-xl:not-sr-only">{{ "previewTabs.summarize" | transloco }}</span>
-            </Tab>
-          }
+**3. The tab list.** In the template, inside `<TabList>`, **after the `preview` tab**:
 
-          <!-- [!code ++:7] -->
-          @if (displayChatWithDoc()) {
-            <Tab variant="secondary" value="discussion" [attr.title]="'previewTabs.discussion' | transloco" (click)="setChatWithDocAssistant()">
-              <comments-icon />
-              <span class="sr-only @min-xl:not-sr-only">{{ "previewTabs.discussion" | transloco }}</span>
-            </Tab>
+```html
+        <TabList class="hidden w-full @min-lg:flex" variant="inner" selectedTab="preview" [attr.aria-label]="'previewTabs' | transloco">
+          <Tab variant="secondary" value="preview" [tooltip]="'preview.documentPreview' | transloco">
+            <span>{{ "preview.documentPreview" | transloco }}</span>
+          </Tab>
+
+          <!-- [!code ++:11] -->
+          @if (displaySummary() || displayChatWithDoc()) {
+            @if (displaySummary()) {
+              <Tab variant="secondary" value="summary" [tooltip]="'previewTabs.summarize' | transloco" (click)="setSummaryAssistant()">
+                @if (isStreaming()) {
+                  <SpinnerIcon class="size-(--icon-md) animate-spin" />
+                } @else {
+                  <sparkles-icon />
+                }
+                <span class="sr-only @min-xl:not-sr-only">{{ "previewTabs.summarize" | transloco }}</span>
+              </Tab>
+            }
+
+            <!-- [!code ++:7] -->
+            @if (displayChatWithDoc()) {
+              <Tab variant="secondary" value="discussion" [tooltip]="'previewTabs.discussion' | transloco" (click)="setChatWithDocAssistant()">
+                <comments-icon />
+                <span class="sr-only @min-xl:not-sr-only">{{ "previewTabs.discussion" | transloco }}</span>
+              </Tab>
+            }
           }
-        }
-      </TabList>
+        </TabList>
 ```
 
 If you renamed the `previewTabs` string key in the [Translations](./setup.mdx#step-3-translations) step, also change the
 existing `[attr.aria-label]="'previewTabs' | transloco"` of this `<TabList>` to `'previewTabsLabel'`.
 
-**3. The tab panels.** In the content area, **before the `preview` panel** — and so above its `<!-- Preview Tab Content -->` comment:
+**4. The tab panels.** In the content area, **before the `preview` panel** — and so above its `<!-- Preview Tab Content -->` comment:
 
 ```html
-      <div class="relative min-h-0 flex-1 overflow-auto rounded-b-(--radius-lg)">
-        <!-- tab contents -->
-        <!-- [!code ++:5] -->
-        @if (summarySlot(); as slot) {
-          <TabPanel value="summary" class="absolute inset-0 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-(--stroke-focus)">
-            <ng-container *ngComponentOutlet="slot.component; inputs: summaryInputs()" />
-          </TabPanel>
-        }
+        <div class="relative min-h-0 flex-1 overflow-auto rounded-b-(--radius-lg)">
+          <!-- tab contents -->
+          <!-- [!code ++:5] -->
+          @if (summarySlot(); as slot) {
+            <TabPanel value="summary" class="absolute inset-0 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-(--stroke-focus)">
+              <ng-container *ngComponentOutlet="slot.component; inputs: summaryInputs()" />
+            </TabPanel>
+          }
 
-        <!-- [!code ++:5] -->
-        @if (discussionSlot(); as slot) {
-          <TabPanel value="discussion" class="absolute inset-0 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-(--stroke-focus)">
-            <ng-container *ngComponentOutlet="slot.component; inputs: discussionInputs()" />
-          </TabPanel>
-        }
+          <!-- [!code ++:5] -->
+          @if (discussionSlot(); as slot) {
+            <TabPanel value="discussion" class="absolute inset-0 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-(--stroke-focus)">
+              <ng-container *ngComponentOutlet="slot.component; inputs: discussionInputs()" />
+            </TabPanel>
+          }
 
-        <TabPanel value="preview" class="absolute inset-0 …">
-          <preview-content class="h-full" [showSearchActions]="showAdvancedSearch()" (onConversionSelect)="onConversionChange($event)" />
-        </TabPanel>
-      </div>
+          <TabPanel value="preview" class="absolute inset-0 …">
+            <preview-content class="h-full" [showSearchActions]="showAdvancedSearch()" (onConversionSelect)="onConversionChange($event)" />
+          </TabPanel>
+        </div>
 ```
 
-**4. The class.** `PreviewTabsComponent` gets back its injection, its slots and its handlers:
+The `@else` branch that follows (a single `<preview-content>` with no tab list and no tab panel) stays as it is: it is what
+renders when the assistant is not allowed for this application.
+
+**5. The class.** `PreviewTabsComponent` loses its fixed `tabs` array, and gets back its injection, its slots and its handlers:
 
 ```ts
 export class PreviewTabsComponent {
-  protected tabs = viewChild(TabsComponent);
+  protected tabsRef = viewChild(TabsComponent);
+
+  /** The tabs on offer. Adding one (the assistant does) is what makes the tab bar appear. */  // [!code --]
+  protected readonly tabs: PreviewTab[] = ["preview"];  // [!code --]
 
   protected readonly destroyRef = inject(DestroyRef);
   protected readonly selectionStore = inject(SelectionStore);
@@ -157,6 +178,14 @@ export class PreviewTabsComponent {
   protected readonly isStreaming = signal<boolean>(false);
   displaySummary = computed(() => this.showAssistants().some(assistant => assistant.name === "summary" && assistant.visible));
   displayChatWithDoc = computed(() => this.showAssistants().some(assistant => assistant.name === "discussion" && assistant.visible));
+
+  // [!code ++:6]
+  /** The tabs on offer. More than one is what makes the tab bar appear. */
+  protected readonly tabs = computed<PreviewTab[]>(() => [
+    "preview",
+    ...(this.displaySummary() ? (["summary"] as const) : []),
+    ...(this.displayChatWithDoc() ? (["discussion"] as const) : [])
+  ]);
 
   // [!code ++:11]
   /** NgComponentOutlet inputs for the mounted "summary"/"discussion" assistant, merging the token's
@@ -199,118 +228,110 @@ A tab is shown only when its slot resolves: the registry restored in [step 2](./
 `undefined` when the application configuration does not allow that assistant instance
 (`preview-summarize-assistant`, `preview-chatwithdoc-assistant`).
 
-### `src/shared/preview/dialog/preview-dialog.ts` — the modal
+### `src/shared/preview/preview-sidebar/preview-sidebar.ts` — the expanded view's sidebar
 
-**1. Imports.** Three import statements change (`@angular/core`, `@sinequa/atomic` and `@sinequa/galactik`) and
-two are new (`getState`, `AssistantComponent`):
+The expanded view is the same preview, bigger, with this sidebar next to the document (find in the document, similar
+documents). It is a standalone component that takes the open `article` as an input. The assistants get back two extra panels in it.
+
+**1. Imports.** Three import statements change (`@angular/core`, `@sinequa/atomic` and `@sinequa/galactik`), one is extended
+(`@sinequa/atomic-angular`), and two are new (`getState`, `AssistantComponent`):
 
 ```ts
-import { Component, DestroyRef, inject, signal, viewChild } from "@angular/core"; // [!code --]
-import { Component, computed, DestroyRef, effect, inject, signal, viewChild } from "@angular/core"; // [!code ++]
+import { Component, DestroyRef, inject, input, output, signal } from "@angular/core"; // [!code --]
+import { Component, computed, DestroyRef, effect, inject, input, output, signal } from "@angular/core"; // [!code ++]
 import { TranslocoPipe } from "@jsverse/transloco";
 // [!code ++:1]
 import { getState } from "@ngrx/signals";
 import { Article } from "@sinequa/atomic"; // [!code --]
 import { Article, CCApp, Query } from "@sinequa/atomic"; // [!code ++]
-import { AdvancedSearchTabs, AppStore, focusWhenReady, PreviewContentComponent, PreviewService, SelectionStore } from "@sinequa/atomic-angular";
-import {
-  ButtonComponent,
-  ChevronsLeftIcon,
-  ChevronsRightIcon,
-  // [!code ++:1]
-  CommentsIcon,
-  DialogComponent,
-  // …
-  MagnifyingGlassIcon,
-  // [!code ++:1]
-  SparklesIcon,
-  TabComponent,
-  // …
-} from "@sinequa/galactik";
-// icons only — galactik does not export them yet. …
+import { AdvancedSearchTabs, focusWhenReady } from "@sinequa/atomic-angular"; // [!code --]
+import { AdvancedSearchTabs, AppStore, focusWhenReady } from "@sinequa/atomic-angular"; // [!code ++]
+import { ButtonComponent, MagnifyingGlassIcon, PanelRightIcon, TabComponent, TabListComponent, TabsComponent, TooltipDirective } from "@sinequa/galactik"; // [!code --]
+import { ButtonComponent, CommentsIcon, MagnifyingGlassIcon, PanelRightIcon, SparklesIcon, TabComponent, TabListComponent, TabsComponent, TooltipDirective } from "@sinequa/galactik"; // [!code ++]
 // [!code ++:1]
 import { AssistantComponent } from "@pages/assistant";
 ```
 
 Then the decorator's `imports`: `AssistantComponent` after `TranslocoPipe`, `CommentsIcon` and
-`SparklesIcon` after `ChevronsLeftIcon`:
+`SparklesIcon` after `PanelRightIcon`:
 
 ```ts
   imports: [
     ButtonComponent,
-    DialogComponent,
-    DialogContentComponent,
-    DialogTitleComponent,
-    DialogHeaderComponent,
-    PreviewContentComponent,
     TranslocoPipe,
     // [!code ++:1]
     AssistantComponent,
     AdvancedSearchTabs,
-    ChevronsRightIcon,
-    ChevronsLeftIcon,
+    PanelRightIcon,
     // [!code ++:2]
     CommentsIcon,
     SparklesIcon,
     MagnifyingGlassIcon,
     TabsComponent,
     TabListComponent,
-    TabComponent
+    TabComponent,
+    TooltipDirective
   ],
 ```
 
-**2. The class state.** After `destroyRef`, add `appFeatures`; change the type of `activeTab`; add the queries, the
-instance ids, the two `display…` signals and a `constructor` (the class has none yet), around the existing
-`article`, `sidebarExpanded` and `dialog` fields:
+**2. The class state.** The fixed `tabs` array and the `activeTab` of one value are replaced. Add the store, the
+query, the instance ids, the two `display…` signals, the `tabs` computed and a `constructor` (the class has none yet):
 
 ```ts
-export class PreviewDialogComponent {
-  protected readonly appStore = inject(AppStore);
-  protected readonly selectionStore = inject(SelectionStore);
-  protected readonly previewService = inject(PreviewService);
+export class PreviewSidebarComponent {
   private readonly destroyRef = inject(DestroyRef);
-  // [!code ++:1]
+
+  readonly article = input.required<Article>();
+  readonly selected = output<Article>();
+
+  /** The tabs on offer. Like `<preview-tabs>`, the bar is only rendered when there is a choice to make. */  // [!code --]
+  protected readonly tabs: "find"[] = ["find"];  // [!code --]
+  protected readonly activeTab = signal<"find">("find");  // [!code --]
+  protected readonly expanded = signal(true);  // [!code --]
+  // [!code ++:36]
+  private readonly appStore = inject(AppStore);
   protected readonly appFeatures = this.appStore.general()?.features;
 
-  public readonly article = signal<Article | undefined>(undefined);
-  public readonly activeTab = signal<"find">("find");  // [!code --]
-  // [!code ++:1]
-  public readonly activeTab = signal<"chat" | "summary" | "find">("chat");
-  public readonly sidebarExpanded = signal<boolean>(true);
+  protected readonly activeTab = signal<"chat" | "summary" | "find">("chat");
+  protected readonly expanded = signal(true);
 
-  readonly dialog = viewChild<DialogComponent>(DialogComponent);
+  /** The query the assistants are scoped to: the open document, by id. `Query.name` is a required
+   * string; empty rather than `_query` when the application declares no default query, which is what
+   * `QueryParamsStore.getQuery()` itself falls back to. */
+  protected readonly documentQuery = computed<Query>(() => ({
+    name: this.appStore.getDefaultQuery()?.name || "",
+    text: this.article().title,
+    filters: { field: "id", value: this.article().id, operator: "eq" }
+  }));
 
-  // [!code ++:2]
-  chatWithDocQuery: Query = {} as Query;
-  miniPreviewQuery: Query = {} as Query;
-
-  // [!code ++:9]
-  readonly chatWithDocIntanceId = computed(() => {
+  protected readonly chatWithDocIntanceId = computed(() => {
     const { usePrefixName = false } = this.appFeatures?.assistant || {};
     if (usePrefixName) {
       const { name } = getState(this.appStore) as CCApp;
       return `${name}-preview-chatwithdoc-assistant`;
-    } else {
-      return "preview-chatwithdoc-assistant";
     }
+    return "preview-chatwithdoc-assistant";
   });
 
-  // [!code ++:9]
-  readonly summarizeInstanceId = computed(() => {
+  protected readonly summarizeInstanceId = computed(() => {
     const { usePrefixName = false } = this.appFeatures?.assistant || {};
     if (usePrefixName) {
       const { name } = getState(this.appStore) as CCApp;
       return `${name}-preview-summarize-assistant`;
-    } else {
-      return "preview-summarize-assistant";
     }
+    return "preview-summarize-assistant";
   });
 
-  // [!code ++:2]
-  displaySummaryContent = computed(() => this.appStore.isAssistantAllowed(this.summarizeInstanceId()));
-  displayChatWithDocContent = computed(() => this.appStore.isAssistantAllowed(this.chatWithDocIntanceId()));
+  protected readonly displaySummaryContent = computed(() => this.appStore.isAssistantAllowed(this.summarizeInstanceId()));
+  protected readonly displayChatWithDocContent = computed(() => this.appStore.isAssistantAllowed(this.chatWithDocIntanceId()));
 
-  // [!code ++:9]
+  /** The tabs on offer. Like `<preview-tabs>`, the bar is only rendered when there is a choice to make. */
+  protected readonly tabs = computed<("chat" | "summary" | "find")[]>(() => [
+    ...(this.displayChatWithDocContent() ? (["chat"] as const) : []),
+    ...(this.displaySummaryContent() ? (["summary"] as const) : []),
+    "find"
+  ]);
+
   constructor() {
     effect(() => {
       if (this.activeTab() === "chat" && !this.displayChatWithDocContent()) {
@@ -322,130 +343,113 @@ export class PreviewDialogComponent {
   }
 ```
 
-The `effect` is what keeps the dialog usable when an assistant is not allowed: it falls back from `chat` to
+The `effect` is what keeps the sidebar usable when an assistant is not allowed: it falls back from `chat` to
 `summary`, then to `find`.
 
-**3. Three methods get their wider types back.** `onSelectedTabChange` and `openOn` accept the three
-tabs again, and `open()` rebuilds the two queries that scope the assistants to the opened document:
+**3. Two methods get their wider types back.** `onSelectedTabChange` and `openOn` accept the three tabs again. There is
+nothing to rebuild in `open()` any more: the sidebar is given the `article`, and `documentQuery` above scopes both
+assistants to it.
 
 ```ts
-  onSelectedTabChange(value: string | undefined): void {
-    if (value === "find") {  // [!code --]
-    // [!code ++:1]
-    if (value === "chat" || value === "summary" || value === "find") {
-      this.activeTab.set(value);
-    }
+  protected onSelectedTabChange(value: string | undefined): void {
+    if (value === "find") this.activeTab.set(value);  // [!code --]
+    if (value === "chat" || value === "summary" || value === "find") this.activeTab.set(value);  // [!code ++]
   }
 
-  openOn(tab: "find"): void {  // [!code --]
-  // [!code ++:1]
-  openOn(tab: "chat" | "summary" | "find"): void {
+  protected openOn(tab: "find"): void {  // [!code --]
+  protected openOn(tab: "chat" | "summary" | "find"): void {  // [!code ++]
     this.activeTab.set(tab);
-    this.sidebarExpanded.set(true);
-  }
-
-  open(article: Article) {
-    this.article.set(article);
-    // [!code ++:12]
-    // `Query.name` is a required string, and these two are the only places here that force one.
-    // Empty rather than `_query` when the application declares no default query.
-    this.chatWithDocQuery = {
-      name: this.appStore.getDefaultQuery()?.name || "",
-      text: article.title,
-      filters: { field: "id", value: article.id, operator: "eq" }
-    };
-    this.miniPreviewQuery = {
-      name: this.appStore.getDefaultQuery()?.name || "",
-      text: article.title,
-      filters: { field: "id", value: article.id, operator: "eq" }
-    };
-
-    const dialog = this.dialog();
-    if (dialog) {
-      dialog.showModal();
-    }
+    this.expanded.set(true);
   }
 ```
 
-### `src/shared/preview/dialog/preview-dialog.html` — the template
+### `src/shared/preview/preview-sidebar/preview-sidebar.html` — the template
 
-Three places in the side column, which has two states (collapsed rail, expanded panel).
+Four places in the sidebar, which has two states (collapsed rail, expanded panel).
 
-**1. The collapsed rail** — at the top of the rail, **after** its explanatory comment and **before** the `find` button, add the two entries:
-
-```html
-          <div class="flex w-full flex-col items-center gap-(--spacing-3xs) py-(--spacing-2xs)" [hidden]="sidebarExpanded()">
-            <!-- [!code ++:26] -->
-            @if (displayChatWithDocContent()) {
-              <button
-                variant="tertiary"
-                [iconOnly]="true"
-                size="md"
-                [class]="activeTab() === 'chat' ? 'bg-(--bg-primary-lighter)' : ''"
-                [attr.aria-current]="activeTab() === 'chat' ? 'true' : null"
-                [attr.title]="'previewDialog.chat' | transloco"
-                (click)="openOn('chat')">
-                <comments-icon />
-                <span class="sr-only">{{ "previewDialog.chat" | transloco }}</span>
-              </button>
-            }
-            @if (displaySummaryContent()) {
-              <button
-                variant="tertiary"
-                [iconOnly]="true"
-                size="md"
-                [class]="activeTab() === 'summary' ? 'bg-(--bg-primary-lighter)' : ''"
-                [attr.aria-current]="activeTab() === 'summary' ? 'true' : null"
-                [attr.title]="'previewDialog.summary' | transloco"
-                (click)="openOn('summary')">
-                <sparkles-icon />
-                <span class="sr-only">{{ "previewDialog.summary" | transloco }}</span>
-              </button>
-            }
-            <button variant="tertiary" … (click)="openOn('find')"> … </button>     <!-- unchanged -->
-          </div>
-```
-
-**2. The expanded panel's tab list** — **before** the `find` tab (and after the comment above it, which describes the whole list):
+**1. The collapsed rail** — in the rail, **before** the `find` button, add the two entries:
 
 ```html
-                <TabList class="w-full px-(--spacing-2xs)" variant="inner" [selectedTab]="activeTab()" (selectedTabChange)="onSelectedTabChange($event)">
-                  <!-- [!code ++:12] -->
-                  @if (displayChatWithDocContent()) {
-                    <Tab variant="secondary" class="w-fit" value="chat" [attr.title]="'previewDialog.chat' | transloco">
-                      <comments-icon />
-                      <span>{{ "previewDialog.chat" | transloco }}</span>
-                    </Tab>
-                  }
-                  @if (displaySummaryContent()) {
-                    <Tab variant="secondary" class="w-fit" value="summary" [attr.title]="'previewDialog.summary' | transloco">
-                      <sparkles-icon />
-                      <span>{{ "previewDialog.summary" | transloco }}</span>
-                    </Tab>
-                  }
-                  <Tab variant="secondary" class="w-fit" value="find" …> … </Tab>                   <!-- unchanged -->
-                </TabList>
+<div class="flex w-full flex-col items-center gap-(--spacing-3xs) py-(--spacing-2xs)" [hidden]="expanded()">
+  <button variant="tertiary" … (click)="toggle()"> … </button>     <!-- unchanged -->
+  <!-- [!code ++:24] -->
+  @if (displayChatWithDocContent()) {
+    <button
+      variant="tertiary"
+      [iconOnly]="true"
+      size="md"
+      [class]="activeTab() === 'chat' ? 'bg-(--bg-primary-lighter)' : ''"
+      [attr.aria-current]="activeTab() === 'chat' ? 'true' : null"
+      [tooltip]="'previewDialog.chat' | transloco"
+      (click)="openOn('chat')">
+      <comments-icon class="size-(--icon-md)" />
+      <span class="sr-only">{{ "previewDialog.chat" | transloco }}</span>
+    </button>
+  }
+  @if (displaySummaryContent()) {
+    <button
+      variant="tertiary"
+      [iconOnly]="true"
+      size="md"
+      [class]="activeTab() === 'summary' ? 'bg-(--bg-primary-lighter)' : ''"
+      [attr.aria-current]="activeTab() === 'summary' ? 'true' : null"
+      [tooltip]="'previewDialog.summary' | transloco"
+      (click)="openOn('summary')">
+      <sparkles-icon class="size-(--icon-md)" />
+      <span class="sr-only">{{ "previewDialog.summary" | transloco }}</span>
+    </button>
+  }
+  <button variant="tertiary" … (click)="openOn('find')"> … </button>     <!-- unchanged -->
+</div>
 ```
 
-**3. The two `<assistant>` elements** — in the `relative overflow-hidden` container, **before**
+**2. The tab bar condition** — the expanded panel only renders its tab list when there is more than one tab:
+
+```html
+    @if (tabs.length > 1) { <!-- [!code --] -->
+    @if (tabs().length > 1) { <!-- [!code ++] -->
+```
+
+**3. The expanded panel's tab list** — **before** the `find` tab:
+
+```html
+        <TabList class="w-full px-(--spacing-2xs)" variant="inner" [selectedTab]="activeTab()" (selectedTabChange)="onSelectedTabChange($event)">
+          <!-- [!code ++:12] -->
+          @if (displayChatWithDocContent()) {
+            <Tab variant="secondary" class="w-fit" value="chat" [tooltip]="'previewDialog.chat' | transloco">
+              <comments-icon />
+              <span>{{ "previewDialog.chat" | transloco }}</span>
+            </Tab>
+          }
+          @if (displaySummaryContent()) {
+            <Tab variant="secondary" class="w-fit" value="summary" [tooltip]="'previewDialog.summary' | transloco">
+              <sparkles-icon />
+              <span>{{ "previewDialog.summary" | transloco }}</span>
+            </Tab>
+          }
+          <Tab variant="secondary" class="w-fit" value="find" …> … </Tab>                   <!-- unchanged -->
+        </TabList>
+```
+
+**4. The two `<assistant>` elements** — in the `relative overflow-hidden` container, **before**
 `<advanced-search-tabs>`:
 
 ```html
-            <div class="relative overflow-hidden">
-              <!-- [!code ++:6] -->
-              @if (displayChatWithDocContent()) {
-                <assistant [hidden]="activeTab() !== 'chat'" [instanceId]="chatWithDocIntanceId()" [query]="chatWithDocQuery" [showAssistant]="true" />
-              }
-              @if (displaySummaryContent()) {
-                <assistant [hidden]="activeTab() !== 'summary'" [instanceId]="summarizeInstanceId()" [query]="miniPreviewQuery" [showAssistant]="true" />
-              }
-              <advanced-search-tabs
-                [hidden]="activeTab() !== 'find'"
-                class="absolute h-full w-full"
-                [article]="article()!"
-                (selected)="open($event)"
-                previewStrategy="emit" />
-            </div>
+  <div class="relative overflow-hidden">
+    <!-- [!code ++:6] -->
+    @if (displayChatWithDocContent()) {
+      <assistant [hidden]="activeTab() !== 'chat'" [instanceId]="chatWithDocIntanceId()" [query]="documentQuery()" [showAssistant]="true" />
+    }
+    @if (displaySummaryContent()) {
+      <assistant [hidden]="activeTab() !== 'summary'" [instanceId]="summarizeInstanceId()" [query]="documentQuery()" [showAssistant]="true" />
+    }
+    <advanced-search-tabs
+      [hidden]="activeTab() !== 'find'"
+      class="absolute h-full w-full"
+      [article]="article()"
+      (selected)="selected.emit($event)"
+      previewStrategy="emit" />
+  </div>
 ```
 
 The rail and the panel are **siblings toggled with `[hidden]`**, and the `<assistant>` elements are shown and

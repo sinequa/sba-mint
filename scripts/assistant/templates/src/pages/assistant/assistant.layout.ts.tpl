@@ -2,7 +2,7 @@ import { NgTemplateOutlet } from "@angular/common";
 import { ChangeDetectionStrategy, Component, DestroyRef, effect, inject, input, signal, TemplateRef, viewChild } from "@angular/core";
 import { AssistantComponent } from "./assistant";
 import { AssistantUploadComponent } from "./document-upload/assistant-upload";
-import { SheetPreviewerComponent } from "@shared/preview/sheet-previewer";
+import { PreviewComponent } from "@shared/preview/preview";
 import { OnRouteAttached, OnRouteDetached } from "@core/bootstrap/custom-reuse-strategy";
 import { provideTranslocoScope, TranslocoPipe } from "@jsverse/transloco";
 import { HeaderExtrasService } from "@core/services/header-extras.service";
@@ -24,7 +24,7 @@ import { injectTabletBreakpoint } from "@core/composables/inject-tablet-breakpoi
     SavedChatsComponent,
     AssistantUploadComponent,
     ButtonComponent,
-    SheetPreviewerComponent,
+    PreviewComponent,
     AggregationComponent,
     CommentsIcon,
     PlusIcon,
@@ -190,7 +190,7 @@ import { injectTabletBreakpoint } from "@core/composables/inject-tablet-breakpoi
           }
         </div>
 
-    <sheet-previewer [compact]="tabletBreakpoint.isTabletOrMobile()" />
+    <preview mode="sheet" [compact]="tabletBreakpoint.isTabletOrMobile()" />
   `,
   styles: [
     `

@@ -148,6 +148,7 @@
   },
   "previewDialog": {
     "expand": "Expand",
+    "collapse": "Back to the page",
     "find": "Find",
     "collapseSidebar": "Collapse sidebar",
     "expandSidebar": "Expand sidebar"

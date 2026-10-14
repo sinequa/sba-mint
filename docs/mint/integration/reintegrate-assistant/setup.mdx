@@ -41,18 +41,15 @@ node scripts/assistant/templates/restore-files.mjs
 ```
 
 It copies every `.tpl` file of `scripts/assistant/templates/` to the same path in the repository, without
-the `.tpl` extension; the `root/` folder stands for the repository root. It refuses to overwrite: if one of
+the `.tpl` extension. It refuses to overwrite: if one of
 the files already exists it copies nothing and lists them. Add `--force` to overwrite.
 
-You end up with these 17 files:
+You end up with these 15 files:
 
 ```text
-proxy.conf.assistant.json                      # dev proxy (optional)
 src/
 ├── core/registry/
 │   └── preview-assistant-registry.ts          # provider of the preview tabs' slot
-├── environments/
-│   └── environment.assistant.ts               # dev environment (optional)
 ├── pages/assistant/
 │   ├── index.ts                               # barrel
 │   ├── assistant.ts                           # AssistantComponent, the chat
@@ -71,8 +68,6 @@ src/
     ├── saved-chat-v3.css                      # imported in step 4 (Styles)
     └── bootstrap-to-tailwind.css              # imported in step 4 (Styles)
 ```
-
-The two files marked optional only matter for items 2 and 3 of the "angular.json" step.
 
 ## Step 3: Translations
 

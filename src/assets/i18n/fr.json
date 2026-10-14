@@ -148,6 +148,7 @@
   },
   "previewDialog": {
     "expand": "Étendre",
+    "collapse": "Revenir à la page",
     "find": "Rechercher",
     "collapseSidebar": "Réduire la barre latérale",
     "expandSidebar": "Étendre la barre latérale"

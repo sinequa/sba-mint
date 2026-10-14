@@ -451,7 +451,9 @@ l'URL : le preview se réouvre. Sur mobile, non.
 construit ses paramètres depuis une liste fixe — `f`, `p`, `s`, `t`, `q`, `b`, `n` — qui ne contient pas
 `id`, puis navigue en `queryParamsHandling: "merge"`, ce qui *préserve* les paramètres non nommés. Le
 seul code qui supprime réellement `id` passe par `clearCurrentArticle()`, dont l'unique appelant du
-dépôt est `sheet-previewer.ts`.
+dépôt est `PreviewComponent.onSheetClosed()` (`preview.ts`) — la logique de l'ancien `sheet-previewer.ts`,
+fusionné dans `<preview mode="sheet">`. Le défaut subsiste donc dans les modes qui ne passent pas par la
+sheet : le panneau en ligne de `/search` (≥ 1800px) et celui de `/chat`.
 
 **Verdict** — publié en piège (`documents/preview.mdx`). Le commentaire est faux et devrait être corrigé
 ou le code aligné : c'est un correctif d'une ligne côté librairie.
@@ -470,9 +472,12 @@ inactif *et* exposent une entrée `preserveContent`. Mint ne la passe nulle part
 et `previewService.close()`.
 
 **Ce qui rend le constat solide** — le même dépôt évite explicitement ce piège ailleurs :
-`preview-dialog.html` utilise `[hidden]` plutôt qu'un bloc conditionnel, avec la raison écrite (« les
-deux `<assistant>` doivent rester montés ou la session de chat meurt à chaque replidage »). Le même
-soin n'a pas été porté aux onglets.
+`preview-sidebar.html` (qui a remplacé `preview-dialog.html`) utilise `[hidden]` plutôt qu'un bloc
+conditionnel, avec la raison écrite (« les deux `<assistant>` doivent rester montés ou la session de chat
+meurt à chaque replidage »). Le même soin n'a pas été porté aux onglets.
+
+**Périmètre** — le défaut n'existe qu'avec l'assistant. Sans lui, `preview-tabs` n'a qu'un onglet et ne
+rend ni `Tabs` ni `TabPanel` : `<preview-content>` est monté une fois, sans aller-retour possible.
 
 **Verdict** — publié en piège. Correctif probable : `preserveContent` sur les trois `TabPanel`. À
 mesurer avant, parce que garder le document monté a un coût mémoire.
@@ -660,3 +665,25 @@ qui expliquerait exactement le symptôme, message vide compris.
 
 **Verdict** — laissé, avec ce qui a été écarté. À reprendre si la fréquence remonte ; le discriminateur
 cassé est à signaler à React Router.
+
+---
+
+## 31. Passer de panneau à sheet (ou l'inverse) recharge le document
+
+**Symptôme observable** — avec un document ouvert sur `/search`, redimensionner la fenêtre au travers de
+1800px (ou de 1024px, entre les layouts desktop et mobile) : le document se recharge. Zoom, page et
+highlights sont perdus, et un nouvel appel `POST api/v1/preview` part.
+
+**Cause** — ce sont deux instances différentes de `<preview>`. `search-desktop-layout.html` rend le
+panneau dans un `@if (state.hasPreview() && inlinePreview())` et la sheet dans un `@if (!inlinePreview())` ;
+et les layouts desktop et mobile sont deux composants distincts. Le changement de mode détruit une
+instance et en crée une autre, donc une nouvelle iframe. L'agrandissement, lui, ne recharge rien : la
+même surface change de forme (popover promu dans le top layer pour un panneau, classes de la sheet
+sinon) sans que `<preview-content>` change de parent — c'est précisément ce qui évite le double appel
+sur un gros document.
+
+**Verdict** — laissé : le cas ne se produit qu'en redimensionnant la fenêtre avec un document ouvert.
+Correctif possible en deux temps : faire du panneau et de la sheet deux états de la même surface (le
+panneau est déjà un popover dans le flux ; la sheet serait ce popover ancré à droite, avec son fond
+rendu inerte et son scrim), puis remonter une instance unique au-dessus des layouts pour survivre au
+seuil de 1024px.

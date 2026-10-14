@@ -71,7 +71,7 @@
     "@ngrx/store": "^22.0.0",
     "@sinequa/agent": "^4.0.4",
     "@sinequa/atomic": "^2.7.0",
-    "@sinequa/atomic-angular": "^2.0.0-next.62",
+    "@sinequa/atomic-angular": "^2.0.0-next.67",
     "@sinequa/galactik": "^2.0.0-next.54",
     "@sinequa/ui": "^2.0.0-next.25",
     "@tailwindcss/postcss": "^4.1.3",

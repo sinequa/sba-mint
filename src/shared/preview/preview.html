@@ -1,77 +1,144 @@
-<!-- `relative` only anchors the floating panel below. Nothing here may carry an `overflow`: see the
-     clip box comment further down. -->
-<div class="relative flex max-w-[inherit] flex-col">
-  <preview-navbar class="block border-b border-(--stroke-neutral-disabled)" [article]="article()" [config]="navbarConfig()" (onClose)="onClose.emit()" />
+@switch (mode()) {
+  @case ("sheet") {
+    <!-- No [closeButton] here. The sheet can float one, but the panel already carries its own
+         toolbar across the top, and the floating cross landed exactly on its rightmost control —
+         measured, the close button covered x 623-647 and "Search in document" x 619-655, with
+         elementFromPoint on the eye returning the cross. The toolbar's own close button closes the
+         sheet instead. -->
+    <Sheet
+      #sheet
+      [side]="position()"
+      [size]="sheetSize()"
+      [class]="sheetClass()"
+      [ariaLabel]="isCompact() ? undefined : regionLabel()"
+      (closeEnd)="onSheetClosed()">
+      @if (id()) {
+        @if (isCompact()) {
+          <!-- DialogTitle is what names the sheet: it publishes its id and the sheet wires
+               aria-labelledby to it. On desktop there is no header, so the name is passed as
+               ariaLabel instead — a sheet without either would have no accessible name. -->
+          <SheetHeader [closeLabel]="'close' | transloco">
+            <DialogTitle>{{ regionLabel() }}</DialogTitle>
+          </SheetHeader>
 
-  <div class="@container relative flex h-full flex-col gap-(--spacing-4xs)">
-    @if (id()) {
-      @if (article()) {
-        <section [class]="headerClasses()">
-          <preview-header [title]="article()!.title!">
-            <tr>
-              <th>{{ "location" | transloco }}</th>
-              <td class="flex items-center gap-(--spacing-2xs) overflow-hidden">
-                <DocumentLocator [article]="article()" aggregation="Sources" />
-              </td>
-            </tr>
-
-            @if ((article().authors || []).length > 0) {
-              <tr>
-                <th>{{ "lastUpdatedBy" | transloco }}</th>
-                <td class="flex flex-wrap gap-(--spacing-2xs)">
-                  <Metadata variant="secondary" [article]="article()!" metadata="authors" />
-                </td>
-              </tr>
-            }
-
-            @if (article().modified) {
-              <tr>
-                <th>{{ "lastUpdatedOn" | transloco }}</th>
-                <td class="flex gap-(--spacing-2xs)">
-                  <p>{{ article()!.modified | translocoDate: "mediumDate" }}</p>
-                </td>
-              </tr>
-            }
-
-            @if (hasLabels()) {
-              <tr>
-                <th>{{ "labels" | transloco }}</th>
-                <td class="flex flex-col gap-(--spacing-3xs)">
-                  <!-- public labels-->
-                  <Metadata class="cursor-pointer" [article]="article()!" [metadata]="labels.public" (click)="onMetadataClick($event)" />
-                  <!-- private labels -->
-                  <Metadata
-                    class="cursor-pointer bg-(--bg-secondary-lightest)"
-                    [article]="article()!"
-                    [metadata]="labels.private"
-                    (click)="onMetadataClick($event)" />
-                </td>
-              </tr>
-            }
-
-            <tr>
-              <th>{{ "type" | transloco }}</th>
-              <td>
-                <Metadata class="cursor-pointer" [article]="article()!" metadata="docformat" (click)="onMetadataClick($event)" />
-              </td>
-            </tr>
-          </preview-header>
-          <section class="absolute bottom-0 left-0 w-full overflow-hidden" [class.invisible]="!loading()">
-            <div class="animate-progress h-(--spacing-4xs) bg-linear-to-r from-(--bg-accent-base-alt)/40 to-(--bg-accent-hover)/40"></div>
-          </section>
-        </section>
+          <SheetBody>
+            <preview-content class="min-h-0 flex-1" />
+          </SheetBody>
+        } @else {
+          <!-- Full bleed: no SheetBody, whose padding would inset a panel that is meant to be the
+               document itself, and no SheetHeader either -- the preview navbar is the panel's own
+               chrome and already sits at the top. min-h-0 lets it shrink inside the flex column. -->
+          <div class="grid min-h-0 flex-1">
+            <ng-container *ngTemplateOutlet="body" />
+          </div>
+        }
       }
-      @if (showTabs()) {
-        <!-- Tab Navigation only if the "display summary is available " -->
-        <preview-tabs
-          class="h-full rounded-b-(--radius-lg) bg-(--page-on-layer) pb-0.5"
-          [showAdvancedSearch]="showAdvancedSearch()"
-          (onConversionSelect)="conversion.set($event)" />
-      } @else {
-        <preview-content class="min-h-0 flex-1" [showSearchActions]="showAdvancedSearch()" (onConversionSelect)="conversion.set($event)" />
-      }
-    } @else {
-      <preview-content class="h-full" />
+    </Sheet>
+  }
+  @default {
+    <ng-container *ngTemplateOutlet="body" />
+  }
+}
+
+<ng-template #body>
+  <!-- The surface: the one element that changes shape between panel, sheet and expanded view. It is
+       the popover when it lives in a panel (see `surfaceClass`). Its content is never re-parented. -->
+  <div
+    #surface
+    [class]="surfaceClass()"
+    [attr.popover]="isSheet() ? null : 'manual'"
+    [attr.role]="expanded() && !isSheet() ? 'dialog' : null"
+    [attr.aria-modal]="expanded() && !isSheet() ? 'true' : null"
+    [attr.aria-label]="expanded() && !isSheet() ? regionLabel() : null"
+    [attr.tabindex]="expanded() && !isSheet() ? -1 : null"
+    (keydown.escape)="onEscape($event)">
+    <!-- `relative` only anchors the floating panel below. Nothing here may carry an `overflow`: see the
+       clip box comment further down. -->
+    <div class="relative flex max-w-[inherit] min-w-0 flex-1 flex-col">
+      <preview-navbar
+        class="block border-b border-(--stroke-neutral-disabled)"
+        [article]="article()"
+        [config]="navbarConfig()"
+        (onClose)="onNavbarClose()"
+        (onExpand)="toggleExpanded()"
+        [expanded]="expanded()"
+        [canExpand]="canExpand()" />
+
+      <div class="@container relative flex h-full flex-col gap-(--spacing-4xs)">
+        @if (id()) {
+          @if (article()) {
+            <section [class]="headerClasses()">
+              <preview-header [title]="article()!.title!">
+                <tr>
+                  <th>{{ "location" | transloco }}</th>
+                  <td class="flex items-center gap-(--spacing-2xs) overflow-hidden">
+                    <DocumentLocator [article]="article()" aggregation="Sources" />
+                  </td>
+                </tr>
+
+                @if ((article().authors || []).length > 0) {
+                  <tr>
+                    <th>{{ "lastUpdatedBy" | transloco }}</th>
+                    <td class="flex flex-wrap gap-(--spacing-2xs)">
+                      <Metadata variant="secondary" [article]="article()!" metadata="authors" />
+                    </td>
+                  </tr>
+                }
+
+                @if (article().modified) {
+                  <tr>
+                    <th>{{ "lastUpdatedOn" | transloco }}</th>
+                    <td class="flex gap-(--spacing-2xs)">
+                      <p>{{ article()!.modified | translocoDate: "mediumDate" }}</p>
+                    </td>
+                  </tr>
+                }
+
+                @if (hasLabels()) {
+                  <tr>
+                    <th>{{ "labels" | transloco }}</th>
+                    <td class="flex flex-col gap-(--spacing-3xs)">
+                      <!-- public labels-->
+                      <Metadata class="cursor-pointer" [article]="article()!" [metadata]="labels.public" (click)="onMetadataClick($event)" />
+                      <!-- private labels -->
+                      <Metadata
+                        class="cursor-pointer bg-(--bg-secondary-lightest)"
+                        [article]="article()!"
+                        [metadata]="labels.private"
+                        (click)="onMetadataClick($event)" />
+                    </td>
+                  </tr>
+                }
+
+                <tr>
+                  <th>{{ "type" | transloco }}</th>
+                  <td>
+                    <Metadata class="cursor-pointer" [article]="article()!" metadata="docformat" (click)="onMetadataClick($event)" />
+                  </td>
+                </tr>
+              </preview-header>
+              <section class="absolute bottom-0 left-0 w-full overflow-hidden" [class.invisible]="!loading()">
+                <div class="animate-progress h-(--spacing-4xs) bg-linear-to-r from-(--bg-accent-base-alt)/40 to-(--bg-accent-hover)/40"></div>
+              </section>
+            </section>
+          }
+          @if (showTabs()) {
+            <!-- Tab Navigation only if the "display summary is available " -->
+            <preview-tabs
+              class="h-full rounded-b-(--radius-lg) bg-(--page-on-layer) pb-0.5"
+              [showAdvancedSearch]="showAdvancedSearch()"
+              (onConversionSelect)="conversion.set($event)" />
+          } @else {
+            <preview-content class="min-h-0 flex-1" [showSearchActions]="showAdvancedSearch()" (onConversionSelect)="conversion.set($event)" />
+          }
+        } @else {
+          <preview-content class="h-full" />
+        }
+      </div>
+    </div>
+
+    @if (expanded() && article()) {
+      <preview-sidebar class="border-s border-(--stroke-neutral-disabled)" [article]="article()" (selected)="onSidebarSelected($event)" />
     }
   </div>
-</div>
+</ng-template>

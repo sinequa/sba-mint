@@ -1,6 +1,6 @@
 import { NgTemplateOutlet } from "@angular/common";
 import { Component, inject, input, TemplateRef } from "@angular/core";
-import { SheetPreviewerComponent } from "@shared/preview/sheet-previewer";
+import { PreviewComponent } from "@shared/preview/preview";
 import { TranslocoPipe } from "@jsverse/transloco";
 import { BreakpointObserverService } from "@sinequa/galactik";
 import { SearchActionsComponent } from "./search-actions";
@@ -9,7 +9,7 @@ import { cn } from "cn";
 
 @Component({
   selector: "app-search-mobile-layout",
-  imports: [NgTemplateOutlet, SheetPreviewerComponent, SearchActionsComponent, TranslocoPipe],
+  imports: [NgTemplateOutlet, PreviewComponent, SearchActionsComponent, TranslocoPipe],
   templateUrl: "./search-mobile-layout.html"
 })
 export class SearchMobileLayoutComponent {

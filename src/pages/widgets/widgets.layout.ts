@@ -1,12 +1,12 @@
 import { Component } from "@angular/core";
 import { RouterOutlet } from "@angular/router";
 import { provideTranslocoScope } from "@jsverse/transloco";
-import { SheetPreviewerComponent } from "@shared/preview/sheet-previewer";
+import { PreviewComponent } from "@shared/preview/preview";
 import { injectTabletBreakpoint } from "@core/composables/inject-tablet-breakpoint";
 
 @Component({
   selector: "widgets-layout",
-  imports: [RouterOutlet, SheetPreviewerComponent],
+  imports: [RouterOutlet, PreviewComponent],
   template: `
     <div class="sm:m-auto sm:w-[70%]">
       <!-- pb-3: the app scroller ends exactly on the last row, so it is already at its maximum
@@ -20,7 +20,7 @@ import { injectTabletBreakpoint } from "@core/composables/inject-tablet-breakpoi
     </div>
     <!-- compact on the ipad range too (1024px), not just true mobile (768px): the full <preview>
          and its "expand" button opening a desktop dialog is too cramped there (ES-30542). -->
-    <sheet-previewer [compact]="tabletBreakpoint.isTabletOrMobile()" />
+    <preview mode="sheet" [compact]="tabletBreakpoint.isTabletOrMobile()" />
   `,
   providers: [provideTranslocoScope("bookmarks", "searches", "collections", "alerts", "sort-selector", "article")]
 })

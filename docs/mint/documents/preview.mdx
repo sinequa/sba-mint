@@ -1,6 +1,6 @@
 ---
 title: The preview panel
-description: How a document opens beside the results, the deep link that only half works, the three layouts Mint uses at two different breakpoints, and the conversion that never creates an iframe.
+description: How a document opens beside the results, the deep link that only half works, the one component that renders as a panel or a sheet, and expands at two different breakpoints, and the conversion that never creates an iframe.
 icon: Eye
 ---
 
@@ -61,37 +61,43 @@ The id is matched **against the records of the page that was just fetched**. So 
 document only when that document happens to be in the first page of results for that search. Otherwise
 the search opens and the panel does not, with nothing to say why.
 
-## The three layouts
+## One component, two containers, one expanded state
 
-Mint renders the same panel three different ways, and it uses **two different breakpoints** to decide —
-deliberately, but the two are easy to confuse.
+Mint has a single preview component, `<preview>`. Its `mode` input picks the container; the content,
+the navbar and the close behaviour are the same everywhere. Two **different breakpoints** decide which
+container a page uses — deliberately, but the two are easy to confuse.
 
 <TypeTable
   type={{
-    "Desktop, ≥ 1024px on /search": {
-      type: "a third column",
+    "Panel (mode=\"panel\")": {
+      type: "a third column, or a resizable panel",
       description:
-        "The panel is a sibling of the results, and the results column is squeezed by a single animatable max-width: 56rem normally, 64rem on a very wide viewport, 50% with a preview. Two classes rather than one so it outranks the breakpoint rule whatever the source order."
+        "On /search from 1800px the panel is a sibling of the results, and the results column is squeezed by a single animatable max-width: 56rem normally, 64rem on a very wide viewport, 50% with a preview. Two classes rather than one so it outranks the breakpoint rule whatever the source order. /chat uses a resizable panel on desktop."
     },
-    "Below 1024px on /search": {
-      type: "a compact sheet",
+    "Sheet (mode=\"sheet\")": {
+      type: "a modal side sheet",
       description:
-        "A galactik Sheet, with compact hardcoded to true. Hardcoded because this branch's threshold is the page's own 1024px, not the 768px of galactik's breakpoint service — left to the service, the panel rendered its desktop variant between 768 and 1023px, inside the mobile branch."
+        "A galactik Sheet, a native dialog opened when a document is selected. /search between 1024 and 1799px opens a 75%-wide sheet; /home and /widgets use one on every viewport; /chat uses a full-screen one below 768px."
     },
-    "The home page": {
-      type: "a full sheet",
+    "Compact sheet": {
+      type: "a sheet without navbar",
       description:
-        "The same Sheet without compact, so it follows the service's 768px threshold. Between 768 and 1023px the home page therefore shows the full panel while /search shows the compact one."
+        "Just the title and the preview content, picked by the compact input. /search below 1024px hardcodes it to true, because that branch's threshold is the page's own 1024px, not the 768px of galactik's breakpoint service — left to the service, the sheet rendered its desktop variant between 768 and 1023px, inside the mobile branch. /home and /widgets pass the tablet breakpoint, so the ipad range is compact too."
+    },
+    "Expanded view": {
+      type: "the same surface, bigger",
+      description:
+        "Opened from the navbar's expand button, on every panel and full sheet. It is not a second preview: the surface that holds the single iframe grows into a centered box almost as big as the window (a panel is promoted to the top layer with the Popover API, a sheet is restyled) and a find sidebar appears next to the document. The document is fetched once, whatever the state. A view transition morphs the surface in both directions; Escape, or the same button, goes back. Picking a document in the sidebar replaces the selection."
     }
   }}
 />
 
-The panel has no Summary or Discussion tabs: it shows the document preview alone, and the expanded dialog
+The panel has no Summary or Discussion tabs: it shows the document preview alone, and the expanded view
 keeps only its "Find" panel. Those tabs belonged to the assistant, which is no longer shipped — see
 [Reintegrate the assistant](../integration/reintegrate-assistant/index.mdx).
 
-The agent page uses a fourth arrangement — a resizable panel on desktop, a full-size sheet on mobile —
-because a resizable panel's percentage flex-basis put it underneath the shell's fixed header.
+The expand button no longer depends on the `features.expandPreview` flag, and `showExpandButton` is gone
+from the navbar configuration.
 
 <Callout type="warn" title="`min-w-0` on the results column is load-bearing">
 
@@ -190,7 +196,7 @@ pages by setting `location.href = "#page"`, that scrolls the nearest container, 
 propagates out of the iframe and up into the host window.
 
 Which is why the advanced-search clip box is a *sibling* of the document rather than a wrapper around
-it, and why the expanded dialog does not animate its sidebar width — that reflowed the iframe every
+it, and why the expanded view does not animate its sidebar width — that reflowed the iframe every
 frame and froze the interface on large documents.
 
 </Accordion>

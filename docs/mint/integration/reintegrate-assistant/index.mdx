@@ -89,8 +89,7 @@ what it could not do. **Nothing has been written at that point.**
 
 <Step>
 **Recreates the deleted files** from `scripts/assistant/templates/`: the `src/pages/assistant/` folder,
-the preview slot registry, the three CSS overrides, and the `assistant` development environment and proxy
-files. A file that already exists and differs from the kit is never overwritten without `--force`.
+the preview slot registry, and the three CSS overrides. A file that already exists and differs from the kit is never overwritten without `--force`.
 </Step>
 
 <Step>
@@ -150,7 +149,7 @@ the last case it lists the patch blocks and files that disagree. If it lists blo
 | The AI Overview block and its switch on `/search` | `search-all.ts`, the two search layouts, `search-actions.ts` |
 | The "Ask AI" button in the search bar | `search.ts`, `search.html` |
 | "Add to the AI Overview" in a result's menu | `card-menu.ts`, `record-card`, `slide-card` |
-| The summary and discussion tabs of the preview | `preview-tabs.ts`, `preview-dialog.*`, `preview-assistant-registry.ts` |
+| The summary and discussion tabs of the preview | `preview-tabs.ts`, `preview-sidebar.*`, `preview-assistant-registry.ts` |
 
 The `Alt+3` shortcut for the assistant page comes back with it. How each of these works is described in
 [The assistant page](../../assistant/assistant-page.mdx) and
