@@ -24,6 +24,32 @@
   --sage-975: #222d30;
   --bg-success-lighter: var(--green-100);
 
+  /* Tokens that @sinequa/agent reads (`size-(--icon-l)`, `border-(--stroke-neutral-base)`,
+   * `rounded-(--radius-full)`…) and that the agent demo gets from an older galactik release than
+   * Mint's. Without them those utilities resolve to an invalid declaration and silently do nothing:
+   * icons lose their size, borders and rings vanish, round shapes go square. Values are the demo's
+   * (css/galactik-default/galactik-token.css) — new names only, nothing already defined in
+   * galactik-tokens.css is redefined here, so the rest of the application is unaffected.
+   * `--grey-150` does not exist in Mint's grey ramp, hence the literal (#d9e2e3). */
+  --stroke-neutral-base: #d9e2e3;
+  --bg-primary-active: var(--sage-700);
+  --radius-full: 9999px;
+  --icon-2xs: 12px;
+  --icon-l: 20px;
+  --blurr-xs: 4px;
+  --blurr-sm: 8px;
+  --blurr-md: 12px;
+  --blurr-lg: 16px;
+  --blurr-xl: 24px;
+  --blurr-2xl: 40px;
+  --blurr-3xl: 64px;
+  --h3-regular: 1.14rem;
+  --scrim-strong: rgba(23, 28, 31, 0.62);
+  --shadow-search-overlay: 0px 8px 40px rgba(24, 32, 33, 0.18), 0px 2px 8px rgba(24, 32, 33, 0.08);
+  --effect-default-blur-bg: rgba(255, 255, 255, 0.3);
+  --effect-default-blur-stroke: rgba(255, 255, 255, 0.3);
+  --effect-default-blur-blur: 20px;
+
   /* Consumed by the `.tooltip` rule in styles.css, which only had hardcoded fallback values.
    * A tooltip is a surface *inverted* relative to the page, so the pair must invert together.
    * Pitfall to avoid: `--font-neutral-black` / `--font-neutral-white` mean "the black text
@@ -113,6 +139,14 @@
   --sidebar-avatar-foreground: var(--sage-900);
 
   --logo-large-url: url("../../assets/logo/logo-sinequa-white.svg");
+
+  /* Dark values of the agent gap-fillers declared in :root above (the demo's dark theme). */
+  --stroke-neutral-base: var(--sage-800);
+  --bg-primary-active: var(--sage-600);
+  --scrim-strong: rgba(0, 0, 0, 0.72);
+  --shadow-search-overlay: 0px 8px 40px rgba(0, 0, 0, 0.55), 0px 2px 8px rgba(0, 0, 0, 0.4);
+  --effect-default-blur-bg: rgba(20, 31, 35, 0.3);
+  --effect-default-blur-stroke: rgba(244, 249, 249, 0.16);
 
   --logo-small: var(--logo-dark-small, var(--logo-small-url));
   --logo-large: var(--logo-dark-large, var(--logo-large-url));

@@ -423,8 +423,8 @@
           "after": "@source \"../node_modules/@sinequa/galactik\";\n@source \"../node_modules/@sinequa/atomic-angular\";\n@source \"../node_modules/@sinequa/agent\";\n\n*,\n*::before,"
         },
         {
-          "before": "  position: relative;\n}\n\n@layer utilities {\n  /* Reserves the scrollbar's width whether it is showing or not, so content does not shift\n     sideways when a list grows past its container. Tailwind has no equivalent; this utility used\n     to live in theme.css and is still referenced (assistant.layout.ts). */\n  .scrollbar-stable {\n    scrollbar-gutter: stable;\n  }\n}\n\n@layer components {\n  /* Collapsed sidebar: the small logo turns into the expand trigger on hover. `[sidebarTrigger]` is\n     the button itself now (no separate inner button to size, unlike the old sidebar-trigger custom",
-          "after": "  position: relative;\n}\n\n@layer components {\n  /* Collapsed sidebar: the small logo turns into the expand trigger on hover. `[sidebarTrigger]` is\n     the button itself now (no separate inner button to size, unlike the old sidebar-trigger custom"
+          "before": "  position: relative;\n}\n\n@layer utilities {\n  /* Reserves the scrollbar's width whether it is showing or not, so content does not shift\n     sideways when a list grows past its container. Tailwind has no equivalent; this utility used\n     to live in theme.css and is still referenced (assistant.layout.ts). */\n  .scrollbar-stable {\n    scrollbar-gutter: stable;\n  }\n}\n\n@layer components {\n  /* The `<tooltip class=\"tooltip\">` that @sinequa/ui appends to <body> (the agent's buttons use it).",
+          "after": "  position: relative;\n}\n\n@layer components {\n  /* The `<tooltip class=\"tooltip\">` that @sinequa/ui appends to <body> (the agent's buttons use it)."
         }
       ]
     },

@@ -230,6 +230,13 @@ html.agent-theme .bg-neutral-foreground-white {
 */
 @layer agent {
   html.agent-theme {
+    /* Fond de page contre lequel la lib fond son ombre de masquage (`0 50px 0 var(--agt-page-bg)` sous le
+       compositeur épinglé) et le dégradé de la barre du haut. Non défini, elle retombe sur du blanc. Le
+       bloc de saisie étant `position: fixed`, cette ombre n'est pas coupée par l'inset de Mint et
+       déborde de 8px sur la marge sombre sous lui, en dalle blanche aux coins arrondis : transparente,
+       elle ne peint plus rien hors de l'inset. */
+    --agt-page-bg: transparent;
+
     --focus: var(--stroke-focus);
 
     --menu-bg: var(--bg-neutral-white);
@@ -251,4 +258,35 @@ html.agent-theme .bg-neutral-foreground-white {
     /* `[style.--z-menu]="'var(--z-popup)'"` sur les popups de la lib */
     --z-popup: 50;
   }
+}
+
+/*
+  ── Échelle de la démo, restreinte au sous-arbre de l'agent ──────────────────────────────────────
+  La lib a été dessinée contre une version plus ancienne de galactik que celle de Mint : mêmes noms
+  de tokens, pas les mêmes pixels (`--spacing-xl` 16px contre 24px, `--icon-2xl` 48px contre 24px…).
+  Ses `gap-(--spacing-md)` & co. (plus de 200 occurrences) rendent donc plus aérés dans Mint.
+
+  Redéfinir ces tokens sur `html.agent-theme` décalerait aussi la sidebar et la preview de Mint, qui
+  vivent sur /chat et lisent les mêmes noms. On les pose donc sur les éléments racines de la lib :
+  une déclaration sur un descendant bat toujours la valeur héritée de `:root`, sans toucher au reste.
+
+  Limite connue : une popup rendue dans un portail (hors de ces éléments) garde l'échelle de Mint.
+  La rampe `--grey-*` n'est volontairement pas reprise : Mint la lit partout ailleurs.
+*/
+html.agent-theme :is(agent-injector, agent, side-panel, share-modal, settings-modal, menu-modal) {
+  --spacing-2xs: 6px;
+  --spacing-xs: 8px;
+  --spacing-md: 12px;
+  --spacing-lg: 14px;
+  --spacing-xl: 16px;
+  --spacing-2xl: 20px;
+  --spacing-3xl: 24px;
+  --spacing-4xl: 28px;
+
+  --icon-xs: 14px;
+  --icon-xl: 24px;
+  --icon-2xl: 48px;
+
+  --size-xl: 20px;
+  --size-2xl: 24px;
 }

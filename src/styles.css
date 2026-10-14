@@ -82,6 +82,57 @@ body {
 }
 
 @layer components {
+  /* The `<tooltip class="tooltip">` that @sinequa/ui appends to <body> (the agent's buttons use it).
+     It ships no CSS of its own — the agent demo styles it in its theme.css — and this rule went
+     missing with Mint's old theme.css, so the element sat in the normal flow below the page: 21px
+     past the bottom edge of the viewport, it grew the document by 24px and a page scrollbar flashed
+     in next to the chat's on every hover. `fixed` takes it out of the flow, as in the demo. Colours
+     are the --tooltip pair of app-defaults.css, which invert together in dark mode. */
+  .tooltip {
+    position: fixed;
+    z-index: var(--z-tooltip, 100);
+    padding: 6px 8px;
+    border-radius: var(--radius-sm);
+    background-color: var(--tooltip);
+    color: var(--tooltip-foreground);
+    font-size: 14px;
+    pointer-events: none;
+  }
+
+  .tooltip::after {
+    content: "";
+    position: absolute;
+    border: 5px solid transparent;
+  }
+
+  .tooltip[data-placement^="top"]::after {
+    top: 100%;
+    left: 50%;
+    transform: translateX(-50%);
+    border-top-color: var(--tooltip);
+  }
+
+  .tooltip[data-placement^="bottom"]::after {
+    bottom: 100%;
+    left: 50%;
+    transform: translateX(-50%);
+    border-bottom-color: var(--tooltip);
+  }
+
+  .tooltip[data-placement^="left"]::after {
+    left: 100%;
+    top: 50%;
+    transform: translateY(-50%);
+    border-left-color: var(--tooltip);
+  }
+
+  .tooltip[data-placement^="right"]::after {
+    right: 100%;
+    top: 50%;
+    transform: translateY(-50%);
+    border-right-color: var(--tooltip);
+  }
+
   /* Collapsed sidebar: the small logo turns into the expand trigger on hover. `[sidebarTrigger]` is
      the button itself now (no separate inner button to size, unlike the old sidebar-trigger custom
      element), sized to fill `.logo-collapse-container` so it overlays the logo rather than sitting
