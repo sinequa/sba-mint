@@ -237,6 +237,16 @@ transloco:extract-scoped-libs` was not run.
 
 </Accordion>
 
+<Accordion title="The AI Overview shows once but does not reload when the search changes">
+
+The chat component of the overview (`src/pages/assistant/assistant.ts`) must hand the query to the library
+as a **`computed`**, bound as `[query]="_query()"`. Mint is zoneless: a plain field rewritten from an
+`effect()` never marks the view dirty, so the library never sees the new query and does not reload. The
+restored file already does it right; if you customised that file, or restored it from an earlier copy of
+the kit, check that `_query` is a `computed` and that no `effect()` reassigns it.
+
+</Accordion>
+
 <Accordion title="The chat is there but looks broken (no spacing, no colours)">
 
 The [Styles](./setup.mdx#step-4-styles) step is incomplete: the `@source` line in `src/styles.css`, or the three imports in
