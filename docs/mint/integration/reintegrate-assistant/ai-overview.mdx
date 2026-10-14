@@ -140,15 +140,16 @@ constructor:
   toggleFilters!: () => void;
 ```
 
-**8. `search-all.html` — the card inputs** (do it with the result-menu step, see the warning above). In the `row-grid` of the results list (`@else if (hasRowCount())` branch), put
+**8. `search-all.html` — the card inputs** (do it with the result-menu step, see the warning above). In the `row-feed` of the results list (`@else if (hasRowCount())` branch), put
 `allowAI` back in the `ngComponentOutlet` inputs. This is what shows "Add to the AI Overview" in each result's menu (see the
 result menu step):
 
 ```jsx
       @else if (hasRowCount()) {
-        <!-- … comment on the grid … -->
-        <row-grid
+        <!-- … comment on the feed … -->
+        <row-feed
           class="mt-4 block"
+          [busy]="query.isFetchingNextPage()"
           [items]="allRows()"
           [ariaLabel]="'searchResults' | transloco"
           [ariaRowCount]="result()?.rowCount ?? null"
@@ -161,7 +162,7 @@ result menu step):
               *ngComponentOutlet="getArticleType(article?.docformat); inputs: { article, strategy: 'replace', allowAI: allowAI() && enabledUserInput() }" // [!code ++]
             />
           </ng-template>
-        </row-grid>
+        </row-feed>
         // …
       }
 ```

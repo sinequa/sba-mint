@@ -7,7 +7,7 @@
  * judged on a scene that never opened would be a fabricated verdict.
  */
 
-import { ACTIVE_ELEMENT, CONTENT_LANGUAGE, OVERLAY_COUNT, RING_AT_FOCUS, SNAPSHOT, TABLIST_PATTERN, TEXT_SPACING } from "./rgaa-probes.mjs";
+import { ACTIVE_ELEMENT, ADVANCED_PANEL, CONTENT_LANGUAGE, OVERLAY_COUNT, RING_AT_FOCUS, SNAPSHOT, TABLIST_PATTERN, TEXT_SPACING } from "./rgaa-probes.mjs";
 import { gotoState, keyboardWalk, pressKey, runAxe, sleep, waitForSelector } from "./cdp-a11y.mjs";
 
 const MOD_SHIFT = 8;
@@ -19,8 +19,13 @@ const MOD_CTRL = 2;
  * labels are `sr-only` — a different page from the one the auditor judged. Every scene therefore
  * starts from the expanded sidebar, and says so in the report.
  */
+// galactik's sidebar marks its <aside> with data-collapsed (present = collapsed); older builds used
+// data-state on <sidebar>. The first form is read first: with only the second, the state read null
+// and the collapsed-sidebar scene was skipped.
 const sidebarState = cdp =>
-  cdp.evaluate("document.querySelector('sidebar')?.getAttribute('data-state') ?? document.querySelector('[data-state][data-collapsible]')?.getAttribute('data-state') ?? null");
+  cdp.evaluate(
+    "(() => { const a = document.querySelector('sidebar aside'); if (a) return a.hasAttribute('data-collapsed') ? 'collapsed' : 'expanded'; return document.querySelector('sidebar')?.getAttribute('data-state') ?? document.querySelector('[data-state][data-collapsible]')?.getAttribute('data-state') ?? null; })()"
+  );
 
 /**
  * Clicks the sidebar's toggle — its inner `<button>`, explicitly.
@@ -32,7 +37,10 @@ const sidebarState = cdp =>
 const clickSidebarToggle = cdp =>
   cdp.evaluate(`(() => {
     const seen = el => el.getBoundingClientRect().width > 0;
+    // button[sidebarTrigger]: Mint puts the directive on a plain button, so no sidebar-trigger element
+    // and no data-sidebar attribute exists to be found. (No backticks here: this is a template literal.)
     const trigger =
+      [...document.querySelectorAll('button[sidebarTrigger]')].find(seen) ??
       [...document.querySelectorAll('sidebar-trigger button')].find(seen) ??
       [...document.querySelectorAll('[data-sidebar=trigger] button')].find(seen) ??
       [...document.querySelectorAll('[data-sidebar=trigger]')].find(seen);
@@ -224,6 +232,92 @@ async function underViewport(cdp, { width, height }, probe) {
   }
 }
 
+/**
+ * Accessible-name labels of every visible control, for 10.4: what a reader can still operate.
+ * Compared by label rather than by node, because a control moved into a menu at a narrow width is
+ * still there — it is the label that vanishing proves lost.
+ */
+const controlsProbe = `(() => {
+  const labelOf = el => (el.getAttribute('aria-label') || el.innerText || el.getAttribute('title') || '').replace(/\\s+/g, ' ').trim();
+  const shown = el => {
+    const r = el.getBoundingClientRect();
+    const st = getComputedStyle(el);
+    return r.width > 0 && r.height > 0 && st.visibility !== 'hidden' && st.display !== 'none';
+  };
+  return [...new Set([...document.querySelectorAll('button, a[href], [role=button], [role=tab], [role=menuitem]')].filter(shown).map(labelOf).filter(Boolean))];
+})()`;
+
+/**
+ * The closed controls that open something else at a narrow width: the sidebar's drawer, a "more tabs"
+ * menu, a disclosure. 10.4 opens each one to read what it holds.
+ */
+const disclosureTriggersProbe = `(() => {
+  const labelOf = el => (el.getAttribute('aria-label') || el.innerText || el.getAttribute('title') || '').replace(/\\s+/g, ' ').trim();
+  const shown = el => {
+    const r = el.getBoundingClientRect();
+    const st = getComputedStyle(el);
+    return r.width > 0 && r.height > 0 && st.visibility !== 'hidden' && st.display !== 'none';
+  };
+  const labels = [...document.querySelectorAll('button, [role=button]')]
+    .filter(shown)
+    .filter(el => el.getAttribute('aria-expanded') === 'false' || el.hasAttribute('aria-haspopup') || el.hasAttribute('aria-controls') || el.hasAttribute('popovertarget')
+      || /barre latérale|sidebar|filtre|filter|menu|onglet|tabs|plus|more/i.test(labelOf(el)))
+    .map(labelOf)
+    .filter(label => label && !/^(fermer|close)/i.test(label));
+  return [...new Set(labels)].slice(0, 12);
+})()`;
+
+/** Text of every visible heading and disclosure summary: where an entry reappears as a section title. */
+const visibleHeadingsProbe = `(() => {
+  const shown = el => {
+    const r = el.getBoundingClientRect();
+    const st = getComputedStyle(el);
+    return r.width > 0 && r.height > 0 && st.visibility !== 'hidden' && st.display !== 'none';
+  };
+  return [...new Set([...document.querySelectorAll('h1, h2, h3, h4, h5, h6, [role=heading], summary')]
+    .filter(shown)
+    .map(el => (el.innerText || '').replace(/\\s+/g, ' ').trim())
+    .filter(Boolean))];
+})()`;
+
+/**
+ * 10.4 — a control that vanishes at 200 % is not lost if opening a trigger brings it back under the
+ * same name: the sidebar becomes a drawer, overflowing tabs move into a menu. Compared against the
+ * expanded sidebar at 100 %, the drawer's entries all read as lost, which is what the first version of
+ * this probe reported on every page.
+ *
+ * Opens each trigger found at the narrow width, reads the controls, closes it again, and returns every
+ * label seen. Run it with the narrow viewport still applied and last in its scene: it changes the page.
+ */
+async function controlsReachableByDisclosure(cdp) {
+  const seen = new Set();
+  // A tab list that stops being a tab list at a narrow width (the home widgets become stacked
+  // sections) still offers each entry, as the heading of its section: read those too.
+  for (const text of await cdp.evaluate(visibleHeadingsProbe)) seen.add(text);
+  // The sidebar's drawer goes last: it is modal, and a drawer that Escape did not close would leave
+  // every trigger visited after it inert.
+  const isSidebar = label => /barre latérale|sidebar/i.test(label);
+  const triggers = (await cdp.evaluate(disclosureTriggersProbe)).sort((a, b) => Number(isSidebar(a)) - Number(isSidebar(b)));
+  for (const label of triggers) {
+    const clicked = await cdp.evaluate(`(() => {
+      const labelOf = el => (el.getAttribute('aria-label') || el.innerText || el.getAttribute('title') || '').replace(/\\s+/g, ' ').trim();
+      const el = [...document.querySelectorAll('button, [role=button]')].find(e => labelOf(e) === ${JSON.stringify(label)} && e.getBoundingClientRect().width > 0);
+      if (!el) return false;
+      el.click();
+      return true;
+    })()`);
+    if (!clicked) continue;
+    await sleep(2200);
+    for (const found of await cdp.evaluate(controlsProbe)) seen.add(found);
+    for (const text of await cdp.evaluate(visibleHeadingsProbe)) seen.add(text);
+    await pressKey(cdp, "Escape");
+    await sleep(300);
+    await pressKey(cdp, "Escape");
+    await sleep(300);
+  }
+  return [...seen];
+}
+
 const overflowProbe = `({
   scrollWidth: document.documentElement.scrollWidth,
   clientWidth: document.documentElement.clientWidth,
@@ -235,6 +329,46 @@ const overflowProbe = `({
     .slice(0, 8)
     .map(el => el.tagName.toLowerCase() + (typeof el.className === 'string' && el.className.trim() ? '.' + el.className.trim().split(/\\s+/).slice(0, 2).join('.') : ''))
 })`;
+
+/**
+ * 12.3 — the sidebar's destinations and the site map's tree, read the same way so they can be compared.
+ * The label is the visible one: a trailing parenthesis ("(nouvelle fenêtre)") is the new-window
+ * announcement, not part of the name.
+ */
+const SIDEBAR_ENTRIES_PROBE = `(() => {
+  const clean = el => (el ? el.innerText : '').split(/\\s+/).join(' ').replace(/ ?\\([^)]*\\)$/, '').trim();
+  return [...document.querySelectorAll('app-sidebar [sidebaritem]')].map(el => {
+    const href = el.getAttribute('href');
+    const popover = el.hasAttribute('popovertarget');
+    return {
+      label: clean(el.querySelector('[sidebaritemlabel]') || el),
+      href,
+      popover,
+      // A widget row owns the link to its own page right after its button; the alerts popover has none.
+      widget: (href || '').includes('/widgets/') || (popover && !!(el.nextElementSibling && el.nextElementSibling.matches('a[href*="/widgets/"]')))
+    };
+  });
+})()`;
+
+const SITEMAP_PROBE = `(() => {
+  const clean = el => (el ? el.innerText : '').split(/\\s+/).join(' ').replace(/ ?\\([^)]*\\)$/, '').trim();
+  const nav = document.querySelector('app-sitemap nav');
+  if (!nav) return null;
+  const walk = ul => [...ul.children].map(li => {
+    const a = li.querySelector(':scope > a');
+    const sub = li.querySelector(':scope > ul');
+    return {
+      label: clean(a),
+      href: a && a.getAttribute('href'),
+      newWindow: !!a && a.target === '_blank',
+      announced: !!a && /\\([^)]*\\)\\s*$/.test(a.innerText.trim()),
+      icon: !!a && !!a.querySelector('svg'),
+      children: sub ? walk(sub) : []
+    };
+  });
+  const root = nav.querySelector('ul');
+  return { tree: root ? walk(root) : [], headings: nav.querySelectorAll('h1, h2, h3, h4, h5, h6').length };
+})()`;
 
 export const SCENES = [
   {
@@ -288,8 +422,30 @@ export const SCENES = [
   },
 
   {
-    id: "layout-stress",
+    id: "sitemap",
     routes: ["/home", "/search"],
+    /*
+     * 12.3 — is the site map the sidebar's double?
+     *
+     * The sidebar is read first, expanded, on the route under test; the site map is then opened by
+     * the router (a hash change keeps the session) and read the same way. What is compared is what
+     * the auditor named: the same label for the same entry, in the same order, the widgets under
+     * "Search" (the sidebar shows them only there), and no heading of a group of its own.
+     */
+    async measure(cdp) {
+      await expandSidebar(cdp);
+      const sidebarEntries = await cdp.evaluate(SIDEBAR_ENTRIES_PROBE);
+      await cdp.evaluate("location.hash = '#/sitemap', 1");
+      if (!(await waitForSelector(cdp, "app-sitemap nav a", 8000))) return { reached: false, why: "la page « plan du site » (#/sitemap) ne s'affiche pas", sidebarEntries };
+      await sleep(300);
+      const sitemap = await cdp.evaluate(SITEMAP_PROBE);
+      return sitemap ? { reached: true, sidebarEntries, sitemap } : { reached: false, why: "aucun <nav> dans la page plan du site", sidebarEntries };
+    }
+  },
+
+  {
+    id: "layout-stress",
+    routes: ["/home", "/search", "/chat/new"],
     actions: [],
     // Every probe here mutates the page or the viewport, so the scene is visited on its own and
     // each measurement restores what it changed before the next one runs.
@@ -306,6 +462,12 @@ export const SCENES = [
         }, 700));
       })()`);
 
+      // 10.4: browser zoom to 200 % is a 640 px viewport on a 1280 px screen. Font-size alone keeps
+      // the desktop layout, so it cannot prove a control disappears behind a breakpoint.
+      const controls100 = await cdp.evaluate(controlsProbe);
+      const controls200 = await underViewport(cdp, { width: 640, height: 800 }, () => cdp.evaluate(controlsProbe));
+      const zoomControls = { before: controls100.length, after: controls200.length, lost: controls100.filter(label => !controls200.includes(label)), before100: controls100, after200: controls200, reachable: [] };
+
       // 10.2 / 10.3: with the stylesheets off, the informative content must still be there and
       // still make sense in source order.
       const noCss = await cdp.evaluate(`(() => {
@@ -318,6 +480,17 @@ export const SCENES = [
             visibleTextLength: body.innerText.replace(/\\s+/g, ' ').trim().length,
             firstWords: body.innerText.replace(/\\s+/g, ' ').trim().slice(0, 200),
             headings: [...document.querySelectorAll('h1,h2,h3')].map(h => (h.textContent || '').trim().slice(0, 50)).filter(Boolean),
+            // 10.2: a control whose only label is an aria-label or an icon loses every visual
+            // clue once the stylesheets are off — sr-only text, by contrast, becomes visible.
+            iconOnlyControls: [...document.querySelectorAll('button, a[href], [role=button]')]
+              .filter(el => {
+                const r = el.getBoundingClientRect();
+                // A control inside a closed <details> is not shown, whatever its stale box says.
+                const closed = el.closest('details:not([open])');
+                if (closed && !closed.querySelector(':scope > summary')?.contains(el)) return false;
+                return r.width > 0 && r.height > 0 && !(el.innerText || '').trim() && !el.querySelector('img[alt]:not([alt=""])');
+              })
+              .map(el => (el.getAttribute('aria-label') || el.getAttribute('title') || '(sans nom)').trim().slice(0, 50)),
             images: document.querySelectorAll('img').length,
             // Content that only exists as a CSS background or a CSS \`content\` disappears here.
             imagesWithoutSrc: [...document.querySelectorAll('img')].filter(i => !i.getAttribute('src')).length
@@ -347,7 +520,13 @@ export const SCENES = [
         return locks.slice(0, 10);
       })()`);
 
-      return { textSpacing, zoom200, noCss, reflow320, height256, landscape, portrait, orientationLocks };
+      // Last, because it opens menus and drawers: a control that left the page at 200 % is only lost if
+      // no trigger brings it back (see controlsReachableByDisclosure).
+      if (zoomControls.lost.length) {
+        zoomControls.reachable = await underViewport(cdp, { width: 640, height: 800 }, () => controlsReachableByDisclosure(cdp));
+      }
+
+      return { textSpacing, zoom200, zoomControls, noCss, reflow320, height256, landscape, portrait, orientationLocks };
     }
   },
 
@@ -378,6 +557,39 @@ export const SCENES = [
       const afterTab = await cdp.evaluate(OVERLAY_COUNT);
 
       return { reached: true, opened, snapshot, afterEscape, focusAfterEscape, reopened, afterTab };
+    }
+  },
+
+  {
+    id: "advanced-search",
+    routes: ["/home", "/search"],
+    // 8.7 / 11.1 / 9.1: the advanced-search panel. It opens from the button at the foot of the suggestions
+    // list (general.features.advancedSearch), so the list is opened first, by a real focus. A panel that
+    // cannot be opened is reported with its reason: never a conformity by default.
+    async measure(cdp) {
+      // Typed with real key events: a click or a script focus is not what opens the list (the page
+      // ignores a programmatic focus), and the list is where the button lives.
+      const focused = await typeInto(cdp, SEARCH_INPUT, "si");
+      if (!focused) return { reached: false, why: "champ de recherche introuvable" };
+      await sleep(1500);
+      const clicked = await cdp.evaluate(`(() => {
+        const button = [...document.querySelectorAll('button')].find(b => b.querySelector('sliders-icon') && b.getBoundingClientRect().width > 0);
+        if (!button) return false;
+        button.click();
+        return true;
+      })()`);
+      if (!clicked) {
+        return { reached: false, why: "aucun bouton « recherche avancée » dans la liste de suggestions (general.features.advancedSearch absent ou désactivé sur ce backend)" };
+      }
+      const opened = await waitForSelector(cdp, "advanced-filters-body", 8000);
+      if (!opened) return { reached: false, why: "le bouton a été activé mais le panneau « advanced-filters » ne s'est pas rendu" };
+      await sleep(1500);
+      const panel = await cdp.evaluate(ADVANCED_PANEL);
+      const snapshot = await cdp.evaluate(SNAPSHOT);
+      // Leave the page as found: the next scene must not start behind a modal.
+      await pressKey(cdp, "Escape");
+      await sleep(600);
+      return { reached: true, panel, snapshot };
     }
   },
 
@@ -424,6 +636,34 @@ export const SCENES = [
     // 11.1 / 11.5 / 3.3: the checkbox lists of the filters, where the audit found no labels and
     // no grouping.
     async measure(cdp) {
+      // Every facet of the bar, one after the other. Opening only the first one (Date) made 11.5 read
+      // "conformant" on four radio buttons while the audit's question was about the lists of checkboxes
+      // of sources, authors and sizes. Each is opened, measured, then closed by the same button: Escape
+      // left the previous popover up, and the next snapshot then described the wrong facet.
+      const facetCount = await cdp.evaluate("document.querySelectorAll('filters-bar filterbutton button').length");
+      if (facetCount) {
+        const openCount = "document.querySelectorAll('[popover]:popover-open').length";
+        const pressFacet = index => cdp.evaluate("document.querySelectorAll('filters-bar filterbutton button')[" + index + "].click(); 1");
+        const snapshots = [];
+        const unopened = [];
+        for (let i = 0; i < facetCount; i++) {
+          const name = await cdp.evaluate("(document.querySelectorAll('filters-bar filterbutton button')[" + i + "].textContent || '').replace(/\\s+/g, ' ').trim()");
+          await pressFacet(i);
+          for (let t = 0; t < 20 && (await cdp.evaluate(openCount)) < 1; t++) await sleep(250);
+          if (!(await cdp.evaluate(openCount))) {
+            unopened.push(name);
+            continue;
+          }
+          await sleep(900);
+          snapshots.push({ name, snapshot: await cdp.evaluate(SNAPSHOT) });
+          await pressFacet(i);
+          for (let t = 0; t < 20 && (await cdp.evaluate(openCount)) > 0; t++) await sleep(250);
+          await sleep(300);
+        }
+        if (!snapshots.length) return { reached: false, why: "aucune facette ne s'ouvre (" + unopened.join(", ") + ")" };
+        return { reached: true, trigger: "filters-bar filterbutton button", snapshot: snapshots[0].snapshot, snapshots, unopened };
+      }
+
       const candidates = [
         "filters-bar filterbutton button",
         "filters-bar button[popovertarget]",

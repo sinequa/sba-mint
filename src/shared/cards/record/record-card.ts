@@ -19,7 +19,7 @@ import {
   SourceComponent,
   TranslocoDateImpurePipe
 } from "@sinequa/atomic-angular";
-import { ButtonComponent, CalendarDayIcon, EyeIcon, SquareCheckBigIcon, SquareIcon, TagComponent, UserIcon } from "@sinequa/galactik";
+import { ButtonComponent, CalendarDayIcon, EyeIcon, SquareCheckBigIcon, SquareIcon, TagComponent, TooltipDirective, UserIcon } from "@sinequa/galactik";
 import { cn } from "cn";
 
 import { CardMenuComponent } from "../card-menu";
@@ -61,6 +61,7 @@ export const RECORD_CARD_SELECTOR = "record-card, slide-card";
     MetadataComponent,
     CardMenuComponent,
     ButtonComponent,
+    TooltipDirective,
     EyeIcon,
     SquareCheckBigIcon,
     SquareIcon,

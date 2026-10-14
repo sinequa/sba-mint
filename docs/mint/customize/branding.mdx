@@ -23,6 +23,43 @@ spacing, fonts and the sidebar come from the stylesheets, and need a rebuild.
 Those values are written onto `<html>` as custom properties at startup, and the stylesheets read them
 through built-in fallbacks. Three sizes, two themes, plus the alt text.
 
+### The text of the logos
+
+The company logo is drawn in two places — the sidebar and the home page — and it is **one piece of
+information, so it carries one name**. Both images expose the same accessible name, written as `alt` and
+as `aria-label`:
+
+1. **`logo.alt`** from the `general` JSON above, when it is set, used as it is. This is the way to
+   rename the logo for a client, without a rebuild.
+2. Otherwise **`general.name`**, phrased as `Logo <name>` (`Logo Acme Knowledge`) through the
+   `logoAltNamed` translation, so that the image reads as a logo and not as a bare brand name. It is the
+   same fallback the library applies to `--logo-alt-text`.
+3. Otherwise the **`logoAlt` translation**, plain `Logo`.
+
+A deployment that ships its own translation files can change the wording of 2 and 3, per language: both
+keys are in the application's own root files — see [Translations](./translations.mdx).
+
+Where the JSON becomes a custom property: `ApplicationService.setGeneralApp()` in
+`@sinequa/atomic-angular` (`services/application.service.ts`) writes `--logo-alt-text` from
+`general.logo.alt`, or else `general.name`. Mint no longer reads that property: it reads the same two
+values from the store, because a text after the slash of a CSS `content` overrides `aria-label`.
+
+Set `logo.alt` to the name of the client's brand (`"Acme"`) when `name` is a product title that does not
+read well after "Logo"; avoid describing the image ("blue square with a flame").
+
+The small logo shown when the sidebar is collapsed is **decorative** (`aria-hidden`): its name is
+carried by the large logo of the expanded state, and the button that expands the sidebar is the
+informative element there. It takes no text.
+
+<Callout type="info" title="The text lives in the template, not in the CSS">
+
+Do not put an alternative after the slash of a `content` declaration (`content: url(…) / "text"`) to name
+a logo. That text replaces the element and **overrides `aria-label`**, so both images used to be announced
+as the bare name `Sinequa` whatever their `alt` said. The `content` rules of the logos now carry the
+picture only.
+
+</Callout>
+
 `name` does **not** appear in the interface. It is the prefix of the browser title —
 `Acme Knowledge - Search` — applied by each page layout. Without it the title is the page name alone,
 `Search`; the static title in `index.html` only survives until the first page sets one.
@@ -32,9 +69,9 @@ through built-in fallbacks. Three sizes, two themes, plus the alt text.
 Each of the six **logo URLs** is written only when its key is non-empty, so setting one to `""` leaves
 the built-in Sinequa fallback in place rather than removing it. To hide a logo you need CSS, not the JSON.
 
-`--logo-alt-text` does **not** get that guard: it is written unconditionally, as `alt` or else `name`. So
-a `general` object with neither leaves the accessible name of the logo as an empty string — or, worse, as
-the literal `undefined`.
+`--logo-alt-text` does **not** get that guard: it is written unconditionally, as `alt` or else `name`. It
+is no longer what names the logos (see above), so a `general` object with neither `alt` nor `name` can
+only leave this custom property as the literal `undefined`, which nothing in Mint reads.
 
 </Callout>
 
@@ -97,13 +134,12 @@ comments. See [Theming](../core/theming.mdx).
 
 </Accordion>
 
-<Accordion title="The sidebar logo has two different alt texts">
+<Accordion title="A logo is announced as «&nbsp;Sinequa&nbsp;» whatever its alt says">
 
-The JSON's `alt` becomes a custom property that the CSS `content` uses, and the sidebar's `<img>` also
-carries a hardcoded `alt` attribute. Both exist; which one a screen reader announces has not been
-verified.
-
-If the accessible name matters, set it in the template rather than relying on the JSON.
+The `content` property of the image holds an alternative text (`content: url(…) / "Sinequa"`). That
+text replaces the element, and it beats `alt` and `aria-label` in the accessible name. Remove the
+`/ "…"` part from the logo's `content` and let the template's `alt` / `aria-label` speak — they come
+from `logo.alt`, then `general.name`, then the `logoAlt` translation.
 
 </Accordion>
 

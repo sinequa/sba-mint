@@ -13,7 +13,7 @@
           #lb="ngListbox"
           focusMode="activedescendant"
           id="search-suggestions"
-          class="max-h-80 scroll-pt-8 overflow-auto overscroll-contain bg-(--bg-neutral-white) py-(--spacing-3xs) text-(--font-primary-base)"
+          class="max-h-80 scroll-pt-8 overflow-auto overscroll-contain bg-(--bg-neutral-white) py-(--spacing-3xs) text-(--font-primary-base) focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-(--stroke-focus)"
           [attr.aria-label]="'autocomplete.suggestions' | transloco"
           [activeDescendant]="lb.activeDescendant()"
           (valueChange)="onListboxValueChange($event)">

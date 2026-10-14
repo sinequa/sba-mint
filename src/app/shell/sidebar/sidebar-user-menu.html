@@ -2,7 +2,8 @@
   type="button"
   sidebarItem
   [menuTrigger]="userMenu"
-  [title]="isCollapsed() ? (ariaLabel() ?? '') : ''"
+  [tooltip]="isCollapsed() ? (ariaLabel() ?? '') : ''"
+  tooltipPosition="right"
   class="rounded-(--radius-sm)"
   [attr.aria-label]="ariaLabel()">
   <ng-content />
@@ -153,7 +154,9 @@
 
     <MenuItem value="about-sinequa">
       <img class="dialog-item-icon" src="assets/logo/logo-small.svg" alt="sinequa logo" />
-      <span class="label">{{ "userMenu.aboutSinequa" | transloco }}</span>
+      <span class="label"
+        >{{ "userMenu.aboutSinequa" | transloco }} <span class="sr-only">{{ "opensInNewWindow" | transloco }}</span></span
+      >
       <arrow-up-right-from-square-icon class="arrow size-(--icon-xs)" />
     </MenuItem>
 

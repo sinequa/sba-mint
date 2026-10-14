@@ -121,8 +121,11 @@
     "preview": "Preview"
   },
   "skipToContent": "Skip to main content",
+  "logoAlt": "Logo",
+  "logoAltNamed": "Logo {name}",
   "navigation": "Main navigation",
-  "toggleDocumentSelection": "Toggle document selection",
+  "navigationGroup": "Navigation",
+  "selectDocument": "Select {{title}}",
   "homeWidgetTabs": "Home page widget list",
   "msg#sort": {
     "date": "Date",

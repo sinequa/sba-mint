@@ -67,8 +67,10 @@ initialisation. `src/styles/app-defaults.css` declares the built-in fallbacks th
 
 Two consequences: the client's logos **never appear on the login page or the error page**, because
 initialisation has not completed there; and `--logo-alt-text` is written unconditionally, so with a
-`general` object that has neither `logo.alt` nor `name`, the accessible name of the logo becomes the
-string `undefined`.
+`general` object that has neither `logo.alt` nor `name` it is the string `undefined`. Mint does not read
+it any more: the logos are named in the templates, from `logo.alt`, then `general.name`, then the `logoAlt` translation (see
+[Branding](../customize/branding.mdx)), because a text after the slash of a CSS `content` overrides
+`aria-label`.
 
 <Callout type="warn" title="The library's theme engine is not Mint's mechanism">
 

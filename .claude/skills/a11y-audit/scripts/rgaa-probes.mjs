@@ -252,7 +252,7 @@ export const SNAPSHOT = `(() => {
     // état du panneau, et celui qui est masqué vient en premier. Tant que les deux s'annonçaient
     // « Toggle Sidebar » l'imprécision ne se voyait pas ; dès que chacun a porté le verbe de son
     // état, la preuve s'est mise à dire « Ouvrir la barre latérale » à propos d'un panneau ouvert.
-    const candidates = [...document.querySelectorAll('sidebar-trigger button, sidebar-trigger, [data-sidebar=trigger]')];
+    const candidates = [...document.querySelectorAll('button[sidebarTrigger], sidebar-trigger button, sidebar-trigger, [data-sidebar=trigger]')];
     const el = candidates.find(node => visible(node)) ?? candidates[0];
     if (!el) return null;
     const button = el.matches('button') ? el : el.querySelector('button') ?? el;
@@ -263,7 +263,7 @@ export const SNAPSHOT = `(() => {
       expanded: button.getAttribute('aria-expanded'),
       controls: button.getAttribute('aria-controls'),
       pressed: button.getAttribute('aria-pressed'),
-      sidebarState: document.querySelector('[data-state][data-collapsible], [data-sidebar]')?.getAttribute('data-state') ?? null,
+      sidebarState: (document.querySelector('sidebar aside') ? (document.querySelector('sidebar aside').hasAttribute('data-collapsed') ? 'collapsed' : 'expanded') : null) ?? document.querySelector('[data-state][data-collapsible], [data-sidebar]')?.getAttribute('data-state') ?? null,
       path: path(button)
     };
   })();
@@ -324,7 +324,16 @@ export const SNAPSHOT = `(() => {
   // different statement from "the scene never reached one".
   const listLike = [...document.querySelectorAll('[role=listbox],[role=grid],[role=tree],[role=table]')]
     .slice(0, 20)
-    .map(el => ({ tag: el.tagName.toLowerCase(), role: el.getAttribute('role'), label: el.getAttribute('aria-label'), visible: visible(el), path: path(el) }));
+    .map(el => ({
+      tag: el.tagName.toLowerCase(),
+      role: el.getAttribute('role'),
+      label: el.getAttribute('aria-label'),
+      // 5.3: a role="grid" with no header is not a data table, it is a layout laid out in cells.
+      headers: el.querySelectorAll('[role=columnheader],[role=rowheader],th').length,
+      cells: el.querySelectorAll('[role=gridcell],[role=cell],td').length,
+      visible: visible(el),
+      path: path(el)
+    }));
 
   // ---- 10.1 : presentation attributes
   const allowed = ${PRESENTATION_ATTRS};
@@ -432,6 +441,40 @@ export const SNAPSHOT = `(() => {
       if (group) entry.groupLabel = groupNameOf(group);
     }
     return [...byParent.values()].filter(set => set.count >= 2);
+  })();
+
+  // ---- 11.5 : every open facet, one by one.
+  //
+  // controlSets above only sees the inputs a user can reach. A facet whose rows are options of a named
+  // listbox/tree, with an \`inert aria-hidden\` checkbox as ornament, therefore produces no set at all and
+  // was neither judged nor reported as unseen. This reads the container itself: its role and name, what
+  // its rows are, whether the boxes are exposed, and the "select all" control that sits beside it.
+  const facetPanels = (() => {
+    const scopes = [...document.querySelectorAll('[popover]:popover-open, aside-filters')].filter(visible);
+    const panels = [];
+    for (const scope of scopes) {
+      for (const group of scope.querySelectorAll('[role=listbox],[role=tree],fieldset,[role=group],[role=radiogroup]')) {
+        if (!visible(group) || hiddenFromAt(group)) continue;
+        const boxes = [...group.querySelectorAll('input[type=checkbox],input[type=radio],[role=checkbox],[role=radio]')];
+        const exposed = boxes.filter(box => !hiddenFromAt(box));
+        const selectAll = [...scope.querySelectorAll('input[type=checkbox],[role=checkbox]')].find(box => !group.contains(box) && !hiddenFromAt(box));
+        panels.push({
+          scope: scope.tagName.toLowerCase() + (scope.id ? '#' + scope.id : ''),
+          tag: group.tagName.toLowerCase(),
+          role: group.getAttribute('role'),
+          name: groupNameOf(group),
+          multiselectable: group.getAttribute('aria-multiselectable'),
+          options: group.querySelectorAll('[role=option],[role=treeitem]').length || group.querySelectorAll('li,label').length,
+          optionRole: group.querySelector('[role=option],[role=treeitem]')?.getAttribute('role') ?? null,
+          boxes: boxes.length,
+          exposedBoxes: exposed.length,
+          unnamedExposedBoxes: exposed.filter(box => !accName(box)).length,
+          selectAll: selectAll ? { name: accName(selectAll) || null, checked: selectAll.getAttribute('aria-checked') ?? (selectAll.checked ? 'true' : 'false') } : null,
+          path: path(group)
+        });
+      }
+    }
+    return panels;
   })();
 
   // ---- 11.9 : button wording
@@ -710,7 +753,7 @@ export const SNAPSHOT = `(() => {
   return {
     meta, headings, landmarks, images, cssBackgroundImages, exposedSvgs, svgTotal: svgs.length, witnesses,
     links, fakeInteractive, sidebarToggle, tabs, navItems, lists, listLike, presentationAttrs, inlineStyleCount,
-    fields, controlSets, buttons: buttons.slice(0, 60), namelessButtons, suspiciousP, emptyStructural,
+    fields, controlSets, facetPanels, buttons: buttons.slice(0, 60), namelessButtons, suspiciousP, emptyStructural,
     skipLinks, firstFocusables, positiveTabindex, zones, mainContent, liveRegions, hiddenButExposed, hiddenButExposedSkipped, nonTextContrast, colourPairing,
     counts: { elements: document.getElementsByTagName('*').length }
   };
@@ -861,6 +904,89 @@ export const RING_AT_FOCUS = `(() => {
     // A UA ring cannot be given a number, but it is an indicator all the same.
     ringUnmeasurable: ringStyle === 'auto',
     hasRing: !!ringOwner
+  };
+})()`;
+
+/**
+ * RGAA 8.7 / 9.1 — the advanced-search panel, once open.
+ *
+ * Reads every visible text of the panel (own text nodes, placeholders, aria-labels, titles) and sorts it
+ * against the translation bundles the application ships, root and scoped, in each language:
+ *   - `foreign`: belongs to ANOTHER language's bundle and not to the declared one, and nothing marks it
+ *     with a `lang` — an untranslated string, the defect of the criterion;
+ *   - `marked`: sits under a `lang` other than the page's, which is how RGAA 8.7 wants a foreign
+ *     passage to be declared;
+ *   - `unmatched`: in no bundle at all — an index column name, an indexed value, a proper noun. Listed
+ *     so that it is said, never charged.
+ * Also returns the headings of the panel, for 9.1.
+ */
+export const ADVANCED_PANEL = `(async () => {
+  ${HELPERS}
+  const declared = (document.documentElement.getAttribute('lang') ?? '').toLowerCase().split('-')[0];
+  const panel = [...document.querySelectorAll('dialog[open], [role=dialog]')].find(d => d.querySelector('advanced-filters, advanced-filters-body'));
+  if (!panel) return { found: false, declared };
+
+  const flatten = (node, into) => {
+    for (const value of Object.values(node ?? {})) {
+      if (typeof value === 'string') into.add(value.trim().toLowerCase());
+      else if (value && typeof value === 'object') flatten(value, into);
+    }
+    return into;
+  };
+  const bundles = {};
+  for (const lang of ['en', 'fr', 'de']) {
+    const set = new Set();
+    for (const scope of ['', 'drawers/', 'filters/', 'search-input/', 'labels/']) {
+      try {
+        const response = await fetch('assets/i18n/' + scope + lang + '.json');
+        if (response.ok) flatten(await response.json(), set);
+      } catch { /* a missing scope is simply not a candidate */ }
+    }
+    bundles[lang] = set;
+  }
+
+  const seen = new Map();
+  const note = (el, value, where) => {
+    const label = (value || '').replace(/\\s+/g, ' ').trim();
+    if (label.length < 2 || /^[0-9 .,:;"'()-]+$/.test(label)) return;
+    const own = el.closest('[lang]:not(html)');
+    const key = label.toLowerCase() + '|' + (own?.getAttribute('lang') ?? '');
+    if (seen.has(key)) return;
+    seen.set(key, { label, where, lang: own?.getAttribute('lang')?.toLowerCase().split('-')[0] ?? null });
+  };
+  for (const el of panel.querySelectorAll('*')) {
+    if (!visible(el) && !srOnly(el)) continue;
+    const own = [...el.childNodes].filter(n => n.nodeType === 3).map(n => n.textContent).join(' ');
+    note(el, own, 'texte');
+    for (const attr of ['placeholder', 'aria-label', 'title']) if (el.getAttribute(attr)) note(el, el.getAttribute(attr), attr);
+  }
+
+  const foreign = [];
+  const marked = [];
+  const unmatched = [];
+  for (const entry of seen.values()) {
+    const key = entry.label.toLowerCase();
+    const inDeclared = !!bundles[declared]?.has(key);
+    const others = Object.entries(bundles).filter(([lang, set]) => lang !== declared && set.has(key)).map(([lang]) => lang);
+    if (entry.lang && entry.lang !== declared) marked.push({ label: entry.label, lang: entry.lang, where: entry.where });
+    else if (!inDeclared && others.length) foreign.push({ label: entry.label, inBundles: others, where: entry.where });
+    else if (!inDeclared) unmatched.push({ label: entry.label, where: entry.where });
+  }
+
+  return {
+    found: true,
+    declared,
+    bundlesFound: Object.entries(bundles).filter(([, set]) => set.size).map(([lang]) => lang),
+    texts: seen.size,
+    foreign: foreign.slice(0, 15),
+    marked: marked.slice(0, 15),
+    unmatched: unmatched.slice(0, 15),
+    unmatchedCount: unmatched.length,
+    headings: [...panel.querySelectorAll('h1,h2,h3,h4,h5,h6,[role=heading]')].filter(visible).map(h => ({
+      level: Number(h.tagName.slice(1)) || Number(h.getAttribute('aria-level')) || null,
+      text: text(h).slice(0, 60)
+    })),
+    labelFor: [...panel.querySelectorAll('label[for]')].filter(visible).map(l => ({ text: text(l).slice(0, 40), forId: l.getAttribute('for'), target: !!document.getElementById(l.getAttribute('for')) }))
   };
 })()`;
 

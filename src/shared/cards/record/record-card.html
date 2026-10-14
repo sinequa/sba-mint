@@ -47,7 +47,7 @@
           type="checkbox"
           [checked]="checked()"
           [attr.tabindex]="controlTabIndex()"
-          [attr.aria-label]="'toggleDocumentSelection' | transloco"
+          [attr.aria-label]="'selectDocument' | transloco: { title: plainTitle() }"
           (change)="onMultiSelectToggle($event)" />
         <!-- Icon sizes as a font size, not a box: `source` renders a FontAwesome glyph laid out with
              `display: contents`, so only `font-size` reaches it — measured at 18px, the value
@@ -108,9 +108,14 @@
             [iconOnly]="true"
             [attr.tabindex]="controlTabIndex()"
             class="invisible shrink-0 group-focus-within/article:visible group-hover/article:visible [@media(hover:none)]:visible"
-            [attr.aria-label]="'openPreview' | transloco"
+            [tooltip]="'openPreview' | transloco"
+            aria-haspopup="dialog"
+            aria-controls="preview-panel"
+            [attr.aria-expanded]="selected()"
             (click)="openPreview($event)">
             <eye-icon />
+            <!-- real text, not only an aria-label: the name must survive without CSS (RGAA 10.2) -->
+            <span class="sr-only">{{ "openPreview" | transloco }}</span>
           </button>
 
           <!-- card context-menu -->

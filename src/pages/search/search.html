@@ -1,6 +1,8 @@
 <div class="relative w-full">
   <form [formGroup]="form">
     @let placeholder = "searchInput.placeholder" | transloco;
+    @let clearLabel = "searchInput.clearSearch" | transloco;
+    @let sendLabel = "searchInput.sendSearch" | transloco;
     <!-- galactik SearchBar: the pill, the leading magnifier, the clear button and
          the send button all come from the component (`searchBarVariants`). Only
          the app-specific actions below are projected: unmarked content lands
@@ -31,6 +33,8 @@
          sans rôle, où ARIA interdit l'attribut — il y était ignoré, et le champ n'avait pour tout
          nom accessible que son placeholder. L'entrée le pose sur l'`<input>` interne. */
       [ariaLabel]="placeholder"
+      [clearLabel]="clearLabel"
+      [sendLabel]="sendLabel"
       [value]="searchInputText()"
       (valueChange)="onValueChange($event)"
       (search)="onSearchText($event)">

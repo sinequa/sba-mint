@@ -17,6 +17,7 @@ import {
   signIn
 } from "@sinequa/atomic-angular";
 import { injectPageZones } from "@core/composables/page-zones";
+import { injectLogoAlt } from "@core/composables/inject-logo-alt";
 import { injectTabletBreakpoint } from "@core/composables/inject-tablet-breakpoint";
 
 @Component({
@@ -25,17 +26,21 @@ import { injectTabletBreakpoint } from "@core/composables/inject-tablet-breakpoi
     <page-zone-skip-links [zones]="zones.available()" (jump)="zones.focus($event.id, $event.event)" />
     <div>
       <header>
-        <!-- Le <h1> est visuellement porté par le logo, mais la page n'exposait aucun titre : la
-             navigation par en-têtes, premier réflexe au lecteur d'écran, ne renvoyait rien. -->
+        <!-- The <h1> is visually carried by the logo, but the page exposed no heading: navigating
+             by headings, a screen reader user's first reflex, returned nothing. -->
         @if (pageTitle(); as title) {
           <h1 class="sr-only">{{ title }}</h1>
         }
-        <!-- Pas d'attribut alt ici : l'image vient de la propriété CSS content, dont la partie
-             après le slash est le texte alternatif — il écrase l'attribut HTML, qui donnait donc
-             une seconde alternative, divergente et morte. Le nom exposé vient de --logo-alt-text,
-             alimenté par la configuration de l'application.
-             fetchpriority="high" sans loading="lazy" : les deux se contredisaient. -->
-        <img fetchpriority="high" class="mx-auto mt-auto mb-8 w-64 content-[var(--logo-large)/var(--logo-alt-text)] md:mb-16" alt="" />
+        <!-- Same name as the sidebar logo (injectLogoAlt): it is the same information. alt and
+             aria-label carry the text, and the CSS content property carries none: an alternative
+             text after the slash (content: url() / "text") replaces the element and overrides aria-label,
+             so the image was exposed under "Sinequa" alone.
+             fetchpriority="high" without loading="lazy": the two contradicted each other. -->
+        <img
+          fetchpriority="high"
+          class="mx-auto mt-auto mb-8 w-64 content-(--logo-large) md:mb-16"
+          [alt]="logoAlt()"
+          [attr.aria-label]="logoAlt()" />
       </header>
       <div class="mx-auto w-full sm:max-w-3xl lg:max-w-4xl xl:max-w-5xl">
         <div class="mx-2 flex flex-col gap-16">
@@ -79,6 +84,7 @@ import { injectTabletBreakpoint } from "@core/composables/inject-tablet-breakpoi
 })
 export class HomeComponent {
   protected readonly tabletBreakpoint = injectTabletBreakpoint();
+  protected readonly logoAlt = injectLogoAlt();
   readonly injector = inject(Injector);
   private readonly client = injectAtomicClient();
   readonly appStore = inject(AppStore);
@@ -90,7 +96,7 @@ export class HomeComponent {
   // Translated tab title via the service's selectTranslate — NOT the translateSignal helper, which
   // auto-injects any active provideTranslocoScope and would resolve the key in the wrong namespace.
   // selectTranslate waits for the async file (no raw-key flash) and re-emits on language change.
-  // `protected` : sert aussi de <h1> visuellement masqué dans le template.
+  // `protected`: also serves as the visually hidden <h1> in the template.
   protected readonly pageTitle = toSignal(this.transloco.selectTranslate("pageTitle.home"));
 
   /**

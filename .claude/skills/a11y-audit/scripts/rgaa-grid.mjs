@@ -1,15 +1,19 @@
 /**
  * The external RGAA 4 audit grid, as data.
  *
- * Transcribed from `sinequa-plateforme__rgaa4-grille-audit.xlsx` (tabs `P01 - Home` and
- * `P02 - Search`, columns B/C/E/G), so a re-verification run does not depend on the spreadsheet
- * being present — and so the reference itself stays diffable.
+ * Transcribed from `SINEQUA-PLATEFORME__rgaa4-grille-audit-09-2026.xlsx` — the second pass of the
+ * external audit (September 2026), which replaces the August one. Tabs `P01 - Accueil`,
+ * `P02 - Rechercher` and `P03 - Agent`, columns B/C/E/G (criterion, WCAG level, status, requested
+ * change), so a re-verification run does not depend on the spreadsheet being present — and so the
+ * reference itself stays diffable.
  *
- * Only the rows the audit actually judged are listed: the 54 `NA` rows per page are out of scope,
- * as is the `P03 - Agent` tab (not reachable against a local backend).
+ * Only the rows the audit actually judged are listed (`C`, `NC`, and `NT` = not tested by the
+ * auditor): the `NA` rows are out of scope, as is the `P04 - Aide` tab (the help site is not Mint).
+ * The row count therefore differs per page — it is the count of rows, not a constant.
  *
- * `ask` is the correction the auditor asked for, condensed. It is what a re-verification has to
- * prove, criterion by criterion — not our own idea of what the criterion means.
+ * `ask` is the correction the auditor asked for, condensed, **per page**: the same criterion is
+ * rarely reported with the same offenders on two pages. It is what a re-verification has to prove,
+ * criterion by criterion — not our own idea of what the criterion means.
  */
 
 /** RGAA thematic families, keyed by the criterion's leading number. */
@@ -35,55 +39,76 @@ export const topicOf = criterion => TOPICS[Number(criterion.split(".")[0])] ?? "
  * Where the auditor's ask stands now, when what the measurement finds is no longer what was asked
  * about.
  *
- * Kept separate from `ASK`, which stays verbatim: the auditor's sentence is the reference this whole
+ * Empty since the September audit rewrote every ask: nothing in it predates the current wording. Kept
+ * separate from `ASK`, which stays verbatim: the auditor's sentence is the reference this whole
  * re-verification is judged against, and rewriting it would erase what was actually reported. But a
  * reader who sees "add aria-hidden to the sidebar toggle icon" next to a non-conformity measured on a
  * third-party chat panel is entitled to think nothing was done. This is the sentence that reconciles
  * the two.
  */
-export const ASK_SINCE = {
-  "1.2":
-    "Cette demande est traitée : l'icône d'ouverture/fermeture du panneau latéral porte aria-hidden et ne figure plus parmi les éléments exposés. Les deux svg exposés que la mesure relevait dans les toasts ont disparu avec le retrait de ngx-sonner : sonner-a11y pose aria-hidden sur l'icône du toast comme sur la croix de son bouton de fermeture. Ce qui reste est ailleurs, et dans un gabarit de librairie : l'icône d'avertissement d'un message de chat de @sinequa/assistant, rendue seulement par un backend qui sert l'assistant, ce qui explique qu'elle n'apparaisse pas sur tous les passages."
-};
+export const ASK_SINCE = {};
 
 /**
  * What the auditor asked for, per criterion. Shared between the two pages when the finding was
  * the same on both — which it was for most of them, the layout being common.
  */
 const ASK = {
-  "1.1": "Le logo de la sidebar est une image informative posée en CSS : la mettre dans le HTML, dans une <img> avec alt=\"logo Sinequa by ChapsVision\".",
-  "1.2": "L'icône d'ouverture/fermeture de la sidebar n'est pas ignorée par les technologies d'assistance : lui ajouter aria-hidden=\"true\".",
-  "1.3": "Le logo au-dessus du champ de recherche a une alternative « logo », non pertinente : mettre « Logo Sinequa by ChapsVision ».",
-  "3.2": "Contrastes de texte insuffisants : label « navigation » de la sidebar, intitulé du bouton IA (sur chaque nuance du dégradé), labels en gris moyen/clair, cartes non sélectionnées. Viser 4.5:1.",
-  "3.3": "Contrastes de composants insuffisants : bordures des input/select/search, case à cocher des listes de filtres. Viser 3:1.",
-  "6.1": "Liens non explicites : mettre 6.2 en conformité, poser un href sur les liens des cartes, et signaler dans le code l'ouverture d'une nouvelle fenêtre.",
-  "6.2": "Les items de menu sont des liens sans la sémantique correspondante : mettre chaque item de navigation dans une <a>.",
-  "7.1": "Le bouton d'ouverture/fermeture du panneau latéral n'a ni nom accessible cohérent ni restitution d'état. Idem « More tabs » non traduit et onglets nommés « Web85596 » / « Tout5763 » (chiffres collés, sans contexte). Vérifier nom + rôle + état.",
-  "7.3": "Le changement de thème et la réinitialisation des paramètres ne sont pas accessibles au clavier.",
-  "7.4": "Les changements de contexte ne sont pas restitués : validation d'une recherche (passage sur la page de recherche), sélection d'un onglet (« Tout », « Web »…) qui remplace les résultats.",
-  "7.5": "Les menus actifs et onglets actifs ne sont pas restitués aux technologies d'assistance (statut actif/sélectionné).",
-  "8.4": "Le code de langue reste « en » quand l'interface passe en français, et même quand le navigateur est en français.",
-  "8.6": "Le titre de page reste en anglais quand on change la langue.",
-  "8.7": "Le résumé du document produit par l'IA est en anglais sans changement de langue signalé dans le code.",
-  "8.9": "Des balises <p> sont utilisées à des fins de présentation dans les cartes de résultats.",
-  "9.1": "Absence de titre : avoir au minimum un <h1> reprenant le nom du menu actif (il peut être masqué en CSS).",
-  "9.2": "Structure HTML fautive : mettre le panneau latéral dans un <nav>, retirer le <header> non pertinent, mettre le contenu principal dans un <main>.",
-  "9.3": "La liste des résultats est un <ul role=\"list\"> sans <li> : mettre chaque carte dans un <li>.",
-  "10.1": "Présence d'attributs de présentation (align, size, height, width…) : tout gérer en CSS.",
-  "10.7": "Le focus n'est pas toujours visible, et son contraste n'est pas toujours suffisant : focus toujours visible et 3:1 avec l'arrière-plan.",
-  "10.12": "Beaucoup de mots sont césurés quand on augmente les espacements (menu, onglets…) : pas de perte d'information textuelle.",
-  "10.13": "La liste de suggestions se superpose au contenu et ne peut être masquée sans déplacer le focus ni le pointeur : la fermer sur Échap et à la perte du focus.",
-  "11.1": "Étiquettes manquantes ou non reliées : étiquettes en <p> (modale « Gérer le profil », recherche avancée), sélecteur de langue, cases à cocher des filtres sans étiquette, champ de recherche sans étiquette, label du switch « debug » non relié.",
-  "11.3": "Étiquettes non pertinentes / switch « debug » mal positionné : mettre le switch à gauche de son étiquette.",
-  "11.4": "Le label du switch « debug » n'est pas correctement relié au switch (et sur /home : le switch est mal positionné).",
-  "11.5": "Les listes de cases à cocher et de boutons radio des filtres ne sont pas regroupées : ajouter role=\"group\".",
-  "11.9": "Intitulés de boutons non pertinents : « modifier le choix » identique avant et après modification dans la modale « Profil utilisateur » ; bouton manquant dans les champs de recherche des filtres.",
-  "11.10": "Les champs les plus techniques de la recherche avancée manquent d'aide à la saisie sous l'étiquette.",
-  "12.1": "Un seul système de navigation (le menu) : ajouter un plan de site, toujours au même endroit.",
-  "12.6": "Impossible d'atteindre ou d'éviter les zones de regroupement : sémantique HTML correcte (nav, main…) et raccourcis clavier pour les atteindre.",
-  "12.7": "Absence de lien d'accès rapide au contenu : permettre d'atteindre directement le <main> au clavier.",
-  "12.8": "Ordre de tabulation incomplet : éléments de navigation ignorés (profil, paramètres), onglets non actifs ignorés ; et à l'ouverture d'un panneau, le focus doit y aller directement au lieu de parcourir le layout en arrière-plan.",
-  "13.1": "La session se déconnecte sans prévenir (hors SSO) : une modale une minute avant l'échéance, avec la possibilité de rester connecté."
+  "/home": {
+    "1.1": "Dans le menu déroulant du profil, l'option \"a propos de Sinequa\" a un icon carré+flèche pour indiquer l'ouverture d'un nouvel onglet. ce qui est parfait mais cette information est uniquement compréhensible pour l'utilisateur visuel. → indiquer dans la balise lien qui ouvre l'onglet qu'une nouvelle page va être ouverte et alors l'icon peut rester en décorative.",
+    "7.1": "Les filtres de recherche \"dates\", \"sources\", \"auteurs\"... n'ont pas de ARIA dans le code",
+    "7.3": "ne sont pas accessibles au clavier : ; - Le bouton d'agrandissement du menu latéral ; - le bouton de recherche avancée dans la serachbar ; - Chacune des checkbox dans les dropdown de filtres ; - Les tab non actives",
+    "7.4": "Les menus \"administration\" et \"aide\" ouvrent un nouvel onglet sans prévenir l'utilisateur du changement de contexte. → ajouter un tooltip + aria précisant \"ouverture nouvelle fenêtre\"",
+    "8.7": "Beaucoup d'éléments du panel de recherche avancée sont en anglais : \"scope\", \"modified\", \"person\"... → SOIT tout mettre en français SOIT intégré un attribut lang=\"EN\" dans le code pour chaque changement de langue",
+    "9.1": "(menu) <h2> Chats sauvegardés → Pourquoi ne pas le même en dessous le <h1> ? ; <h2> Listes… → Pas pertinent. Possible de revoir avec les H3 en dessous et les transformer en H2",
+    "10.2": "Certains boutons \"icon only\" perdent toutes infotmations visuelles sans CSS (btn clear, favori, send…) dans la barre de recherche. → garder un intitulé visible",
+    "10.4": "Button \"demander à l'IA\" et button \"voir plus\" à la fin de l'historique disparaissent au delà de 100% → Les garder visibles",
+    "10.7": "Le focus n'est pas assez contrasté sur certains fond → A venir avec une évolution du DS",
+    "11.1": "La searchbar n'a pas d'étiquette → Ajouter un aria-label dans la balise pour lui ajouter une étiquette ; Dans le panel de recherche avancée, les champs select et input de la partie\"chercher dans le contenu\" n'ont pas d'étiquette → Ajouter une balise <label> au dessus ; Les checkbox dans les filtres sources, auteurs et tailles pour \"tout sélectionner\" n'ont pas de label → Rajouter un <label> de préférence, sinon du aria-label",
+    "11.5": "Les listes de checkbox et radio-button dans les filtres doivent être regroupés. → Englober dans une balise <fieldset> ou ajouter un attribut role=group",
+    "12.3": "Décalage de wording : Rechercher (menu) VS Recherche (Plan de site) / Discussion (menu) VS Assistant (Plan de site) → Avoir la même appelation des menus ; Placement des widgets dans le plan de site trop bas. ça fait parti de la Recherche ? → Bien positionner. Le H2 sur le widget n'est pas pertinent",
+    "12.7": "Absence d'un lien d'accès rapide au contenu lorsqu'on est en navigation clavier → Ajouter un lien d'accès rapide au <main>",
+    "12.8": "Quand on ouvre la modale profil, la tabulation reste en arrière plan → elle doit suivre et aller sur la modale ; Dans les filtres sous le moteur de recherche certaines checkbox ne sont pas atteignables. → Tout ce qui est actionable au clic doit l'être à la tabulation. ; La tabulation disparait entre le menu et le main → La garder visible"
+  },
+  "/search": {
+    "1.2": "<img _ngcontent-ng-c1747122293=\"\" src=\"\" alt=\"undefined\">",
+    "5.3": "Une balise <div role=\"grid\"> est utilisée pour présenter les résultats de recherche → retirer le role=\"grid\" (qui doit être utilisé que pour de",
+    "6.1": "les liens dans les sources dans le résumé IA manque de précisions : il y a juste un chiffre → avoir un aria-label sur ce modèle : \"Source 1 : Nom de la source/article/... (ouverture nouvelle fenêtre)\" ; + Ajouter un tooltip pour les utilisateurs visuels avec le même modèle",
+    "7.1": "le bouton oeil \"ouvrir l'aperçu\" n'a pas de ARIA dans le code pour indiquer que ça va ouvrir un panel",
+    "7.3": "ne sont pas accessibles au clavier : ; - Le bouton d'agrandissement du menu latéral ; - le bouton de recherche avancée dans la serachbar",
+    "7.4": "Les menus \"administration\" et \"aide\" ouvrent un nouvel onglet sans prévenir l'utilisateur du changement de contexte. → ajouter un tooltip + aria précisant \"ouverture nouvelle fenêtre\"",
+    "8.7": "Beaucoup d'éléments du panel de recherche avancée sont en anglais : \"scope\", \"modified\", \"person\"... ; Le résumé IA est également en anglais → SOIT tout mettre en français SOIT intégré un attribut lang=\"EN\" dans le code pour chaque changement de langue",
+    "8.9": "présence de balises <p class=\"line-clamp-2\"></p> vides. → la gestion de la présentation doit uniquement se faire avec le CSS",
+    "9.1": "(menu) <h2> Chats sauvegardés → Pourquoi ne pas le même en dessous le <h1> ? ; Panel de recherches avancées : 3 <H1> → utiliser des H2. Le H1 doit être unique et utilisé pour le nom de la page, ici \"Recherche\"",
+    "10.2": "Certains boutons \"icon only\" perdent toutes infotmations visuelles sans CSS (btn clear, favori, send…) dans la barre de recherche. → garder un intitulé visible",
+    "10.4": "Button \"demander à l'IA\" disparait → Le garder visible",
+    "10.7": "Le focus n'est pas assez contrasté sur certains fond → A venir avec une évolution du DS",
+    "10.13": "le détail d'une source dans le résumé IA n'est pas contrôlable → pouvoir masquer le contenu avec la touche ECHAP",
+    "11.1": "La searchbar n'a pas d'étiquette → Ajouter un aria-label dans la balise pour lui ajouter une étiquette ; Dans le panel de recherche avancée, les champs select et input de la partie\"chercher dans le contenu\" n'ont pas d'étiquette → Ajouter une balise <label> au dessus ; Les checkbox dans les filtres sources, auteurs et tailles pour \"tout sélectionner\" n'ont pas de label → Rajouter un <label> de préférence, sinon du aria-label",
+    "11.2": "le label des checkbox des document \"basculer la sélection du document\" n'est pas pertinent. → proposer un label qui reprend le nom du document = \"Sélectionner Blablabla\"",
+    "12.3": "Décalage de wording : Rechercher (menu) VS Recherche (Plan de site) / Discussion (menu) VS Assistant (Plan de site) → Avoir la même appelation des menus ; Placement des widgets dans le plan de site trop bas. ça fait parti de la Recherche ? → Bien positionner. Le H2 sur le widget n'est pas pertinent",
+    "12.7": "Absence d'un lien d'accès rapide au contenu lorsqu'on est en navigation clavier → Ajouter un lien d'accès rapide au <main>",
+    "12.8": "Quand on ouvre la modale profil, la tabulation reste en arrière plan → elle doit suivre et aller sur la modale ; La tabulation disparait entre le menu et le main → La garder visible"
+  },
+  "/chat/new": {
+    "1.2": "Dans la modale de recherche d'un Chat l'icon loupe n'est pas en aria-hidden=true → ajouter l'attribut aria-hidden=\"true\" ; L'icon du bouton \"renommer\" et celui du bouton \"supprimer\" ne sont pas ignorés par les technos d'assistance. → ajouter l'attribut aria-hidden=\"true\"",
+    "3.2": "Les indicateurs de catégories dans l'historique des chats \"aujourd'hui\", \"septembre 2026\"... ne sont pas assez contrasté → Avoir un ratio de contraste de 4.5:1 minimum ; Les informations en bas d'un message \"Entreprise search agent\", et la \"date\" ne sont pas assez contrasté → Avoir un ratio de contraste de 4.5:1 minimum",
+    "3.3": "Le bouton \"Entreprise search agent\" n'a pas de background, au scroll de la conversation il se retrouve superposé au texte en dessous et le contraste n'est pas respecté → ajouter un background blanc si le bouton doit rester fixe.",
+    "7.1": "L'ensemble des scripts de l'agent ne sont pas compatibles avec les technos d'assistance",
+    "7.3": "ne sont pas accessibles au clavier : ; - Le bouton d'agrandissement du menu latéral ; - les actions dans le chat-input : ajouter et sources (impossibles d'accéder aux options dedans)",
+    "7.4": "Les menus \"administration\" et \"aide\" ouvrent un nouvel onglet sans prévenir l'utilisateur du changement de contexte. → ajouter un tooltip + aria précisant \"ouverture nouvelle fenêtre\"",
+    "8.7": "- La phrase en bas de page \"This content...\" est en anglais ; - Dans la modale de Chats sauvegardés : \"Chat Summary\", \"Chat title needed\" ; - Bouton ajouter > Outils : \"Read Document\" ; - Dans le dropdown en haut : \"Entreprise Search Agent\" ; - \"Undefined\" = Nom de l'agent ? → Soit passer les éléments en français, soit utilise un attribut lang dans le code",
+    "9.1": "H2 — Chats sauvegardés ; H2 — Partager l'agent ; H2 — Évaluer l'agent ; H2 — Signaler l'agent ; H1 — Bienvenue. ; H2 — Renommer le chat ; H2 — Supprimer le chat → Pourquoi ne pas le mettre en dessous le <h1> ? les deux derniers <H2> ne sont pas necessaires",
+    "9.2": "3 <main> visibles → en garder 1 seul visible, mettre un hidden sur les autres",
+    "10.2": "Certains boutons \"icon only\" perdent toutes infotmations visuelles sans CSS → garder un intitulé visible ; Le dialog avec l'agent disparait sans CSS → garder visible cet élément",
+    "10.7": "Le focus n'est pas assez contrasté sur certains fond → A venir avec une évolution du DS",
+    "10.11": "La ligne avec l'heure du prompt nécessite un scroll horizontal en 320px de large. → Passer sur deux lignes les infos",
+    "11.1": "Le champ de recherche d'un chat n'a pas d'étiquette ; Le champ de recherche d'un outil n'a pas d'étiquette ; Le champ de dialog de l'agent n'a pas d'étiquette → ajouter un aria-label dans les composants ; Le switch debug n'a pas d'étiquette ; Le switch \"read document\" n'a pas d'étiquette → Mettre le label à côté dans une balise <label> et relier avec l'attribut for",
+    "11.4": "Pour les switch le label est mal positionné. → Le label doit se trouver à droite ou en dessous du switch",
+    "12.3": "Décalage de wording : Rechercher (menu) VS Recherche (Plan de site) / Discussion (menu) VS Assistant (Plan de site) → Avoir la même appelation des menus ; Placement des widgets dans le plan de site trop bas. ça fait parti de la Recherche ? → Bien positionner. Le H2 sur le widget n'est pas pertinent",
+    "12.7": "Absence d'un lien d'accès rapide au contenu lorsqu'on est en navigation clavier → Ajouter un lien d'accès rapide au <main>",
+    "12.8": "Quand on ouvre la modale profil, la tabulation reste en arrière plan → elle doit suivre et aller sur la modale ; La tabulation disparait entre le menu et le main → La garder visible ; Le tabulation se perd après être passée sur le chat-input",
+    "12.11": "\"A propos de cet agent\" dans \"Entreprise Search agent\" n'est pas accessible au clavier ; les options du bouton ajouter dans le chat-input ne sont pas accessibles au clavier. → la rendre accessible au clavier"
+  }
 };
 
 /**
@@ -97,39 +122,19 @@ const ASK = {
 export const OWNERS = {
   "7.1": {
     repo: "atomic-angular",
-    file: "projects/atomic-angular/features/filters/aggregation/tree/aggregation-tree.html",
-    note: "le fautif d'origine — le bouton de pliage du panneau latéral (alors dans @sinequa/ui, aujourd'hui galactik) — est corrigé (sr-only + aria-expanded, sidebar-trigger.component.ts). Ce qui restait ensuite était le chevron de dépliage de l'arbre de facettes, un <button> déjà retiré de l'arbre d'accessibilité et de la tabulation, devenu un <span> : le clavier déplie aux flèches, ce bouton n'existait que pour la souris"
+    file: "projects/atomic-angular/features/filters/aggregation/",
+    note: "le septembre 2026 vise les filtres de recherche (dates, sources, auteurs…) sans ARIA, rendus par les agrégations de la librairie ; le bouton « ouvrir l'aperçu » (/search) est dans Mint. Le bouton de pliage du panneau latéral, fautif en août, est corrigé (sr-only + aria-expanded, sidebar-trigger.component.ts)"
   },
   "11.5": {
     repo: "atomic-angular",
     file: "projects/atomic-angular/features/filters/aggregation/date/aggregation-date.ts",
     note: "la liste de boutons radio est rendue par l'agrégation de dates de la librairie. Les « ensembles non regroupés » relevés ensuite sur les facettes n'en étaient pas : ce sont des cases décoratives dans un `<span inert aria-hidden>`, dont l'état est porté par l'`aria-selected` de la ligne, et leur conteneur est un role=listbox/tree nommé — le regroupement que l'ARIA prévoit pour un widget à sélection multiple"
   },
-  // La décision est de ne rien changer, et le rapport doit le dire au lieu d'afficher un correctif
-  // qui n'arrivera pas.
-  "10.12": {
+  // « À venir avec une évolution du DS » : l'auditeur renvoie lui-même à la librairie.
+  "10.7": {
     repo: "galactik",
-    file: "projects/galactik/ui/list/list.cva.ts",
-    note: "sur /home, les deux témoins sont des libellés de lignes de widgets, tronqués par la règle de liste de la librairie (`overflow-hidden text-ellipsis whitespace-nowrap`), partagée par toutes les listes de toutes les applications. Décision produite : on garde la ligne unique. Les mettre sur deux lignes agrandirait chaque ligne de chaque liste, et le témoin le plus long — déjà écourté de 1158 px sans aucune redéfinition — en occuperait cinq. Le critère reste donc non conforme, sciemment"
-  },
-  // Les trois suivants ne se voient qu'avec le backend de l'audit : le backend local ne sert pas
-  // l'assistant, et ses composants n'étaient donc pas rendus. Aucun n'est corrigeable depuis Mint —
-  // ce sont des gabarits, pas des styles, et l'habillage est déjà à nous
-  // (src/css-overrides/bootstrap-to-tailwind.css).
-  "11.1": {
-    repo: "assistant",
-    file: "sba/assistant/projects/assistant/chat/chat.component.html",
-    note: "le champ de saisie du chat n'a qu'un placeholder, sans étiquette ni aria-label : rien dans une feuille de style ne pose un nom accessible. Les deux autres fautifs, eux, sont corrigés : le champ de recherche d'une facette dit désormais quelle facette il filtre, et la case « tout sélectionner » de son en-tête porte un nom (galactik SearchInput/Checkbox, entrée aria-label, alimentée par aggregation-panel)"
-  },
-  "1.2": {
-    repo: "assistant",
-    file: "sba/assistant/projects/assistant/chat/chat.component.html (svg.search-warning)",
-    note: "un svg décoratif exposé, dans un gabarit de librairie, non atteignable depuis une feuille de style : l'icône d'avertissement de sq-chat-message de @sinequa/assistant (svg.search-warning), sans aria-hidden. Elle n'apparaît que sur un backend qui sert l'assistant. Les deux autres fautifs de ce critère ont disparu avec le remplacement de ngx-sonner par sonner-a11y, qui pose aria-hidden sur l'icône du toast comme sur la croix de son bouton de fermeture — la croix qui était le prix assumé du correctif du 13.11 ne coûte plus rien"
-  },
-  "8.2": {
-    repo: "assistant",
-    file: "sba/assistant/projects/assistant/chat/chat-message.component (details[role=\"button\"])",
-    note: "un seul fautif restant, pas dans Mint : les panneaux repliables « progression » et « références » d'un message de chat de @sinequa/assistant sont des <details role=\"button\"> contenant des éléments focalisables, ce que axe relève en nested-interactive. Il n'apparaît que sur un backend qui sert l'assistant, ce qui explique qu'il surgisse d'un passage à l'autre sans qu'une ligne de code ait bougé. Le second fautif, le <ol> de toasts de ngx-sonner peuplé de <ngx-sonner-toast> au lieu de <li>, a disparu avec le passage à sonner-a11y, qui émet de vrais <li role=\"listitem\">"
+    file: "projects/galactik/ui/ (token --stroke-focus)",
+    note: "le focus n'est pas assez contrasté sur certains fonds ; l'auditeur indique que la correction viendra avec une évolution du design system. À confirmer composant par composant avant d'annoncer un correctif « lib »"
   }
 };
 
@@ -148,40 +153,68 @@ export const OWNERS = {
  * panel, and a criterion has no business asking for one there.
  */
 export const EXPECTED_WITNESSES = {
-  "/search": ["assistantChat"]
+  "/search": ["assistantChat"],
+  "/chat/new": ["agentChat"]
 };
 
 /** Criteria the audit judged conformant, per page. A re-verification must prove they still are. */
 const CONFORMANT = {
   "/home": [
-    ["3.1", "A"], ["8.1", "A"], ["8.2", "A"], ["8.3", "A"], ["8.5", "A"], ["8.9", "A"], ["9.3", "A"],
-    ["10.2", "A"], ["10.3", "A"], ["10.4", "AA"], ["10.5", "AA"], ["10.8", "A"], ["10.9", "A"],
-    ["10.10", "A"], ["10.11", "AA"], ["11.2", "A"], ["11.3", "AA"], ["12.2", "AA"], ["12.9", "A"],
-    ["12.11", "A"], ["13.2", "A"], ["13.9", "AA"], ["13.11", "A"]
+    ["1.2", "A"], ["1.3", "A"], ["3.1", "A"], ["3.2", "AA"], ["3.3", "AA"], ["6.1", "A"],
+    ["6.2", "A"], ["8.1", "A"], ["8.2", "A"], ["8.3", "A"], ["8.4", "A"], ["8.5", "A"],
+    ["8.6", "A"], ["8.9", "A"], ["9.2", "A"], ["9.3", "A"], ["10.1", "A"], ["10.3", "A"],
+    ["10.5", "AA"], ["10.8", "A"], ["10.9", "A"], ["10.10", "A"], ["10.11", "AA"], ["10.12", "AA"],
+    ["10.13", "AA"], ["11.2", "A"], ["11.3", "AA"], ["11.4", "A"], ["11.9", "A"], ["12.1", "AA"],
+    ["12.2", "AA"], ["12.4", "AA"], ["12.6", "A"], ["12.9", "A"], ["12.11", "A"], ["13.2", "A"],
+    ["13.9", "AA"], ["13.11", "A"]
   ],
   "/search": [
-    ["3.1", "A"], ["8.1", "A"], ["8.2", "A"], ["8.3", "A"], ["8.5", "A"],
-    ["10.2", "A"], ["10.3", "A"], ["10.4", "AA"], ["10.5", "AA"], ["10.8", "A"], ["10.9", "A"],
-    ["10.10", "A"], ["10.11", "AA"], ["11.2", "A"], ["12.2", "AA"], ["12.9", "A"],
+    ["1.1", "A"], ["1.3", "A"], ["3.1", "A"], ["3.2", "AA"], ["3.3", "AA"], ["6.2", "A"],
+    ["8.1", "A"], ["8.2", "A"], ["8.3", "A"], ["8.4", "A"], ["8.5", "A"], ["8.6", "A"],
+    ["9.2", "A"], ["9.3", "A"], ["10.1", "A"], ["10.3", "A"], ["10.5", "AA"], ["10.8", "A"],
+    ["10.9", "A"], ["10.10", "A"], ["10.11", "AA"], ["10.12", "AA"], ["11.3", "AA"], ["11.4", "A"],
+    ["11.9", "A"], ["12.1", "AA"], ["12.2", "AA"], ["12.4", "AA"], ["12.6", "A"], ["12.9", "A"],
     ["12.11", "A"], ["13.2", "A"], ["13.9", "AA"], ["13.11", "A"]
+  ],
+  "/chat/new": [
+    ["1.1", "A"], ["1.3", "A"], ["3.1", "A"], ["6.1", "A"], ["6.2", "A"], ["8.1", "A"],
+    ["8.2", "A"], ["8.3", "A"], ["8.4", "A"], ["8.5", "A"], ["8.6", "A"], ["8.9", "A"],
+    ["9.3", "A"], ["10.1", "A"], ["10.3", "A"], ["10.4", "AA"], ["10.5", "AA"], ["10.8", "A"],
+    ["10.9", "A"], ["10.10", "A"], ["10.12", "AA"], ["11.2", "A"], ["11.3", "AA"], ["11.9", "A"],
+    ["12.1", "AA"], ["12.2", "AA"], ["12.4", "AA"], ["12.6", "A"], ["12.9", "A"], ["13.2", "A"],
+    ["13.9", "AA"], ["13.11", "A"]
   ]
 };
 
 /** Criteria the audit judged non-conformant, per page. */
 const NON_CONFORMANT = {
   "/home": [
-    ["1.1", "A"], ["1.2", "A"], ["1.3", "A"], ["3.2", "AA"], ["3.3", "AA"], ["6.1", "A"], ["6.2", "A"],
-    ["7.1", "A"], ["7.3", "A"], ["7.4", "A"], ["7.5", "AA"], ["8.4", "A"], ["8.6", "A"], ["9.1", "A"],
-    ["9.2", "A"], ["10.1", "A"], ["10.7", "A"], ["10.12", "AA"], ["10.13", "AA"], ["11.1", "A"],
-    ["11.4", "A"], ["11.5", "A"], ["11.9", "A"], ["11.10", "A"], ["12.1", "AA"], ["12.6", "A"],
-    ["12.7", "A"], ["12.8", "A"], ["13.1", "A"]
+    ["1.1", "A"], ["7.1", "A"], ["7.3", "A"], ["7.4", "A"], ["8.7", "AA"], ["9.1", "A"],
+    ["10.2", "A"], ["10.4", "AA"], ["10.7", "A"], ["11.1", "A"], ["11.5", "A"], ["12.3", "AA"],
+    ["12.7", "A"], ["12.8", "A"]
   ],
   "/search": [
-    ["1.1", "A"], ["1.2", "A"], ["3.2", "AA"], ["3.3", "AA"], ["6.1", "A"], ["6.2", "A"], ["7.1", "A"],
-    ["7.3", "A"], ["7.4", "A"], ["7.5", "AA"], ["8.4", "A"], ["8.6", "A"], ["8.7", "AA"], ["8.9", "A"],
-    ["9.1", "A"], ["9.2", "A"], ["9.3", "A"], ["10.1", "A"], ["10.7", "A"], ["10.12", "AA"],
-    ["10.13", "AA"], ["11.1", "A"], ["11.3", "AA"], ["11.4", "A"], ["11.5", "A"], ["11.9", "A"],
-    ["11.10", "A"], ["12.1", "AA"], ["12.6", "A"], ["12.7", "A"], ["12.8", "A"], ["13.1", "A"]
+    ["1.2", "A"], ["5.3", "A"], ["6.1", "A"], ["7.1", "A"], ["7.3", "A"], ["7.4", "A"],
+    ["8.7", "AA"], ["8.9", "A"], ["9.1", "A"], ["10.2", "A"], ["10.4", "AA"], ["10.7", "A"],
+    ["10.13", "AA"], ["11.1", "A"], ["11.2", "A"], ["12.3", "AA"], ["12.7", "A"], ["12.8", "A"]
+  ],
+  "/chat/new": [
+    ["1.2", "A"], ["3.2", "AA"], ["3.3", "AA"], ["7.1", "A"], ["7.3", "A"], ["7.4", "A"],
+    ["8.7", "AA"], ["9.1", "A"], ["9.2", "A"], ["10.2", "A"], ["10.7", "A"], ["10.11", "AA"],
+    ["11.1", "A"], ["11.4", "A"], ["12.3", "AA"], ["12.7", "A"], ["12.8", "A"], ["12.11", "A"]
+  ]
+};
+
+/** Criteria the auditor could not test (`NT`), per page. Nothing was asked: the harness measures them for the first time. */
+const NOT_TESTED = {
+  "/home": [
+    ["13.1", "A"]
+  ],
+  "/search": [
+    ["13.1", "A"]
+  ],
+  "/chat/new": [
+    ["7.5", "AA"], ["13.1", "A"]
   ]
 };
 
@@ -189,70 +222,73 @@ const NON_CONFORMANT = {
 export const WORDING = {
   "1.1": "Chaque image porteuse d'information a-t-elle une alternative textuelle ?",
   "1.2": "Chaque image de décoration est-elle correctement ignorée par les technologies d'assistance ?",
-  "1.3": "Pour chaque image porteuse d'information ayant une alternative textuelle, cette alternative est-elle pertinente ?",
+  "1.3": "Pour chaque image porteuse d'information ayant une alternative textuelle, cette alternative est-elle pertinente (hors cas particuliers) ?",
   "3.1": "Dans chaque page web, l'information ne doit pas être donnée uniquement par la couleur. Cette règle est-elle respectée ?",
-  "3.2": "Dans chaque page web, le contraste entre la couleur du texte et celle de son arrière-plan est-il suffisamment élevé ?",
-  "3.3": "Dans chaque page web, les couleurs utilisées dans les composants d'interface ou les éléments graphiques porteurs d'informations sont-elles suffisamment contrastées ?",
+  "3.2": "Dans chaque page web, le contraste entre la couleur du texte et la couleur de son arrière-plan est-il suffisamment élevé (hors cas particuliers) ?",
+  "3.3": "Dans chaque page web, les couleurs utilisées dans les composants d'interface ou les éléments graphiques porteurs d'informations sont-elles suffisamment contrastées (hors cas particuliers ) ?",
+  "5.3": "Pour chaque tableau de mise en forme, le contenu linéarisé reste-t-il compréhensible (hors cas particuliers) ?",
   "6.1": "Chaque lien est-il explicite (hors cas particuliers) ?",
-  "6.2": "Dans chaque page web, chaque lien a-t-il un intitulé ?",
+  "6.2": "Dans chaque page web, chaque lien, à l'exception des ancres, a-t-il un intitulé ?",
   "7.1": "Chaque script est-il, si nécessaire, compatible avec les technologies d'assistance ?",
-  "7.3": "Chaque script est-il contrôlable par le clavier et par tout dispositif de pointage ?",
+  "7.3": "Chaque script est-il contrôlable par le clavier et par tout dispositif de pointage (hors cas particuliers) ?",
   "7.4": "Pour chaque script qui initie un changement de contexte, l'utilisateur est-il averti ou en a-t-il le contrôle ?",
   "7.5": "Dans chaque page web, les messages de statut sont-ils correctement restitués par les technologies d'assistance ?",
   "8.1": "Chaque page web est-elle définie par un type de document ?",
-  "8.2": "Pour chaque page web, le code source généré est-il valide selon le type de document spécifié ?",
+  "8.2": "Pour chaque page web, le code source généré est-il valide selon le type de document spécifié (hors cas particuliers) ?",
   "8.3": "Dans chaque page web, la langue par défaut est-elle présente ?",
   "8.4": "Pour chaque page web ayant une langue par défaut, le code de langue est-il pertinent ?",
   "8.5": "Chaque page web a-t-elle un titre de page ?",
   "8.6": "Pour chaque page web ayant un titre de page, ce titre est-il pertinent ?",
-  "8.7": "Dans chaque page web, chaque changement de langue est-il indiqué dans le code source ?",
+  "8.7": "Dans chaque page web, chaque changement de langue est-il indiqué dans le code source (hors cas particuliers) ?",
   "8.9": "Dans chaque page web, les balises ne doivent pas être utilisées uniquement à des fins de présentation. Cette règle est-elle respectée ?",
   "9.1": "Dans chaque page web, l'information est-elle structurée par l'utilisation appropriée de titres ?",
-  "9.2": "Dans chaque page web, la structure du document est-elle cohérente ?",
+  "9.2": "Dans chaque page web, la structure du document est-elle cohérente (hors cas particuliers) ?",
   "9.3": "Dans chaque page web, chaque liste est-elle correctement structurée ?",
   "10.1": "Dans le site web, des feuilles de styles sont-elles utilisées pour contrôler la présentation de l'information ?",
-  "10.2": "Dans chaque page web, le contenu visible porteur d'information reste-t-il présent lorsque les feuilles de styles sont désactivées ?",
+  "10.2": "Dans chaque page web, le contenu visible reste-t-il présent lorsque les feuilles de styles sont désactivées ?",
   "10.3": "Dans chaque page web, l'information reste-t-elle compréhensible lorsque les feuilles de styles sont désactivées ?",
-  "10.4": "Dans chaque page web, le texte reste-t-il lisible lorsque la taille des caractères est augmentée jusqu'à 200 % ?",
+  "10.4": "Dans chaque page web, le texte reste-t-il lisible lorsque la taille des caractères est augmentée jusqu'à 200%, au moins (hors cas particuliers) ?",
   "10.5": "Dans chaque page web, les déclarations CSS de couleurs de fond d'élément et de police sont-elles correctement utilisées ?",
   "10.7": "Dans chaque page web, pour chaque élément recevant le focus, la prise de focus est-elle visible ?",
   "10.8": "Pour chaque page web, les contenus cachés ont-ils vocation à être ignorés par les technologies d'assistance ?",
   "10.9": "Dans chaque page web, l'information ne doit pas être donnée uniquement par la forme, taille ou position. Cette règle est-elle respectée ?",
   "10.10": "Dans chaque page web, l'information ne doit pas être donnée par la forme, taille ou position uniquement. Cette règle est-elle implémentée de façon pertinente ?",
-  "10.11": "Pour chaque page web, les contenus peuvent-ils être présentés sans perte d'information ou de fonctionnalité et sans avoir recours à un défilement vertical pour une fenêtre ayant une hauteur de 256 px ou à un défilement horizontal pour une fenêtre ayant une largeur de 320 px ?",
-  "10.12": "Dans chaque page web, les propriétés d'espacement du texte peuvent-elles être redéfinies par l'utilisateur sans perte de contenu ou de fonctionnalité ?",
-  "10.13": "Dans chaque page web, les contenus additionnels apparaissant à la prise de focus ou au survol d'un composant d'interface sont-ils contrôlables par l'utilisateur ?",
+  "10.11": "Pour chaque page web, les contenus peuvent-ils être présentés sans avoir recours à la fois à un défilement vertical pour une fenêtre ayant une hauteur de 256px ou une largeur de 320px (hors cas particulier s ) ?",
+  "10.12": "Dans chaque page web, les propriétés d'espacement du texte peuvent-elles être redéfinies par l'utilisateur sans perte de contenu ou de fonctionnalité (hors cas particuliers) ?",
+  "10.13": "Dans chaque page web, les contenus additionnels apparaissant à la prise de focus ou au survol d'un composant d'interface sont-ils contrôlables par l'utilisateur (hors cas particuliers ) ?",
   "11.1": "Chaque champ de formulaire a-t-il une étiquette ?",
-  "11.2": "Chaque étiquette associée à un champ de formulaire est-elle pertinente ?",
+  "11.2": "Chaque étiquette associée à un champ de formulaire est-elle pertinente (hors cas particuliers) ?",
   "11.3": "Dans chaque formulaire, chaque étiquette associée à un champ de formulaire ayant la même fonction et répétée plusieurs fois dans une même page ou dans un ensemble de pages est-elle cohérente ?",
-  "11.4": "Dans chaque formulaire, chaque étiquette de champ et son champ associé sont-ils accolés ?",
+  "11.4": "Dans chaque formulaire, chaque étiquette de champ et son champ associé sont-ils accolés (hors cas particuliers) ?",
   "11.5": "Dans chaque formulaire, les champs de même nature sont-ils regroupés, si nécessaire ?",
-  "11.9": "Dans chaque formulaire, l'intitulé de chaque bouton est-il pertinent ?",
-  "11.10": "Dans chaque formulaire, le contrôle de saisie est-il utilisé de manière pertinente ?",
-  "12.1": "Chaque ensemble de pages dispose-t-il de deux systèmes de navigation différents au moins ?",
-  "12.2": "Dans chaque ensemble de pages, le menu et les barres de navigation sont-ils toujours à la même place ?",
-  "12.6": "Les zones de regroupement de contenus présentes dans plusieurs pages web peuvent-elles être atteintes ou évitées ?",
-  "12.7": "Dans chaque page web, un lien d'évitement ou d'accès rapide à la zone de contenu principal est-il présent ?",
+  "11.9": "Dans chaque formulaire, l'intitulé de chaque bouton est-il pertinent (hors cas particuliers) ?",
+  "12.1": "Chaque ensemble de pages dispose-t-il de deux systèmes de navigation différents, au moins (hors cas particuliers) ?",
+  "12.2": "Dans chaque ensemble de pages, le menu et les barres de navigation sont-ils toujours à la même place (hors cas particuliers) ?",
+  "12.3": "La page « plan du site » est-elle pertinente ?",
+  "12.4": "Dans chaque ensemble de pages, la page « plan du site » est-elle atteignable de manière identique ?",
+  "12.6": "Les zones de regroupement de contenus présentes dans plusieurs pages web (zones d'en-tête, de navigation principale, de contenu principal, de pied de page et de moteur de recherche) peuvent-elles être atteintes ou évitées ?",
+  "12.7": "Dans chaque page web, un lien d'évitement ou d'accès rapide à la zone de contenu principal est-il présent (hors cas particuliers) ?",
   "12.8": "Dans chaque page web, l'ordre de tabulation est-il cohérent ?",
   "12.9": "Dans chaque page web, la navigation ne doit pas contenir de piège au clavier. Cette règle est-elle respectée ?",
-  "12.11": "Dans chaque page web, les contenus additionnels apparaissant au survol, à la prise de focus ou à l'activation d'un composant d'interface sont-ils si nécessaire atteignables au clavier ?",
-  "13.1": "Pour chaque page web, l'utilisateur a-t-il le contrôle de chaque limite de temps modifiable ?",
+  "12.11": "Dans chaque page web, les contenus additionnels apparaissant au survol, à la prise de focus ou à l'activation d'un composant d'interface sont-ils, si nécessaire, atteignables au clavier ?",
+  "13.1": "Pour chaque page web, l'utilisateur a-t-il le contrôle de chaque limite de temps modifiant le contenu (hors cas particuliers) ?",
   "13.2": "Dans chaque page web, l'ouverture d'une nouvelle fenêtre ne doit pas être déclenchée sans action de l'utilisateur. Cette règle est-elle respectée ?",
-  "13.9": "Dans chaque page web, le contenu proposé est-il consultable quelle que soit l'orientation de l'écran ?",
-  "13.11": "Dans chaque page web, les actions déclenchées au moyen d'un geste complexe peuvent-elles être également déclenchées au moyen d'un geste simple ?"
+  "13.9": "Dans chaque page web, le contenu proposé est-il consultable quelle que soit l'orientation de l'écran (portrait ou paysage) (hors cas particuliers) ?",
+  "13.11": "Dans chaque page web, les actions déclenchées au moyen d'un dispositif de pointage sur un point unique de l'écran peuvent-elles faire l'objet d'une annulation (hors cas particuliers) ?"
 };
 
 function rowsFor(page) {
   const rows = [];
   for (const [criterion, level] of CONFORMANT[page]) rows.push({ criterion, level, original: "C" });
   for (const [criterion, level] of NON_CONFORMANT[page]) rows.push({ criterion, level, original: "NC" });
+  for (const [criterion, level] of NOT_TESTED[page]) rows.push({ criterion, level, original: "NT" });
   return rows
     .map(row => ({
       ...row,
       page,
       topic: topicOf(row.criterion),
       wording: WORDING[row.criterion] ?? null,
-      ask: row.original === "NC" ? (ASK[row.criterion] ?? null) : null,
+      ask: row.original === "NC" ? (ASK[page]?.[row.criterion] ?? null) : null,
       askSince: row.original === "NC" ? (ASK_SINCE[row.criterion] ?? null) : null,
       owner: OWNERS[row.criterion] ?? null
     }))
@@ -265,10 +301,11 @@ export const byCriterion = (a, b) => {
   return aMajor - bMajor || aMinor - bMinor;
 };
 
-/** The grid, per audited page. 52 rows each — the 54 `NA` rows are out of scope. */
+/** The grid, per audited page. `NA` rows are out of scope, so the row count differs per page. */
 export const GRID = {
   "/home": rowsFor("/home"),
-  "/search": rowsFor("/search")
+  "/search": rowsFor("/search"),
+  "/chat/new": rowsFor("/chat/new")
 };
 
 export const PAGES = Object.keys(GRID);

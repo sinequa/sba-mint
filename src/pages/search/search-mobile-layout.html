@@ -27,7 +27,7 @@
 
     <!-- `has-[+ul>li.no-records]:hidden` was dropped from the class list: it hid the actions when
          the next sibling was a list whose only item carried `no-records`. There is no sibling
-         `<ul>` any more since the results became a `row-grid`, so it could not match anything. -->
+         `<ul>` any more since the results became a `row-feed`, so it could not match anything. -->
     @if (state.canSearch()) {
       <app-search-actions
         [class]="cn('z-1 flex flex-col gap-1 bg-background')"
@@ -40,7 +40,7 @@
          2px wide, offset by 2px — was cut off on both sides. -->
     <!-- `relative`: see the desktop branch below — without it the `sr-only` labels of the results
          escape this scroller's clipping and give the whole page a second scrollbar. -->
-    <!-- `pb-3`: matches `row-grid`'s own `scroll-my-3` (0.75rem). That scroll-margin only shapes
+    <!-- `pb-3`: matches `row-feed`'s own `scroll-my-3` (0.75rem). That scroll-margin only shapes
          WHERE the browser scrolls a focused row to, it cannot manufacture scrollable range that
          isn't there — so without real trailing space, the very last row (nothing below it, no
          infinite-scroll sentinel once `hasNextPage()` is false) has nowhere left to scroll to and

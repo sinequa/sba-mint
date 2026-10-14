@@ -5,12 +5,12 @@ import { AgentSidebarSlotComponent, SidebarGroupAgentComponent } from "@pages/ag
 import { SidebarGroupNavigationComponent } from "./sidebar-group-navigation";
 import { SidebarUserMenuComponent } from "./sidebar-user-menu";
 import { provideTranslocoScope, TranslocoPipe, TranslocoService } from "@jsverse/transloco";
-import { getHelpIndexUrl } from "@sinequa/atomic";
 import { AppStore, KeyboardShortcutsService, PrincipalStore, UserProfileService } from "@sinequa/atomic-angular";
 import {
   AvatarComponent,
   AvatarFallbackComponent,
   AvatarImageComponent,
+  ArrowUpRightFromSquareIcon,
   GearIcon,
   ListIcon,
   PanelLeftIcon,
@@ -22,10 +22,13 @@ import {
   SidebarItemDirective,
   SidebarItemLabelDirective,
   SidebarTriggerDirective,
+  TooltipDirective,
   UserIcon
 } from "@sinequa/galactik";
 import { filter } from "rxjs";
+import { injectLogoAlt } from "@core/composables/inject-logo-alt";
 import { injectSidebarCollapsed } from "@core/composables/inject-sidebar-collapsed";
+import { adminUrl, helpUrl } from "@core/utils/external-links";
 
 @Component({
   selector: "app-sidebar",
@@ -37,6 +40,8 @@ import { injectSidebarCollapsed } from "@core/composables/inject-sidebar-collaps
     SidebarItemDirective,
     SidebarItemLabelDirective,
     SidebarTriggerDirective,
+    TooltipDirective,
+    ArrowUpRightFromSquareIcon,
     AvatarComponent,
     AvatarFallbackComponent,
     SidebarGroupNavigationComponent,
@@ -57,23 +62,24 @@ import { injectSidebarCollapsed } from "@core/composables/inject-sidebar-collaps
     <Sidebar [(collapsed)]="collapsed" style="--sidebar-width-icon: 4rem" [aria-label]="'navigation' | transloco">
       <div sidebarHeader class="px-3 pt-6">
         <div class="flex items-center justify-between group-data-[collapsed=true]:justify-center">
-          <img class="h-8 w-32 object-contain object-left group-data-[collapsed=true]:hidden content-[var(--logo-sidebar)/var(--logo-alt-text)]" alt="Logo Sinequa by ChapsVision" />
+          <img
+            class="h-8 w-32 object-contain object-left group-data-[collapsed=true]:hidden content-(--logo-sidebar)"
+            [alt]="logoAlt()"
+            [attr.aria-label]="logoAlt()" />
           <div class="logo-collapse-container relative hidden size-8 items-center justify-center group-data-[collapsed=true]:flex">
-            <div class="logo-small size-8 bg-contain bg-center bg-no-repeat transition-opacity" style="background-image: var(--logo-small)"></div>
-            <!-- Le nom accessible reprend l'intitulé visible de l'infobulle, au lieu du « Toggle
-                 Sidebar » anglais que la librairie donne par défaut : chacun de ces deux
-                 déclencheurs n'est rendu que dans l'état où son verbe s'applique.
-
-                 [aria-label], jamais [attr.aria-label] : SidebarTriggerDirective a son propre input
-                 aliasé sur "aria-label" ET son propre host binding [attr.aria-label] — écrire
-                 [attr.aria-label] ici entre en conflit avec ce host binding (deux écritures
-                 concurrentes du même attribut, l'ordre de résolution n'étant pas garanti). -->
+            <!-- Décoratif : le logo de la société, dont le nom est porté par l'image de l'état déplié ; l'élément
+                 informatif de l'état replié est le bouton qui déplie la barre. -->
+            <div class="logo-small size-8 bg-contain bg-center bg-no-repeat transition-opacity" style="background-image: var(--logo-small)" aria-hidden="true"></div>
+            <!-- Le nom accessible vient d'un vrai texte masqué visuellement (sr-only), pas d'un aria-label :
+                 sans CSS, il reste affiché (RGAA 10.2), au lieu du « Toggle Sidebar » anglais que la
+                 librairie donnait par défaut. Chacun de ces deux déclencheurs n'est rendu que dans
+                 l'état où son verbe s'applique ; l'infobulle double le texte pour les voyants. -->
             <button
               type="button"
               sidebarTrigger
-              [title]="'openSidebar' | transloco"
-              [aria-label]="'openSidebar' | transloco">
-              <PanelLeftIcon />
+              [tooltip]="'openSidebar' | transloco" tooltipPosition="right">
+              <PanelLeftIcon aria-hidden="true" />
+              <span class="sr-only">{{ "openSidebar" | transloco }}</span>
             </button>
           </div>
           <!-- hover:/active: retint with the sidebar's own accent, not a generic neutral one: this
@@ -83,10 +89,10 @@ import { injectSidebarCollapsed } from "@core/composables/inject-sidebar-collaps
           <button
             type="button"
             sidebarTrigger
-            [title]="'closeSidebar' | transloco"
-            class="flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-(--radius-xs) border-0 bg-transparent p-0 hover:bg-(--sidebar-accent) hover:text-(--sidebar-accent-foreground) active:bg-(--sidebar-active) group-data-[collapsed=true]:hidden"
-            [aria-label]="'closeSidebar' | transloco">
-            <PanelLeftIcon />
+            [tooltip]="'closeSidebar' | transloco" tooltipPosition="right"
+            class="flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-(--radius-xs) border-0 bg-transparent p-0 hover:bg-(--sidebar-accent) hover:text-(--sidebar-accent-foreground) active:bg-(--sidebar-active) group-data-[collapsed=true]:hidden">
+            <PanelLeftIcon aria-hidden="true" />
+            <span class="sr-only">{{ "closeSidebar" | transloco }}</span>
           </button>
         </div>
       </div>
@@ -106,21 +112,23 @@ import { injectSidebarCollapsed } from "@core/composables/inject-sidebar-collaps
       <div sidebarFooter class="px-3 py-6">
         @if (isAdminOrDelegatedAdmin()) {
           @let administration = "administration" | transloco;
-          <button type="button" sidebarItem [title]="isCollapsed() ? administration : ''" (click)="openAdmin()">
+          <button type="button" sidebarItem [tooltip]="isCollapsed() ? administration : ''" tooltipPosition="right" (click)="openAdmin()">
             <GearIcon aria-hidden="true" />
-            <span sidebarItemLabel>{{ administration }}</span>
+            <span sidebarItemLabel>{{ administration }} <span class="sr-only">{{ "opensInNewWindow" | transloco }}</span></span>
+            <ArrowUpRightFromSquareIcon class="ms-auto size-(--icon-xs) shrink-0 group-data-[collapsed=true]:hidden" aria-hidden="true" />
           </button>
         }
         @let help = "help" | transloco;
-        <button type="button" sidebarItem [title]="isCollapsed() ? help : ''" (click)="openHelp()">
+        <button type="button" sidebarItem [tooltip]="isCollapsed() ? help : ''" tooltipPosition="right" (click)="openHelp()">
           <QuestionCircleIcon aria-hidden="true" />
-          <span sidebarItemLabel>{{ help }}</span>
+          <span sidebarItemLabel>{{ help }} <span class="sr-only">{{ "opensInNewWindow" | transloco }}</span></span>
+          <ArrowUpRightFromSquareIcon class="ms-auto size-(--icon-xs) shrink-0 group-data-[collapsed=true]:hidden" aria-hidden="true" />
         </button>
 
         <!-- The site map, RGAA 12.1's second navigation system. Placed here, in the footer, it sits
              at the same spot on every page, which is what 12.2 asks of a navigation system. -->
         @let sitemap = "sitemap" | transloco;
-        <a sidebarItem routerLink="/sitemap" routerLinkActive [ariaCurrentWhenActive]="'page'" [title]="isCollapsed() ? sitemap : ''">
+        <a sidebarItem routerLink="/sitemap" routerLinkActive [ariaCurrentWhenActive]="'page'" [tooltip]="isCollapsed() ? sitemap : ''" tooltipPosition="right">
           <ListIcon aria-hidden="true" />
           <span sidebarItemLabel>{{ sitemap }}</span>
         </a>
@@ -181,6 +189,7 @@ export class MainSidebarComponent {
   /** Persisted in a `sidebar_state` cookie (1 week) — the name and lifetime the legacy sidebar
    * service used, kept identical so an existing user's preference survives the migration. */
   protected readonly collapsed = injectSidebarCollapsed();
+  protected readonly logoAlt = injectLogoAlt();
 
   constructor() {
     // `untracked` around `close()` is load-bearing, not stylistic: Angular's dependency tracking
@@ -242,17 +251,10 @@ export class MainSidebarComponent {
   });
 
   openHelp() {
-    const url = getHelpIndexUrl(this.transloco.getActiveLang(), {
-      folder: "mint-search",
-      path: "/r/_sinequa/webpackages/help",
-      indexFile: "olh-index.html",
-      useLocale: true,
-      useLocaleAsPrefix: true
-    });
-    window.open(url, "_blank", "noopener");
+    window.open(helpUrl(this.transloco.getActiveLang()), "_blank", "noopener");
   }
 
   openAdmin() {
-    window.open(`${window.location.origin}/admin`, "_blank", "noopener");
+    window.open(adminUrl(), "_blank", "noopener");
   }
 }

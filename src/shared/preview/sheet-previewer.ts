@@ -1,4 +1,5 @@
 import { Component, computed, DOCUMENT, effect, inject, input, untracked, viewChild } from "@angular/core";
+import { toSignal } from "@angular/core/rxjs-interop";
 import { TranslocoPipe, TranslocoService } from "@jsverse/transloco";
 import { Article as A } from "@sinequa/atomic";
 import { ApplicationService, PreviewContentComponent, SelectionService, SelectionStore } from "@sinequa/atomic-angular";
@@ -31,6 +32,8 @@ type Article = A & {
  */
 @Component({
   selector: "sheet-previewer",
+  // Target of the preview buttons' aria-controls on the cards (RGAA 7.1): one previewer per page.
+  host: { id: "preview-panel" },
   imports: [SheetComponent, SheetHeaderComponent, SheetBodyComponent, DialogTitleComponent, PreviewContentComponent, PreviewComponent, TranslocoPipe],
   template: `
     <Sheet
@@ -75,6 +78,12 @@ export class SheetPreviewerComponent {
   selectionStore = inject(SelectionStore);
   selectionService = inject(SelectionService);
   private readonly transloco = inject(TranslocoService);
+  /**
+   * The generic title, as a signal. `transloco.translate()` read inside a `computed` is evaluated once:
+   * the panel was named « Preview » in an interface that is in French (RGAA 7.1, 8.7) because the
+   * French file was not loaded yet, and it stayed that way after the language changed.
+   */
+  private readonly previewTitle = toSignal(this.transloco.selectTranslate("pageTitle.preview"), { initialValue: "" });
   private readonly document = inject(DOCUMENT);
 
   /**
@@ -132,7 +141,7 @@ export class SheetPreviewerComponent {
   });
 
   /** Names the panel — the open document, or the generic preview title when untitled. */
-  protected readonly label = computed(() => this.selectionStore.article?.()?.title || this.transloco.translate("pageTitle.preview"));
+  protected readonly label = computed(() => this.selectionStore.article?.()?.title || this.previewTitle());
 
   constructor() {
     // The selected article drives the panel, not the other way round.

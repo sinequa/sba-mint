@@ -34,29 +34,22 @@ export const routes: ExtendedRoutes = [
     path: "widgets",
     loadComponent: () => import("@pages/widgets/widgets.layout").then(m => m.WidgetsLayout2Component),
     canActivate: [AuthGuard()],
-    // Named but not a destination: this layout renders an empty outlet on its own, so the site map
-    // turns it into a heading over its children rather than a link that promises a page.
-    data: { display: "widgets" },
     children: [
       {
         path: "recent-searches",
-        loadComponent: () => import("@pages/widgets/recent-searches/recent-searches").then(m => m.RecentSearchesComponent),
-        data: { display: "history" }
+        loadComponent: () => import("@pages/widgets/recent-searches/recent-searches").then(m => m.RecentSearchesComponent)
       },
       {
         path: "bookmarks",
-        loadComponent: () => import("@pages/widgets/bookmarks/bookmarks").then(m => m.BookmarksComponent),
-        data: { display: "myBookmarks" }
+        loadComponent: () => import("@pages/widgets/bookmarks/bookmarks").then(m => m.BookmarksComponent)
       },
       {
         path: "saved-searches",
-        loadComponent: () => import("@pages/widgets/saved-searches/saved-searches").then(m => m.SavedSearchesComponent),
-        data: { display: "mySavedSearches" }
+        loadComponent: () => import("@pages/widgets/saved-searches/saved-searches").then(m => m.SavedSearchesComponent)
       },
       {
         path: "collections",
-        loadComponent: () => import("@pages/widgets/collections/collections").then(m => m.CollectionsComponent),
-        data: { display: "myCollections" }
+        loadComponent: () => import("@pages/widgets/collections/collections").then(m => m.CollectionsComponent)
       }
     ]
   },
@@ -74,8 +67,7 @@ export const routes: ExtendedRoutes = [
     ]
   },
   {
-    // RGAA 12.1's second navigation system. It lists whatever carries a `display` label above, so it
-    // never has to be edited when a route is added.
+    // RGAA 12.1's second navigation system. It mirrors the sidebar, not the router: see sitemap.ts.
     path: "sitemap",
     loadComponent: () => import("@pages/sitemap").then(m => m.SitemapComponent),
     canActivate: [AuthGuard()],

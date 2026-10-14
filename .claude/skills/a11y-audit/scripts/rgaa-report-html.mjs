@@ -25,6 +25,7 @@ const args = process.argv.slice(2).reduce((acc, arg, i, all) => {
 }, {});
 
 const report = JSON.parse(readFileSync(args.in ?? join(OUT_DIR, "latest.json"), "utf8"));
+const GRID_COUNTS = report.pages.map(page => `${page.rows.length} critères sur <code>${page.route}</code>`).join(", ");
 const outFile = args.out ?? join(OUT_DIR, "rgaa.html");
 
 const git = command => {
@@ -49,10 +50,12 @@ const MOVEMENTS = [
   { key: "toujours non conforme", label: "Toujours NC", hint: "NC dans l'audit, encore NC", tone: "fail" },
   { key: "maintenu", label: "Maintenus", hint: "conformes avant, conformes après", tone: "steady" },
   { key: "régression", label: "Régressions", hint: "conformes dans l'audit, NC à la mesure", tone: "fail" },
+  { key: "mesuré pour la première fois", label: "Non testés", hint: "NT dans l'audit (non testé), mesurés ici", tone: "steady" },
+  { key: "non remesurable", label: "Non remesurables", hint: "conformes dans l'audit, hors de portée d'une mesure automatique : le C de l'audit tient", tone: "steady" },
   { key: "à vérifier", label: "À vérifier", hint: "aucune mesure automatisable — protocole fourni", tone: "warn" }
 ];
 
-const STATUS_LABEL = { C: "C", NC: "NC", TOCHECK: "à vérifier" };
+const STATUS_LABEL = { C: "C", NC: "NC", NT: "non testé", TOCHECK: "à vérifier" };
 const MOVEMENT_TONE = Object.fromEntries(MOVEMENTS.map(m => [m.key, m.tone]));
 // Les identifiants de filtre voyagent dans le HTML : diacritiques dépliés puis retirés par plage
 // explicite (les marques combinantes en littéral dans une regex sont invisibles à la relecture).
@@ -63,6 +66,37 @@ const slug = value =>
     .replace(/[^a-zA-Z0-9]+/g, "-")
     .replace(/^-|-$/g, "")
     .toLowerCase();
+
+/**
+ * Reading notes on a run, by `route:criterion` — a reviewer's judgement of what the measurement does
+ * and does not prove, kept apart from the measurement itself. They belong to the run of 2026-10-13 at
+ * 14:08Z (local backend, no assistant, no advanced search panel), updated on 2026-10-14 with the assistant kit replayed: re-read them after any new passage,
+ * a note outliving its run is worse than none.
+ */
+const REVIEW_NOTES = {
+  "/home:7.1": "Le NC des passages précédents venait du harnais, qui ne trouvait pas le bouton de la barre latérale (attribut sidebarTrigger) et lisait mal son état. Corrigé : le bouton est trouvé, nommé, avec aria-expanded.",
+  "/home:10.2": "Conforme depuis que « Effacer la recherche » et « Lancer la recherche » portent un texte masqué (galactik next.49) : sans CSS, il s'affiche. La mesure porte sur toute la page ; elle ne dit rien d'une info-bulle seule, qui disparaît avec le CSS.",
+  "/home:10.4": "Faux positif levé : la sonde ouvre désormais le panneau latéral et les menus à 200 % avant de conclure, et lit les titres de section (les onglets des widgets deviennent des titres sous 768 px). Rien ne disparaît, comme vérifié à la main (1280 px contre 640 px). Le bouton « Demander à l'IA » de l'audit n'existe que sur un backend avec assistant.",
+  "/home:10.12": "Conforme depuis que galactik ne tronque plus le texte des listes par défaut (next.49) : c'est à l'application d'ajouter l'ellipse là où elle la veut. L'audit de septembre jugeait déjà ce critère conforme.",
+  "/home:8.7": "Mesuré sur le panneau de recherche avancée : un texte d'un autre paquet de langue sans lang est NC. Les noms de colonnes de l'index (« scope », « person »…) sont balisés lang=\"en\" par le panneau depuis atomic-angular next.62. Le résumé IA et les libellés de l'agent ne sont pas rejoués (pas d'assistant).",
+  "/home:11.1": "La modale « Gérer le profil » est maintenant mesurée (12 champs, 11 par <label>). Le panneau de recherche avancée et les cases « tout sélectionner » ne sont ouverts par aucune scène du harnais : à relire.",
+  "/home:11.5": "Les cinq facettes sont mesurées une à une (Date, Source, Sociétés, Auteurs, Tailles) : toutes regroupées par un conteneur nommé. Source est un tree et les trois autres des listbox, dont les cases sont décoratives : c'est le regroupement que prévoit l'ARIA, pas le fieldset que demande l'audit. À arbitrer avec l'auditeur.",
+  "/search:5.3": "Le role=grid est un pattern ARIA volontaire (navigation aux flèches entre les cartes). L'auditeur le lit comme un tableau de mise en page. Le retirer coûte la navigation : arbitrage produit.",
+  "/search:7.1": "Le bouton « Ouvrir l'aperçu » expose maintenant aria-haspopup=\"dialog\", aria-expanded (false puis true après le clic) et aria-controls=\"preview-panel\" (mesuré dans Edge le 14/10). Reste le NC du résumé IA : 5 boutons icône sans nom, défaut de @sinequa/assistant.",
+  "/search:10.2": "Sans CSS, les boutons de la barre de recherche et des cartes portent un texte masqué. Reste le résumé IA, rejoué avec l'assistant réintégré : ses 5 boutons icône n'ont aucun texte, défaut de @sinequa/assistant.",
+  "/search:8.7": "Rejoué avec l'assistant réintégré : le résumé IA suit la langue de la question (français ou anglais) sans attribut lang, et le composant garde « Send message », « Scroll down » et « search » en anglais. Le panneau de recherche avancée est conforme.",
+  "/search:10.4": "Passé de NC à vérifier : la sonde ne tranche plus par comparaison de libellés. Elle retrouve le panneau latéral et les onglets, mais pas les facettes du panneau des filtres (persistant sur une fenêtre large, tiroir sur une étroite) : à vérifier à la main. Mesuré à la main sur 640 px, aucune action ne disparaît. Le bouton « Demander à l'IA » n'existe que sur un backend avec assistant.",
+  "/search:10.7": "Six anneaux sous 3:1, dont les boutons de widgets de la barre latérale (2,8:1). Le jeton --stroke-focus de galactik est en cause : l'auditeur annonce le correctif avec une évolution du design system.",
+  "/search:6.1": "Rejoué avec l'assistant réintégré (kit, 14/10) : les liens de sources du résumé IA sont des <a role=\"button\"> qui ne portent que le numéro. Les 66 liens de la page hors résumé sont explicites. Défaut de @sinequa/assistant.",
+  "/search:11.2": "Corrigé et mesuré dans Edge le 14/10 : les cases des cartes s'appellent « Sélectionner <titre du document> » (20 cases sur 20). Le harnais ne les lit pas lui-même, car elles sont transparentes.",
+  "/search:10.13": "Rejoué avec l'assistant réintégré : l'info-bulle d'une source s'ouvre au survol et Échap la ferme, mais la citation n'est pas focalisable au clavier, donc rien ne s'ouvre au focus. La liste de suggestions du champ de recherche se ferme bien avec Échap.",
+  "/search:1.2": "Rejoué avec l'assistant réintégré : aucune image ni icône hors aria-hidden dans le résumé IA. Le panneau de chat complet et les toasts n'ont pas été parcourus.",
+  "/search:11.1": "Rejoué avec l'assistant réintégré : le champ de saisie du chat n'a que son placeholder pour nom. Les cases « tout sélectionner » de l'audit ne sont toujours pas ouvertes par une scène du harnais."
+};
+const reviewNote = row => {
+  const note = REVIEW_NOTES[`${row.page}:${row.criterion}`];
+  return note ? `<p class="note note-review"><span class="note-label">À relire</span>${esc(note)}</p>` : "";
+};
 
 const tally = rows => MOVEMENTS.map(m => ({ ...m, count: rows.filter(row => row.movement === m.key).length }));
 
@@ -107,6 +141,7 @@ function rowHtml(row) {
         <p class="note note-evidence"><span class="note-label">Mesure</span>${esc(row.evidence)}</p>
         ${row.protocol ? `<p class="note note-protocol"><span class="note-label">À jouer à la main</span>${esc(row.protocol)}</p>` : ""}
         ${row.residual ? `<p class="note note-residual"><span class="note-label">Réserve</span>${esc(row.residual)}</p>` : ""}
+        ${reviewNote(row)}
       </div>
     </article>`;
 }
@@ -193,6 +228,7 @@ const todoSection = (() => {
             <p class="note note-ask"><span class="note-label">Demandé par l'audit</span>${esc(row.ask ?? "—")}</p>
             ${row.askSince ? `<p class="note note-since"><span class="note-label">Depuis l'audit</span>${esc(row.askSince)}</p>` : ""}
             <p class="note note-evidence"><span class="note-label">Constaté</span>${esc(row.evidence)}</p>
+            ${reviewNote(row)}
           </li>`
           )
           .join("")}
@@ -567,6 +603,7 @@ const html = `<title>Grille RGAA de Mint</title>
   .note-protocol { border-left: 2px solid var(--warn); padding-left: 0.7rem; }
   /* Sits right under the auditor's ask, and reads as a continuation of it: same rule, dimmer ink. */
   .note-since { border-left: 2px solid var(--rule-strong); padding-left: 0.7rem; color: var(--ink-soft); }
+  .note-review { border-left: 2px solid var(--warn); padding-left: 0.7rem; color: var(--ink-soft); }
   .note-residual { color: var(--ink-faint); font-size: 0.8rem; }
 
   /* ── liste d'actions ──────────────────────────────────────────────────── */
@@ -621,9 +658,21 @@ const html = `<title>Grille RGAA de Mint</title>
     <p class="eyebrow">RGAA 4 · revérification mesurée</p>
     <h1>Grille RGAA de Mint</h1>
     <p class="standfirst">
-      L'audit externe a jugé 52 critères sur <code>/home</code> et 52 sur <code>/search</code>.
+      L'audit externe (septembre 2026) a jugé ${GRID_COUNTS}.
       Chacun a été rejoué dans un vrai navigateur, sur l'application locale, et porte ici la mesure
       dont son verdict est tiré. Les critères non applicables de la grille ne figurent pas.
+    </p>
+    <p class="standfirst">
+      <strong>À lire avant de conclure « corrigé » :</strong> l'audit a porté sur la démo
+      (<code>mint_develop</code>), la mesure sur la branche locale. L'assistant n'est plus livré avec Mint :
+      les critères du résumé IA et du chat (1.2, 6.1, 7.1, 8.7, 10.2, 10.13, 11.1 sur /search) ont été rejoués
+      le 14/10/2026 avec le kit de réintégration activé (<code>npm run assistant:enable</code>), sur un backend
+      qui sert un assistant, puis le kit a été retiré. Ces lignes viennent d'un passage complémentaire, pas du
+      harnais : leur défaut est dans <code>@sinequa/assistant</code>, pas dans Mint. Aucune scène du harnais
+      n'ouvre non plus le panneau de recherche avancée. La modale « Gérer le profil » est, elle, mesurée.
+      10.4 ne tranche plus par comparaison de libellés : un contrôle que la barre latérale ou un menu replie à
+      200 % n'est plus compté comme perdu (vérifié à la main sur /home, rien ne disparaît) ; seul un défilement
+      horizontal mesuré donne un NC, le reste passe à vérifier.
     </p>
     <p class="provenance">
       <span><b>Source</b> ${esc(report.source ?? "grille d'audit externe")}</span>

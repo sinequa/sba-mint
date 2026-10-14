@@ -41,7 +41,8 @@ import {
   SwitchComponent,
   TrashIcon,
   UserIcon,
-  UserSecretIcon
+  UserSecretIcon,
+  TooltipDirective
 } from "@sinequa/galactik";
 import { injectTabletBreakpoint } from "@core/composables/inject-tablet-breakpoint";
 import { injectCurrentUrl } from "@core/utils/routing";
@@ -68,6 +69,7 @@ const isSupportedLanguage = (value: string): value is SupportedLanguage => SUPPO
     SwitchComponent,
     UserIcon,
     ArrowUpRightFromSquareIcon,
+    TooltipDirective,
     KeyIcon,
     ArrowRightFromBracketIcon,
     UserSecretIcon,

@@ -121,9 +121,12 @@
     "preview": "Vorschau"
   },
   "skipToContent": "Zum Hauptinhalt springen",
+  "logoAlt": "Logo",
+  "logoAltNamed": "{name}-Logo",
   "navigation": "Hauptnavigation",
+  "navigationGroup": "Navigation",
   "homeWidgetTabs": "Widget-Liste der Startseite",
-  "toggleDocumentSelection": "Dokumentenauswahl umschalten",
+  "selectDocument": "{{title}} auswählen",
   "previewDialog": {
     "expand": "Expandieren",
     "find": "Suchen",
