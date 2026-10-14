@@ -86,7 +86,7 @@
     "ngx-sonner": "file:shims/ngx-sonner",
     "rxjs": "~7.8.0",
     "shiki": "^3.22.0",
-    "sonner-a11y": "^1.1.0",
+    "sonner-a11y": "^1.1.1",
     "tailwindcss": "^4.1.18",
     "tslib": "^2.3.0",
     "vanilla-calendar-pro": "^3.4.0",
