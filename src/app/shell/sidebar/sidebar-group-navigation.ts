@@ -2,8 +2,8 @@ import { Component, computed, DestroyRef, inject } from "@angular/core";
 import { Router, RouterLink, RouterLinkActive } from "@angular/router";
 import { TranslocoPipe } from "@jsverse/transloco";
 import {
+  FileMagnifyingGlassIcon,
   HomeIcon,
-  MagnifyingGlassIcon,
   SIDEBAR_REF,
   SidebarGroupDirective,
   SidebarGroupLabelDirective,
@@ -41,7 +41,7 @@ import { WidgetsSidebarGroupComponent } from "@pages/widgets";
         [ariaCurrentWhenActive]="'page'"
         queryParamsHandling="preserve"
         [attr.aria-keyshortcuts]="combos.search">
-        <MagnifyingGlassIcon aria-hidden="true" />
+        <FileMagnifyingGlassIcon aria-hidden="true" />
         <span sidebarItemLabel>{{ "search" | transloco }}</span>
       </a>
 
@@ -63,8 +63,8 @@ import { WidgetsSidebarGroupComponent } from "@pages/widgets";
     RouterLinkActive,
     WidgetsSidebarGroupComponent,
     TranslocoPipe,
-    HomeIcon,
-    MagnifyingGlassIcon
+    FileMagnifyingGlassIcon,
+    HomeIcon
   ],
   host: {
     class: "contents"
