@@ -51,7 +51,7 @@ import { cn } from "cn";
           )
         "
         #sqChat
-        [query]="_query"
+        [query]="_query()"
         [chat]="initChat"
         [userMessageIcon]="profilePhoto() ? 'user-avatar' : ''"
         [instanceId]="instanceId()"
@@ -140,8 +140,14 @@ export class AssistantComponent {
   // under that name any more. Empty, and not absent, because `_query` below feeds a `Query` input
   // whose `name` is a required string -- and empty is what `QueryParamsStore.getQuery()` uses too.
   defaultQueryName = computed(() => this.appStore.getDefaultQuery()?.name || "");
-  _query = { name: this.defaultQueryName() };
   query = input<Query>();
+  // A computed, NOT a field reassigned from an effect: the app is zoneless, so rewriting a plain field never
+  // marks this view dirty and sq-chat-v3 would never see the new `query` (its ngOnChanges is what reloads the
+  // overview when the search changes). A computed hands it a new reference each time the store changes.
+  protected readonly _query = computed(() => {
+    const q = this.query() ?? this.queryParamsStore.getQuery();
+    return { ...q, name: q.name || this.defaultQueryName() };
+  });
 
   // used to handle the user avatar
   readonly enabledUserProfile = computed(() => this.appStore.general()?.features?.userProfile?.enabled);
@@ -160,18 +166,6 @@ export class AssistantComponent {
   }
 
   constructor() {
-    effect(() => {
-      // each time the query params store changes, we need to update the query object
-      if (this.instanceId() === undefined) return;
-
-      if (!this.query()) {
-        const q = this.queryParamsStore.getQuery();
-        this._query = { ...this._query, ...q };
-      } else {
-        this._query = { ...this._query, ...this.query() };
-      }
-    });
-
     effect(() => {
       if (this.sqChat() === undefined) return;
 

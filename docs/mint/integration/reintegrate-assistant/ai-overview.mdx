@@ -32,6 +32,15 @@ step**, and skip it if you do not restore the result menu. The build does not ca
 
 </Callout>
 
+<Callout type="info" title="The overview reloads through the chat component">
+
+The block is always instantiated (item 10), so a new search does not recreate it: the chat reloads because
+its `query` input changes. That input comes from `_query` in `src/pages/assistant/assistant.ts`, restored
+from the kit, which must stay a `computed` (`[query]="_query()"`) — in a zoneless app a field rewritten from
+an `effect()` is never seen by the library. Keep that if you customise the file.
+
+</Callout>
+
 <Callout type="info" title="What is not restored here">
 
 The removal also deleted some dead code from `search-all.ts` — `assistantCollapsed`, `showAssistant`,
