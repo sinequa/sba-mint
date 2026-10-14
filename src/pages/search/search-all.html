@@ -35,11 +35,11 @@
 
 <!-- results list template — defined once, used in both mobile and desktop branches -->
 <ng-template #resultsList>
-  <!-- The region wraps the WHOLE template, not just row-grid, for three reasons: one edit covers
+  <!-- The region wraps the WHOLE template, not just row-feed, for three reasons: one edit covers
        both branches; it takes in the status message, the skeleton, the error and NoResult, so the
        target of Alt+5 exists even with zero results — otherwise the shortcut becomes a trap; and
-       row-grid already owns a roving [tabindex], which a literal tabindex="-1" would collide with.
-       Named "results" rather than reusing "searchResults": the grid inside already announces that,
+       row-feed already owns a roving [tabindex], which a literal tabindex="-1" would collide with.
+       Named "results" rather than reusing "searchResults": the feed inside already announces that,
        and two identical names in one announcement read as a bug. -->
   <!-- Nothing to render for a search that never ran: the skeleton, the status message, the
        error box and "no results" all describe a search, and the last of them would blame the
@@ -67,14 +67,16 @@
       }
       <!-- if results have been found -->
       @else if (hasRowCount()) {
-        <!-- A grid, not a list: results hold several controls each (select, bookmark, preview, menu),
-           which a `listbox` forbids and a plain list leaves without arrow-key navigation. ↑↓ move
-           from one card to the next, Tab enters the focused card's own controls, and the list takes
-           a single tab stop instead of four per card. The grid itself lives in `row-grid`, shared with
-           the bookmarks page and the widget lists; `aria-rowcount` is passed because this list is
-           filled as the user scrolls, so what is rendered is not the total. -->
-        <row-grid
+        <!-- A feed of articles, not a list and not a grid: results hold several controls each (select,
+           bookmark, preview, menu), which a `listbox` forbids, and a grid without headers reads as a
+           layout table (RGAA 5.3). `role="feed"` is the ARIA pattern for a list of articles filled as
+           the user scrolls: ↑↓ / PageUp / PageDown move from one article to the next, Tab walks the
+           controls of the focused one. It lives in `row-feed`, a galactik component; `aria-setsize` is the total (`rowCount`)
+           because what is rendered is only the part loaded so far, and `busy` says when the next
+           part is on its way. -->
+        <row-feed
           class="mt-4 block"
+          [busy]="query.isFetchingNextPage()"
           [items]="allRows()"
           [ariaLabel]="'searchResults' | transloco"
           [ariaRowCount]="result()?.rowCount ?? null"
@@ -84,7 +86,7 @@
           <ng-template let-article>
             <ng-container *ngComponentOutlet="getArticleType(article?.docformat); inputs: { article, strategy: 'replace' }" />
           </ng-template>
-        </row-grid>
+        </row-feed>
 
         <!-- infinite scroll trigger -->
         @if (query.hasNextPage()) {
@@ -153,8 +155,9 @@
       <div class="flex items-center justify-between">
         <span class="font-semibold">{{ "filters" | transloco }}</span>
         @if (!filtersPersistent()) {
-          <button variant="tertiary" [iconOnly]="true" (click)="toggleFilters()" [attr.aria-label]="'close' | transloco">
+          <button variant="tertiary" [iconOnly]="true" (click)="toggleFilters()" [tooltip]="'close' | transloco" tooltipPosition="bottom">
             <x-mark-icon />
+            <span class="sr-only">{{ "close" | transloco }}</span>
           </button>
         }
       </div>

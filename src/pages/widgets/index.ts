@@ -1,2 +1,2 @@
 export { WidgetsTabsComponent } from "./widgets-tabs";
-export { WidgetsSidebarGroupComponent } from "./sidebar-group-widgets";
+export { WidgetsSidebarGroupComponent, WIDGET_MENUS } from "./sidebar-group-widgets";

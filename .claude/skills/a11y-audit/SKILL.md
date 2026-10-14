@@ -197,12 +197,28 @@ et leur remède :
 
 ## Rejouer la grille d'audit RGAA externe
 
-L'audit RGAA 4 commandé à l'extérieur (`sinequa-plateforme__rgaa4-grille-audit.xlsx`) a statué 52
-critères sur `/home` et 52 sur `/search`. Pour savoir ce que les correctifs ont changé, ne pas
-relire la grille à la main : `scripts/rgaa-verify.mjs` la rejoue.
+L'audit RGAA 4 commandé à l'extérieur (Access42) a été rejoué en septembre 2026 : la grille de
+référence est `SINEQUA-PLATEFORME__rgaa4-grille-audit-09-2026.xlsx` (onglets `P01 - Accueil`,
+`P02 - Rechercher`, `P03 - Agent`), qui **remplace** celle d'août (`sinequa-plateforme__rgaa4-grille-audit.xlsx`,
+52 critères sur `/home` et `/search`). Pour savoir ce que les correctifs ont changé, ne pas relire la
+grille à la main : `scripts/rgaa-verify.mjs` la rejoue.
+
+La grille est transcrite en données dans `rgaa-grid.mjs` (le classeur n'est pas dans le dépôt). Trois
+pages sont jugées : `/home` (53 critères : 38 C, 14 NC, 1 NT), `/search` (53 : 34 C, 18 NC, 1 NT) et
+`/chat/new` (52 : 32 C, 18 NC, 2 NT). `P04 - Aide` (site d'aide, hors Mint) est hors périmètre. Le
+nombre de lignes diffère par page : ne pas supposer 52.
+
+**Nouveau statut `NT`** (non testé par l'auditeur : 13.1 sur les trois pages, 7.5 sur l'agent) : aucune
+demande n'y est attachée, le harnais les mesure pour la première fois et les range sous
+« mesuré pour la première fois » (ou `TOCHECK` quand rien n'est mesurable).
+
+Pour mettre à jour la grille à la prochaine passe : relire les colonnes B (critère), C (niveau),
+E (statut) et G (modifications à apporter) de chaque onglet, regénérer `CONFORMANT` / `NON_CONFORMANT` /
+`NOT_TESTED` et `ASK` (qui est **par page** : `ASK["/search"]["8.7"]`), puis vérifier les totaux ci-dessus
+contre l'onglet `Synthese`. Les tableurs se lisent sans dépendance : un `.xlsx` est un zip de XML.
 
 ```bash
-node .claude/skills/a11y-audit/scripts/rgaa-verify.mjs                      # les deux pages, clair + sombre
+node .claude/skills/a11y-audit/scripts/rgaa-verify.mjs                      # /home, /search et /chat/new, clair + sombre
 node .claude/skills/a11y-audit/scripts/rgaa-verify.mjs --routes /search --scenes default,zones
 node .claude/skills/a11y-audit/scripts/rgaa-verify.mjs --rejudge .claude/skills/a11y-audit/reports/rgaa/latest.json
 ```
@@ -211,7 +227,7 @@ Quatre modules, séparés exprès :
 
 | Module | Rôle |
 |---|---|
-| `rgaa-grid.mjs` | la grille en données (critère, niveau, statut d'origine, **correctif demandé**) et `OWNERS`, le dépôt où corriger quand la mesure sort de Mint |
+| `rgaa-grid.mjs` | la grille en données (critère, niveau, statut d'origine, **correctif demandé par page**) et `OWNERS`, le dépôt où corriger quand la mesure sort de Mint |
 | `rgaa-probes.mjs` | les mesures faites dans la page — elles ne jugent rien |
 | `rgaa-scenes.mjs` | les états visités (liste de suggestions, menu utilisateur, filtres, zones, langue…) |
 | `rgaa-verdicts.mjs` | le jugement, fonctions pures sur les données collectées |
@@ -222,7 +238,7 @@ Deux règles qui tiennent tout l'édifice :
   l'abstrait demanderait une relecture humaine de toutes les étiquettes répétées ; ce que
   l'auditeur a demandé, c'est une chose sur un switch — c'est cela qu'on vérifie, en énonçant la
   portée résiduelle.
-- **Trois statuts seulement** : `C`, `NC`, et `TOCHECK` accompagné du protocole à jouer à la main.
+- **Trois statuts rendus seulement** (l'audit en a un quatrième, `NT`, en entrée) : `C`, `NC`, et `TOCHECK` accompagné du protocole à jouer à la main.
   Un critère sans preuve exploitable sort en `TOCHECK`, jamais en `C` — c'est ce qui distingue une
   mesure d'une déclaration. Les critères hors de portée d'une mesure (expiration de session,
   résumé IA, gestes complexes, appariement CSS fond/couleur) y sortent par construction.
@@ -231,6 +247,36 @@ Mesure et jugement étant séparés, `--rejudge` réapplique les verdicts au JSO
 antérieur : corriger une règle de jugement ne coûte pas un nouveau passage navigateur.
 
 ## Ce que le harnais ne couvre pas
+
+- **`/chat/new` exige un backend qui sert l'agent** : le témoin `agentChat` est attendu
+  (`EXPECTED_WITNESSES`), et une route sans lui sort en `TOCHECK`, jamais en `C`. Contre un backend
+  local, ne rejouer que `--routes /home,/search`.
+- **Les facettes sont ouvertes une à une** (scène `filters`, sonde `facetPanels`) : chacune est mesurée
+  puis refermée par son propre bouton — Échap laissait le panneau précédent ouvert et décrivait la mauvaise
+  facette. 11.5 juge le conteneur de chaque facette (rôle, nom, cases exposées ou décoratives, « tout
+  sélectionner »), pas seulement les `input` atteignables : un `listbox`/`tree` nommé est le regroupement
+  qu'ARIA prévoit, le `fieldset` que demande l'audit n'y serait pas valide. Le panneau de recherche
+  avancée n'est ouvert par aucune scène : ses champs restent à relire.
+- **8.7 est mesuré sur le panneau de recherche avancée** (scène `advanced-search`, sonde `ADVANCED_PANEL`) :
+  la scène tape deux lettres pour ouvrir la liste de suggestions (un clic ou un focus par script ne
+  l'ouvre pas), active le bouton « Recherche avancée » et relève chaque texte du panneau contre les
+  paquets de traduction racine et scopés (`drawers`, `filters`, `search-input`, `labels`). Un texte d'un
+  autre paquet de langue sans `lang` est NC ; un texte sous un `lang` étranger est déclaré, donc conforme ;
+  un texte qu'aucun paquet ne déclare (nom de colonne, valeur indexée) est dit en réserve, jamais imputé.
+  La même scène alimente 11.1 (champs nommés) et 9.1 (aucun `<h1>` dans le panneau). Si le bouton est
+  absent (`general.features.advancedSearch`), la scène sort `reached:false` avec sa raison et 8.7 retombe
+  en `TOCHECK`. Le résumé IA et les libellés de l'agent restent hors mesure.
+- **12.3 (plan de site)** se mesure par la scène `sitemap` : la barre latérale est relevée (entrées,
+  libellés visibles), puis `#/sitemap` ; le verdict compare les libellés, l'ordre, le rattachement des
+  widgets sous « Rechercher », l'absence de titre de groupe et l'annonce des liens en nouvelle fenêtre
+  (texte + icône). C si tout concorde ; la pertinence d'ensemble reste en réserve (jugement de
+  l'auditeur). Une route sans la scène retombe en `TOCHECK`. **13.1** (expiration de session) reste
+  `TOCHECK` par construction.
+- **10.4 compte les contrôles perdus à 200 %** en comparant les libellés visibles à 1280 px et à 640 px :
+  un contrôle replié dans un menu sous un autre nom y paraît perdu (réserve portée dans le rapport).
+- **5.3 lit un `role="grid"` sans en-tête comme un tableau de mise en page**, c'est la lecture de
+  l'auditeur. Mint n'en porte plus : résultats = `role="feed"` d'`<article>` (galactik `RowFeed`),
+  facettes = `<details>/<summary>` natifs dans un `role="group"`.
 
 - Les patterns ARIA composites (combobox, onglets) doivent être confirmés au lecteur d'écran
   (Narrateur/NVDA) : axe valide la structure, pas l'annonce vocale. Le signaler dans le rapport

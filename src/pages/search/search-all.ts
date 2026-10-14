@@ -24,7 +24,7 @@ import {
   SelectionStore,
   UserSettingsStore
 } from "@sinequa/atomic-angular";
-import { BreakpointObserverService, ButtonComponent, FrownIcon, RowGridComponent, XMarkIcon } from "@sinequa/galactik";
+import { BreakpointObserverService, ButtonComponent, FrownIcon, RowFeedComponent, TooltipDirective, XMarkIcon } from "@sinequa/galactik";
 import { injectInfiniteQuery } from "@tanstack/angular-query-experimental";
 import { HeaderExtrasService } from "@core/services/header-extras.service";
 import { EXTRACT_SHORTCUT_LABEL_KEY, RECORD_CARD_SELECTOR, TOGGLE_EXTRACT_EVENT } from "@shared/cards/record/record-card";
@@ -88,8 +88,9 @@ const RESULT_ROW_SELECTORS = ["[role='gridcell'][tabindex='0']", "[role='gridcel
     SearchFeedbackComponent,
     SearchWithAutocompleteComponent,
     ButtonComponent,
-    RowGridComponent,
+    RowFeedComponent,
     PageZoneSkipLinksComponent,
+    TooltipDirective,
     XMarkIcon,
     FrownIcon,
     TranslocoPipe,

@@ -3,19 +3,19 @@
  * Re-verifies the external RGAA 4 audit grid against the running application.
  *
  * Where `cdp-a11y.mjs` asks "what is wrong with this page?", this asks the narrower and more useful
- * question: "of the 52 criteria the auditor judged on this page, which ones changed?" It visits one
+ * question: "of the criteria the auditor judged on this page, which ones changed?" It visits one
  * scene per interactive state the grid talks about, measures, and only then judges — the raw
  * measurements land in the report next to every verdict.
  *
  * Usage:
- *   node rgaa-verify.mjs                                   # /home and /search, light + dark
+ *   node rgaa-verify.mjs                                   # /home, /search and /chat/new, light + dark
  *   node rgaa-verify.mjs --routes /search --themes light
  *   node rgaa-verify.mjs --base https://localhost:4200 --scenes default,zones
  *   node rgaa-verify.mjs --rejudge reports/rgaa/latest.json # re-judge, no browser
  *
  * Options:
  *   --base <url>         application origin        (default: https://localhost:4200)
- *   --routes <list>      /home,/search             (default: both)
+ *   --routes <list>      /home,/search,/chat/new   (default: all three)
  *   --scenes <list>      subset of scene ids       (default: all of them for the route)
  *   --themes <list>      light,dark               (default: light,dark — dark only re-measures
  *                                                  what depends on colour)
@@ -111,7 +111,7 @@ async function measureRoute(cdp, route, args, axeSource, sceneFilter) {
 }
 
 function summarize(rows) {
-  const tally = { corrigé: 0, "toujours non conforme": 0, régression: 0, maintenu: 0, "à vérifier": 0 };
+  const tally = { corrigé: 0, "toujours non conforme": 0, régression: 0, maintenu: 0, "mesuré pour la première fois": 0, "non remesurable": 0, "à vérifier": 0 };
   for (const row of rows) tally[row.movement] = (tally[row.movement] ?? 0) + 1;
   return tally;
 }
@@ -120,8 +120,8 @@ function printReport(report) {
   for (const page of report.pages) {
     log(`\n═══ ${page.route} — ${page.rows.length} critères ═══`);
     const tally = summarize(page.rows);
-    log(`   corrigés ${tally["corrigé"]} · toujours NC ${tally["toujours non conforme"]} · maintenus ${tally["maintenu"]} · régressions ${tally["régression"]} · à vérifier ${tally["à vérifier"]}`);
-    for (const group of ["régression", "toujours non conforme", "à vérifier", "corrigé", "maintenu"]) {
+    log(`   corrigés ${tally["corrigé"]} · toujours NC ${tally["toujours non conforme"]} · maintenus ${tally["maintenu"]} · non testés mesurés ${tally["mesuré pour la première fois"]} · régressions ${tally["régression"]} · non remesurables ${tally["non remesurable"]} · à vérifier ${tally["à vérifier"]}`);
+    for (const group of ["régression", "toujours non conforme", "à vérifier", "mesuré pour la première fois", "corrigé", "maintenu", "non remesurable"]) {
       const rows = page.rows.filter(row => row.movement === group);
       if (!rows.length) continue;
       log(`\n  ── ${group.toUpperCase()} (${rows.length})`);
@@ -193,7 +193,7 @@ async function main() {
     generatedAt: new Date().toISOString(),
     base: args.base,
     themes: args.themes,
-    source: "sinequa-plateforme__rgaa4-grille-audit.xlsx (onglets P01 - Home, P02 - Search)",
+    source: "SINEQUA-PLATEFORME__rgaa4-grille-audit-09-2026.xlsx (onglets P01 - Accueil, P02 - Rechercher, P03 - Agent)",
     pages: measured.map(m => {
       const data = { ...m, crossRoute: { navPlacement } };
       return { route: m.route, url: m.url, rows: judge(GRID[m.route], data), data };

@@ -50,13 +50,9 @@
           class="my-4 flex items-center gap-2"
           [attr.aria-label]="'searchZones.filters' | transloco">
           @if (state.hasAsideFilters() && !state.filtersPersistent()) {
-            <button
-              variant="tertiary"
-              [iconOnly]="true"
-              (click)="state.toggleFilters()"
-              [title]="'filters' | transloco"
-              [attr.aria-label]="'filters' | transloco">
+            <button variant="tertiary" [iconOnly]="true" (click)="state.toggleFilters()" [tooltip]="'filters' | transloco" tooltipPosition="bottom">
               <filter-icon />
+              <span class="sr-only">{{ "filters" | transloco }}</span>
             </button>
           }
           <filters-bar class="min-w-0 flex-1" />
@@ -65,7 +61,7 @@
 
       <!-- `has-[+ul>li.no-records]:hidden` was dropped from the class list: it hid the actions when
          the next sibling was a list whose only item carried `no-records`. There is no sibling
-         `<ul>` any more since the results became a `row-grid`, so it could not match anything. -->
+         `<ul>` any more since the results became a `row-feed`, so it could not match anything. -->
       @if (state.canSearch()) {
         <app-search-actions
           [class]="cn('z-1 flex flex-col gap-1 bg-background')"
@@ -84,7 +80,7 @@
          They painted nothing (1px, clipped), but they extended the column's scrollable overflow,
          and the application scroller then offered a second scrollbar over ~2700px of emptiness.
          Measured: 3452px of scroll height before, 711px (exactly the viewport) after. -->
-      <!-- `pb-3`: matches `row-grid`'s own `scroll-my-3` (0.75rem). That scroll-margin only shapes
+      <!-- `pb-3`: matches `row-feed`'s own `scroll-my-3` (0.75rem). That scroll-margin only shapes
          WHERE the browser scrolls a focused row to, it cannot manufacture scrollable range that
          isn't there — so without real trailing space, the very last row (nothing below it, no
          infinite-scroll sentinel once `hasNextPage()` is false) has nowhere left to scroll to and

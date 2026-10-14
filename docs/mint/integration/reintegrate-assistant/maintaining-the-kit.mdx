@@ -24,3 +24,10 @@ npm run assistant:enable -- --skip-install
 npm run assistant:disable -- --skip-install
 git status
 ```
+
+<Callout type="warn" title="Do not regenerate blindly">
+  Regenerating from the old commit also captures every change made to the patched files since then
+  (a template refactor, an accessibility pass…), so `enable` would put those regions back as they
+  were. When only a few hunks are reported as `missing`, edit those hunks in `patches.json` by hand
+  instead (`before` and `after` must differ by the assistant only), then run the round trip above.
+</Callout>

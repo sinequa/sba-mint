@@ -39,21 +39,17 @@
              `<Sidebar>` lui-même est un frère de ce header (pas un ancêtre), d'où [sidebar] plutôt
              que la résolution par DI que sidebarTrigger utilise à l'intérieur du panneau.
 
-             [aria-label], jamais [attr.aria-label] : SidebarTriggerDirective expose déjà
-             `ariaLabel` en input aliasé sur "aria-label" ET porte elle-même un host binding
-             `[attr.aria-label]`. Écrire [attr.aria-label] ici crée DEUX écritures concurrentes du
-             même attribut DOM (le binding du template et celui de la directive) — laquelle gagne
-             dépend de l'ordre d'évaluation au tout premier passage de détection de changements, pas
-             d'une règle stable ; mesuré : l'attribut restait bloqué à `null`. [aria-label] passe par
-             l'input de la directive, qui pilote alors seule cet attribut. -->
+             Le nom vient d'un texte sr-only plutôt que d'un aria-label : sans CSS il reste visible (RGAA 10.2). -->
 
         <button
           type="button"
           sidebarTrigger
           [sidebar]="appSidebarRef()"
           class="flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-full border-0 bg-transparent p-0"
-          [aria-label]="'toggleSidebar' | transloco">
-          <PanelLeftIcon />
+          [tooltip]="'toggleSidebar' | transloco"
+          tooltipPosition="bottom">
+          <PanelLeftIcon aria-hidden="true" />
+          <span class="sr-only">{{ "toggleSidebar" | transloco }}</span>
         </button>
         <!-- Lets a page project its own content into this header (e.g. a page's panel toggle),
              since this header has no other extension point. See HeaderExtrasService. -->

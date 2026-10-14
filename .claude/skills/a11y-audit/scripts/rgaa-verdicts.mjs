@@ -34,6 +34,17 @@ const axeRule = (data, id) => data.scenes.default?.axe?.violations?.find(v => v.
 const axeNodes = violation => (violation ? violation.nodes.map(n => n.target) : []);
 
 const snapshot = data => data.scenes.default?.snapshot ?? null;
+/**
+ * The facets opened one by one by the `filters` scene, as `{ name, snapshot }`. A report taken before
+ * the scene opened every facet holds one `snapshot` only: it reads as a single facet, so a stored run
+ * can still be re-judged.
+ */
+const facetSnapshots = data => {
+  const scene = data.scenes.filters;
+  if (scene?.snapshots?.length) return scene.snapshots;
+  return scene?.snapshot ? [{ name: "filtres", snapshot: scene.snapshot }] : [];
+};
+const filterSnapshots = data => facetSnapshots(data).map(entry => entry.snapshot);
 const visibleOnly = items => (items ?? []).filter(item => item.visible !== false);
 
 /**
@@ -239,7 +250,7 @@ export const VERDICTS = {
       // measured in this run's theme. A scene whose snapshot says dark cannot corroborate a light
       // reading: its colours belong to the other theme even when its backdrops look right.
       const settled = s => s?.meta?.theme?.darkClass === undefined || s.meta.theme.darkClass === wantDark;
-      const candidates = [run.snapshot, data.scenes.filters?.snapshot].filter(Boolean);
+      const candidates = [run.snapshot, ...filterSnapshots(data)].filter(Boolean);
       const pool = candidates.filter(settled).flatMap(s => s.nonTextContrast ?? []);
       const unsettled = candidates.length - candidates.filter(settled).length;
       // First wins. The run's own snapshot comes first, and a scene folded in for extra coverage must
@@ -661,11 +672,43 @@ export const VERDICTS = {
     });
   },
 
-  "8.7": () =>
-    manual(
-      "le résumé produit par l'IA n'est pas rejoué par le harnais (il dépend d'un service et d'un document)",
-      "ouvrir un document, demander le résumé IA, puis vérifier dans l'inspecteur que le bloc de résumé porte un attribut lang correspondant à la langue du texte produit"
-    ),
+  // The September audit reports three offenders the harness cannot isolate: the advanced-search panel
+  // (« scope », « modified », « person »), the AI summary, and the agent's English strings. Judging
+  // them by the page's own `lang` would repeat the August mistake (see 8.4): a text in another language
+  // is conformant if it says so, and only the text itself tells which language it is.
+  "8.7": data => {
+    const scene = data.scenes["advanced-search"];
+    const panel = scene?.panel;
+    if (!scene?.reached || !panel?.found) {
+      return manual(
+        `le panneau de recherche avancée n'a pas pu être ouvert par le harnais${scene?.why ? ` (${scene.why})` : ""} ; le résumé IA et les libellés de l'agent ne sont pas rejoués non plus`,
+        data.route === "/chat/new"
+          ? "passer l'interface en français, ouvrir la modale « Chats sauvegardés », le menu « Ajouter » et le menu de l'agent, puis lister les libellés restés en anglais ; chacun doit être traduit ou porter un attribut lang"
+          : "passer l'interface en français, ouvrir le panneau de recherche avancée (et, sur /search, demander le résumé IA), puis lister les libellés restés en anglais ; chacun doit être traduit ou porter un attribut lang"
+      );
+    }
+    // A text of another language's bundle, outside any lang, is an untranslated string: the defect the
+    // criterion names. A text under a lang other than the page's is how the criterion wants a foreign
+    // passage declared. A text in no bundle is an index name or an indexed value: said, never charged.
+    // A text shaped like a translation key (drawers.search) is not a language at all: the key was looked
+    // up in the wrong scope, or before its file loaded, and the key itself reached the screen.
+    const rawKeys = panel.unmatched.filter(u => /^[a-z][A-Za-z0-9-]*(\.[A-Za-z0-9-]+)+$/.test(u.label));
+    if (rawKeys.length) {
+      return ko(`${rawKeys.length} clé(s) de traduction brute(s) affichée(s) dans le panneau de recherche avancée : ${list(rawKeys.map(k => `« ${k.label} » (${k.where})`), 5)}`);
+    }
+    if (panel.foreign.length) {
+      return ko(
+        `${panel.foreign.length} texte(s) du panneau de recherche avancée dans une autre langue que « ${panel.declared} », sans attribut lang : ${list(panel.foreign.map(f => `« ${f.label} » (${f.where}, paquet ${f.inBundles.join("/")})`), 5)}`
+      );
+    }
+    const unmatched = panel.unmatchedCount
+      ? `${panel.unmatchedCount} texte(s) qu'aucun paquet de traduction ne déclare (noms de colonnes de l'index, valeurs indexées, noms propres), à départager à l'œil : ${list(panel.unmatched.map(u => `« ${u.label} »`), 6)}`
+      : null;
+    const markedText = panel.marked.length ? ` ; ${panel.marked.length} passage(s) en langue étrangère déclaré(s) par lang : ${list(panel.marked.map(m => `« ${m.label} » [${m.lang}]`), 5)}` : "";
+    return ok(`${panel.texts} textes du panneau de recherche avancée relevés : aucun n'est resté dans une autre langue que « ${panel.declared} » sans être déclaré${markedText}`, {
+      residual: [unmatched, "le résumé IA et les libellés de l'agent ne sont pas rejoués (backend sans assistant)"].filter(Boolean).join(" | ")
+    });
+  },
 
   "8.9": data => {
     const s = snapshot(data);
@@ -688,6 +731,27 @@ export const VERDICTS = {
   },
 
   // ── 9. Structuration ───────────────────────────────────────────────────────────────────────
+  // ── 5. Tableaux ────────────────────────────────────────────────────────────────────────────
+  // The criterion is about layout tables; a `role="grid"` is the modern form of one when it carries
+  // no header. Mint's result list is a grid on purpose (arrow-key navigation between cards), so the
+  // finding is a judgement call between the auditor's reading and a valid ARIA pattern — said as a
+  // residual rather than hidden.
+  "5.3": data => {
+    const grids = [snapshot(data), ...filterSnapshots(data)]
+      .filter(Boolean)
+      .flatMap(s => s.listLike ?? [])
+      .filter(l => l.role === "grid" && l.visible);
+    const unique = [...new Map(grids.map(g => [g.path, g])).values()];
+    if (!unique.length) return ok("aucun role=\"grid\" visible : pas de tableau de mise en forme sur les états atteints");
+    const headerless = unique.filter(g => !g.headers);
+    if (headerless.length) {
+      return ko(`${headerless.length} role="grid" sans aucun en-tête de colonne ni de ligne, utilisé comme mise en page : ${list(headerless.map(g => `${g.path}${g.label ? ` « ${g.label} »` : ""} (${g.cells} cellule(s))`), 3)}`, {
+        residual: "un role=grid est un pattern ARIA valide quand il porte une navigation aux flèches ; l'auditeur le lit comme un tableau de mise en forme à retirer. Retirer le rôle coûte cette navigation : arbitrage produit"
+      });
+    }
+    return ok(`les ${unique.length} role="grid" visibles portent des en-têtes : ce sont des tableaux de données`);
+  },
+
   "9.1": data => {
     const s = snapshot(data);
     const exposed = s.headings.filter(h => !h.hiddenFromAt);
@@ -695,8 +759,14 @@ export const VERDICTS = {
     const order = axeRule(data, "heading-order");
     if (!h1.length) return ko(`aucun <h1> exposé (${exposed.length} titres au total)`);
     if (order) return ko(`<h1> présent (« ${h1[0].text} ») mais la hiérarchie saute des niveaux : ${list(axeNodes(order))}`);
+    // The advanced-search panel is a sheet over the page: its sections sit under the name of the sheet,
+    // so a second <h1> in it would make the document a list of unrelated pages.
+    const panelHeadings = data.scenes["advanced-search"]?.panel?.headings ?? [];
+    const panelH1 = panelHeadings.filter(h => h.level === 1);
+    if (panelH1.length) return ko(`le panneau de recherche avancée ajoute ${panelH1.length} <h1> : ${list(panelH1.map(h => `« ${h.text} »`), 3)} — ses sections devraient être des <h2>`);
     return ok(
-      `${h1.length} <h1> exposé(s) : ${list(h1.map(h => `« ${h.text} »${h.srOnly ? " (masqué visuellement)" : ""}`), 3)} ; hiérarchie sans saut de niveau (${exposed.length} titres)`
+      `${h1.length} <h1> exposé(s) : ${list(h1.map(h => `« ${h.text} »${h.srOnly ? " (masqué visuellement)" : ""}`), 3)} ; hiérarchie sans saut de niveau (${exposed.length} titres)${panelHeadings.length ? ` ; panneau de recherche avancée : ${panelHeadings.length} titre(s) de niveau ${[...new Set(panelHeadings.map(h => h.level))].join("/")}, aucun <h1>` : ""}`,
+      data.scenes["advanced-search"]?.reached ? {} : { residual: "le panneau de recherche avancée n'a pas été ouvert : sa hiérarchie de titres n'est pas mesurée" }
     );
   },
 
@@ -728,7 +798,7 @@ export const VERDICTS = {
 
   "9.3": data => {
     // Lists live in the interactive states too — the filter panels and the suggestion list.
-    const lists = [snapshot(data), data.scenes.filters?.snapshot, data.scenes.autocomplete?.snapshot]
+    const lists = [snapshot(data), ...filterSnapshots(data), data.scenes.autocomplete?.snapshot]
       .filter(Boolean)
       .flatMap(s => s.lists ?? [])
       .filter(l => l.visible && l.childCount > 0);
@@ -743,7 +813,7 @@ export const VERDICTS = {
     // -- Mint's widget panels are permanent role="listbox" -- turns a shrug into a finding.
     if (!deduped.length) {
       const standIns = [...new Map(
-        [snapshot(data), data.scenes.filters?.snapshot, data.scenes.autocomplete?.snapshot]
+        [snapshot(data), ...filterSnapshots(data), data.scenes.autocomplete?.snapshot]
           .filter(Boolean)
           .flatMap(s => s.listLike ?? [])
           .filter(l => l.visible)
@@ -777,6 +847,14 @@ export const VERDICTS = {
     if (noCss.visibleTextLength < 200 || !noCss.headings.length) {
       return ko(`sans CSS, il ne reste que ${noCss.visibleTextLength} caractères et ${noCss.headings.length} titre(s)`);
     }
+    // Absent from an older run: re-judging it must not turn a missing field into a verdict.
+    if (!noCss.iconOnlyControls) {
+      return manual("ce passage date d'avant la mesure des contrôles sans intitulé visible", "rejouer la mesure, ou désactiver les feuilles de styles et vérifier que chaque bouton garde un intitulé visible");
+    }
+    const iconOnly = noCss.iconOnlyControls;
+    if (iconOnly.length) {
+      return ko(`sans CSS, ${iconOnly.length} contrôle(s) n'ont aucun intitulé visible, leur nom ne tient qu'à un aria-label ou à une icône : ${list(iconOnly.map(name => `« ${name} »`), 5)}`);
+    }
     return ok(
       `sans CSS, ${noCss.visibleTextLength} caractères et ${noCss.headings.length} titre(s) subsistent (${list(noCss.headings, 3)})`,
       { residual: noCss.imagesWithoutSrc ? `${noCss.imagesWithoutSrc} <img> sans src (pixels via CSS) : seule leur alternative textuelle subsiste` : undefined }
@@ -797,7 +875,29 @@ export const VERDICTS = {
     if (zoom.scrollWidth > zoom.clientWidth + 2) {
       return ko(`à 200 %, défilement horizontal (${zoom.scrollWidth} > ${zoom.clientWidth} px) — débordements : ${list(zoom.offenders)}`);
     }
-    return ok(`à 200 %, aucun défilement horizontal (${zoom.scrollWidth}/${zoom.clientWidth} px) et ${zoom.visibleText} caractères toujours affichés`);
+    // A control that left the page at 200 % is lost only if no trigger brings it back: the sidebar
+    // becomes a drawer and overflowing tabs move into a menu, both under the same names. The scene
+    // opens each trigger and records what it found (`reachable`).
+    const zoomControls = data.scenes["layout-stress"]?.zoomControls;
+    const folded = zoomControls?.lost ?? [];
+    // A toggle names its next action ("Fermer la barre latérale" open, "Ouvrir la barre latérale"
+    // folded): compared by what it toggles, it is the same control.
+    const canonical = label => label.replace(/^(ouvrir|fermer|open|close|afficher|masquer|show|hide)\s+/i, "").toLowerCase();
+    const reachable = new Set((zoomControls?.reachable ?? []).map(canonical));
+    for (const label of zoomControls?.after200 ?? []) reachable.add(canonical(label));
+    const lost = (zoomControls?.before100 ?? folded).filter(label => !reachable.has(canonical(label)));
+    // Not an NC: a comparison of labels cannot prove that an action is gone, only that it was not
+    // found again — the filter panel, for one, is persistent on a wide window and a sheet on a narrow
+    // one, and what the sheet holds depends on its own loading. The criterion is failed only by what the
+    // scene measures outright (horizontal scroll, above); the rest goes to a person with a protocol.
+    if (lost.length) {
+      return manual(
+        `à 200 % (fenêtre de 640 px), ${lost.length} contrôle(s) visibles à 100 % n'ont pas été retrouvés, même en ouvrant les menus et le panneau latéral : ${list(lost.map(label => `« ${label} »`), 6)}`,
+        "à 200 % de zoom, vérifier que chacune de ces actions reste atteignable (panneau latéral, menu des onglets, panneau des filtres) ; une action repliée sous un autre nom ne compte pas comme perdue"
+      );
+    }
+    const folding = folded.length ? ` ; ${folded.length} contrôle(s) replié(s) (panneau latéral, menus) restent atteignables en les ouvrant` : "";
+    return ok(`à 200 %, aucun défilement horizontal (${zoom.scrollWidth}/${zoom.clientWidth} px), ${zoom.visibleText} caractères toujours affichés${zoomControls ? " et aucun contrôle perdu" : ""}${folding}`);
   },
 
   // The criterion protects a reader who forces their own colours: a text whose colour is set, with no
@@ -1030,7 +1130,9 @@ export const VERDICTS = {
 
   // ── 11. Formulaires ────────────────────────────────────────────────────────────────────────
   "11.1": data => {
-    const fields = [snapshot(data), data.scenes.filters?.snapshot, data.scenes["user-menu"]?.snapshot]
+    // The profile dialog is read too: it is the only place that renders real <label>/field couples
+    // (full name, e-mail, job title…), so a page that passes without it says nothing about them.
+    const fields = [snapshot(data), ...filterSnapshots(data), data.scenes["user-menu"]?.snapshot, data.scenes.language?.profileSnapshot, data.scenes["advanced-search"]?.snapshot]
       .filter(Boolean)
       .flatMap(s => s.fields ?? [])
       .filter(f => f.visible && !f.hiddenFromAt);
@@ -1068,18 +1170,34 @@ export const VERDICTS = {
     const sources = deduped.reduce((acc, f) => ({ ...acc, [f.nameFrom]: (acc[f.nameFrom] ?? 0) + 1 }), {});
     return ok(
       `les ${deduped.length} champs visibles ont une étiquette (origine : ${Object.entries(sources).map(([k, v]) => `${k}×${v}`).join(", ")})`,
-      { residual: "la modale « Gérer le profil » et le panneau de recherche avancée n'existent pas sur cette configuration locale" }
+      {
+        residual: [
+          data.scenes.language?.profileSnapshot ? "la modale « Gérer le profil » est mesurée" : "la modale « Gérer le profil » n'a pas été atteinte",
+          data.scenes["advanced-search"]?.reached ? "le panneau de recherche avancée est mesuré" : "le panneau de recherche avancée n'a pas été ouvert (backend sans general.features.advancedSearch ?) : ses champs restent à relire"
+        ].join(" ; ")
+      }
     );
   },
 
   "11.2": data => {
-    const fields = [snapshot(data), data.scenes.filters?.snapshot]
+    const fields = [snapshot(data), ...filterSnapshots(data)]
       .filter(Boolean)
       .flatMap(s => s.fields ?? [])
       .filter(f => f.visible && !f.hiddenFromAt && f.name);
     const deduped = [...new Map(fields.map(f => [f.path, f])).values()];
     const generic = deduped.filter(f => GENERIC_NAMES.test(f.name.trim()));
     if (generic.length) return ko(`étiquette(s) non pertinente(s) : ${list(generic.map(f => `${f.path} « ${f.name} »`))}`);
+    // A name shared by several distinct checkboxes cannot say which row it selects (« basculer la
+    // sélection du document » on every result card). Counted on one snapshot, not the deduplicated
+    // list: sibling cards share a CSS path, so deduplicating by path would erase the very repetition.
+    const repeated = Object.entries(
+      (snapshot(data)?.fields ?? [])
+        .filter(f => f.visible && !f.hiddenFromAt && f.name && /^(checkbox|switch|radio)$/.test(f.type ?? ""))
+        .reduce((counts, f) => ({ ...counts, [f.name]: (counts[f.name] ?? 0) + 1 }), {})
+    ).filter(([, count]) => count >= 3);
+    if (repeated.length) {
+      return ko(`la même étiquette sur plusieurs cases distinctes : ${list(repeated.map(([name, count]) => `« ${name} » × ${count}`))} — elle ne dit pas laquelle elle concerne ; y faire figurer le nom de l'élément`);
+    }
     if (!deduped.length) return manual("aucun champ étiqueté sur les états atteints", "ouvrir les formulaires de la page et juger la pertinence de chaque étiquette");
     return ok(`les ${deduped.length} étiquettes visibles sont explicites : ${list(deduped.map(f => `« ${f.name} »`), 4)}`);
   },
@@ -1101,7 +1219,7 @@ export const VERDICTS = {
     if (switches.length) return ko(`switch « debug » toujours exposé comme champ de formulaire : ${list(switches.map(f => `${f.path} (nom via ${f.nameFrom})`))}`);
 
     // Tous les intitulés visibles atteints, la modale de profil et le panneau de filtres compris.
-    const pool = [snapshot(data), data.scenes.filters?.snapshot, data.scenes.language?.profileSnapshot]
+    const pool = [snapshot(data), ...filterSnapshots(data), data.scenes.language?.profileSnapshot]
       .filter(Boolean)
       .flatMap(s => [
         ...(s.buttons ?? []).map(b => ({ name: b.name, path: b.path, kind: "bouton" })),
@@ -1167,7 +1285,7 @@ export const VERDICTS = {
     // aria-label has no position, so 11.4's question -- is the label next to the field? -- has no
     // object. Judging the page alone reported "nothing measurable" on /home while eight labelled
     // fields sat one click away.
-    const fields = [snapshot(data), data.scenes.filters?.snapshot, data.scenes.language?.profileSnapshot]
+    const fields = [snapshot(data), ...filterSnapshots(data), data.scenes.language?.profileSnapshot]
       .filter(Boolean)
       .flatMap(s => s.fields ?? [])
       .filter(f => f.visible && !f.hiddenFromAt && f.adjacency);
@@ -1188,46 +1306,86 @@ export const VERDICTS = {
   },
 
   "11.5": data => {
-    // The profile dialog is folded in with the filter panels: between them they cover every form the
+    // The profile dialog and every facet are folded in: between them they cover every form the
     // application opens, so an empty result means the page really has no set to group -- not that a
     // scene came up short.
     const searched = [
       ["la page", snapshot(data)],
-      ["le panneau de filtres", data.scenes.filters?.snapshot],
+      ...facetSnapshots(data).map(entry => [`la facette « ${entry.name} »`, entry.snapshot]),
       ["la modale de profil", data.scenes.language?.profileSnapshot]
     ].filter(([, snap]) => snap);
     const sets = searched.flatMap(([, snap]) => snap.controlSets ?? []).filter(set => set.visible);
     const deduped = [...new Map(sets.map(set => [set.kind + set.anchor, set])).values()];
     const ungrouped = deduped.filter(set => !set.grouped);
-    if (!deduped.length) {
+
+    // The facets themselves, read from their container. A facet of rows that are options of a named
+    // listbox/tree has no exposed checkbox for the control sets to find -- its boxes are ornaments --
+    // so without this it was neither judged nor reported as unseen: 11.5 read "conformant" on the one
+    // Date group while the audit asked about the lists of sources, authors and sizes.
+    const panels = facetSnapshots(data).flatMap(entry => (entry.snapshot.facetPanels ?? []).map(panel => ({ ...panel, facet: entry.name })));
+    const groupingRoles = ["listbox", "tree", "group", "radiogroup"];
+    const panelGrouped = panel => (panel.tag === "fieldset" || groupingRoles.includes(panel.role)) && !!panel.name;
+    const panelBad = panels.filter(panel => !panelGrouped(panel) || (panel.role === "listbox" || panel.role === "tree" ? panel.exposedBoxes > 0 : false));
+    const describe = panel => {
+      const kind = panel.tag === "fieldset" ? "fieldset" : panel.role;
+      const rows = panel.optionRole ? `${panel.options} ${panel.optionRole}` : `${panel.boxes} cases`;
+      const boxes = panel.boxes ? (panel.exposedBoxes ? `${panel.exposedBoxes} case(s) exposée(s)` : "cases décoratives") : "sans case";
+      const all = panel.selectAll ? (panel.selectAll.name ? ` · « tout sélectionner » nommé « ${panel.selectAll.name} »` : " · « tout sélectionner » SANS nom") : "";
+      return `« ${panel.name ?? "(sans nom)"} » ${kind} (${rows}, ${boxes}${all})`;
+    };
+    const unopened = data.scenes.filters?.unopened ?? [];
+
+    if (!deduped.length && !panels.length) {
       return manual(
         `aucun ensemble de cases à cocher ou de boutons radio dans ${searched.map(([name]) => name).join(", ")} : le critère n'a pas d'objet ici`,
         "ouvrir un panneau de filtres et vérifier que chaque liste porte un role=group ou un fieldset"
       );
     }
-    if (ungrouped.length) {
-      return ko(`${ungrouped.length}/${deduped.length} ensemble(s) non regroupé(s) : ${list(ungrouped.map(set => `${set.count} ${set.kind} dans ${set.anchor}`))}`);
+    if (ungrouped.length || panelBad.length) {
+      return ko(
+        [
+          ungrouped.length ? `${ungrouped.length}/${deduped.length} ensemble(s) non regroupé(s) : ${list(ungrouped.map(set => `${set.count} ${set.kind} dans ${set.anchor}`))}` : null,
+          panelBad.length ? `${panelBad.length}/${panels.length} facette(s) sans regroupement nommé : ${list(panelBad.map(panel => `${panel.facet} → ${describe(panel)}`))}` : null
+        ]
+          .filter(Boolean)
+          .join(" | ")
+      );
     }
     // Le rôle du regroupement figure dans la preuve : un `role="listbox"` ou `role="tree"` nommé est
     // le regroupement que l'ARIA prévoit pour un widget à sélection multiple — y ajouter un
     // role="group" serait malformé. Le dire évite de relire ce verdict comme une complaisance.
-    return ok(
-      `les ${deduped.length} ensembles de champs de même nature sont regroupés : ${list(deduped.map(set => `${set.count} ${set.kind} → ${set.groupRole ?? set.anchorTag}${set.groupLabel ? ` « ${set.groupLabel} »` : " (sans nom)"}`))}`
-    );
+    const fromSets = deduped.length
+      ? `${deduped.length} ensemble(s) de champs de même nature regroupés : ${list(deduped.map(set => `${set.count} ${set.kind} → ${set.groupRole ?? set.anchorTag}${set.groupLabel ? ` « ${set.groupLabel} »` : " (sans nom)"}`))}`
+      : null;
+    const fromPanels = panels.length ? `${panels.length} facette(s) mesurée(s), toutes regroupées : ${panels.map(panel => `${panel.facet} → ${describe(panel)}`).join(" · ")}` : null;
+    return ok([fromSets, fromPanels].filter(Boolean).join(" | "), {
+      residual: unopened.length
+        ? `facette(s) qui ne se sont pas ouvertes et n'ont donc pas été mesurées : ${unopened.join(", ")}`
+        : panels.length
+          ? "un listbox ou un tree nommé est le regroupement que prévoit l'ARIA pour un widget à sélection multiple : le fieldset de l'audit n'y serait pas valide"
+          : undefined
+    });
   },
 
   "11.9": data => {
     const s = snapshot(data);
-    const nameless = s.namelessButtons ?? [];
+    const profile = data.scenes.language?.profileSnapshot;
+    const nameless = [...(s.namelessButtons ?? []), ...(profile?.namelessButtons ?? [])];
     if (nameless.length) return ko(`${nameless.length} bouton(s) sans intitulé : ${list(nameless.map(b => b.path))}`);
-    return ok(`les ${s.buttons.length} boutons visibles portent un intitulé`, {
-      residual: "l'ask citait la modale « Profil utilisateur », absente de cette configuration locale : le doublon d'intitulé « modifier le choix » n'a pas pu être rejoué"
-    });
+    // What the dialog adds to the page: its own buttons, not the ones behind it.
+    const onPage = new Set((s.buttons ?? []).map(b => b.name));
+    const inDialog = (profile?.buttons ?? []).filter(b => !onPage.has(b.name)).map(b => b.name);
+    const repeated = [...new Set(inDialog.filter((name, i) => inDialog.indexOf(name) !== i))];
+    if (repeated.length) return ko(`dans la modale de profil, ${repeated.length} intitulé(s) de bouton porté(s) par plusieurs boutons : ${list(repeated.map(n => `« ${n} »`))}`);
+    return ok(
+      `les ${s.buttons.length} boutons visibles portent un intitulé${profile ? `, et les ${inDialog.length} de la modale de profil (${list(inDialog.map(n => `« ${n} »`))}) sont distincts` : ""}`,
+      profile ? {} : { residual: "la modale de profil n'a pas été atteinte : le doublon d'intitulé « modifier le choix » cité par l'audit n'a pas pu être rejoué" }
+    );
   },
 
   "11.10": () =>
     manual(
-      "le panneau de recherche avancée n'existe pas sur cette configuration locale — l'aide à la saisie n'a pas pu être observée",
+      "aucune scène du harnais n'ouvre le panneau de recherche avancée — l'aide à la saisie n'a pas pu être observée",
       "activer la recherche avancée, puis vérifier que chaque champ technique porte une aide sous l'étiquette (aria-describedby vers un texte d'aide)"
     ),
 
@@ -1244,13 +1402,74 @@ export const VERDICTS = {
     );
     if (sitemap) {
       return ok(`plan de site présent, au même endroit sur chaque page : « ${sitemap.name} » → ${sitemap.href}`, {
-        residual: "le plan est engendré depuis la configuration du routeur : une route nouvelle y figure dès qu'elle porte un libellé, sans édition d'une liste"
+        residual: "le plan reprend les entrées de la barre latérale (mêmes clés de traduction, mêmes widgets via WIDGET_MENUS) : une entrée nouvelle doit être ajoutée aux deux, ou à la liste partagée"
       });
     }
     return ko(
       `toujours aucun plan de site. Systèmes présents : ${navs.length} menu(s) de navigation${searchField ? ` + un moteur de recherche (${searchField.path})` : ""}. Le correctif demandé (ajouter un plan de site) n'est pas implémenté.`,
       { residual: "RGAA 12.1 admet « menu + moteur de recherche » comme deux systèmes : l'auditeur a néanmoins exigé un plan de site, c'est son exigence qui est reportée ici" }
     );
+  },
+
+  "12.3": data => {
+    const scene = data.scenes.sitemap;
+    const protocol =
+      "ouvrir le plan du site et la barre latérale côte à côte : chaque vue du menu (Accueil, Rechercher, ses widgets, Agent, Aide, Administration) doit figurer dans le plan sous le même libellé, les widgets sous « Rechercher », sans titre de groupe ni catégorie de recherche";
+    if (!scene?.reached) {
+      return manual(`le plan du site n'a pas pu être comparé à la barre latérale${scene?.why ? ` : ${scene.why}` : " : scène non jouée sur cette route"}`, protocol);
+    }
+
+    const { sidebarEntries, sitemap } = scene;
+    const widgetsInSidebar = sidebarEntries.filter(entry => entry.widget);
+    // The alerts popover is not a page, and the site map's own entry is the way back here.
+    const destinations = sidebarEntries.filter(entry => !entry.widget && !entry.popover && entry.href !== "#/sitemap");
+    const top = sitemap.tree;
+    const search = top.find(node => node.href === "#/search");
+    const children = search?.children ?? [];
+    const problems = [];
+
+    const missing = destinations.map(entry => entry.label).filter(label => !top.some(node => node.label === label));
+    if (missing.length) problems.push(`absent du plan : ${list(missing)}`);
+
+    const unknown = top.map(node => node.label).filter(label => !destinations.some(entry => entry.label === label));
+    if (unknown.length) problems.push(`dans le plan mais pas dans la barre latérale : ${list(unknown)}`);
+
+    const wanted = destinations.map(entry => entry.label).filter(label => top.some(node => node.label === label));
+    const got = top.map(node => node.label).filter(label => wanted.includes(label));
+    if (wanted.join("|") !== got.join("|")) problems.push(`ordre différent : barre latérale ${wanted.join(" › ")}, plan ${got.join(" › ")}`);
+
+    if (!search) problems.push("pas d'entrée « Rechercher » (#/search) pour porter les widgets");
+    if (widgetsInSidebar.length) {
+      const lost = widgetsInSidebar.map(entry => entry.label).filter(label => !children.some(node => node.label === label));
+      if (lost.length) problems.push(`widgets de la barre latérale absents sous « ${search?.label ?? "Rechercher"} » : ${list(lost)}`);
+    }
+    const orphans = top.filter(node => node.href !== "#/search" && node.children.length).map(node => node.label);
+    if (orphans.length) problems.push(`des entrées autres que « Rechercher » portent des sous-entrées : ${list(orphans)}`);
+    if (sitemap.headings) problems.push(`${sitemap.headings} titre(s) de groupe dans le plan`);
+
+    const external = [...top, ...children].filter(node => node.newWindow);
+    const silent = external.filter(node => !node.announced || !node.icon).map(node => node.label);
+    if (silent.length) problems.push(`ouverture dans une nouvelle fenêtre sans texte et icône : ${list(silent)}`);
+
+    if (problems.length) {
+      return ko(`le plan du site ne reflète pas la barre latérale : ${problems.join(" ; ")}`, {
+        residual: "comparé sur les libellés visibles, l'ordre et le rattachement des widgets"
+      });
+    }
+    return ok(
+      `le plan reprend la barre latérale entrée par entrée, même libellé, même ordre : ${top.map(node => node.label).join(" › ")}${children.length ? ` ; sous « ${search?.label} » : ${list(children.map(node => node.label))}` : " (les widgets ne s'affichent dans la barre latérale que sur /search)"} ; aucun titre de groupe ; ${external.length} lien(s) en nouvelle fenêtre annoncés par texte et icône`,
+      { residual: "la pertinence d'ensemble du plan reste un jugement de l'auditeur : le harnais ne compare que les libellés, l'ordre et le rattachement" }
+    );
+  },
+
+  "12.4": data => {
+    const s = snapshot(data);
+    const sitemap = visibleOnly(s.links).find(l => /\/sitemap/.test(l.href ?? "") || /plan du site|plan de site|site ?map/i.test(l.name));
+    return sitemap
+      ? ok(`plan de site atteignable depuis cette page : « ${sitemap.name} » → ${sitemap.href}`, {
+          residual: "l'identité d'accès d'une page à l'autre se confirme en comparant les trois routes dans un même passage"
+        })
+      : manual("aucun lien vers le plan de site repéré sur cet état", "vérifier que le plan de site est atteignable de la même façon depuis chaque page de l'ensemble");
   },
 
   "12.2": data => {
@@ -1527,7 +1746,13 @@ export function judge(grid, data) {
               ? "régression"
               : row.original === C && result.status === C
                 ? "maintenu"
-                : "à vérifier"
+                : row.original === "NT" && result.status !== TOCHECK
+                  ? "mesuré pour la première fois"
+                  : // The auditor judged it conformant and nothing here can contradict that: the criterion is
+                    // a judgement (10.9, 10.10) or out of reach of a measure. It is not an open point.
+                    row.original === C && result.status === TOCHECK
+                    ? "non remesurable"
+                    : "à vérifier"
     };
   });
 }

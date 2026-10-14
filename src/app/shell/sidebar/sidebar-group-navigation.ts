@@ -8,7 +8,8 @@ import {
   SidebarGroupDirective,
   SidebarGroupLabelDirective,
   SidebarItemDirective,
-  SidebarItemLabelDirective
+  SidebarItemLabelDirective,
+  TooltipDirective
 } from "@sinequa/galactik";
 import { KeyboardShortcutsService } from "@sinequa/atomic-angular";
 import { injectCurrentUrl } from "@core/utils/routing";
@@ -19,11 +20,11 @@ import { WidgetsSidebarGroupComponent } from "@pages/widgets";
   selector: "app-sidebar-group-navigation",
   template: `
     <div sidebarGroup class="shrink-0 px-3 py-3">
-      <span sidebarGroupLabel>Navigation</span>
+      <span sidebarGroupLabel>{{ "navigationGroup" | transloco }}</span>
 
       <a
         sidebarItem
-        [title]="isCollapsed() ? ('home' | transloco) : ''"
+        [tooltip]="isCollapsed() ? ('home' | transloco) : ''" tooltipPosition="right"
         routerLink="/home"
         routerLinkActive
         [ariaCurrentWhenActive]="'page'"
@@ -34,7 +35,7 @@ import { WidgetsSidebarGroupComponent } from "@pages/widgets";
 
       <a
         sidebarItem
-        [title]="isCollapsed() ? ('search' | transloco) : ''"
+        [tooltip]="isCollapsed() ? ('search' | transloco) : ''" tooltipPosition="right"
         routerLink="/search"
         routerLinkActive
         [ariaCurrentWhenActive]="'page'"
@@ -57,6 +58,7 @@ import { WidgetsSidebarGroupComponent } from "@pages/widgets";
     SidebarGroupLabelDirective,
     SidebarItemDirective,
     SidebarItemLabelDirective,
+    TooltipDirective,
     RouterLink,
     RouterLinkActive,
     WidgetsSidebarGroupComponent,

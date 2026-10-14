@@ -52,7 +52,10 @@
      background matches the sidebar's (`bg-(--sidebar)` on the root wrapper in app.html), a visible
      border would read as a redundant seam between two identically-coloured surfaces. */
   --sidebar-border: transparent;
-  --sidebar-ring: var(--stroke-focus);
+  /* The sidebar is dark in both themes (sage-950 / sage-900), so the focus ring needs a light colour:
+     `--stroke-focus` is pink-700 in the light theme, 2.8:1 against that surface (RGAA 10.7 asks 3:1).
+     pink-300 is what `--stroke-focus` already resolves to in the dark theme. */
+  --sidebar-ring: var(--pink-300);
   /* New in the galactik Sidebar, no equivalent in the old one: press needs its own value (a bit
      stronger than hover, same as --sidebar-accent above, just deeper) so both stay independently
      themed instead of one falling back to galactik's own default the moment the other is set here.

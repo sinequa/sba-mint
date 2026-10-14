@@ -121,8 +121,11 @@
     "preview": "Aperçu"
   },
   "skipToContent": "Aller au contenu principal",
+  "logoAlt": "Logo",
+  "logoAltNamed": "Logo {name}",
   "navigation": "Navigation principale",
-  "toggleDocumentSelection": "Basculer la sélection du document",
+  "navigationGroup": "Navigation",
+  "selectDocument": "Sélectionner {{title}}",
   "homeWidgetTabs": "Liste d'onglets des widgets de la page d'accueil",
   "msg#sort": {
     "date": "Date",
