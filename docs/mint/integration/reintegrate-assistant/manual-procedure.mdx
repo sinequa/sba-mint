@@ -34,7 +34,7 @@ npm run assistant:enable
 | `search-all.*`, `search-desktop-layout.*`, `search-mobile-layout.*`, `search-layout-state.ts`, `search-actions.ts` | [AI Overview on the search page](./ai-overview.mdx#step-7-ai-overview-on-the-search-page) |
 | `src/pages/search/search.ts`, `search.html` | ["Ask AI" in the search bar](./ask-ai-and-result-menu.mdx#step-8-ask-ai-in-the-search-bar) |
 | `card-menu.ts`, `record-card.*`, `slide-card.html` | ["Add to the AI Overview" in the result menu](./ask-ai-and-result-menu.mdx#step-9-add-to-the-ai-overview-in-the-result-menu) |
-| `preview-tabs.ts`, `preview-dialog.*` | [Preview tabs](./preview-tabs.mdx#step-10-preview-tabs) |
+| `preview-tabs.ts`, `preview-sidebar.*` | [Preview tabs](./preview-tabs.mdx#step-10-preview-tabs) |
 | `angular.json` | [The angular.json file](./angular-json.mdx#step-11-the-angularjson-file) |
 
 **Doing it all by hand?** The first five steps are the base and always needed; then take only the features
@@ -48,7 +48,6 @@ you want:
 | + the "Ask AI" button | [8](./ask-ai-and-result-menu.mdx) (needs 6, for the route) |
 | + "Add to the AI Overview" in the result menu | [9](./ask-ai-and-result-menu.mdx), plus item 8 of step 7 (needs the `allowAI` of 7) |
 | + the preview tabs | [10](./preview-tabs.mdx) |
-| + running against a dev backend | items 2 and 3 of [11](./angular-json.mdx) |
 
 After the first five steps Mint should still build, possibly with harmless CommonJS warnings about `prismjs` and `@flowjs/flow.js` until you do item 1 of the
 [angular.json](./angular-json.mdx#step-11-the-angularjson-file) step (which you can do right away). After each of the next ones, build: if it

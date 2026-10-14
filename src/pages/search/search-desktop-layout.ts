@@ -1,7 +1,6 @@
 import { NgTemplateOutlet } from "@angular/common";
 import { Component, input, TemplateRef } from "@angular/core";
 import { PreviewComponent } from "@shared/preview/preview";
-import { SheetPreviewerComponent } from "@shared/preview/sheet-previewer";
 import { injectInlinePreviewBreakpoint } from "@core/composables/inject-inline-preview-breakpoint";
 import { SearchWithAutocompleteComponent } from "./search-with-autocomplete";
 import { TranslocoPipe } from "@jsverse/transloco";
@@ -16,7 +15,6 @@ import { cn } from "cn";
   imports: [
     NgTemplateOutlet,
     PreviewComponent,
-    SheetPreviewerComponent,
     SearchWithAutocompleteComponent,
     SearchActionsComponent,
     FiltersBarComponent,

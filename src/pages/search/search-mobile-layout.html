@@ -68,4 +68,4 @@
      `compact` is hardcoded because this block only exists inside `@if (isMobile())`, and that
      threshold is the page's (1024px), not the service's (768px). Left to the service, the panel
      rendered its desktop variant between 768 and 1023px -- inside the mobile branch. -->
-<sheet-previewer [compact]="true" />
+<preview mode="sheet" [compact]="true" />

@@ -1,6 +1,6 @@
 import { afterNextRender, Component, computed, effect, Injector, inject, runInInjectionContext } from "@angular/core";
 import { toSignal } from "@angular/core/rxjs-interop";
-import { SheetPreviewerComponent } from "@shared/preview/sheet-previewer";
+import { PreviewComponent } from "@shared/preview/preview";
 import { SearchWithAutocompleteComponent } from "@pages/search";
 import { PageZoneSkipLinksComponent } from "@shared/page-zone-skip-links";
 import { WidgetsTabsComponent } from "@pages/widgets";
@@ -74,9 +74,9 @@ import { injectTabletBreakpoint } from "@core/composables/inject-tablet-breakpoi
     </div>
     <!-- compact on the ipad range too (1024px), not just true mobile (768px): the full <preview>
          and its "expand" button opening a desktop dialog is too cramped there (ES-30542). -->
-    <sheet-previewer [compact]="tabletBreakpoint.isTabletOrMobile()" />
+    <preview mode="sheet" [compact]="tabletBreakpoint.isTabletOrMobile()" />
   `,
-  imports: [SearchWithAutocompleteComponent, WidgetsTabsComponent, SheetPreviewerComponent, FiltersBarComponent, PageZoneSkipLinksComponent, TranslocoPipe],
+  imports: [SearchWithAutocompleteComponent, WidgetsTabsComponent, PreviewComponent, FiltersBarComponent, PageZoneSkipLinksComponent, TranslocoPipe],
   providers: [provideTranslocoScope("bookmarks", "searches", "collections")],
   host: {
     class: "block mt-16"

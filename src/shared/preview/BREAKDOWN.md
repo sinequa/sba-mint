@@ -14,32 +14,44 @@ what to render:
   `COMPONENTS_FOR_DOCUMENT_TYPE` token (wired in `src/app/app.config.ts`). Every document type in Mint
   today resolves to `PreviewComponent` (this folder) as its `previewComponent` — a per-type preview
   component is possible (a different `docformat` could point at a different one), just unused so far.
-- **`SheetPreviewerComponent`** (`sheet-previewer.ts`) is the side-sheet host used almost everywhere
-  (`/search`, `/widgets`, `/home`, mobile search). It opens a native `<dialog>` (galactik's
-  `Sheet`) whenever `SelectionStore.article` is set, and picks one of two layouts:
-  - **compact** (mobile, or a layout that forces it): a header with the title, `<preview-content>`
-    below — the tabs, navbar and header are skipped entirely, there is no room for them.
-  - **full** (desktop): the complete `<preview>` panel.
-
-  A few desktop layouts (`search-desktop-layout.html`, `home.ts`, `widgets.layout.ts`) render `<preview>`
-  directly instead, as an inline panel rather than a sheet.
-- **`/chat`** (`src/pages/agent/agent-page-layout.ts`) also renders `<preview>` directly — inside a
-  `ResizablePanel` on desktop, a full-screen `Sheet` on mobile — with
+- **`PreviewComponent`** (this folder) is the only preview component. Its `mode` input picks the
+  container and nothing else changes:
+  - **`panel`** (default): drawn where the element is — `/search` from 1800px as a third column, the
+    `ResizablePanel` of `/chat`.
+  - **`sheet`**: a native `<dialog>` (galactik's `Sheet`) opened whenever the selection has an `id`
+    (`/search` below 1800px, `/home`, `/widgets`, mobile search, `/chat` below 768px). A sheet picks
+    one of two layouts: **compact** (`[compact]`, or the 768px service threshold when unset) — a
+    header with the title and `<preview-content>` below, no navbar/header/tabs, there is no room for
+    them — or **full**. `[fullscreen]` makes the sheet full-width without making it compact.
+- **`/chat`** (`src/pages/agent/agent-page-layout.ts`) renders `<preview>` in a `ResizablePanel` on
+  desktop and `<preview mode="sheet" [fullscreen]="true">` below 768px, with
   `[showTabs]="false" [showAdvancedSearch]="false" [compactHeader]="true" [setPageTitle]="false"`.
   There used to be a separate, poorer sibling component (`agent-preview.ts`) for this; it was folded
   into `PreviewComponent` once the two had drifted enough to reproduce the same layout bug twice.
   These four inputs are the entire surface a narrower/leaner host needs to opt out of: tabs
   (the document preview tab), the search-in-document trigger/popover (threaded down to
   `<preview-actions>`, see below), the wide-header padding/breakpoint, and the browser-tab-title side
-  effect. `[navbarConfig]` still lets a caller fine-tune
-  `PreviewNavbarConfig` on top (`/chat` uses it to hide the "expand" button below tablet width, where
-  `PreviewDialogComponent` would be too cramped).
+  effect. `[navbarConfig]` still lets a caller fine-tune `PreviewNavbarConfig` on top.
+- **Expanded view.** The navbar's expand button is always there (full panel or sheet; the compact
+  sheet has no navbar). Expanding is a third *state* of the same surface, not a second preview: there
+  is still one `<preview-content>`, one iframe and one `POST api/v1/preview`, so a large document is
+  never fetched twice. The surface changes shape in place and gains the `PreviewSidebarComponent`
+  (find in the document, similar documents):
+  - a **panel** is a `popover="manual"` div; `showPopover()` promotes it to the top layer, where
+    `fixed inset-4` makes it a big centered box. The page behind is made `inert` (a popover has no
+    focus trap), `Escape` collapses;
+  - a **sheet** keeps its `<dialog>` and is restyled from a side edge into the same centered box.
+
+  Nothing is re-parented — moving an iframe in the DOM reloads it. A View Transition
+  (`preview-transition.ts`) morphs the surface between the two shapes in both directions; no animation
+  under `prefers-reduced-motion` or without the API. Picking a document in the sidebar replaces the
+  selection, since there is only one preview to show it.
 
 ## Component tree
 
 ```mermaid
 flowchart TD
-    SP[SheetPreviewerComponent] -->|compact| PC0["preview-content (lib)"]
+    SP["PreviewComponent (mode=sheet, compact)"] -->|compact| PC0["preview-content (lib)"]
     SP -->|full / direct use| P[PreviewComponent — preview.ts]
     CHAT["/chat — agent-page-layout.ts"] -->|showTabs=false, showAdvancedSearch=false| P
 
@@ -48,7 +60,7 @@ flowchart TD
     P -->|showTabs, showAdvancedSearch| TABS[PreviewTabsComponent]
     P -->|"!showTabs — showAdvancedSearch"| PC2["preview-content (lib), no tabs"]
 
-    NAV --> DLG[PreviewDialogComponent — expand to modal]
+    P -->|expanded| SIDE[PreviewSidebarComponent — find in document]
 
     TABS -->|showAdvancedSearch as showSearchActions| PC1["preview-content (lib)"]
     TABS --> CS["converter-select (lib)"]
@@ -71,7 +83,7 @@ No selection (`id()` unset): everything collapses to a bare `<preview-content />
 section itself has its own, narrower gate (`article()`): the panel can mount with an `id` set and no
 `article` resolved yet (see the `id`/`article` split below), in which case the tabs or plain
 `preview-content` render immediately but the header stays absent until the article loads. The
-**compact** layout picked by `SheetPreviewerComponent` on mobile skips straight to a bare
+**compact** layout picked by `PreviewComponent` in a compact sheet skips straight to a bare
 `<preview-content>` too, under its own `SheetHeader` — the tree above (navbar/header/tabs) is
 desktop-only. `/chat` renders the same tree with `showTabs=false`/`showAdvancedSearch=false`, so it
 gets navbar + header + plain `preview-content`, no tabs and no search-in-document trigger.
@@ -97,7 +109,7 @@ document iframe a fraction of a second earlier than before (previously gated on 
 | `ConverterSelectComponent` | lib (`components/converter-select/converter-select.ts`) | Pure function of `general.converters` + `previewData.conversions`; zero Mint coupling. |
 | `MarkdownPipe` / `MarkdownRendererService` | lib (`pipes/`, `services/`) | `PreviewContentComponent`'s markdown fallback. `markdown-it` is an **optional peer dependency** of `@sinequa/atomic-angular` — installing it is only required for apps that render through this fallback (Mint does, hence it's in `package.json`). |
 | `PreviewComponent` (this folder's `preview.ts`) | Mint | The orchestrator: lays out navbar + header + tabs, and supplies the header's projected rows. `showAdvancedSearch` only threads a boolean down to `<preview-actions>` (lib) — the search feature itself lives entirely in the lib now. Nothing here is generic enough to promote as a whole, it's the *composition*, not a primitive. |
-| `PreviewNavbarComponent`, `PreviewDialogComponent`, `PreviewTabsComponent`, `SheetPreviewerComponent` | Mint | Still coupled to Mint concerns: `PreviewTabsComponent` also composes `ConverterSelectComponent` (not promoted as part of `PreviewTabsComponent` itself, since promoting the whole component would drag its layout/tab decisions along). |
+| `PreviewNavbarComponent`, `PreviewSidebarComponent`, `PreviewTabsComponent` | Mint | Still coupled to Mint concerns: `PreviewTabsComponent` also composes `ConverterSelectComponent` (not promoted as part of `PreviewTabsComponent` itself, since promoting the whole component would drag its layout/tab decisions along). |
 
 ## The DI token
 
@@ -107,8 +119,8 @@ its own pieces in from the outside, through `src/app/app.config.ts`:
 - **`COMPONENTS_FOR_DOCUMENT_TYPE`** (`src/core/registry/document-type-registry.ts`) — resolves a
   `docformat` to the article-card and preview components to render for it.
 
-The Assistant integration (`PREVIEW_ASSISTANT_COMPONENT` slot, summary/discussion tabs, the dialog's
-chat/summary side panels) was removed from Mint with `@sinequa/assistant`. It is restored on
+The Assistant integration (`PREVIEW_ASSISTANT_COMPONENT` slot, summary/discussion tabs, the expanded
+view's chat/summary side panels) was removed from Mint with `@sinequa/assistant`. It is restored on
 demand by `npm run assistant:enable` — see `docs/mint/integration/reintegrate-assistant/index.mdx`.
 
 ## File map
@@ -116,7 +128,7 @@ demand by `npm run assistant:enable` — see `docs/mint/integration/reintegrate-
 | File | Role |
 | --- | --- |
 | `preview.ts` / `preview.html` | The panel: navbar + header + tabs by default, each one an input away from being switched off (`showTabs`, `showAdvancedSearch`, `compactHeader`, `setPageTitle`, `navbarConfig`) — see `/chat`'s usage in `agent-page-layout.ts`. |
-| `preview-navbar/` | Toolbar above the document: back, open externally, expand-to-dialog, bookmark, copy link. The search-in-document trigger is not here — see `<preview-actions>` (lib), reached through `<preview-content>`. |
-| `dialog/preview-dialog.ts` | Modal "expanded" view — two-column layout, its own find sidebar. |
+| `preview-navbar/` | Toolbar above the document: back, open externally, expand/collapse, bookmark, copy link. The search-in-document trigger is not here — see `<preview-actions>` (lib), reached through `<preview-content>`. |
+| `preview-sidebar/` | Find sidebar shown in the expanded view (collapsible to an icon rail). |
 | `preview-tabs/preview-tabs.ts` | The preview `Tabs`, converter dropdown. |
-| `sheet-previewer.ts` | Side-sheet host: picks the compact (mobile) or full layout, owns focus handover and open/close lifecycle. |
+| `preview-transition.ts` | View Transition morph between the normal and expanded shapes. |

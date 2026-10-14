@@ -129,6 +129,7 @@
   "selectDocument": "{{title}} auswählen",
   "previewDialog": {
     "expand": "Expandieren",
+    "collapse": "Zurück zur Seite",
     "find": "Suchen",
     "collapseSidebar": "Seitenleiste minimieren",
     "expandSidebar": "Erweitern Sie die Seitenleiste"

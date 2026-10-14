@@ -13,7 +13,6 @@ import {
   viewChild
 } from "@angular/core";
 import { Router } from "@angular/router";
-import { TranslocoService } from "@jsverse/transloco";
 import { getState } from "@ngrx/signals";
 import {
   AdminDirective,
@@ -32,9 +31,8 @@ import {
 } from "@sinequa/agent";
 import { error } from "@sinequa/atomic";
 import { PrincipalStore, SelectionStore } from "@sinequa/atomic-angular";
-import { BreakpointObserverService, ResizableHandleComponent, ResizablePanelComponent, ResizablePanelGroupComponent, SheetComponent } from "@sinequa/galactik";
+import { BreakpointObserverService, ResizableHandleComponent, ResizablePanelComponent, ResizablePanelGroupComponent } from "@sinequa/galactik";
 // the resizable panels have no galactik equivalent yet (see GALACTIK_TOKENS_MIGRATION.md)
-import { injectTabletBreakpoint } from "@core/composables/inject-tablet-breakpoint";
 import { PreviewComponent } from "@shared/preview/preview";
 import { AgentDebugDirective } from "./directives/debug.directive";
 import { AgentSavedChatDirective } from "./directives/saved-chat.directive";
@@ -42,7 +40,7 @@ import { AgentSavedChatDirective } from "./directives/saved-chat.directive";
 @Component({
   selector: "app-agent-page-layout",
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [AgentInjector, ResizablePanelGroupComponent, ResizablePanelComponent, ResizableHandleComponent, PreviewComponent, SheetComponent],
+  imports: [AgentInjector, ResizablePanelGroupComponent, ResizablePanelComponent, ResizableHandleComponent, PreviewComponent],
   template: `
     <main class="relative flex flex-1">
       <ResizablePanelGroup>
@@ -88,7 +86,6 @@ import { AgentSavedChatDirective } from "./directives/saved-chat.directive";
                   [showAdvancedSearch]="false"
                   [compactHeader]="true"
                   [setPageTitle]="false"
-                  [navbarConfig]="{ showExpandButton: !tabletBreakpoint.isTabletOrMobile() }"
                   (onClose)="closePreview()" />
               </div>
             </div>
@@ -109,25 +106,18 @@ import { AgentSavedChatDirective } from "./directives/saved-chat.directive";
          the dialog from generating a box at all, top layer included. A leftover "hidden md:block"
          did exactly that on /search and kept the preview from ever opening below 768px.
 
-         No SheetHeader and no [closeButton]: the preview panel carries its own toolbar across the top,
-         and the floating cross would land on its rightmost control. Its back button closes the
-         panel. With no projected DialogTitle, [ariaLabel] is the panel's only accessible name. -->
+         It is the same <preview> as the panel, in sheet mode: it opens and closes with the
+         selection, and compact is off to keep the full navbar (the sheet is full-screen already). -->
     @if (isMobile()) {
-      <Sheet
-        #previewSheet
-        size="full"
-        [class]="'rounded-none! border-0!'"
-        [ariaLabel]="previewLabel()"
-        (closeEnd)="closePreview()">
-        <preview
-          class="min-h-0 flex-1"
-          [showTabs]="false"
-          [showAdvancedSearch]="false"
-          [compactHeader]="true"
-          [setPageTitle]="false"
-          [navbarConfig]="{ showExpandButton: !tabletBreakpoint.isTabletOrMobile() }"
-          (onClose)="previewSheet.close()" />
-      </Sheet>
+      <preview
+        mode="sheet"
+        [compact]="false"
+        [fullscreen]="true"
+        [showTabs]="false"
+        [showAdvancedSearch]="false"
+        [compactHeader]="true"
+        [setPageTitle]="false"
+        (onClose)="closePreview()" />
     }
   `,
   hostDirectives: [
@@ -168,10 +158,6 @@ export class AgentPageLayoutComponent {
   private readonly selectionStore = inject(SelectionStore);
   private readonly principalStore = inject(PrincipalStore);
   private readonly agentsStore = inject(AgentsStore);
-  private readonly transloco = inject(TranslocoService);
-  /** Drives `showExpandButton` — expanding to `PreviewDialogComponent` is too cramped in the
-   * ResizablePanel's narrow ~40% split at tablet width. */
-  protected readonly tabletBreakpoint = injectTabletBreakpoint();
   private readonly breakpointService = inject(BreakpointObserverService);
   private readonly injector = inject(Injector);
   private readonly panelGroup = viewChild(ResizablePanelGroupComponent);
@@ -180,21 +166,9 @@ export class AgentPageLayoutComponent {
    * Which shell the preview gets: the resizable panel, or a full-screen sheet.
    *
    * The service's threshold (768px, the `md` breakpoint) is the page's own — no need for the
-   * explicit override /search passes to `sheet-previewer`, whose layout switches at 1024px instead.
+   * explicit override /search passes to `<preview mode="sheet">`, whose layout switches at 1024px instead.
    */
   protected readonly isMobile = this.breakpointService.isMobile;
-
-  /** Only present below `md`, where the template renders the sheet. */
-  private readonly previewSheet = viewChild<SheetComponent>("previewSheet");
-
-  /**
-   * Names the sheet — the open document, or the generic preview title when it has no name yet.
-   *
-   * The fallback carries real weight here: an agent selection often has no article at all, only an
-   * id (see `PreviewComponent`'s own `id`/`article` gate), so the title is missing for as long as
-   * the document is loading.
-   */
-  protected readonly previewLabel = computed(() => this.selectionStore.article?.()?.title || this.transloco.translate("pageTitle.preview"));
 
   /** True when loading/starting another chat is safe — `AgentsStore.canLoadChat` is the library's
    * source of truth (allows Idle/WaitingForApproval/Editing…, blocks while busy), as in the demo. */
@@ -203,35 +177,18 @@ export class AgentPageLayoutComponent {
   readonly previewCollapsed = signal(true);
 
   constructor() {
-    // The selected document drives the preview, whichever shell it is in (mirrors the agent demo,
-    // which only has the panel).
+    // The selected document opens the resizable panel on desktop. Below md the preview is a sheet
+    // that `<preview mode="sheet">` opens and closes by itself, from the same selection.
     //
-    // `isMobile` and `previewSheet` are read OUTSIDE `untracked`, deliberately: crossing the 768px
-    // threshold swaps the shell, and the sheet only enters the view once `@if` has run, so both have
-    // to re-run this effect — otherwise a preview opened on one side of the threshold would leave
-    // the other shell empty.
-    //
-    // `untracked` around the body is load-bearing all the same. `open()` and `close()` both read the
-    // sheet's own `isOpen` signal to stay idempotent, and a read inside an effect is a subscription:
-    // without it, closing the panel flips `isOpen`, the effect re-runs, sees the document still
-    // selected and reopens it on the spot. Measured on `sheet-previewer`, where Escape appeared to
-    // do nothing at all.
+    // `isMobile` is read OUTSIDE `untracked`, deliberately: crossing the 768px threshold swaps the
+    // shell, so this effect has to re-run — otherwise a preview opened on the mobile side of the
+    // threshold would leave the panel closed on the other.
     effect(() => {
       const { id } = getState(this.selectionStore);
-      const sheet = this.previewSheet();
       const isMobile = this.isMobile();
 
       untracked(() => {
-        // Below md the selection drives the sheet both ways: navigating between chats clears it, and
-        // that has to take the panel down with it.
-        if (isMobile) {
-          if (!sheet) return;
-          if (id) sheet.open();
-          else sheet.close();
-          return;
-        }
-
-        if (!id || !this.previewCollapsed()) return;
+        if (isMobile || !id || !this.previewCollapsed()) return;
         this.previewCollapsed.set(false);
 
         // The panel does not exist yet — the write above is what makes the template create it — and
@@ -274,8 +231,8 @@ export class AgentPageLayoutComponent {
   }
 
   /**
-   * The single close path for both shells: the panel's own back button on desktop, and on mobile the
-   * sheet's `closeEnd` — which covers the back button, `Escape` and a click on the scrim alike.
+   * The single close path for both shells: the panel's own close button on desktop, and on mobile the
+   * sheet's `closeEnd` — which covers the close button, `Escape` and a click on the scrim alike.
    *
    * `closeEnd` and not `closed`: the latter fires when closing *starts*, and dropping the selection
    * then empties a panel still sliding out.

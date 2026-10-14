@@ -1,6 +1,6 @@
 ---
 title: Manual step 11 - angular.json
-description: The build options the assistant needs, and the optional dev-backend configurations.
+description: The build options the assistant needs.
 icon: FileBraces
 ---
 
@@ -8,13 +8,9 @@ icon: FileBraces
 
 ## Step 11: The angular.json file
 
-Three items in `angular.json` (the first one is two edits). **Item 1 is required**: without it the build may print many warnings about
+One item in `angular.json`, made of two edits, and **it is required**: without it the build may print many warnings about
 CommonJS modules (`prismjs`, `@flowjs/flow.js`), and the code blocks of the assistant have no highlighting
-theme. **Items 2 and 3 are optional**: they only serve to run Mint against a dedicated assistant backend with
-`ng serve --configuration assistant` (a build configuration that swaps the environment file, and a proxy);
-the files they refer to, `environment.assistant.ts` and `proxy.conf.assistant.json`, come from the
-[Restore the files](./setup.mdx#step-2-restore-the-files) step. **Edit them for your own backend**: `environment.assistant.ts` hard-codes
-an application (`ast-vanillAI`) and an OAuth provider (`google-dev`) from a development setup. The edits are all in `angular.json`, all under `projects` → `sinequa-mint` → `architect`.
+theme. To run Mint against the assistant, `npm start` is enough: there is no dedicated configuration. The edits are all in `angular.json`, all under `projects` → `sinequa-mint` → `architect`.
 
 **1. `build` → `options`** — two edits. Add `prismjs` and `@flowjs/flow.js` to `allowedCommonJsDependencies`
 (the application builder warns about CommonJS modules that are not listed), and the Prism theme to `styles`,
@@ -38,64 +34,6 @@ emitted as its own `highlight` bundle:
     ],
     "scripts": []
   },
-```
-
-**2. `build` → `configurations`** *(optional)* — the `assistant` configuration, between `production` and `insight`. It
-swaps `environment.ts` for `environment.assistant.ts`:
-
-```jsonc
-"configurations": {
-  "production": {
-    // …
-    "fileReplacements": [
-      {
-        "replace": "src/environments/environment.ts",
-        "with": "src/environments/environment.production.ts"
-      }
-    ]
-  },
-  // [!code ++:11]
-  "assistant": {
-    "optimization": false,
-    "extractLicenses": false,
-    "sourceMap": true,
-    "fileReplacements": [
-      {
-        "replace": "src/environments/environment.ts",
-        "with": "src/environments/environment.assistant.ts"
-      }
-    ]
-  },
-  "insight": {
-    // …
-  },
-```
-
-**3. `serve` → `configurations`** *(optional)* — the `assistant` configuration, between `production` and `insight`. It
-serves that build through the assistant proxy:
-
-```jsonc
-"serve": {
-  "builder": "@angular/build:dev-server",
-  "configurations": {
-    "production": {
-      "buildTarget": "sinequa-mint:build:production"
-    },
-    // [!code ++:5]
-    "assistant": {
-      "buildTarget": "sinequa-mint:build:assistant",
-      "ssl": true,
-      "proxyConfig": "proxy.conf.assistant.json"
-    },
-    "insight": {
-      // …
-    },
-```
-
-Then this runs Mint against an assistant backend:
-
-```bash
-npm start -- --configuration assistant
 ```
 
 Previous: [Step 10: preview tabs](./preview-tabs.mdx)

@@ -221,13 +221,13 @@ import { Component, inject, input, TemplateRef } from "@angular/core"; // [!code
 import { Component, inject, input, TemplateRef, viewChild } from "@angular/core"; // [!code ++]
 // [!code ++:1]
 import { SearchOverviewComponent } from "@pages/assistant";
-import { SheetPreviewerComponent } from "@shared/preview/sheet-previewer";
+import { PreviewComponent } from "@shared/preview/preview";
 // …
 
 @Component({
   selector: "app-search-mobile-layout",
-  imports: [NgTemplateOutlet, SheetPreviewerComponent, SearchActionsComponent, TranslocoPipe], // [!code --]
-  imports: [NgTemplateOutlet, SearchOverviewComponent, SheetPreviewerComponent, SearchActionsComponent, TranslocoPipe], // [!code ++]
+  imports: [NgTemplateOutlet, PreviewComponent, SearchActionsComponent, TranslocoPipe], // [!code --]
+  imports: [NgTemplateOutlet, SearchOverviewComponent, PreviewComponent, SearchActionsComponent, TranslocoPipe], // [!code ++]
   templateUrl: "./search-mobile-layout.html"
 })
 export class SearchMobileLayoutComponent {
