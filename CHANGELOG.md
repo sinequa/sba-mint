@@ -1,5 +1,71 @@
 # sinequa-mint
 
+## 11.15.0-2
+
+_Dernier build ES connu à la génération : es-11.15.0.1021 (indicatif, non garanti pour ce commit précis)._
+
+### Minor Changes
+
+- 93febfb: Remove the deprecated `@sinequa/assistant` library and everything built on it: the `/assistant` page and its sidebar entry, the AI Overview block and switch on `/search`, the "Ask AI" button of the search bar, the "Add to the AI Overview" entry of the result menu, and the summary/discussion tabs of the preview. Their dependencies (`@sinequa/assistant`, `@flowjs/*`, `date-fns`, `safecolor`, `prismjs`) and the `assistant` development configuration are removed, and the `Alt+3` shortcut is freed (the agent keeps `Alt+4`). The integration is not lost: `npm run assistant:enable` puts it all back (and `assistant:disable` removes it again), and `docs/mint/integration/reintegrate-assistant/index.mdx` describes every change step by step for customised forks.
+- ca44c07: Preview: a single `<preview>` component now renders the document in a panel (`mode="panel"`, default) or in a side sheet (`mode="sheet"`), replacing `<sheet-previewer>`. The tab title is set from an effect instead of a computed, and the sheet and the panel share the same close, focus and region-label handling.
+
+  The "expand" button of the preview is now always available (no `features.expandPreview` flag, no `showExpandButton` option). Expanding no longer opens a second preview in a dialog: the same surface — and the same iframe, so the document is fetched once — grows into a big centered box with a find sidebar, morphing with a view transition, and `Escape` or the same button shrinks it back.
+
+  The preview no longer renders a tab bar when there is only one tab (the document preview): `<preview-tabs>` shows `<preview-content>` directly and the document gets that height back. The bar comes back as soon as a second tab is added (the assistant's summary and discussion).
+
+  The preview's tooltips now use galactik's `[tooltip]` directive instead of the native `title` attribute, and the navbar's "Back" button is labelled "Close", which is what it does.
+
+### Patch Changes
+
+- e825f7d: Result cards: the selection checkbox is named after the document ("Select <title>") instead of the generic "Toggle document selection" (RGAA 11.2), and the "Open the preview" button exposes `aria-haspopup="dialog"`, `aria-expanded` and `aria-controls` pointing to the preview panel (RGAA 7.1).
+- e825f7d: Result cards: the "Open the preview" button carries real text (visually hidden) and a tooltip instead of an `aria-label` alone, so its name survives without CSS (RGAA 10.2).
+- e825f7d: Show a tooltip, on the right, on every visible entry of the collapsed sidebar, and align the "go to page" icon of the widgets entries with the "new tab" icons of Help and Administration.
+
+  The entries used the native `title`, which a keyboard user never sees; the widgets entries carried it on an `aria-hidden` span that cannot take focus.
+
+- e825f7d: Give the company logo the same accessible name on the sidebar and on the home page, and make the collapsed sidebar logo decorative (RGAA 1.1, 1.3, 10.2).
+
+  Both large logos carry `alt` and `aria-label` from `injectLogoAlt()`: the `logo.alt` of the `general` administration JSON, else `Logo <general.name>` (the `logoAltNamed` translation; the fallback `@sinequa/atomic-angular` already applies to `--logo-alt-text`), else the `logoAlt` translation ("Logo"). The CSS `content: url() / "text"` alternative is dropped: it replaced the element and overrode `aria-label`, so both images were exposed as the bare name "Sinequa". The home logo had an empty `alt`. The small logo shown when the sidebar is collapsed is `aria-hidden`: the button that expands the sidebar is the informative element there. The Branding page of the documentation explains how a client renames the logo.
+
+- e825f7d: Search page: the button that opens the filters carries real text (visually hidden) and a tooltip instead of a `title` and an `aria-label`, so its name survives without CSS (RGAA 10.2).
+- e825f7d: Search page: the button that closes the side filters carries real text (visually hidden) and a tooltip instead of an `aria-label` alone, so its name survives without CSS (RGAA 10.2).
+- e825f7d: Give the icon-only buttons of the search bar and of the sidebar triggers a name that survives with the stylesheets off, and a tooltip (RGAA 10.2).
+
+  The clear and send buttons of the search bar now get their translated labels (`searchInput.clearSearch`, new `searchInput.sendSearch`) instead of the English defaults of the library. The three sidebar triggers (open, close, show/hide) hold their label in a `sr-only` span rather than an `aria-label`, so it is plain text without CSS, and show it in a tooltip.
+
+- e825f7d: Announce the links that open a new tab: Help, Administration and "About Sinequa" (RGAA 1.1, 7.4).
+
+  Each carries "(opens in a new window)" as `sr-only` text, and Help and Administration show the same "new tab" icon as the user menu entry.
+
+- e825f7d: Name the preview panel in the interface language (RGAA 7.1, 8.7).
+
+  The generic title of the preview side sheet (« Aperçu ») was read once with `transloco.translate()` inside a `computed`: when the French file was not loaded yet the panel was named « Preview », and it stayed that way after a language change. It now comes from `selectTranslate`, so it follows both.
+
+- e825f7d: Search results are exposed as a feed of articles (galactik `RowFeed`, `role="feed"`) instead of an ARIA grid without headers, which read as a layout table (RGAA 5.3). ↑↓, PageUp, PageDown, Home and End move from one result to the next. The side filters are native `details`/`summary` disclosures, no longer wrapped in a grid.
+- e825f7d: Sidebar: the "go to page" links of the widgets carry real text (hidden visually) and a tooltip instead of an `aria-label` alone, so their name survives without CSS (RGAA 10.2); the focus ring of the sidebar entries uses a light colour, readable at 3:1 on the dark sidebar in both themes (RGAA 10.7).
+- e825f7d: Site map: it now mirrors the sidebar instead of reading the router. Same labels ("Search", the widgets' own names), the widgets listed under "Search" without a heading of their own, the agent only when the sidebar shows it, and no more search categories, no entry for itself, and the administration and help entries (opening another window) at the end. The links use the design system's Link. The sidebar's group labels ("Navigation", "Widgets") are translated instead of written in English in the template (RGAA 12.3).
+- e825f7d: The search suggestions list draws its focus ring with the `--stroke-focus` token instead of the browser's default ring, like the other focusable elements of the app (RGAA 10.7).
+- affa006: Align `@ngrx/store`, `@ngrx/signals`, `@angular-architects/ngrx-toolkit` (22) and `@tanstack/angular-virtual` (6) on Angular 22, and move to `@sinequa/atomic-angular@2.0.0-next.48`, `@sinequa/galactik@2.0.0-next.39` and `@sinequa/ui@2.0.0-next.25` so that Angular (including `@angular/aria` and `@angular/cdk`) can be on a consistent 22.2.1.
+- 9a68dc5: Bump dev tooling to fix audit advisories: `oxfmt` 0.72, `oxlint` 1.87 (with `oxlint-tsgolint` 7), `lint-staged` 17, `@biomejs/biome` 2.5.15, `prettier` 3.9 and `@tailwindcss/typography` 0.5.20. No bulk reformat.
+- e825f7d: Move to `@sinequa/atomic-angular@2.0.0-next.62` and `@sinequa/galactik@2.0.0-next.54`: icons take their size from `width`/`height` attributes (they stay 16 px without CSS), the `SearchBar` buttons and `SavedSearchPopover` carry a visible name and a tooltip, list items no longer truncate their text by default, and a search saved from the home page keeps its query, and the list-panel footer shows "See more" instead of its raw translation key. The "Search" button and the operator selects of the advanced-search panel no longer show their raw translation key. The advanced-search panel is translated and its fields are named: the filters are labelled by their display or by the column name marked `lang="en"`, the headings are `<h2>`, and the English defaults of galactik are passed translated in the filters, labels and workspaces screens.
+- 2c38c7f: Add a "Library versions" page to the Mint reference documentation, with the version of each `@sinequa/*` library per release line (11.14 on Angular 20, 11.15 on Angular 22), the dependency diagrams and the projects deprecated on 11.15.
+- e35f276: Set `--agt-page-bg` to `transparent` on `/chat`, so the masking shadow of the agent's pinned composer no longer spills a white slab with rounded corners below the inset.
+- e35f276: Scope the agent demo's spacing, icon and font-size scale to the `@sinequa/agent` elements on `/chat`.
+- e35f276: Define the galactik tokens that `@sinequa/agent` reads but Mint's galactik release lacks (`--stroke-neutral-base`, `--icon-l`, `--icon-2xs`, `--radius-full`, `--bg-primary-active`, `--scrim-strong`, `--blurr-*`…), so icons, borders and round shapes render on `/chat` as in the agent demo.
+- e35f276: Restore the `.tooltip` styles of the `@sinequa/ui` tooltip: unstyled, it sat in the page flow and made a page scrollbar flash in next to the chat's on every hover on `/chat`.
+- 3773d76: Fix the reintegration kit of the assistant: the AI Overview of `/search` is reloaded again when the query changes (text, filters, ...). The chat wrapper handed a plain field, rewritten from an effect, to the chat component; in a zoneless app the view was never marked dirty, so the new query never reached it.
+- 4ad72a0: Apply `npm audit fix` (no breaking changes): patched transitive dependencies of `@angular/cli`, `@modelcontextprotocol/sdk`, `proxy-addr`, `shell-quote` and `source-map-js`. Remaining advisories (`oxfmt`/`tinypool`, `lint-staged`, `@tailwindcss/typography`, and `braces`/`micromatch`/`chokidar` via `@jsverse/transloco-scoped-libs`) need major bumps or have no upstream fix.
+- 7e363e8: Lazy-load `@sinequa/agent` with the `/chat` route to bring the initial bundle back under the 5 MB budget (5.36 MB to 4.60 MB), and highlight C#, Java, Bash, YAML, Go, Rust and C++ code blocks in the agent chat.
+- ca44c07: Preview: update `@sinequa/atomic-angular` to `2.0.0-next.67`. The icon of the "preview unavailable" message is centred above its text again and now sits on a tinted, rounded tile, like the icons of the document workspaces. A galactik icon is an `svg`, which Tailwind makes `display: block`, so the library's `text-center` no longer centred it; the library now lays the message out as a centred flex column.
+- 518161d: Remove the deprecated `@angular/platform-browser-dynamic` dependency; the application already bootstraps with `bootstrapApplication` from `@angular/platform-browser`.
+- 69ae26e: Migrate every remaining `@sinequa/ui` import (icons, `BreakpointObserverService`, `Resizable*`, `ButtonComponent`) to `@sinequa/galactik`, and move to `@sinequa/atomic-angular@2.0.0-next.49` and `@sinequa/galactik@2.0.0-next.40`, which no longer depend on `@sinequa/ui`. The `TooltipDirective` is replaced by the native `title` attribute and `Separator` by a plain `role="separator"` element. `@sinequa/ui` stays declared in `package.json` only because `@sinequa/agent@4.2.11` still imports `MenuComponent` and `cn` from it; it can be dropped once an agent release without it is published.
+- e35f276: Use galactik's `FileMagnifyingGlassIcon` (a magnifier in front of a small sheet) for the `/search` entry of the sidebar, so it no longer duplicates the magnifier of the agent's "search chats" action. Requires `@sinequa/galactik` 2.0.0-next.55.
+- 70a7c17: Show an exclamation mark, instead of a cross, on the icon of error toasts.
+
+  The error icon looked like the cross of the close button, so users took it for a way to dismiss the toast. The new icon comes with `sonner-a11y` 1.1.1.
+
+- 34d1959: Move to `@sinequa/atomic-angular@2.0.0-next.51`: the date facet's custom range is now picked in a single two-month calendar built on `vanilla-calendar-pro`, with the whole range visible and its month and weekday names following the interface language. `src/styles.css` imports `@sinequa/atomic-angular/styles/calendar.css` instead of its local datepicker copy, and `main.ts`/`main.spfx.ts` no longer register `vanillajs-datepicker` locales. `vanillajs-datepicker` stays installed only because `@sinequa/ui` — still required by `@sinequa/agent` — imports it at load time; it goes away with `@sinequa/ui`. A deployment restyles the calendar through the `--vc-*` custom properties on `date-range-calendar` (see the theming tutorial).
+
 ## 11.15.0-1
 
 _Dernier build ES connu à la génération : es-11.15.0.1008 (indicatif, non garanti pour ce commit précis)._
