@@ -4,7 +4,7 @@ Ce dépôt utilise [Changesets](https://github.com/changesets/changesets) pour g
 
 > **Règle d'or** : on ne modifie **jamais** `version` dans `package.json` à la main pour une histoire de changelog — ce champ est **figé**, propriété de l'équipe produit (il change uniquement quand la vraie version de Mint change). Changesets ne sert ici qu'à générer `CHANGELOG.md`, jamais à bumper `version`, jamais à publier, jamais à taguer.
 
-**Activé sur `develop`** (voir §F pour le lien avec la ligne `release/11.14.0`, qui a son propre système indépendant).
+**Activé sur `develop` et `release/11.15.0`** (même instance CI, `CHANGELOG.md` distinct par branche — voir §F, qui couvre aussi la ligne `release/11.14.0`, indépendante). Contexte général de la branche : [`CONTRIBUTING.md`](CONTRIBUTING.md).
 
 ## Vue d'ensemble
 
@@ -55,7 +55,7 @@ git commit -m "ES-XXXXX fix(search): ..."
 git push -u origin fix/ES-XXXXX-description
 ```
 
-### Étape 4 — Ouvrir la MR vers `develop`
+### Étape 4 — Ouvrir la MR vers `develop` (ou `release/11.15.0`)
 
 La CI `changeset-check` vérifie qu'un changeset est présent :
 

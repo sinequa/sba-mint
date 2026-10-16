@@ -1,6 +1,8 @@
 # Sinequa Mint
 
-A modern Angular 20+ application boilerplate for building scalable, maintainable, and Sinequa-integrated web apps.
+A modern Angular 22 application boilerplate for building scalable, maintainable, and Sinequa-integrated web apps.
+
+> This is the `release/11.15.0` line (Angular 22, `@sinequa/galactik`). Contributing? Start with [`CONTRIBUTING.md`](CONTRIBUTING.md).
 
 ---
 
@@ -15,23 +17,25 @@ A modern Angular 20+ application boilerplate for building scalable, maintainable
 
 ```ascii
 📁 src                 # Source folder
-├── 📁 app             # Main application folder (components, pages, config, routes)
-│   ├── 📁 components  # App-specific reusable components
-│   ├── 📁 pages       # Page-level components (home, search, widgets, etc.)
-│   ├── 📁 registry    # Document type registry and related logic
-│   ├── 🏷️ tokens.ts   # App-wide tokens
-│   ├── ⚙️ app.config.ts      # App configuration and providers
-│   ├── 🧩 app.component.ts   # Root component logic
-│   ├── 📝 app.component.html # Root component template
-│   ├── 🗺️ routes.ts          # Application routes
-│   └── 🌐 transloco-loader.ts# i18n loader
+├── 📁 app             # Application shell only
+│   ├── ⚙️ app.config.ts  # App configuration and providers
+│   ├── 🧩 app.ts         # Root component
+│   ├── 📝 app.html       # Root template (hosts main#main-content)
+│   ├── 🗺️ routes.ts      # Application routes
+│   └── 📁 shell          # Sidebar and shell dialogs
+├── 📁 core            # Cross-cutting technical code (bootstrap, http, i18n, providers, registry, services, composables, spfx, utils)
+├── 📁 pages           # One folder per page: home, search, agent, sitemap, widgets
+├── 📁 shared          # Reusable UI without business logic (preview, cards, row grid)
+├── 📁 styles          # Galactik tokens, brand theme and third-party CSS overrides
 ├── 📁 assets          # Static assets (images, SVGs, error pages, preview scripts, i18n)
 ├── 📁 environments    # Environment-specific configuration
 ├── 🎨 styles.css      # Global styles (Tailwind, custom CSS)
 ├── 🏠 index.html      # Main HTML entry point
-├── 🚀 main.ts         # Angular bootstrap
+├── 🚀 main.ts         # Angular bootstrap (main.spfx.ts for SharePoint Framework)
 └── 🧩 polyfills.js    # Polyfills for browser compatibility
 ```
+
+Path aliases: `@app/*`, `@core/*`, `@pages/*`, `@shared/*`, `@styles/*` (see `tsconfig.json`).
 
 ---
 
@@ -40,6 +44,7 @@ A modern Angular 20+ application boilerplate for building scalable, maintainable
 - [`@sinequa/galactik`](https://www.npmjs.com/package/@sinequa/galactik): Sinequa's design system (UI components and tokens)
 - [`@sinequa/atomic`](https://www.npmjs.com/package/@sinequa/atomic): Sinequa's core Atomic library (framework-agnostic logic, services, and utilities)
 - [`@sinequa/atomic-angular`](https://www.npmjs.com/package/@sinequa/atomic-angular): Angular-specific Sinequa components and features
+- [`@sinequa/agent`](https://www.npmjs.com/package/@sinequa/agent): the Agent chat (`/chat`), installed by the `postinstall` from the `latest_11.15.0` dist-tag
 
 ---
 
@@ -63,13 +68,25 @@ git config --global core.autocrlf false
 
 (or `input` if you also work on Unix-style repos elsewhere).
 
+### Install
+
+```sh
+npm ci
+```
+
+`@sinequa/*` packages come from `https://npm.sinequa.com` (see `.npmrc`). The `postinstall` script also
+installs `@sinequa/agent` from the `latest_11.15.0` dist-tag (without saving it in `package.json`) and
+extracts the scoped translations of the Sinequa libraries.
+
 ### Development Server
 
 ```sh
-ng serve
+npm start
 ```
 
-Navigate to [http://localhost:4200/](http://localhost:4200/). The app reloads automatically on file changes.
+Navigate to [https://localhost:4200/](https://localhost:4200/). The dev server uses **HTTPS** with a
+self-signed certificate, and routes are hash-based (for example `https://localhost:4200/#/search`). The app
+reloads automatically on file changes. API calls are proxied to the backend set in `proxy.conf.json`.
 
 ### Code Scaffolding
 
@@ -79,30 +96,42 @@ ng generate component component-name
 
 You can also use:
 
-- `ng generate directive|pipe|service|class|guard|interface|enum|module`
+- `ng generate directive|pipe|service|class|guard|interface|enum`
 
 ### Build
 
 ```sh
-ng build
+npm run build
 ```
 
-Build artifacts are stored in the `dist/` directory.
+Build artifacts are stored in the `dist/` directory. `npm run build:spfx` builds the SharePoint Framework
+bundle.
+
+### Lint and format
+
+```sh
+npm run lint     # oxlint
+npm run fmt      # oxfmt
+```
+
+The pre-commit hook runs `oxlint`, `oxfmt` (scripts, styles, JSON) and `prettier` (HTML) on staged files.
+There is no test suite.
 
 ---
 
 ## 🧩 Features
 
-- Angular 20+ with Signals and Standalone Components
-- Modular structure: `/app` for business logic
+- Angular 22 with Signals, Standalone Components and zoneless change detection
+- Structure by layer: `app` (shell), `core`, `pages`, `shared`
 - Sinequa integration (search, analytics, user settings)
-- UI components from `@sinequa/galactik`, core logic from `@sinequa/atomic`, and Angular features from `@sinequa/atomic-angular`
+- UI components and tokens from `@sinequa/galactik`, core logic from `@sinequa/atomic`, and Angular features from `@sinequa/atomic-angular`
+- Agent chat page backed by `@sinequa/agent`
 - State management with NgRx Signals and TanStack Query
 - Internationalization with Transloco
-- TailwindCSS for utility-first styling and custom plugins
-- Modern UI components (Drawer, Preview, Bookmarks, etc.)
+- TailwindCSS 4 for utility-first styling
+- Preview of converted documents, bookmarks, saved searches and collections
 - Authentication and user management
-- Audit and API interaction utilities
+- Optional SharePoint Framework build (`npm run spfx:enable`) and optional Assistant kit (`npm run assistant:enable`)
 
 ---
 
@@ -115,29 +144,30 @@ The documentation source lives in `docs/`; the site that renders it lives in `do
 and `npm run docs:build` produces the static output. The site also aggregates the `atomic`
 and `atomic-angular` documentation — see `docs-site/scripts/sync-docs.mjs`.
 
-The four bullets that used to point into `docusaurus/docs/mint/` are gone with the folder.
-They named `overview.mdx`, `pages.mdx` and `core/stores.mdx`, none of which have existed
-since the 11.14.0 content was reorganised — the links were already dead before this
-migration touched them.
+Useful entry points in the source:
+
+- [Getting started](docs/mint/start/index.mdx) — install, run, connect a backend
+- [Reference](docs/mint/reference/index.mdx) — environment keys, injection tokens, CSS tokens, library versions
+- [Contributing](docs/mint/contributing/index.mdx) — changing Mint itself
 
 ---
 
 ## 🛠️ Technical Stack
 
-- **Framework:** Angular 20+
+- **Framework:** Angular 22, TypeScript 6
 - **State Management:** NgRx Signals, TanStack Query
 - **UI Libraries:** @sinequa/galactik, @sinequa/atomic, @sinequa/atomic-angular, Angular CDK
 - **Internationalization:** Transloco
-- **Styling:** TailwindCSS, CSS
-- **Linting & Formatting:** ESLint, Prettier
-- **Build Tools:** Angular CLI, TypeScript
-- **Other:** Husky (git hooks), lint-staged, sonner-a11y, RxJS
+- **Styling:** TailwindCSS 4, CSS
+- **Linting & Formatting:** oxlint, oxfmt, Prettier (HTML only)
+- **Build Tools:** Angular CLI
+- **Other:** Husky (git hooks), lint-staged, Changesets (changelog), sonner-a11y, RxJS
 
 ---
 
 ## 🛠️ Further Help
 
-- [Angular CLI Overview and Command Reference](https://angular.io/cli)
+- [Angular CLI Overview and Command Reference](https://angular.dev/cli)
 - [Sinequa Documentation](https://doc.sinequa.com/)
 
 ---
