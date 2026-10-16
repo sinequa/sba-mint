@@ -42,7 +42,7 @@ import { AgentSavedChatDirective } from "./directives/saved-chat.directive";
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [AgentInjector, ResizablePanelGroupComponent, ResizablePanelComponent, ResizableHandleComponent, PreviewComponent],
   template: `
-    <main class="relative flex flex-1">
+    <div class="relative flex flex-1">
       <ResizablePanelGroup>
         <!-- No max-md:hidden any more: below md the preview is a modal sheet that covers the chat and
              makes the rest of the document inert on its own, so there is nothing left to hide. -->
@@ -92,7 +92,7 @@ import { AgentSavedChatDirective } from "./directives/saved-chat.directive";
           </ResizablePanel>
         }
       </ResizablePanelGroup>
-    </main>
+    </div>
 
     <!-- Preview on a mobile viewport. A resizable panel could not work here: its width is a
          flex-basis percentage (40% once setLayout runs), and the page header of the shell is
@@ -101,7 +101,7 @@ import { AgentSavedChatDirective } from "./directives/saved-chat.directive";
          therefore never scrolling. A modal <dialog> settles both: it fills the viewport, and it
          lives in the top layer, above any z-index the shell can declare.
 
-         Outside <main> and outside the panel group, and gated by @if rather than a visibility class:
+         Outside the panel group, and gated by @if rather than a visibility class:
          the sheet host is display:contents with no portal, so a display:none anywhere above it stops
          the dialog from generating a box at all, top layer included. A leftover "hidden md:block"
          did exactly that on /search and kept the preview from ever opening below 768px.
