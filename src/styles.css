@@ -133,6 +133,17 @@ body {
     border-right-color: var(--tooltip);
   }
 
+  /* Galactik's `<tooltip-panel>` (TooltipDirective) paints `--bg-neutral-base-alt` behind
+     `--font-neutral-white`. Galactik maps both to grey-100 in dark mode, so the text is invisible
+     (light on light), arrow included. Same pitfall as the `--tooltip` pair in app-defaults.css:
+     redefine the two tokens it reads from that pair, which inverts correctly. Dark only: the light
+     theme already renders white on grey-800. The tokens are overridden rather than the utilities,
+     so the panel keeps winning against Tailwind's layer order. */
+  .dark tooltip-panel {
+    --bg-neutral-base-alt: var(--tooltip);
+    --font-neutral-white: var(--tooltip-foreground);
+  }
+
   /* Collapsed sidebar: the small logo turns into the expand trigger on hover. `[sidebarTrigger]` is
      the button itself now (no separate inner button to size, unlike the old sidebar-trigger custom
      element), sized to fill `.logo-collapse-container` so it overlays the logo rather than sitting

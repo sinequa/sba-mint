@@ -258,6 +258,14 @@ html.agent-theme .bg-neutral-foreground-white {
     /* `[style.--z-menu]="'var(--z-popup)'"` sur les popups de la lib */
     --z-popup: 50;
   }
+
+  /* The topbar overlays the scrolling body: the agent-menu trigger and its fade need an opaque background in
+     the page panel colour (`--layer-page-layer`, which follows the theme), otherwise the body text shows
+     through (RGAA 3.3). `--agt-page-bg` stays transparent everywhere else (see above): it is only redefined
+     for the topbar and its descendants, where the lib reads it. */
+  html.agent-theme .agent-topbar {
+    --agt-page-bg: var(--layer-page-layer);
+  }
 }
 
 /*
