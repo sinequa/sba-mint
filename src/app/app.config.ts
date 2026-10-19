@@ -21,6 +21,7 @@ import {
   HIGHLIGHTS,
   PREVIEW_CONFIG,
   provideKeyboardShortcuts,
+  provideSessionExpiry,
   RECENT_SEARCHES_CONFIG,
   RECENT_SEARCHES_OPTIONS,
   ROUTE_COMPONENTS,
@@ -83,6 +84,10 @@ export const appConfig: ApplicationConfig = {
     // complements `toastInterceptorFn` rather than replacing it: that one covers the HttpClient
     // channel. The two sets of requests are disjoint, so a failure raises one toast, not two.
     provideAtomicNotifications(),
+
+    // Warns the user shortly before the session expires, and says so when it has. It only raises
+    // notifications, which `provideToasts` above renders.
+    provideSessionExpiry(),
 
     // Signs the user in and bootstraps the application. `bootstrapApp` injects ApplicationService
     // itself AFTER resolving the auth mode (initializeAppConfig), so:
