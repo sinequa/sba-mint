@@ -157,6 +157,7 @@
   },
   "shortcuts": {
     "title": "Tastenkombinationen",
+    "settings": "Einstellungen öffnen",
     "help": "Tastenkombinationen anzeigen",
     "featureFlags": "Feature-Flags öffnen",
     "navigation": "Navigation",

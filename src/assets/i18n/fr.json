@@ -176,6 +176,7 @@
   },
   "shortcuts": {
     "title": "Raccourcis clavier",
+    "settings": "Ouvrir les paramètres",
     "help": "Afficher les raccourcis clavier",
     "featureFlags": "Ouvrir les indicateurs de fonctionnalités",
     "navigation": "Navigation",

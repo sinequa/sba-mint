@@ -1,60 +1,32 @@
-import { NgComponentOutlet } from "@angular/common";
-import { Component, computed, effect, inject, input, Injector, model, signal, Type, untracked } from "@angular/core";
+import { Component, computed, effect, inject, Injector, input, model, signal, untracked } from "@angular/core";
 import { Router } from "@angular/router";
-import { Placement } from "@floating-ui/dom";
 import { provideTranslocoScope, TranslocoPipe, TranslocoService } from "@jsverse/transloco";
-import { getState } from "@ngrx/signals";
 import { error } from "@sinequa/atomic";
 import { AGENT_INSTANCE_ID_VALUE } from "@pages/agent/agent.constants";
-import {
-  injectAtomicClient,
-  AppStore,
-  OverrideUser,
-  PrincipalStore,
-  ResetUserSettings,
-  UserOverrideService,
-  UserProfile,
-  UserSettingsStore
-} from "@sinequa/atomic-angular";
+import { injectAtomicClient, AppStore, KeyboardShortcutsService, PrincipalStore, Settings, toDisplayParts, UserSettingsStore } from "@sinequa/atomic-angular";
 import {
   ArrowRightFromBracketIcon,
   ArrowUpRightFromSquareIcon,
-  BreakpointObserverService,
-  CheckIcon,
-  ChevronRightIcon,
   DebugIcon,
-  DesktopIcon,
-  FlagEnglishIcon,
-  FlagFrenchIcon,
-  FlagGermanIcon,
-  KeyIcon,
+  GearIcon,
+  KbdComponent,
+  KbdGroupComponent,
   MenuComponent,
   MenuContentComponent,
   MenuItemComponent,
   MenuTriggerDirective,
-  MoonIcon,
-  PaletteIcon,
+  QuestionCircleIcon,
   SIDEBAR_REF,
   SidebarItemDirective,
-  SubMenuComponent,
-  SunBrightIcon,
+  SlidersIcon,
+  SparklesIcon,
   SwitchComponent,
-  TrashIcon,
-  UserIcon,
-  UserSecretIcon,
   TooltipDirective
 } from "@sinequa/galactik";
 import { injectTabletBreakpoint } from "@core/composables/inject-tablet-breakpoint";
 import { injectCurrentUrl } from "@core/utils/routing";
-
-const THEME = ["light", "dark", "system"] as const;
-type Theme = (typeof THEME)[number];
-
-const SUPPORTED_LANGUAGES = ["en", "fr", "de"] as const;
-type SupportedLanguage = (typeof SUPPORTED_LANGUAGES)[number];
-
-const isTheme = (value: string): value is Theme => THEME.includes(value as Theme);
-const isSupportedLanguage = (value: string): value is SupportedLanguage => SUPPORTED_LANGUAGES.includes(value as SupportedLanguage);
+import { adminUrl, helpUrl } from "@core/utils/external-links";
+import { isApplePlatform, SETTINGS_SHORTCUT_COMBOS } from "@core/utils/settings-shortcut";
 
 @Component({
   selector: "sidebar-user-menu-content",
@@ -63,20 +35,17 @@ const isSupportedLanguage = (value: string): value is SupportedLanguage => SUPPO
     MenuContentComponent,
     MenuItemComponent,
     TranslocoPipe,
-    ChevronRightIcon,
-    NgComponentOutlet,
     DebugIcon,
     SwitchComponent,
-    UserIcon,
     ArrowUpRightFromSquareIcon,
     TooltipDirective,
-    KeyIcon,
     ArrowRightFromBracketIcon,
-    UserSecretIcon,
-    CheckIcon,
-    PaletteIcon,
-    TrashIcon,
-    SubMenuComponent,
+    GearIcon,
+    KbdComponent,
+    KbdGroupComponent,
+    QuestionCircleIcon,
+    SlidersIcon,
+    SparklesIcon,
     MenuTriggerDirective,
     SidebarItemDirective
   ],
@@ -88,31 +57,20 @@ export class SidebarUserMenuComponent {
   // nom/e-mail) disparaît en sidebar réduite, laissant le bouton sans nom pour un lecteur d'écran.
   readonly ariaLabel = input<string>(undefined, { alias: "aria-label" });
 
+  /** Whether the "Administration" entry is offered. */
+  readonly isAdminOrDelegatedAdmin = input(true);
+
   private readonly sidebarRef = inject(SIDEBAR_REF, { optional: true });
   protected readonly isCollapsed = computed(() => this.sidebarRef?.collapsed() ?? false);
 
-  AllThemes: { name: Theme; icon: Type<unknown> }[] = [
-    { name: "light", icon: SunBrightIcon },
-    { name: "dark", icon: MoonIcon },
-    { name: "system", icon: DesktopIcon }
-  ] as const;
-
-  AllLanguages: { code: SupportedLanguage; label: string; icon: Type<unknown> }[] = [
-    { code: "en", label: "English", icon: FlagEnglishIcon },
-    { code: "fr", label: "Français", icon: FlagFrenchIcon },
-    { code: "de", label: "Deutsch", icon: FlagGermanIcon }
-  ] as const;
-
   private readonly injector = inject(Injector);
   private readonly client = injectAtomicClient();
-  private readonly userOverride = inject(UserOverrideService);
 
   protected readonly principalStore = inject(PrincipalStore);
   private readonly router = inject(Router);
   private readonly userSettingsStore = inject(UserSettingsStore);
   private readonly appStore = inject(AppStore);
   private readonly transloco = inject(TranslocoService);
-  private readonly breakpointService = inject(BreakpointObserverService);
   private readonly isTabletOrMobile = injectTabletBreakpoint().isTabletOrMobile;
 
   private readonly currentUrl = injectCurrentUrl();
@@ -122,35 +80,15 @@ export class SidebarUserMenuComponent {
   // ES-33420: the debug panel isn't usable on touch viewports (iPad/mobile) — hide the toggle there
   allowAgentDebug = computed(() => this.allowAgent() && !this.isTabletOrMobile());
 
-  /**
-   * Determines whether password change functionality should be enabled for the current user.
-   *
-   * This computed property evaluates two conditions:
-   * - The application must be configured to use credentials authentication
-   * - The password change feature must be explicitly enabled in the application settings
-   *
-   * @returns True if both credential authentication is enabled and the password change feature is allowed, false otherwise
-   */
-  readonly allowChangePassword = computed(() => {
-    if (this.enabledUserProfile()) return false;
-    const useCredentials = this.client.config.authMode?.kind === "credentials";
-    const { allowChangePassword = false } = this.appStore.general()?.features || {};
-    const { editablePartition } = getState(this.principalStore);
-    return allowChangePassword && useCredentials && editablePartition;
-  });
+  /** The shortcut shown next to "Settings", as the keys read on this platform. */
+  private readonly settingsCombo = SETTINGS_SHORTCUT_COMBOS[isApplePlatform() ? 1 : 0];
+  protected readonly settingsShortcutKeys = toDisplayParts(this.settingsCombo, isApplePlatform() ? "apple" : "other");
+  protected readonly settingsShortcutAria = this.settingsCombo;
 
-  readonly enabledUserProfile = computed(() => this.appStore.general()?.features?.userProfile?.enabled);
-  readonly allowUserOverride = computed(() => this.principalStore.allowUserOverride());
-  readonly isOverridingUser = computed(() => this.principalStore.isOverridingUser());
-
-  readonly currentActiveLang = signal(this.transloco.getActiveLang());
-  readonly currentTheme = computed(() => this.userSettingsStore.userTheme());
   readonly debug = model(this.userSettingsStore.isDebugMode());
 
-  // Submenu placement (theme, language). The trigger sits in the sidebar footer, flush with the
-  // LEFT edge of the viewport — "left-start" opened the submenu into that same edge, with nowhere
-  // to go, instead of out into the main content area.
-  readonly menuPosition = computed<Placement>(() => (this.breakpointService.isMobile() ? "bottom-start" : "right-start"));
+  // TODO: "Enable LLM" is only the switch for now — it is not wired to anything yet.
+  protected readonly llmEnabled = signal(false);
 
   constructor() {
     // persist the debug mode. The agent's runtime store follows the persisted preference from
@@ -166,62 +104,29 @@ export class SidebarUserMenuComponent {
   handleClick(e: string | undefined) {
     if (!e) return;
 
-    // Thèmes et langues sont testés par appartenance aux tableaux qui alimentent les sous-menus :
-    // une entrée ajoutée à AllThemes / AllLanguages est prise en compte ici sans modification.
-    if (isTheme(e)) {
-      this.switchTheme(e);
-      return;
-    }
-    if (isSupportedLanguage(e)) {
-      this.changeLanguage(e);
-      return;
-    }
-
     switch (e) {
+      case "enable-llm":
+        this.llmEnabled.update(value => !value);
+        break;
       case "agent-debug":
         this.debug.update(value => !value);
         break;
-      case "profile":
-        UserProfile.call(undefined, { injector: this.injector });
+      case "settings":
+        Settings.call({ panel: "account" }, { injector: this.injector });
         break;
-      case "reset-user-settings":
-        ResetUserSettings.call(undefined, { injector: this.injector });
+      case "administration":
+        window.open(adminUrl(), "_blank", "noopener");
         break;
-      case "override-user":
-        OverrideUser.call(undefined, { injector: this.injector });
-        break;
-      case "revert-override-user":
-        this.userOverride.override();
+      case "help":
+        window.open(helpUrl(this.transloco.getActiveLang()), "_blank", "noopener");
         break;
       case "about-sinequa":
         this.openSinequa();
-        break;
-      case "change-password":
-        this.onChangePassword();
         break;
       case "logout":
         this.handleLogout();
         break;
     }
-  }
-
-  changeLanguage(lang: string) {
-    this.userSettingsStore.updateLanguage(lang).catch(err => error("update langugage failed", err));
-
-    if (this.transloco.getActiveLang() !== lang) {
-      this.transloco.setActiveLang(lang);
-      this.currentActiveLang.set(lang);
-    }
-  }
-
-  switchTheme(mode: Theme) {
-    const userTheme = mode === "dark" || (mode === "system" && window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches);
-    document.documentElement.classList.toggle("dark", userTheme);
-    this.userSettingsStore.setUserTheme(mode).catch(err => error("set user theme failed", err));
-  }
-
-  onChangePassword() {
-    this.router.navigate(["/auth", "changepassword"]).catch(err => error("navigation to /auth failed", err));
   }
 
   handleLogout() {

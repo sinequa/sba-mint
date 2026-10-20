@@ -4,17 +4,14 @@ import { NavigationEnd, Router, RouterLink, RouterLinkActive } from "@angular/ro
 import { AgentSidebarSlotComponent, SidebarGroupAgentComponent } from "@pages/agent";
 import { SidebarGroupNavigationComponent } from "./sidebar-group-navigation";
 import { SidebarUserMenuComponent } from "./sidebar-user-menu";
-import { provideTranslocoScope, TranslocoPipe, TranslocoService } from "@jsverse/transloco";
+import { provideTranslocoScope, TranslocoPipe } from "@jsverse/transloco";
 import { AppStore, KeyboardShortcutsService, PrincipalStore, UserProfileService } from "@sinequa/atomic-angular";
 import {
   AvatarComponent,
   AvatarFallbackComponent,
   AvatarImageComponent,
-  ArrowUpRightFromSquareIcon,
-  GearIcon,
   ListIcon,
   PanelLeftIcon,
-  QuestionCircleIcon,
   SidebarComponent,
   SidebarContentDirective,
   SidebarFooterDirective,
@@ -28,7 +25,6 @@ import {
 import { filter } from "rxjs";
 import { injectLogoAlt } from "@core/composables/inject-logo-alt";
 import { injectSidebarCollapsed } from "@core/composables/inject-sidebar-collapsed";
-import { adminUrl, helpUrl } from "@core/utils/external-links";
 
 @Component({
   selector: "app-sidebar",
@@ -41,7 +37,6 @@ import { adminUrl, helpUrl } from "@core/utils/external-links";
     SidebarItemLabelDirective,
     SidebarTriggerDirective,
     TooltipDirective,
-    ArrowUpRightFromSquareIcon,
     AvatarComponent,
     AvatarFallbackComponent,
     SidebarGroupNavigationComponent,
@@ -49,9 +44,7 @@ import { adminUrl, helpUrl } from "@core/utils/external-links";
     AgentSidebarSlotComponent,
     AvatarImageComponent,
     UserIcon,
-    GearIcon,
     ListIcon,
-    QuestionCircleIcon,
     PanelLeftIcon,
     RouterLink,
     RouterLinkActive,
@@ -110,21 +103,6 @@ import { adminUrl, helpUrl } from "@core/utils/external-links";
       </nav>
 
       <div sidebarFooter class="px-3 py-6">
-        @if (isAdminOrDelegatedAdmin()) {
-          @let administration = "administration" | transloco;
-          <button type="button" sidebarItem [tooltip]="isCollapsed() ? administration : ''" tooltipPosition="right" (click)="openAdmin()">
-            <GearIcon aria-hidden="true" />
-            <span sidebarItemLabel>{{ administration }} <span class="sr-only">{{ "opensInNewWindow" | transloco }}</span></span>
-            <ArrowUpRightFromSquareIcon class="ms-auto size-(--icon-xs) shrink-0 group-data-[collapsed=true]:hidden" aria-hidden="true" />
-          </button>
-        }
-        @let help = "help" | transloco;
-        <button type="button" sidebarItem [tooltip]="isCollapsed() ? help : ''" tooltipPosition="right" (click)="openHelp()">
-          <QuestionCircleIcon aria-hidden="true" />
-          <span sidebarItemLabel>{{ help }} <span class="sr-only">{{ "opensInNewWindow" | transloco }}</span></span>
-          <ArrowUpRightFromSquareIcon class="ms-auto size-(--icon-xs) shrink-0 group-data-[collapsed=true]:hidden" aria-hidden="true" />
-        </button>
-
         <!-- The site map, RGAA 12.1's second navigation system. Placed here, in the footer, it sits
              at the same spot on every page, which is what 12.2 asks of a navigation system. -->
         @let sitemap = "sitemap" | transloco;
@@ -133,50 +111,29 @@ import { adminUrl, helpUrl } from "@core/utils/external-links";
           <span sidebarItemLabel>{{ sitemap }}</span>
         </a>
 
-        @if (isAdminOrDelegatedAdmin()) {
-          <sidebar-user-menu-content [aria-label]="fullname() || email()">
-            <Avatar aria-hidden="true" size="medium" class="bg-(--sidebar-avatar) text-(--sidebar-avatar-foreground)">
-              <AvatarImage [src]="profilePhoto()" width="44" height="44" alt="" />
-              <AvatarFallback class="bg-(--sidebar-avatar) text-(--sidebar-avatar-foreground)">
-                @if (initials()) {
-                  <span>{{ initials() }}</span>
-                } @else {
-                  <UserIcon />
-                }
-              </AvatarFallback>
-            </Avatar>
+        <sidebar-user-menu-content [aria-label]="fullname() || email()" [isAdminOrDelegatedAdmin]="isAdminOrDelegatedAdmin()">
+          <Avatar aria-hidden="true" size="medium" class="bg-(--sidebar-avatar) text-(--sidebar-avatar-foreground)">
+            <AvatarImage [src]="profilePhoto()" width="44" height="44" alt="" />
+            <AvatarFallback class="bg-(--sidebar-avatar) text-(--sidebar-avatar-foreground)">
+              @if (initials()) {
+                <span>{{ initials() }}</span>
+              } @else {
+                <UserIcon />
+              }
+            </AvatarFallback>
+          </Avatar>
 
-            <div class="grid flex-1 text-left text-sm leading-tight group-data-[collapsed=true]:sr-only">
-              <span class="truncate font-medium">{{ fullname() }}</span>
-              <span class="truncate text-xs">{{ email() }}</span>
-            </div>
-          </sidebar-user-menu-content>
-        } @else {
-          <div class="flex h-(--row-height-md) items-center gap-(--spacing-2xs) px-(--spacing-2xs)">
-            <Avatar aria-hidden="true" size="medium" class="bg-(--sidebar-avatar) text-(--sidebar-avatar-foreground)">
-              <AvatarImage [src]="profilePhoto()" width="44" height="44" alt="" />
-              <AvatarFallback class="bg-(--sidebar-avatar) text-(--sidebar-avatar-foreground)">
-                @if (initials()) {
-                  <span>{{ initials() }}</span>
-                } @else {
-                  <UserIcon />
-                }
-              </AvatarFallback>
-            </Avatar>
-
-            <div class="grid flex-1 text-left text-sm leading-tight group-data-[collapsed=true]:sr-only">
-              <span class="truncate font-medium">{{ fullname() }}</span>
-              <span class="truncate text-xs">{{ email() }}</span>
-            </div>
+          <div class="grid flex-1 text-left text-sm leading-tight group-data-[collapsed=true]:sr-only">
+            <span class="truncate font-medium">{{ fullname() }}</span>
+            <span class="truncate text-xs">{{ email() }}</span>
           </div>
-        }
+        </sidebar-user-menu-content>
       </div>
     </Sidebar>
   `,
   providers: [provideTranslocoScope("bookmarks", "searches", "collections", "alerts", "sort-selector", "article", "filters")]
 })
 export class MainSidebarComponent {
-  private readonly transloco = inject(TranslocoService);
   private readonly userProfileService = inject(UserProfileService);
   private readonly shortcuts = inject(KeyboardShortcutsService);
   private readonly navigationEnd = toSignal(inject(Router).events.pipe(filter(e => e instanceof NavigationEnd)));
@@ -224,7 +181,7 @@ export class MainSidebarComponent {
   readonly principal = inject(PrincipalStore);
   readonly appStore = inject(AppStore);
 
-  isAdminOrDelegatedAdmin = signal(true);
+  readonly isAdminOrDelegatedAdmin = computed(() => this.principal.isAdministrator() || this.principal.isDelegatedAdmin());
 
   readonly isCollapsed = computed(() => this.collapsed());
 
@@ -249,12 +206,4 @@ export class MainSidebarComponent {
       .map(word => word[0].toUpperCase())
       .join("");
   });
-
-  openHelp() {
-    window.open(helpUrl(this.transloco.getActiveLang()), "_blank", "noopener");
-  }
-
-  openAdmin() {
-    window.open(adminUrl(), "_blank", "noopener");
-  }
 }
