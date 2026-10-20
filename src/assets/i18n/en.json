@@ -176,6 +176,7 @@
   },
   "shortcuts": {
     "title": "Keyboard shortcuts",
+    "settings": "Open the settings",
     "help": "Show keyboard shortcuts",
     "featureFlags": "Open feature flags",
     "navigation": "Navigation",

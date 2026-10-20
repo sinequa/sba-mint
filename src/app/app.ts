@@ -3,17 +3,11 @@ import { Component, computed, DestroyRef, effect, inject, viewChild } from "@ang
 import { toSignal } from "@angular/core/rxjs-interop";
 import { RouterOutlet } from "@angular/router";
 import { TranslocoPipe, TranslocoService } from "@jsverse/transloco";
-import {
-  ApplicationStore,
-  FeatureFlags,
-  KeyboardShortcutsDialog,
-  KeyboardShortcutsService,
-  MultiSelectionToolbarComponent,
-  UserSettingsStore
-} from "@sinequa/atomic-angular";
+import { ApplicationStore, FeatureFlags, KeyboardShortcutsService, MultiSelectionToolbarComponent, Settings, UserSettingsStore } from "@sinequa/atomic-angular";
 import { PanelLeftIcon, SidebarInsetDirective, SidebarTriggerDirective, TooltipDirective } from "@sinequa/galactik";
 import { QueryClient } from "@tanstack/angular-query-experimental";
 import { HeaderExtrasService } from "@core/services/header-extras.service";
+import { SETTINGS_SHORTCUT_COMBOS } from "@core/utils/settings-shortcut";
 import { injectCurrentUrl } from "../core/utils/routing";
 import { MainSidebarComponent } from "./shell/sidebar/sidebar";
 
@@ -128,7 +122,7 @@ export class AppComponent {
       { destroyRef: this.destroyRef }
     );
 
-    // Alt+0 lists the shortcuts available here. Same family as the zone shortcuts (Alt+digit),
+    // Alt+0 lists the shortcuts available here (the Keyboard shortcuts panel of the settings dialog). Same family as the zone shortcuts (Alt+digit),
     // compared by physical key so it holds on every layout, and free in every browser — Firefox's
     // own Alt+digit tab switching stops at 9.
     //
@@ -142,7 +136,20 @@ export class AppComponent {
         labelKey: "shortcuts.help",
         categoryKey: "shortcuts.title",
         global: true,
-        run: () => void KeyboardShortcutsDialog.call()
+        run: () => void Settings.call({ panel: "shortcuts" })
+      },
+      { destroyRef: this.destroyRef }
+    );
+
+    // Ctrl+, (Cmd+, on a Mac) opens the settings — the convention of desktop applications. The user menu
+    // advertises it next to its "Settings" entry. Registered here, with the others, so it holds as long
+    // as the application does, whether or not the sidebar is rendered (the mobile one is a drawer).
+    this.shortcuts.register(
+      {
+        combo: SETTINGS_SHORTCUT_COMBOS,
+        labelKey: "shortcuts.settings",
+        categoryKey: "shortcuts.title",
+        run: () => void Settings.call({ panel: "account" })
       },
       { destroyRef: this.destroyRef }
     );

@@ -3,7 +3,7 @@ import { Component, computed, effect, inject } from "@angular/core";
 import { toSignal } from "@angular/core/rxjs-interop";
 import { RouterLink, RouterLinkActive } from "@angular/router";
 import { provideTranslocoScope, TranslocoPipe, TranslocoService } from "@jsverse/transloco";
-import { AppStore, ApplicationService } from "@sinequa/atomic-angular";
+import { AppStore, ApplicationService, PrincipalStore } from "@sinequa/atomic-angular";
 import { LinkComponent } from "@sinequa/galactik";
 import { AGENT_INSTANCE_ID_VALUE } from "@pages/agent/agent.constants";
 import { WIDGET_MENUS } from "@pages/widgets";
@@ -29,9 +29,10 @@ type SitemapNode = {
  *
  * So the labels are the sidebar's own translation keys, and the widgets come from `WIDGET_MENUS`, the
  * very list the sidebar renders. The widgets sit under "Search" because the sidebar shows them only
- * there. The agent is listed on the same condition as in the sidebar. The administration and the help,
- * which the sidebar keeps in its footer, close the list, in the sidebar's order and say that they open another window (the Link component announces it and draws the sidebar's icon). The map
- * does not list itself: the sidebar's own entry for it is how one reaches it. Not listed: the alerts (a
+ * there. The agent is listed on the same condition as in the sidebar. The administration (administrators
+ * only, as in the menu) and the help, which now sit in the user menu rather than in the sidebar's footer,
+ * still close the list, and say that they open another window (the Link component announces it and draws
+ * the icon). The map does not list itself: the sidebar's own entry for it is how one reaches it. Not listed: the alerts (a
  * popover, not a page), and the search categories (tabs of one page, not views).
  */
 @Component({
@@ -77,6 +78,7 @@ export class SitemapComponent {
   private readonly transloco = inject(TranslocoService);
   private readonly applicationService = inject(ApplicationService);
   private readonly appStore = inject(AppStore);
+  private readonly principal = inject(PrincipalStore);
 
   // selectTranslate, not the signal helper: it waits for the async bundle, so the title never flashes
   // its raw key, and it re-emits when the language changes.
@@ -92,10 +94,10 @@ export class SitemapComponent {
       { labelKey: "search", path: "/search", children: widgets }
     ];
     if (this.appStore.isAgentAllowed(AGENT_INSTANCE_ID_VALUE)) nodes.push({ labelKey: "agent", path: "/chat/new", children: [] });
-    nodes.push(
-      { labelKey: "administration", path: adminUrl(), external: true, children: [] },
-      { labelKey: "help", path: helpUrl(this.activeLang()), external: true, children: [] }
-    );
+    if (this.principal.isAdministrator() || this.principal.isDelegatedAdmin()) {
+      nodes.push({ labelKey: "administration", path: adminUrl(), external: true, children: [] });
+    }
+    nodes.push({ labelKey: "help", path: helpUrl(this.activeLang()), external: true, children: [] });
     return nodes;
   });
 
