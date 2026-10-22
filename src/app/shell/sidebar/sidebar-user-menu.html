@@ -22,10 +22,10 @@
     <MenuItem value="enable-llm" role="menuitemcheckbox" [checked]="llmEnabled()">
       <sparkles-icon class="dialog-item-icon" />
       <span class="label truncate">{{ "userMenu.enableLlm" | transloco }}</span>
-      <!-- La cible tactile de 44×44 du Switch est neutralisée (`h-auto w-auto`) : décoratif, il n'a plus
-           à être cliquable. En `xsmall` son rail mesure 18px, soit exactement l'interlignage du label —
-           la rangée garde donc la hauteur des autres. -->
-      <Switch size="xsmall" class="h-auto w-auto" [checked]="llmEnabled()" presentational />
+      <!-- `presentational` : décoratif, il n'a plus à être cliquable, donc plus de cible tactile de 44×44.
+           En `xsmall` son rail mesure 18px, soit exactement l'interlignage du label — la rangée garde donc
+           la hauteur des autres. -->
+      <Switch size="xsmall" [checked]="llmEnabled()" presentational />
     </MenuItem>
 
     <div class="dialog-sep"></div>
@@ -51,7 +51,7 @@
       <MenuItem value="agent-debug" role="menuitemcheckbox" [checked]="debug()">
         <debug-icon class="dialog-item-icon" />
         <span class="label truncate">Agent Debug</span>
-        <Switch size="xsmall" class="h-auto w-auto" [checked]="debug()" presentational />
+        <Switch size="xsmall" [checked]="debug()" presentational />
       </MenuItem>
       <div class="dialog-sep"></div>
     }

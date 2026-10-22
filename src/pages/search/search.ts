@@ -9,11 +9,11 @@ import { debounceTime, Subject } from "rxjs";
 
 import { notify, warn } from "@sinequa/atomic";
 import { AppStore, QueryParamsStore, SavedSearchPopover, SearchItem } from "@sinequa/atomic-angular";
-import { SearchBarComponent, type SearchBarVariants } from "@sinequa/galactik";
+import { SearchBarSuggestionsComponent, type SearchBarVariants } from "@sinequa/galactik";
 
 @Component({
   selector: "app-search",
-  imports: [ReactiveFormsModule, TranslocoPipe, SearchBarComponent, SavedSearchPopover],
+  imports: [ReactiveFormsModule, TranslocoPipe, SearchBarSuggestionsComponent, SavedSearchPopover],
   templateUrl: "./search.html",
   host: {
     "(keydown.enter)": "emitText($event)",
@@ -25,7 +25,7 @@ import { SearchBarComponent, type SearchBarVariants } from "@sinequa/galactik";
 })
 export class SearchComponent {
   // search bar reference (optional: read before view init by the projected autocomplete)
-  inputComponent = viewChild<SearchBarComponent>(SearchBarComponent);
+  inputComponent = viewChild<SearchBarSuggestionsComponent>(SearchBarSuggestionsComponent);
 
   /**
    * The `ngCombobox` instance of the inner SearchBar. The projected
