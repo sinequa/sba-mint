@@ -1,5 +1,23 @@
 # sinequa-mint
 
+## 11.15.0-3
+
+_Dernier build ES connu à la génération : es-11.15.0.1026 (indicatif, non garanti pour ce commit précis)._
+
+### Minor Changes
+
+- c31dcec: Warn the user shortly before the session expires, and notify them when it has, so they can save their work and sign in again. Upgrades `@sinequa/atomic` to 2.8.0 and `@sinequa/atomic-angular` to 2.1.0, which provide it.
+- 5bbb16f: Rework the user menu: theme, language, profile, reset user settings, user override and keyboard shortcuts now live in a new Settings dialog (Account, Appearance and Keyboard shortcuts panels), and Administration and Help move from the sidebar into the menu. The language is no longer part of the profile form, and the keyboard-shortcuts shortcut (Alt+0 / Shift+?) opens the Settings dialog on its Keyboard shortcuts panel. The Settings entry shows its shortcut (Ctrl+, or ⌘,). Administration is now only offered to administrators. An "Enable LLM" switch is added to the menu; it has no effect yet.
+
+### Patch Changes
+
+- c222ac0: Fix the agent page exposing two main landmarks, so screen readers now find a single one.
+- 2ac7246: Give the agent topbar an opaque, theme-aware background on `/chat`, so the conversation text no longer shows through the agent menu trigger when scrolling.
+- 2ac7246: Fix unreadable tooltips in dark mode: the text was the same colour as the tooltip background.
+- 4fdcaf0: Search: use galactik's `SearchBar suggestions` so the search field is announced as a combobox again after the SearchBar split in @sinequa/galactik 2.2.0.
+- 9af7928: Pressing Enter on the saved-search star in the search bar now opens the "save search" dialog, like the other buttons of the bar. The search bar no longer cancels the Enter of a button projected inside it.
+- 4fdcaf0: User menu: the decorative switches no longer neutralise the 44×44 touch target with `h-auto w-auto`; Galactik's `presentational` switch now does it itself. Requires `@sinequa/galactik` with the `compact` / projected-label `Switch`.
+
 ## 11.15.0-2
 
 _Dernier build ES connu à la génération : es-11.15.0.1021 (indicatif, non garanti pour ce commit précis)._
