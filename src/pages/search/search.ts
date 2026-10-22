@@ -212,6 +212,10 @@ export class SearchComponent {
   }
 
   protected emitText(e: Event): void {
+    // Enter on a button projected in the bar (e.g. the saved-search star) is that button's own
+    // activation: cancelling it here would swallow the native click (ES-34185).
+    if (e instanceof KeyboardEvent && e.target instanceof HTMLButtonElement) return;
+
     // Enter also triggers the browser's implicit form submission (a native GET that reloads the page and
     // drops the in-memory user override, ES-33215): cancel it, the search is driven by `validated`.
     e.preventDefault();
