@@ -172,6 +172,8 @@
     "filters": "Filters",
     "options": "Result options",
     "results": "Results",
+    "selection": "Selection actions",
+    "selectionHint": "Press F6 to reach the actions on the selection",
     "filtersPanel": "Filters panel"
   },
   "shortcuts": {

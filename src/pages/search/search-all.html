@@ -189,3 +189,17 @@
     [filtersDrawerTemplate]="filtersDrawer"
     [resultsListTemplate]="resultsList" />
 }
+
+<!-- Multi-selection bar, mounted once for both layouts and only on this page: it used to sit in the
+     application shell, where — invisible but still tabbable — it opened "Add to collection" on an empty
+     selection from /home (ES-31356). The host carries the F6 zone attributes: it is the one element the
+     bar owns that is laid out (the toolbar inside is named by the library), and a zone with no box is
+     skipped by the cycle. No aria-label here: the host has no role, where ARIA forbids it. -->
+<MultiSelectionToolbar
+  id="search-zone-selection"
+  data-page-zone="selection"
+  tabindex="-1"
+  class="z-(--z-multiselection)"
+  [hint]="'searchZones.selectionHint' | transloco"
+  (updatedCollections)="onUpdatedCollections()"
+  (cleared)="onSelectionCleared()" />

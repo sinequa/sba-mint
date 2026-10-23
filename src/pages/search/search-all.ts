@@ -15,6 +15,7 @@ import {
   InfinityScrollDirective,
   KeyboardShortcutsService,
   NavbarTabsComponent,
+  MultiSelectionToolbarComponent,
   NoResultComponent,
   PrincipalStore,
   QueryParamsStore,
@@ -25,7 +26,7 @@ import {
   UserSettingsStore
 } from "@sinequa/atomic-angular";
 import { BreakpointObserverService, ButtonComponent, FrownIcon, RowFeedComponent, TooltipDirective, XMarkIcon } from "@sinequa/galactik";
-import { injectInfiniteQuery } from "@tanstack/angular-query-experimental";
+import { injectInfiniteQuery, QueryClient } from "@tanstack/angular-query-experimental";
 import { HeaderExtrasService } from "@core/services/header-extras.service";
 import { EXTRACT_SHORTCUT_LABEL_KEY, RECORD_CARD_SELECTOR, TOGGLE_EXTRACT_EVENT } from "@shared/cards/record/record-card";
 import { injectLargeScreenBreakpoint } from "@core/composables/inject-large-screen-breakpoint";
@@ -94,6 +95,7 @@ const RESULT_ROW_SELECTORS = ["[role='gridcell'][tabindex='0']", "[role='gridcel
     XMarkIcon,
     FrownIcon,
     TranslocoPipe,
+    MultiSelectionToolbarComponent,
     SearchMobileLayoutComponent,
     SearchDesktopLayoutComponent
   ],
@@ -142,6 +144,7 @@ export class SearchAllComponent {
   protected readonly principalStore = inject(PrincipalStore);
   protected readonly userSettingsStore = inject(UserSettingsStore);
   protected readonly selectionStore = inject(SelectionStore);
+  private readonly queryClient = inject(QueryClient);
   private readonly transloco = inject(TranslocoService);
   private readonly shortcuts = inject(KeyboardShortcutsService);
   // Bridges the mobile/desktop layout children to this component's state — see search-layout-state.ts.
@@ -344,7 +347,7 @@ export class SearchAllComponent {
   protected readonly hasCategoriesZone = computed(() => this.canSearch() && this.isTabSearchActive());
 
   /**
-   * The five zones of the page, in DOM order.
+   * The zones of the page, in DOM order (the last one only exists while something is selected).
    *
    * `available` gates the skip link AND the zone itself, so a link can never point at a zone that is
    * not there — a single source of truth per zone, not two conditions to keep in step.
@@ -365,8 +368,22 @@ export class SearchAllComponent {
     // `canSearch()`, not `true`: the zone takes in the skeleton, the error and the "no results"
     // message, so it exists for any search that ran — but a search that never ran renders none of
     // them, and a skip link to an absent region is a dead end.
-    { id: "search-zone-results", labelKey: "searchZones.results", available: () => this.canSearch(), target: RESULT_ROW_SELECTORS }
+    { id: "search-zone-results", labelKey: "searchZones.results", available: () => this.canSearch(), target: RESULT_ROW_SELECTORS },
+    // The multi-selection bar exists (and is tabbable) only while something is selected, and sits after
+    // the results in the DOM — a keyboard user who has ticked a few rows would otherwise Tab through
+    // every remaining result to reach it. The bar announces this shortcut on the first selection.
+    // `button`: land on the first action, the container itself is not a control.
+    { id: "search-zone-selection", labelKey: "searchZones.selection", available: () => this.selectionStore.multiSelectCount() > 0, target: ["button"] }
   ]);
+
+  onUpdatedCollections(): void {
+    this.queryClient.invalidateQueries();
+  }
+
+  /** The bar goes inert when emptied and takes the focus with it: put it back on the results. */
+  onSelectionCleared(): void {
+    this.zones.focus("search-zone-results");
+  }
 
   /**
    * Declares Shift+T — unfold the extract of the focused result card — once, for the whole page.
