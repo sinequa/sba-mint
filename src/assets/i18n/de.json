@@ -153,6 +153,8 @@
     "filters": "Filter",
     "options": "Ergebnisoptionen",
     "results": "Ergebnisse",
+    "selection": "Aktionen für die Auswahl",
+    "selectionHint": "Drücken Sie F6, um zu den Aktionen für die Auswahl zu gelangen",
     "filtersPanel": "Filterbereich"
   },
   "shortcuts": {

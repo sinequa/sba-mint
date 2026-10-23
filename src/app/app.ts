@@ -3,9 +3,8 @@ import { Component, computed, DestroyRef, effect, inject, viewChild } from "@ang
 import { toSignal } from "@angular/core/rxjs-interop";
 import { RouterOutlet } from "@angular/router";
 import { TranslocoPipe, TranslocoService } from "@jsverse/transloco";
-import { ApplicationStore, FeatureFlags, KeyboardShortcutsService, MultiSelectionToolbarComponent, Settings, UserSettingsStore } from "@sinequa/atomic-angular";
+import { ApplicationStore, FeatureFlags, KeyboardShortcutsService, Settings, UserSettingsStore } from "@sinequa/atomic-angular";
 import { PanelLeftIcon, SidebarInsetDirective, SidebarTriggerDirective, TooltipDirective } from "@sinequa/galactik";
-import { QueryClient } from "@tanstack/angular-query-experimental";
 import { HeaderExtrasService } from "@core/services/header-extras.service";
 import { SETTINGS_SHORTCUT_COMBOS } from "@core/utils/settings-shortcut";
 import { injectCurrentUrl } from "../core/utils/routing";
@@ -16,7 +15,6 @@ import { MainSidebarComponent } from "./shell/sidebar/sidebar";
   imports: [
     RouterOutlet,
     MainSidebarComponent,
-    MultiSelectionToolbarComponent,
     SidebarInsetDirective,
     SidebarTriggerDirective,
     PanelLeftIcon,
@@ -31,7 +29,6 @@ export class AppComponent {
   private readonly userSettingsStore = inject(UserSettingsStore);
   private readonly applicationStore = inject(ApplicationStore);
   private readonly destroyRef = inject(DestroyRef);
-  private readonly queryClient = inject(QueryClient);
   private readonly shortcuts = inject(KeyboardShortcutsService);
   protected readonly headerExtras = inject(HeaderExtrasService);
 
@@ -161,9 +158,5 @@ export class AppComponent {
     if (this.userSettingsStore.language?.() === undefined) this.userSettingsStore.updateLanguage("en");
 
     this.transloco.setActiveLang(this.userSettingsStore.language?.() ?? "en");
-  }
-
-  onUpdatedCollections(): void {
-    this.queryClient.invalidateQueries();
   }
 }
