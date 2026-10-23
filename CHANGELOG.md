@@ -1,5 +1,14 @@
 # sinequa-mint
 
+## 11.15.0-4
+
+_Dernier build ES connu à la génération : es-11.15.0.1027 (indicatif, non garanti pour ce commit précis)._
+
+### Patch Changes
+
+- d3b8f70: Update the Sinequa libraries to their latest versions (atomic 2.11, atomic-angular 2.5 and galactik 2.3).
+- d3b8f70: Fix the keyboard and screen reader access to the multi-selection bar: it is no longer reachable with the Tab key (nor does Enter open "Add to collection") on the home page and on every page where nothing is selected, and on the search page it is announced when the first document is selected and reachable with F6.
+
 ## 11.15.0-3
 
 _Dernier build ES connu à la génération : es-11.15.0.1026 (indicatif, non garanti pour ce commit précis)._
