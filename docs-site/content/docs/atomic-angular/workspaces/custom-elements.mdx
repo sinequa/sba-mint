@@ -43,7 +43,7 @@ Because they live in the page's DOM, the page provides their styles. Two ways:
 
 - **A Tailwind build that scans the library**, as for the Angular components.
 - **The prebuilt stylesheet**, `workspace-elements/styles/lexiq-workspaces.css`, for a page without a Tailwind build.
-  It holds the galactik tokens as a *fallback* (a host that already defines them keeps its own), a small reset limited
+  It holds the galactik tokens as a _fallback_ (a host that already defines them keeps its own), a small reset limited
   to the elements and the dialogs they open, and exactly the utilities the components use — unlayered, so a class beats
   the page's own `h3 { … }` or `p { … }`. The dark tokens apply under a `.dark` class: `theme="dark"` on
   `<lexiq-workspaces>` puts it on the element.
@@ -61,8 +61,8 @@ Because they live in the page's DOM, the page provides their styles. Two ways:
       description: "openSaveCard(anchor, { documents }) and openMoveMenu(anchor, documentIds, { fromWorkspaceId }). Events: save (detail: { name }) and moved.",
     },
     "<lexiq-workspace-mention-list>": {
-      type: "method and property",
-      description: "selectById(id), and items (the rows, for a host that draws its own menu). Event: selection-changed (detail: { ids, count }).",
+      type: "attributes, method and property",
+      description: "searchable, select-all, allow-create, search-fields (name or name+description), and the selectedIds property to own the ticks. Method selectById(id), and items (the rows, for a host that draws its own menu). Events: selection-changed (detail: { ids, count }) and workspace-created (detail: the workspace).",
     },
   }}
 />

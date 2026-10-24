@@ -210,19 +210,19 @@ or on an ancestor.
 The selector is the same, so a consumer moves with an import change — and cannot use both directives in one
 template. What changed, and why:
 
-| `@sinequa/ui` | `@sinequa/galactik` |
-| --- | --- |
-| Hover only | Hover **and** keyboard focus (`tooltipEvent`), `Escape` closes it |
-| No ARIA | `role="tooltip"` and `aria-describedby` while open |
-| `tooltip-position` | `tooltipPosition` (the old name still works) |
-| `tooltip-delay` (delay before hiding) | `hideDelay` (the old name still works) |
-| `tooltip-offset` | `tooltipOffset` (the old name still works) |
-| `tooltip-duration`, default 3000 | `life`, default 0 — **a tooltip no longer closes by itself** (the old name still works) |
-| No arrow | An arrow by default (`[tooltipArrow]="false"` removes it) |
-| `[strategy]` | Removed: always `fixed`, in the top layer |
-| `.tooltip` class styled by the application | Styled by the library, from galactik tokens |
-| Appended to the closest `<dialog>` or `body` | Always in the top layer, above dialogs |
-| `document` scroll listener never removed | Listeners live only while the tooltip is open |
+| `@sinequa/ui`                                | `@sinequa/galactik`                                                                     |
+| -------------------------------------------- | --------------------------------------------------------------------------------------- |
+| Hover only                                   | Hover **and** keyboard focus (`tooltipEvent`), `Escape` closes it                       |
+| No ARIA                                      | `role="tooltip"` and `aria-describedby` while open                                      |
+| `tooltip-position`                           | `tooltipPosition` (the old name still works)                                            |
+| `tooltip-delay` (delay before hiding)        | `hideDelay` (the old name still works)                                                  |
+| `tooltip-offset`                             | `tooltipOffset` (the old name still works)                                              |
+| `tooltip-duration`, default 3000             | `life`, default 0 — **a tooltip no longer closes by itself** (the old name still works) |
+| No arrow                                     | An arrow by default (`[tooltipArrow]="false"` removes it)                               |
+| `[strategy]`                                 | Removed: always `fixed`, in the top layer                                               |
+| `.tooltip` class styled by the application   | Styled by the library, from galactik tokens                                             |
+| Appended to the closest `<dialog>` or `body` | Always in the top layer, above dialogs                                                  |
+| `document` scroll listener never removed     | Listeners live only while the tooltip is open                                           |
 
 ## Pitfalls
 
@@ -251,7 +251,7 @@ Leave `autoHide` on (the default): a 100 ms grace lets the pointer cross the gap
 
 <Accordion title="Tooltip text is read twice, or not at all">
 
-The tooltip is a *description*. If the element has no accessible name, add an `aria-label` (an icon-only
+The tooltip is a _description_. If the element has no accessible name, add an `aria-label` (an icon-only
 button), and do not repeat the same text in both: a screen reader reads the name, then the description.
 
 </Accordion>

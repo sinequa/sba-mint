@@ -52,7 +52,7 @@ export class SampleComponent {}
 `minSize`/`maxSize` per panel are honoured by both the pointer and the keyboard — what one panel refuses to
 take, its neighbour keeps, so the total always stays at 100%. The handle implements the ARIA
 [window-splitter](https://www.w3.org/WAI/ARIA/apg/patterns/windowsplitter/) pattern: `role="separator"`,
-`aria-orientation` (the orientation of the *line*, not of the group — a separator between side-by-side panels
+`aria-orientation` (the orientation of the _line_, not of the group — a separator between side-by-side panels
 is vertical), and `aria-valuenow`/`valuemin`/`valuemax` bounded by the panel before it. Arrow keys move the
 focused handle by 10% of the group, along the axis the group's `direction` implies — a resize is therefore
 fully reachable without a pointer (WCAG 2.1.1). Dragging uses pointer events with pointer capture, so the drag
@@ -148,8 +148,8 @@ actually has a height — a bare `<div>` with no height collapses the whole grou
 
 <Accordion title="Two adjacent handles seem to control the wrong panels">
 
-One handle sits between every two panels, in document order — the group pairs the handle at index *i* with
-the panels at index *i* and *i+1*. A handle placed elsewhere in the projected content resizes nothing.
+One handle sits between every two panels, in document order — the group pairs the handle at index _i_ with
+the panels at index _i_ and _i+1_. A handle placed elsewhere in the projected content resizes nothing.
 
 </Accordion>
 

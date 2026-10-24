@@ -115,7 +115,7 @@ the wrapper instead of a fixed `h-*` class on the control in `auto` mode.
 <Accordion title="Toggling read-only dynamically leaves the field looking editable">
 
 Bind `[attr.readonly]`, never `[readonly]`. The read-only look keys off `has-[[readonly]]`, an **attribute**
-selector — Angular's `[readonly]` binding sets the `readOnly` DOM *property* and reflects nothing into the
+selector — Angular's `[readonly]` binding sets the `readOnly` DOM _property_ and reflects nothing into the
 markup, so the field behaves as read-only while still looking editable:
 
 ```html title="fix" partial

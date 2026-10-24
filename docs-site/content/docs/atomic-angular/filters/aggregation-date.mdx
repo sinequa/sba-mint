@@ -11,7 +11,7 @@ list** (never a multi-select), and it opens a dialog for a custom range instead 
 <Callout title="Concept — date option vs. custom range">
 The server turns a date column's buckets into named **date options** ("Today", "This week", "This year") via
 `translateAggregationToDateOptions`. Picking `"custom-range"` is the seventh, always-present option: it opens
-[AggregationDateRangeDialogComponent](#the-custom-range-dialog) instead of applying immediately.
+the [custom-range dialog](#the-custom-range-dialog) instead of applying immediately.
 </Callout>
 
 ## Minimal example
@@ -44,7 +44,7 @@ exactly like the list and tree facets — rather than applying instantly. Clicki
 
 ### The custom range dialog
 
-Selecting `"custom-range"` opens `<aggregation-date-range-dialog>`: one calendar showing two months side by
+Selecting `"custom-range"` opens a dialog, mounted imperatively with `AggregationDateRange.call({ min, max, lang })` (the `createCallable` pattern): one calendar showing two months side by
 side, in which the range is picked and stays visible — both ends, and every day in between, with a hover
 preview while picking the second end. A first click sets the start, a second one closes the range (clicking an
 earlier day swaps the two), and a localized summary under the calendar reads the result back. Validating after a
@@ -53,18 +53,46 @@ range.
 
 ```mermaid
 flowchart TD
-    A["radio: custom-range"] --> B["dialog.open()"]
+    A["radio: custom-range"] --> B["AggregationDateRange.call()"]
     B --> C["two-month calendar, pre-filled with the applied range"]
     C --> D{"clicks?"}
     D -->|"one"| E["that day alone (from = to)"]
     D -->|"two"| F["range between the two days"]
-    E --> G["confirm() -> rangeSelected"]
+    E --> G["confirm() -> call resolves with the range"]
     F --> G
     G --> H["form seeded, Apply revealed"]
 ```
 
-The calendar is destroyed and recreated on every open (`@if (isDialogOpen())`) — a projected calendar keeps
-its previous selection otherwise, leaving a stale range behind from the last time the dialog was used.
+Every call mounts a fresh dialog instance and tears it down on close, so no selection survives from the last
+time it was used. The call resolves with the picked range, or `undefined` when the dialog is dismissed (cancel,
+Escape, backdrop) — the facet then leaves its model untouched.
+
+### Inside a popover
+
+A facet is often rendered in a native `popover="auto"` — that is what [`<filter-button>`](./filter-button.mdx)
+does. The custom-range dialog is modal, and `showModal()` **hides every auto popover that is not an ancestor of
+the dialog**. Mounted in `document.body` like any callable dialog, it would close the popover that opened it
+and destroy the facet with it, dialog included.
+
+So `<aggregation-date>` mounts the dialog **inside itself**, through the call's `container` option, instead of in
+`document.body`: the dialog becomes a DOM descendant of the facet, hence of the popover, which stays open behind
+the modal. The dialog is still rendered in the top layer, so it is not clipped by the facet's box. Mounting it
+in the facet also means the calendar inherits CSS custom properties set on the facet or above it, which is how
+[a single facet's colors are restyled](#customize-the-colors).
+
+```mermaid
+sequenceDiagram
+    participant Input as From / To input
+    participant Facet as aggregation-date
+    participant Popover as popover="auto"
+    Input->>Facet: click or Enter
+    Facet->>Popover: mount the dialog inside the facet, then showModal()
+    Note over Popover: the dialog is a descendant, so the popover stays open
+    Popover-->>Facet: range picked, dialog closed, popover still open
+```
+
+Nothing to configure: the behaviour is automatic. The same `container` option is available to your own dialogs:
+see "Open a dialog from inside a native popover" in galactik's Dialog page.
 
 ### Controlled vs. uncontrolled, and `emitOn`
 
@@ -73,6 +101,21 @@ radio list, controlled mode has one behaviour the list/tree variants do not: **`
 default) emits live**, at the moment a preset is picked or a custom range confirmed — there is no Apply click
 to wait for. Set `emitOn="apply"` to defer every emission to the Apply button instead, matching the list/tree
 select-then-Apply flow.
+
+### Masked dates
+
+A date column aggregated with a mask (`YYYY`, `YYYY-MM`) returns items such as `{ value: "2016", count: 12 }`,
+with no `display`. The mask is deduced from the values, and the label is the value itself, formatted in the
+active language for `YYYY-MM` (`March 2024` / `mars 2024`). Picking one commits the full dates of the period,
+`gte 2016-01-01` and `lt 2017-01-01` (December rolls over to the next year), and puts the mask in the query's
+`aggregation_overrides`, keyed by **aggregation name** (`{ Modified: { mask: "YYYY" } }`), which tells the server
+how the values are built. Overrides of other aggregations are kept.
+
+- **Default mode**: the component writes the override to `QueryParamsStore` itself — not to the URL, since a
+  committed range is self-sufficient; only the masked aggregation values are lost after a page reload until the
+  next apply — and removes it when the filter is cleared.
+- **Controlled mode**: it is emitted through `(aggregationOverridesChange)`, right before `(filtersChange)`, on the
+  same occasions. Assign it to the query you fetch with.
 
 ## Recipes
 
@@ -180,6 +223,9 @@ providers: [{ provide: FILTER_DATE_ALLOW_CUSTOM_RANGE, useValue: false }];
   }}
 />
 
+Outputs: `selectionChange` and `filtersChange` as described above, plus `aggregationOverridesChange`
+(`Record<string, { mask?: string }> | undefined`) for [masked dates](#masked-dates).
+
 ## Set up the calendar
 
 The custom-range dialog renders its two-month calendar with [vanilla-calendar-pro](https://vanilla-calendar.pro).
@@ -213,8 +259,10 @@ Nothing else to configure: month and weekday names, and the first day of the wee
 ### Customize the colors
 
 Every color of the calendar is a `--vc-*` custom property set on the `date-range-calendar` element. Override
-the ones to change **after** the `@import`, with the same selector (or a more specific one to restyle a single
-page). Pointing them at galactik tokens keeps the light/dark switch for free; a raw color applies to both themes.
+the ones to change **after** the `@import`, with the same selector, or scoped to one facet with a class on
+`<aggregation-date>` since the calendar is mounted inside it (`.my-facet date-range-calendar { … }`). Pointing them at galactik tokens keeps the light/dark switch for free; a raw color applies to both themes.
+The variables are those of [vanilla-calendar-pro](https://vanilla-calendar.pro), which remains the reference for
+what each one paints.
 
 ```css title="styles.css"
 @import "@sinequa/atomic-angular/styles/calendar.css";
@@ -226,15 +274,15 @@ date-range-calendar {
 }
 ```
 
-| Property | Paints | Default |
-| --- | --- | --- |
-| `--vc-bg` / `--vc-color` | calendar surface and text | `--bg-neutral-white` / `--font-neutral-base` |
-| `--vc-date-selected-bg` / `--vc-date-selected-color` | both ends of the range | `--bg-primary-base` / `--font-neutral-white` |
-| `--vc-date-range-middle-bg` / `--vc-date-range-middle-color` | days between the ends | `--bg-primary-lighter` / `--font-primary-base` |
-| `--vc-date-hover-bg` / `--vc-date-hover-edge-bg` | preview while picking the second end | `--bg-primary-lighter` / `--bg-primary-light` |
-| `--vc-date-today-bg` / `--vc-date-today-color` | today | `--bg-primary-lighter` / `--font-primary-base` |
-| `--vc-date-disabled-color` | disabled days | `--font-neutral-disabled` |
-| `--vc-focus-outline-color` | keyboard focus ring | `--stroke-focus` |
+| Property                                                     | Paints                               | Default                                        |
+| ------------------------------------------------------------ | ------------------------------------ | ---------------------------------------------- |
+| `--vc-bg` / `--vc-color`                                     | calendar surface and text            | `--bg-neutral-white` / `--font-neutral-base`   |
+| `--vc-date-selected-bg` / `--vc-date-selected-color`         | both ends of the range               | `--bg-primary-base` / `--font-neutral-white`   |
+| `--vc-date-range-middle-bg` / `--vc-date-range-middle-color` | days between the ends                | `--bg-primary-lighter` / `--font-primary-base` |
+| `--vc-date-hover-bg` / `--vc-date-hover-edge-bg`             | preview while picking the second end | `--bg-primary-lighter` / `--bg-primary-light`  |
+| `--vc-date-today-bg` / `--vc-date-today-color`               | today                                | `--bg-primary-lighter` / `--font-primary-base` |
+| `--vc-date-disabled-color`                                   | disabled days                        | `--font-neutral-disabled`                      |
+| `--vc-focus-outline-color`                                   | keyboard focus ring                  | `--stroke-focus`                               |
 
 The full list (month/year grids, days outside the month…) is in the generated stylesheet, under the
 `date-range-calendar` rule at its end. Layout — sizes, spacing, radii — comes from vanilla-calendar-pro and is
@@ -252,6 +300,15 @@ imported. Add it to the global stylesheet ([Set up the calendar](#set-up-the-cal
 Laid out but in vanilla-calendar-pro's own colors (cyan selection, red weekends): the application imports one of
 the library's stylesheets (`vanilla-calendar-pro/styles/index.css` or a theme) on top of — or instead of — ours.
 Remove it: ours already contains the layout, and its colors come from the galactik tokens.
+
+</Accordion>
+
+<Accordion title="The popover closes as soon as the custom-range calendar opens">
+
+`showModal()` closes any native auto popover that is not an ancestor of the dialog, so a calendar mounted
+outside the popover took it down with it. `<aggregation-date>` mounts the dialog inside itself, which keeps it
+a descendant of whatever popover hosts the facet. If it still happens, the facet is probably not rendered in
+the popover you think it is: check that the facet element really is inside the `[popover]` element in the DOM.
 
 </Accordion>
 

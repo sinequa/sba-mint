@@ -14,7 +14,7 @@ running on the default client. See [The client](../core/client.mdx) for when eac
   { title: "Application configuration", url: "#application-configuration", depth: 2 },
   { title: "Identity", url: "#identity", depth: 2 },
   { title: "User data", url: "#user-data", depth: 2 },
-  { title: "Document upload", url: "#document-upload", depth: 2 },
+  { title: "Agent Workspace", url: "#agent-workspace", depth: 2 },
   { title: "Authentication", url: "#authentication", depth: 2 },
 ]} />
 
@@ -262,7 +262,7 @@ running on the default client. See [The client](../core/client.mdx) for when eac
       client: "userProfile.patch(profile, category, property)",
       free: "patchUserProfile",
       returns: "UserProfile",
-      note: "The URL is built from profile.data.id — it must be present.",
+      note: "The URL is built from profile.data.id — it must be present. The body is the bare value of profile[category][property] (null when missing); the server rejects objects and arrays for `data`.",
     },
     {
       endpoint: "DELETE api/v2/user-profile/{id}/{cat}/{prop}",
@@ -280,65 +280,65 @@ running on the default client. See [The client](../core/client.mdx) for when eac
   ]}
 />
 
-## Document upload
+## Agent Workspace
 
 <ApiTable
   rows={[
     {
-      endpoint: "GET api/v2/document-upload/container",
-      client: "containers.list({ page?, pageSize? })",
-      free: "listContainers",
-      returns: "ContainerListResponse",
+      endpoint: "GET api/v2/agent-workspace/workspace",
+      client: "workspaces.list({ page?, pageSize? })",
+      free: "listWorkspaces",
+      returns: "WorkspaceListResponse",
     },
     {
-      endpoint: "GET .../container/{id}",
-      client: "containers.get(id)",
-      free: "getContainer",
-      returns: "Container",
+      endpoint: "GET .../workspace/{id}",
+      client: "workspaces.get(id)",
+      free: "getWorkspace",
+      returns: "Workspace",
     },
     {
-      endpoint: "POST .../container",
-      client: "containers.create(input)",
-      free: "createContainer",
-      returns: "Container",
+      endpoint: "POST .../workspace",
+      client: "workspaces.create(input)",
+      free: "createWorkspace",
+      returns: "Workspace",
     },
     {
-      endpoint: "PUT .../container/{id}",
-      client: "containers.update(id, patch)",
-      free: "updateContainer",
-      returns: "Container",
+      endpoint: "PUT .../workspace/{id}",
+      client: "workspaces.update(id, patch)",
+      free: "updateWorkspace",
+      returns: "Workspace",
       note: "409 while indexing. Replaces owners and readers wholesale.",
     },
     {
-      endpoint: "DELETE .../containers",
-      client: "containers.delete(ids)",
-      free: "deleteContainers",
-      returns: "DeleteContainersResult",
+      endpoint: "DELETE .../workspaces",
+      client: "workspaces.delete(ids)",
+      free: "deleteWorkspaces",
+      returns: "DeleteWorkspacesResult",
       note: "Bulk only, and reports per id. Does not throw on partial failure.",
     },
     {
-      endpoint: "GET .../container/{id}/documents",
-      client: "containers.listDocuments(id, { page?, pageSize? })",
-      free: "listContainerDocuments",
-      returns: "ContainerDocumentListResponse",
+      endpoint: "GET .../workspace/{id}/documents",
+      client: "workspaces.listDocuments(id, { page?, pageSize? })",
+      free: "listWorkspaceDocuments",
+      returns: "WorkspaceDocumentListResponse",
     },
     {
-      endpoint: "POST .../container/{id}/documents",
-      client: "containers.addDocuments(id, documents)",
-      free: "addContainerDocuments",
-      returns: "ContainerDocument[]",
+      endpoint: "POST .../workspace/{id}/documents",
+      client: "workspaces.addDocuments(id, documents)",
+      free: "addWorkspaceDocuments",
+      returns: "WorkspaceDocument[]",
       note: "Attaches existing documents, no file transfer. Provisional contract.",
     },
     {
-      endpoint: "DELETE .../container/{id}/documents",
-      client: "containers.deleteDocuments(id, fileIds)",
-      free: "deleteContainerDocuments",
+      endpoint: "DELETE .../workspace/{id}/documents",
+      client: "workspaces.deleteDocuments(id, fileIds)",
+      free: "deleteWorkspaceDocuments",
       returns: "void",
       note: "409 while indexing.",
     },
     {
-      endpoint: "GET api/v2/document-upload/status",
-      client: "containers.uploadStatus({ containerId?, initiatedBy?, skip?, take? }, options?)",
+      endpoint: "GET api/v2/agent-workspace/status",
+      client: "workspaces.uploadStatus({ workspaceId?, initiatedBy?, skip?, take? }, options?)",
       free: "fetchUploadStatus",
       returns: "UploadStatusResponse",
       note: "Reports jobs, never documents. Pass `options.signal` to abandon a poll.",

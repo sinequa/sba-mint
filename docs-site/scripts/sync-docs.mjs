@@ -1,49 +1,73 @@
-// Remplit content/docs/ depuis les trois sources de documentation.
+// Remplit content/docs/ depuis les quatre sources de documentation.
 //
 // Chaque module a une seule source de verite, et c'est son dossier `docs/` :
 //
-//   ../docs                                          -> content/docs/          (Mint)
-//   ../../atomic/docs                                -> content/docs/atomic/
-//   ../../atomic-angular/projects/atomic-angular/docs -> content/docs/atomic-angular/
+//   ../docs (ce depot)                                       -> content/docs/(mint)/
+//   sba-atomic-js        docs/content                        -> content/docs/atomic/
+//   sba-atomic-angular   projects/atomic-angular/docs/content -> content/docs/atomic-angular/
+//   sba-atomic-angular   projects/galactik/docs/content       -> content/docs/galactik/
 //
-// Mint est recopie tel quel : ses pages ont deja ete converties a la source
-// (`<Callout>`, plus de useBaseUrl, plus de @theme), donc toute transformation
-// ici serait une divergence silencieuse entre ce qu'un auteur ecrit et ce que le
-// site rend. Sa copie sous content/docs/ est gitignoree — la source commitee est
-// ../docs.
+// Toutes les sources sont ecrites pour Fumadocs (MDX natif, frontmatter complet,
+// `<Callout>`) : elles sont recopiees telles quelles. Toute transformation ici serait
+// une divergence silencieuse entre ce qu'un auteur ecrit et ce que le site rend.
 //
-// Les deux librairies vivent dans d'autres depots et publient encore leur propre
-// site Fumadocs, qui lit la syntaxe `:::`. On ne touche donc pas a leurs sources :
-// la conversion se fait ici, a la copie. Leur copie sous content/docs/ EST
-// commitee, pour que ce depot puisse builder sa documentation sans avoir les deux
-// autres a cote.
+// La copie de Mint sous content/docs/ est gitignoree — la source commitee est ../docs.
+// Les librairies vivent dans d'autres depots : leur copie sous content/docs/ EST
+// commitee, pour que ce depot puisse builder sa documentation sans eux. D'ou deux modes :
 //
-// Les meta.json ne sont jamais ni ecrits ni supprimes par ce script.
+//   node scripts/sync-docs.mjs          Mint seul. Lance avant chaque dev/build, hors
+//                                       ligne : les librairies gardent leur copie commitee.
+//   node scripts/sync-docs.mjs --libs   Mint + les librairies, recuperees sur la branche
+//                                       `develop` de leur depot GitLab. On commite ensuite
+//                                       le resultat.
+//
+// La branche `develop` sur GitLab est la source de verite des librairies, pas un clone
+// voisin : un clone local est sur la branche que son proprietaire y a laissee, et
+// publierait la documentation d'un travail en cours.
+//
+// Pour previsualiser une documentation pas encore publiee, DOCS_ATOMIC_DIR et
+// DOCS_ATOMIC_ANGULAR_DIR designent la racine d'un clone local qui remplace GitLab,
+// en mode --libs seulement. Un resultat obtenu ainsi ne doit pas etre commite.
 
+import { execFileSync } from "node:child_process";
 import { existsSync } from "node:fs";
-import { mkdir, readdir, readFile, rm, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, readdir, readFile, rm, writeFile } from "node:fs/promises";
+import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(here, ".."); // docs-site/
 const repo = path.resolve(root, ".."); // le depot mint
-const siblings = path.resolve(repo, ".."); // C:\dev
 
 const DEST = path.join(root, "content", "docs");
 const MD_EXT = new Set([".md", ".mdx"]);
 
+const WITH_LIBS = process.argv.includes("--libs");
+
+// La branche des depots de librairies qui fait foi pour leur documentation.
+const LIBS_BRANCH = "develop";
+
+// Les depots des librairies. galactik est publie depuis le depot d'atomic-angular : il
+// n'a pas d'entree a lui.
+const REPOS = {
+  atomic: {
+    url: "https://gitlab.chapsvision.in/sinequa/rnd/sba-atomic-js.git",
+    env: "DOCS_ATOMIC_DIR"
+  },
+  "atomic-angular": {
+    url: "https://gitlab.chapsvision.in/sinequa/rnd/sba-atomic-angular.git",
+    env: "DOCS_ATOMIC_ANGULAR_DIR"
+  }
+};
+
+// `dir` est la source du module. Pour une librairie elle s'ecrit `{ repo, path }` — une
+// cle de REPOS et un chemin dans ce depot —, resolue en chemin local par `resolveModules`
+// une fois le depot recupere.
+//
 // `owns` delimite ce qu'un module a le droit d'effacer avant de recopier. Explicite,
 // parce que Mint ecrit a la racine de content/docs/ : une purge par prefixe de dossier
-// emporterait les copies des deux librairies.
-//
-// `required` distingue une source dont l'absence est un defaut d'une source dont
-// l'absence est normale. `docs/` est dans ce depot. Les deux librairies sont dans
-// d'autres depots, absents d'un runner CI, et leur copie commitee prend le relais.
-//
-// `transform` dit si la source a besoin de la couche de compatibilite Docusaurus
-// (`:::`, useBaseUrl, titre a deviner, extension a promouvoir). Elle n'a plus qu'UN
-// consommateur, atomic-angular, et disparaitra avec la reecriture de sa documentation.
+// emporterait les copies des librairies.
 //
 // `metas` dit d'ou vient la navigation, et c'est ce qui decide si la purge efface les
 // meta.json ou les epargne :
@@ -76,8 +100,6 @@ const MODULES = [
     // librairies rendaient alors en simples dossiers pliables au milieu des sections
     // de Mint, et aucun selecteur n'apparaissait.
     into: "(mint)",
-    transform: false,
-    required: true,
     metas: "source",
     // Mint est dans ce depot : son meta.json de tete EST celui de l'agregateur.
     rootMeta: "source",
@@ -88,19 +110,15 @@ const MODULES = [
     // Le CONTENU, pas la racine du paquet de documentation. Celle-ci porte aussi
     // `README.md`, `DOCS-PLAYBOOK.md`, `scripts/` et `typecheck/` : viser la racine
     // publierait le playbook comme une page et poserait l'arbre sous `atomic/content/`.
-    dir: path.join(siblings, "atomic", "docs", "content"),
+    dir: { repo: "atomic", path: "docs/content" },
     into: "atomic",
-    // Plus de transformation : ses pages sont du MDX natif Fumadocs, frontmatter complet
-    // et `<Callout>` ecrits a la source. Meme regime que Mint, `assertTitle` compris.
-    transform: false,
-    required: false,
     metas: "source",
     rootMeta: "aggregator",
     owns: rel => rel.startsWith("atomic/"),
     // Les composants MDX voyagent avec le contenu — c'est le contrat de montage enonce
     // dans docs/README.md du depot d'atomic. Sans eux ses pages ne rendent pas.
     components: {
-      dir: path.join(siblings, "atomic", "docs", "components"),
+      dir: { repo: "atomic", path: "docs/components" },
       into: path.join("app", "components", "docs", "atomic")
     }
   },
@@ -108,52 +126,103 @@ const MODULES = [
     name: "atomic-angular",
     // Le CONTENU, pas la racine du paquet — meme raison que pour atomic : la racine
     // porte aussi README.md, DOCS-PLAYBOOK.md, scripts/ et typecheck/.
-    dir: path.join(siblings, "atomic-angular", "projects", "atomic-angular", "docs", "content"),
+    dir: { repo: "atomic-angular", path: "projects/atomic-angular/docs/content" },
     into: "atomic-angular",
-    // Plus de transformation depuis la reecriture de sa documentation au format
-    // DOCS-PLAYBOOK.md (MDX natif, frontmatter complet) — meme regime que atomic.
-    transform: false,
-    required: false,
     metas: "source",
     rootMeta: "aggregator",
     owns: rel => rel.startsWith("atomic-angular/"),
     components: {
-      dir: path.join(siblings, "atomic-angular", "projects", "atomic-angular", "docs", "components"),
+      dir: { repo: "atomic-angular", path: "projects/atomic-angular/docs/components" },
       into: path.join("app", "components", "docs", "atomic-angular")
     }
   },
   {
     name: "galactik",
-    dir: path.join(siblings, "atomic-angular", "projects", "galactik", "docs", "content"),
+    dir: { repo: "atomic-angular", path: "projects/galactik/docs/content" },
     into: "galactik",
-    transform: false,
-    required: false,
     metas: "source",
     rootMeta: "aggregator",
     owns: rel => rel.startsWith("galactik/"),
     components: {
-      dir: path.join(siblings, "atomic-angular", "projects", "galactik", "docs", "components"),
+      dir: { repo: "atomic-angular", path: "projects/galactik/docs/components" },
       into: path.join("app", "components", "docs", "galactik")
     }
   }
 ];
 
-// --- transformations, appliquees aux seules sources des librairies ------------
+// --- recuperation des librairies ---------------------------------------------
 
-/** "filter-button" -> "Filter Button" */
-function titleFromName(name) {
-  return name
-    .replace(/[-_]+/g, " ")
-    .replace(/\s+/g, " ")
-    .trim()
-    .replace(/\b\w/g, c => c.toUpperCase());
+/**
+ * Rend la racine locale d'un depot de librairie : un clone GitLab partiel de
+ * LIBS_BRANCH, ou le clone local designe par sa variable d'environnement.
+ *
+ * Le clone est superficiel (`--depth 1`), sans blobs a l'avance (`--filter=blob:none`)
+ * et restreint aux dossiers de documentation (`--sparse`) : quelques Mo au lieu de
+ * l'historique complet. git est lance sans shell, et l'authentification passe par le
+ * credential helper de l'utilisateur — aucun jeton ne transite par ce script.
+ *
+ * @param paths Les dossiers du depot dont les modules ont besoin.
+ * @returns `{ root, origin }`, `origin` decrivant la source pour le log.
+ */
+function fetchRepo(key, paths, tmp) {
+  const { url, env } = REPOS[key];
+
+  const local = process.env[env];
+  if (local) {
+    const dir = path.resolve(local);
+    if (!existsSync(dir)) throw new Error(`${env} designe un dossier introuvable : ${dir}`);
+    return { root: dir, origin: `source locale ${dir} (${env}), a ne pas commiter` };
+  }
+
+  const dest = path.join(tmp, key);
+  const git = args => execFileSync("git", args, { stdio: "inherit" });
+  try {
+    git(["clone", "--quiet", "--depth", "1", "--branch", LIBS_BRANCH, "--filter=blob:none", "--sparse", url, dest]);
+    git(["-C", dest, "sparse-checkout", "set", ...paths]);
+  } catch {
+    throw new Error(`Impossible de recuperer la branche "${LIBS_BRANCH}" de ${url}.\n` + `Verifier que git a acces a GitLab (git ls-remote ${url}).`);
+  }
+  // Le commit exact, pour que le message de commit de la copie dise ce qu'elle contient.
+  const sha = execFileSync("git", ["-C", dest, "rev-parse", "--short", "HEAD"], { encoding: "utf8" }).trim();
+  return { root: dest, origin: `GitLab ${path.basename(url, ".git")}@${LIBS_BRANCH} (${sha})` };
 }
+
+/**
+ * Les modules a synchroniser, chacun avec sa source resolue en chemin local (`src`,
+ * `components.src`).
+ *
+ * Sans `--libs`, Mint seul. Avec, tous les depots sont recuperes AVANT qu'aucune copie
+ * ne soit purgee : une branche introuvable ou un acces refuse doit laisser les copies
+ * commitees intactes, pas a moitie effacees.
+ */
+function resolveModules(tmp) {
+  const modules = MODULES.filter(mod => WITH_LIBS || typeof mod.dir === "string");
+
+  const paths = new Map();
+  for (const mod of modules) {
+    for (const source of [mod.dir, mod.components?.dir]) {
+      if (!source || typeof source === "string") continue;
+      paths.set(source.repo, [...(paths.get(source.repo) ?? []), source.path]);
+    }
+  }
+  const repos = new Map([...paths].map(([key, list]) => [key, fetchRepo(key, list, tmp)]));
+
+  const resolve = source => (typeof source === "string" ? source : path.join(repos.get(source.repo).root, source.path));
+  return modules.map(mod => ({
+    ...mod,
+    src: resolve(mod.dir),
+    origin: typeof mod.dir === "string" ? null : repos.get(mod.dir.repo).origin,
+    components: mod.components && { ...mod.components, src: resolve(mod.components.dir) }
+  }));
+}
+
+// --- controles ----------------------------------------------------------------
 
 /**
  * Verifie qu'un `title` est present, sans le corriger.
  *
- * Pour Mint on ne repare rien : la source est ecrite pour Fumadocs, donc un titre
- * manquant est un defaut a corriger la, pas a masquer ici. Sans ce controle
+ * On ne repare rien : la source est ecrite pour Fumadocs, donc un titre manquant
+ * est un defaut a corriger la, pas a masquer ici. Sans ce controle
  * l'erreur ressort en validation zod au fond de rolldown, sur un chemin dans
  * content/docs/ que personne n'edite — au lieu du fichier fautif.
  */
@@ -164,95 +233,6 @@ function assertTitle(content, rel, moduleName) {
     `${moduleName}/${rel} n'a pas de "title" en frontmatter.\n` + `Fumadocs l'exige. Ajouter le frontmatter dans la source, pas dans content/docs/.`
   );
 }
-
-/** Fumadocs exige un `title`. Le derive du premier H1, sinon du nom de fichier. */
-function ensureTitle(content, fileName) {
-  const fm = content.match(/^---\n([\s\S]*?)\n---/);
-  if (fm && /^title\s*:/m.test(fm[1])) return content;
-
-  const h1 = content.match(/^#\s+(.+?)\s*$/m);
-  const title = (h1 ? h1[1] : titleFromName(fileName)).replace(/"/g, '\\"');
-
-  if (fm) return content.replace(/^---\n/, `---\ntitle: "${title}"\n`);
-  return `---\ntitle: "${title}"\n---\n\n${content}`;
-}
-
-/**
- * Retire l'API Docusaurus.
- *
- * Les chemins d'images restent root-relative : Fumadocs les resout en imports
- * statiques contre public/, et le framework prefixe le base path au serve. Les
- * prefixer ici casserait la resolution et doublerait le prefixe.
- */
-function stripDocusaurus(content) {
-  return content
-    .split("\n")
-    .filter(line => !/^\s*import\s+.*from\s+['"]@(docusaurus|theme)\/.+['"];?\s*$/.test(line))
-    .join("\n")
-    .replace(/src=\{\s*useBaseUrl\(\s*(['"])([^'"]*)\1\s*\)\s*\}/g, (_m, _q, p) => `src="/${p.replace(/^\/+/, "")}"`)
-    .replace(/useBaseUrl\(\s*(['"])([^'"]*)\1\s*\)/g, (_m, q, p) => `${q}/${p.replace(/^\/+/, "")}${q}`);
-}
-
-/**
- * Reecrit les commentaires HTML en commentaires MDX, en prose uniquement.
- *
- * MDX ne connait pas le commentaire HTML : il lit `<!` comme le debut d'une balise
- * et echoue sur « Unexpected character `!` ». Un fichier promu en .mdx doit donc
- * voir ses commentaires de prose reecrits en accolade-etoile.
- *
- * Obligatoirement fence-aware, et c'est tout l'enjeu : les sources de
- * atomic-angular contiennent 23 commentaires HTML, dont 22 sont a l'interieur
- * d'exemples de template Angular, ou ils sont du contenu a preserver tel quel. Le
- * seul en prose est le marqueur `<!-- fumadocs:filter-playground -->` de atomic,
- * garde ici comme commentaire pour le jour ou le widget sera porte.
- */
-function htmlCommentsToMdx(content) {
-  const lines = content.split("\n");
-  let inFence = false;
-  let marker = null;
-  return lines
-    .map(line => {
-      const fence = line.match(/^[ \t]*(`{3,}|~{3,})/);
-      if (fence) {
-        const ch = fence[1][0];
-        if (!inFence) {
-          inFence = true;
-          marker = ch;
-        } else if (ch === marker) {
-          inFence = false;
-          marker = null;
-        }
-        return line;
-      }
-      if (inFence) return line;
-      return line.replace(/<!--([\s\S]*?)-->/g, (_m, body) => `{/*${body}*/}`);
-    })
-    .join("\n");
-}
-
-// Shiki ne connait que de vraies langues ; `ascii` sort en erreur.
-const FENCE_LANG_ALIASES = { ascii: "text" };
-
-function normalizeFences(content) {
-  return content.replace(/^(\s*)(```|~~~)([a-zA-Z][\w-]*)/gm, (match, indent, fence, lang) => {
-    const alias = FENCE_LANG_ALIASES[lang.toLowerCase()];
-    return alias ? `${indent}${fence}${alias}` : match;
-  });
-}
-
-// Docusaurus -> Fumadocs. `idea` correspond exactement a :::tip. Fumadocs n'a pas
-// de type neutre, donc `note` se replie sur `info`.
-const CALLOUT_TYPES = {
-  note: "info",
-  info: "info",
-  important: "info",
-  tip: "idea",
-  warning: "warn",
-  warn: "warn",
-  caution: "warn",
-  danger: "error",
-  success: "success"
-};
 
 /**
  * Un chemin de changelog, dans la source d'une librairie.
@@ -266,137 +246,10 @@ function isChangelog(rel) {
   return p.startsWith("changelogs/") || p.includes("/changelogs/") || /(^|\/)changelog\.mdx?$/.test(p);
 }
 
-/** Rend un titre d'admonition en attribut JSX, en preservant le code inline. */
-function renderCalloutTitle(title) {
-  if (!/`[^`]+`/.test(title)) return `title="${title.replace(/"/g, "&quot;")}"`;
-  const jsx = title
-    .split(/(`[^`]+`)/)
-    .filter(part => part !== "")
-    .map(part => (part.startsWith("`") && part.endsWith("`") ? `<code>${part.slice(1, -1)}</code>` : part.replace(/[{}<>]/g, c => `{'${c}'}`)))
-    .join("");
-  return `title={<>${jsx}</>}`;
-}
-
-/**
- * `:::type[Titre]` / `:::type Titre` -> `<Callout type="..." title="...">`.
- *
- * remarkAdmonition ferait ce travail, mais c'est une couche de compatibilite
- * Docusaurus et plus rien ici n'est Docusaurus. Le convertir a la copie donne un
- * content/docs/ homogene et retire le plugin de la config.
- *
- * MDX ne parse le markdown dans un bloc JSX que separe par des lignes vides, d'ou
- * celles ajoutees autour du corps. Fence-aware : un `:::` dans un bloc de code
- * n'est pas une admonition.
- */
-function convertAdmonitions(content, report) {
-  const lines = content.split("\n");
-  const out = [];
-  let inFence = false;
-  let marker = null;
-  let depth = 0;
-
-  for (const line of lines) {
-    const fence = line.match(/^[ \t]*(`{3,}|~{3,})/);
-    if (fence) {
-      const ch = fence[1][0];
-      if (!inFence) {
-        inFence = true;
-        marker = ch;
-      } else if (ch === marker) {
-        inFence = false;
-        marker = null;
-      }
-      out.push(line);
-      continue;
-    }
-    if (inFence) {
-      out.push(line);
-      continue;
-    }
-
-    if (depth > 0 && /^:::[ \t]*$/.test(line)) {
-      if (out.length > 0 && out[out.length - 1].trim() !== "") out.push("");
-      out.push("</Callout>");
-      depth--;
-      continue;
-    }
-
-    const open = line.match(/^:::([a-zA-Z]+)[ \t]*(.*)$/);
-    if (open) {
-      const type = CALLOUT_TYPES[open[1].toLowerCase()];
-      if (!type) {
-        report.unknownTypes.add(open[1].toLowerCase());
-        out.push(line);
-        continue;
-      }
-      // Trim d'abord : `:::note   ` a un titre vide, pas un titre.
-      let rest = open[2].trim();
-      if (rest.startsWith("[") && rest.endsWith("]")) rest = rest.slice(1, -1).trim();
-
-      const attrs = [`type="${type}"`];
-      if (rest !== "") {
-        attrs.push(renderCalloutTitle(rest));
-        report.titled++;
-      }
-      out.push(`<Callout ${attrs.join(" ")}>`);
-      out.push("");
-      depth++;
-      report.callouts++;
-      continue;
-    }
-
-    out.push(line);
-  }
-
-  if (depth !== 0) report.unbalanced.push(report.currentFile);
-  return out.join("\n");
-}
-
-/**
- * Un fichier a besoin de l'extension .mdx si et seulement si sa prose contient du
- * JSX. fumadocs-mdx choisit le parseur sur la seule extension
- * (`endsWith('.mdx') ? 'mdx' : 'md'`, code en dur) : en mode .md une expression
- * {...} est echappee et un composant n'est pas resolu.
- *
- * Le code inline est exclu du test, sinon une phrase mentionnant `<div>` suffirait
- * a faire basculer un fichier.
- */
-function needsMdx(content) {
-  const lines = content.split("\n");
-  let i = 0;
-  if (lines[0] === "---") {
-    i = 1;
-    while (i < lines.length && lines[i] !== "---") i++;
-    i++;
-  }
-  let inFence = false;
-  let marker = null;
-  for (; i < lines.length; i++) {
-    const fence = lines[i].match(/^[ \t]*(`{3,}|~{3,})/);
-    if (fence) {
-      const ch = fence[1][0];
-      if (!inFence) {
-        inFence = true;
-        marker = ch;
-      } else if (ch === marker) {
-        inFence = false;
-        marker = null;
-      }
-      continue;
-    }
-    if (inFence) continue;
-    const text = lines[i].replace(/`[^`]*`/g, "");
-    if (/^[ \t]*(import|export)[ \t]/.test(text)) return true;
-    if (/\{[^}]*\}/.test(text)) return true;
-    if (/<\/?[A-Z][A-Za-z0-9]*/.test(text)) return true;
-  }
-  return false;
-}
-
 /**
  * Normalise les liens entre pages, sur l'arbre fusionne.
  *
- * Cette passe tourne APRES la copie des trois modules, et cela n'est pas un detail
+ * Cette passe tourne APRES la copie de tous les modules, et cela n'est pas un detail
  * d'implementation : certains liens ne resolvent que dans l'arbre fusionne. Ainsi
  * `atomic-angular/services/principal.md` pointe vers `../../atomic/api/principal`,
  * qui n'existe pas dans son propre depot mais bien dans content/docs/.
@@ -407,9 +260,8 @@ function needsMdx(content) {
  *
  *   1. Extension absente. `[routes](routes)` ou `../api/app` : sans extension le
  *      resolveur ne trouve aucun fichier. On la complete si elle existe sur disque.
- *   2. Extension obsolete. La synchronisation promeut en .mdx tout fichier
- *      contenant du JSX — 80 des 195 pages des librairies — et un lien vers
- *      `foo.md` cesse de resoudre.
+ *   2. Extension obsolete. Une page passee de .md a .mdx a la source laisse ses
+ *      liens entrants pointer vers `foo.md`, qui cesse de resoudre.
  *   3. Prefixe absent. Un chemin nu est deja relatif en markdown, donc le prefixer
  *      par `./` ne change pas le sens et le rend traitable.
  *
@@ -479,21 +331,21 @@ const COMPONENT_EXT = new Set([".ts", ".tsx"]);
  * la frontiere du projet evite d'etendre la racine de Vite au dossier voisin.
  *
  * Miroir, comme le contenu : on efface avant de remplir, sinon un composant supprime en
- * amont survit ici. Mais SEULEMENT si la source est la — sur un runner CI qui ne clone que
- * ce depot, effacer sans pouvoir remplir detruirait la copie commitee.
+ * amont survit ici. Mais SEULEMENT si la source est la — effacer sans pouvoir remplir
+ * detruirait la copie commitee.
  */
 async function syncComponents(mod) {
-  if (!mod.components || !existsSync(mod.components.dir)) return 0;
+  if (!mod.components || !existsSync(mod.components.src)) return 0;
 
   const dest = path.join(root, mod.components.into);
   await rm(dest, { recursive: true, force: true });
 
   let count = 0;
-  for (const rel of await walk(mod.components.dir)) {
+  for (const rel of await walk(mod.components.src)) {
     if (!COMPONENT_EXT.has(path.extname(rel).toLowerCase())) continue;
     const to = path.join(dest, rel);
     await mkdir(path.dirname(to), { recursive: true });
-    await writeFile(to, await readFile(path.join(mod.components.dir, rel), "utf8"));
+    await writeFile(to, await readFile(path.join(mod.components.src, rel), "utf8"));
     count++;
   }
   return count;
@@ -527,39 +379,34 @@ async function pruneEmptyDirs(dir) {
 }
 
 async function run() {
+  const tmp = WITH_LIBS ? await mkdtemp(path.join(os.tmpdir(), "mint-docs-sync-")) : null;
+  try {
+    await sync(resolveModules(tmp));
+  } finally {
+    if (tmp) await rm(tmp, { recursive: true, force: true });
+  }
+}
+
+async function sync(modules) {
   const report = {
-    callouts: 0,
-    titled: 0,
-    unknownTypes: new Set(),
-    unbalanced: [],
-    currentFile: "",
     rewrittenLinks: new Map(),
     rewrittenDetails: [],
     unresolvedLinks: []
   };
 
   let total = 0;
-  const skipped = [];
 
-  for (const mod of MODULES) {
-    // Une source de librairie absente n'est pas une erreur : on garde la copie
-    // commitee.
-    //
-    // C'est la raison d'etre de content/docs/{atomic,atomic-angular} dans git. Un
-    // runner CI ne clone que ce depot, donc les deux voisins n'y sont pas, et le
-    // build de la documentation doit passer quand meme. L'echec, ici, ne serait pas
-    // seulement un echec : la purge ayant lieu par module juste apres, il faudrait
-    // qu'elle n'ait pas encore eu lieu — d'ou l'ordre.
-    if (!existsSync(mod.dir)) {
-      if (mod.required) {
-        throw new Error(`Source introuvable pour "${mod.name}" : ${mod.dir}\n` + `Elle est dans ce depot, son absence est donc un vrai probleme.`);
-      }
-      skipped.push(mod.name);
-      continue;
+  // Toutes les sources d'abord : la purge ayant lieu par module juste apres, une source
+  // manquante decouverte en cours de route laisserait les copies a moitie effacees.
+  for (const mod of modules) {
+    if (!existsSync(mod.src)) {
+      throw new Error(`Source introuvable pour "${mod.name}" : ${mod.src}${mod.origin ? ` (${mod.origin})` : ""}`);
     }
+  }
 
+  for (const mod of modules) {
     // Purge par module, et seulement de ce que ce module possede. Une purge globale
-    // effacerait les copies des modules absents.
+    // effacerait les copies des modules non synchronises.
     //
     // Les meta.json en font partie quand ils viennent de la source (`metas: "source"`),
     // et c'est necessaire : sans cela le meta.json d'une section supprimee survit, et
@@ -584,17 +431,12 @@ async function run() {
     }
 
     let count = 0;
-    let renamed = 0;
     let metas = 0;
 
-    for (const rel of await walk(mod.dir)) {
+    for (const rel of await walk(mod.src)) {
       const ext = path.extname(rel).toLowerCase();
 
       // Les meta.json suivent `metas` / `rootMeta` — voir le commentaire de MODULES.
-      //
-      // La navigation vit a cote de la copie que git suit. Pour Mint et pour atomic elle
-      // vient de la source, qui est ecrite pour Fumadocs. Pour atomic-angular elle est
-      // encore maintenue ici, a la main, en attendant sa reecriture.
       if (ext === ".json" && path.basename(rel) === "meta.json") {
         if (mod.metas !== "source") continue;
         // Le meta.json de tete de la source, quand l'agregateur possede le sien.
@@ -602,7 +444,7 @@ async function run() {
 
         const to = path.join(DEST, mod.into, rel);
         await mkdir(path.dirname(to), { recursive: true });
-        await writeFile(to, await readFile(path.join(mod.dir, rel), "utf8"));
+        await writeFile(to, await readFile(path.join(mod.src, rel), "utf8"));
         metas++;
         continue;
       }
@@ -618,34 +460,10 @@ async function run() {
       // librairie et ses releases.
       if (isChangelog(rel)) continue;
 
-      const raw = await readFile(path.join(mod.dir, rel), "utf8");
-      let text = raw;
-      let outRel = rel;
+      const text = await readFile(path.join(mod.src, rel), "utf8");
+      assertTitle(text, rel, mod.name);
 
-      if (mod.transform) {
-        report.currentFile = `${mod.name}/${rel}`;
-        const fileName = path.basename(rel, ext);
-        // CRLF d'abord : sinon `(.*)$` echoue devant un \r et la detection
-        // d'admonition passe a cote.
-        text = raw.replace(/\r\n?/g, "\n");
-        text = normalizeFences(convertAdmonitions(stripDocusaurus(ensureTitle(text, fileName)), report));
-
-        // L'extension se decide AVANT de reecrire les commentaires : celle-ci
-        // introduit des `{`, et faite d'abord elle promouvrait en .mdx tout
-        // fichier portant un commentaire HTML, y compris ceux ou il est valide.
-        const asMdx = ext === ".mdx" || needsMdx(text);
-        if (asMdx) {
-          if (ext === ".md") {
-            outRel = `${rel.slice(0, -ext.length)}.mdx`;
-            renamed++;
-          }
-          text = htmlCommentsToMdx(text);
-        }
-      } else {
-        assertTitle(text, rel, mod.name);
-      }
-
-      const to = path.join(DEST, mod.into, outRel);
+      const to = path.join(DEST, mod.into, rel);
       await mkdir(path.dirname(to), { recursive: true });
       await writeFile(to, text);
       count++;
@@ -653,26 +471,22 @@ async function run() {
 
     const components = await syncComponents(mod);
 
-    const suffix = mod.transform ? `, ${renamed} passe(s) en .mdx` : ` (copie telle quelle)${metas > 0 ? `, ${metas} meta.json` : ""}`;
-    const extra = components > 0 ? `, ${components} composant(s)` : "";
-    console.log(`[sync-docs] ${mod.name}: ${count} fichier(s)${suffix}${extra}`);
+    const extra = `${metas > 0 ? `, ${metas} meta.json` : ""}${components > 0 ? `, ${components} composant(s)` : ""}`;
+    console.log(`[sync-docs] ${mod.name}: ${mod.origin ? `${mod.origin}, ` : ""}${count} fichier(s)${extra}`);
     total += count;
   }
 
   const prunedDirs = await pruneEmptyDirs(DEST);
   if (prunedDirs > 0) console.log(`[sync-docs] ${prunedDirs} dossier(s) vide(s) supprime(s)`);
 
-  // 3. Les liens, une fois les trois modules en place : c'est le seul moment ou un
-  //    lien inter-module resout.
+  // Les liens, une fois tous les modules en place : c'est le seul moment ou un lien
+  // inter-module resout. Sans --libs, les copies commitees des librairies sont deja la.
   await normalizeLinks(report);
 
-  if (skipped.length > 0) {
-    console.log(`[sync-docs] ${skipped.join(", ")} : source absente, la copie commitee est conservee`);
+  if (!WITH_LIBS) {
+    console.log("[sync-docs] librairies : copie commitee conservee (`npm run sync:libs` pour la rafraichir depuis GitLab)");
   }
   console.log(`[sync-docs] ${total} fichier(s) dans ${path.relative(root, DEST)}`);
-  if (report.callouts > 0) {
-    console.log(`[sync-docs] ${report.callouts} admonition(s) converties, dont ${report.titled} titree(s)`);
-  }
   if (report.rewrittenLinks.size > 0) {
     const parts = [...report.rewrittenLinks.entries()].map(([into, n]) => `${into}: ${n}`);
     console.log(`[sync-docs] liens normalises — ${parts.join(", ")}`);
@@ -685,13 +499,12 @@ async function run() {
   // ci-dessus n'est lu par personne — c'est exactement comme cela qu'un `./flow.md`
   // pointant vers `flow.mdx` a survecu. Pour les librairies la reparation reste un
   // service rendu : on ne peut pas corriger leur depot depuis ici.
-  const owned = new Set(MODULES.filter(mod => mod.required).map(mod => mod.into));
+  const owned = new Set(MODULES.filter(mod => typeof mod.dir === "string").map(mod => mod.into));
   const faulty = report.rewrittenDetails.filter(entry => owned.has(entry.into));
   if (faulty.length > 0) {
     const lines = faulty.map(entry => `  ${entry.rel} : ${entry.from} -> ${entry.to}`).join("\n");
     throw new Error(
-      `${faulty.length} lien(s) a corriger DANS LA SOURCE :\n${lines}\n` +
-        `Les liens entre pages s'ecrivent en relatif AVEC l'extension reelle du fichier.`
+      `${faulty.length} lien(s) a corriger DANS LA SOURCE :\n${lines}\n` + `Les liens entre pages s'ecrivent en relatif AVEC l'extension reelle du fichier.`
     );
   }
   if (report.unresolvedLinks.length > 0) {
@@ -702,15 +515,6 @@ async function run() {
     if (report.unresolvedLinks.length > 10) {
       console.warn(`             (+${report.unresolvedLinks.length - 10})`);
     }
-  }
-  if (report.unknownTypes.size > 0) {
-    throw new Error(
-      `Type(s) d'admonition inconnu(s) : ${[...report.unknownTypes].join(", ")}.\n` +
-        `Laisses tels quels ils s'afficheraient en texte brut. Completer CALLOUT_TYPES.`
-    );
-  }
-  if (report.unbalanced.length > 0) {
-    throw new Error(`Admonition non fermee dans : ${report.unbalanced.join(", ")}`);
   }
 }
 

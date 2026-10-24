@@ -1,32 +1,32 @@
 ---
 title: User profile
-description: Load and edit the signed-in user's profile, one property at a time, through a Signal Forms field tree hosted in an imperative dialog.
+description: Load and edit the signed-in user's profile, one property at a time, through a Signal Forms field tree, shown in the Account panel of the settings dialog.
 icon: UserRound
 ---
 
-`UserProfileFormComponent` renders and edits the current user's profile; `UserProfile` hosts that form in a
-callable dialog. The form edits one property at a time — each row is read-only until its edit button is
+`UserProfileFormComponent` renders and edits the current user's profile; the `Settings` callable dialog
+hosts it in its Account panel. The form edits one property at a time — each row is read-only until its edit button is
 pressed, and saving sends a `PATCH` for that single property only, never the whole profile.
 
 ## Minimal example
 
-<CodeSample id="user-profile-basic" title="Open the profile dialog">
+<CodeSample id="user-profile-basic" title="Open the settings on the account panel">
 
 <Lang value="angular">
 
 ```ts title="sample.component.ts"
 import { Component, inject, Injector } from "@angular/core";
-import { UserProfile } from "@sinequa/atomic-angular";
+import { Settings } from "@sinequa/atomic-angular";
 
 @Component({
   selector: "sample-component",
-  template: `<button type="button" (click)="openProfile()">Profile</button>`,
+  template: `<button type="button" (click)="openProfile()">Account</button>`,
 })
 export class SampleComponent {
   private readonly injector = inject(Injector);
 
   protected async openProfile() {
-    await UserProfile.call(undefined, { injector: this.injector });
+    await Settings.call({ panel: "account" }, { injector: this.injector });
   }
 }
 ```
@@ -58,14 +58,24 @@ profile keys, `customData` adds free-form ones. The form model is a `linkedSigna
 deletion or a profile reload re-seeds every field from server state, which is what discards a cancelled draft
 with no manual DOM restore.
 
+### Where the focus lands
+
+A dialog announces itself, then lets `Tab` walk in: with nothing more, a keyboard user opening the account panel
+would press `Tab` through the close button and the panel navigation before reaching the profile they came to
+edit. So when the dialog **opens** on the account panel, the focus goes straight to its first control — the photo,
+else the password button, else the first field. It waits for the profile to load, and never takes the focus back
+from a user who has already moved on.
+
+It happens once. As soon as the user picks a panel in the dialog's navigation, the account panel stops claiming
+the focus: after that it belongs to the navigation button they just pressed.
+
 ## Options
 
 <TypeTable
   type={{
-    currentLanguage: { type: "model<string | null>", description: "The language shown in the picker. null is the empty state — never undefined, which would orphan the Select's field (NG01902)." },
+    focusOnOpen: { type: "boolean", default: "false", description: "SettingsAccountPanelComponent. Puts the focus on the first control of the profile once it is rendered. The settings dialog turns it on only for the panel it opens on, until the user navigates." },
     changingPassword: { type: "Signal<boolean>", description: "Whether the inline ChangePassword form replaces the profile fields." },
     allowChangePassword: { type: "Signal<boolean>", description: "Whether the deployment offers a password change: the feature flag, a credentials auth mode, and an editable partition, all three." },
-    "changeLanguage()": { type: "(): void", description: "Applies currentLanguage() to UserSettingsStore and to Transloco." },
   }}
 />
 
@@ -117,6 +127,6 @@ are — see [Feature flags](./feature-flags.mdx)).
     Where general.features.userProfile and allowChangePassword are configured.
   </Card>
   <Card title="Change Password" href="../auth/change-password.mdx">
-    The form UserProfile hosts inline when the deployment allows it.
+    The form the Account panel hosts inline when the deployment allows it.
   </Card>
 </Cards>

@@ -31,7 +31,7 @@ Use `isAuthenticated()` to render, `hasSession()` to decide, `login()` to act.
 
 ## Observing the session
 
-Five typed events cover the lifecycle. Subscribe once and the whole application can react:
+Six typed events cover the lifecycle. Subscribe once and the whole application can react:
 
 | Event | Fires when | Payload |
 |---|---|---|
@@ -39,6 +39,7 @@ Five typed events cover the lifecycle. Subscribe once and the whole application 
 | `loggedOut` | `logout()` finished its local cleanup, before the network call | `{}` |
 | `tokenRefreshed` | A token is stored, including the sliding refresh | `{ token }` |
 | `unauthorized` | A request came back `401`, just before it throws | `{ endpoint, error }` |
+| `sessionLost` | A `401` reached the caller: the session could not be recovered | `{ endpoint, error, reason }` |
 | `requestFailed` | **Any** request failed | `{ endpoint, status, error }` |
 
 <CodeSample id="session-observe" title="A session state the whole application can read">

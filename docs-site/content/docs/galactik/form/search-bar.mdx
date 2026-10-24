@@ -74,6 +74,14 @@ Conditional trailing content needs the `slot="trailing"` marker on an `<ng-conta
 Angular only hoists a block's marker onto the block itself when it has a single root node, and a sibling
 element or a `@let` breaks that (see [Pitfalls](#pitfalls)).
 
+## With suggestions
+
+Without suggestions, `SearchBar` is a native search field. To show suggestions under it, add the static `suggestions`
+attribute and import `SearchBarSuggestionsComponent` instead: the inner `<input>` then carries `ngCombobox` and is announced
+as a combobox, which it is once a popup is attached. The popup is an `ng-template` bound to the combobox exposed by
+`combobox()`, exactly as for [`SearchInput`](./search-input.mdx#with-suggestions); the send button still submits the free-text
+query. The attribute is a choice made once, when the bar is created.
+
 ## Options
 
 <TypeTable

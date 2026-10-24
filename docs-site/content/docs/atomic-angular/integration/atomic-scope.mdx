@@ -6,7 +6,7 @@ icon: SplitSquareHorizontal
 
 `provideAtomicClient()` alone is enough at the application root, where the root singletons already resolve to
 the right client. A **route or component subtree that targets another backend** needs more: its own client
-*and* its own copy of everything that holds per-backend state. `provideAtomicScope()` provides both.
+_and_ its own copy of everything that holds per-backend state. `provideAtomicScope()` provides both.
 
 ## Minimal example
 
@@ -49,7 +49,7 @@ nothing changes.
 
 `ATOMIC_SCOPED_PROVIDERS` re-creates seven stores and thirteen services alongside the client — every one of
 them is `providedIn: "root"`, so a store left at the root would keep the **root** client and silently read and
-write the *first* backend from inside the second backend's subtree.
+write the _first_ backend from inside the second backend's subtree.
 
 ```mermaid
 flowchart TD
@@ -91,7 +91,7 @@ export class SupportPanelComponent {}
 </CodeSample>
 
 Each panel then runs its own search, with its own stores, against its own backend. Two instances of the
-*same* component cannot be configured differently, though — Angular resolves `providers` per component
+_same_ component cannot be configured differently, though — Angular resolves `providers` per component
 **type**, before any `input()` exists. Write one thin wrapper per backend, each with its own literal
 configuration, both delegating to a shared presentational component.
 
@@ -134,7 +134,7 @@ providers: [provideAtomicClient(config), ...ATOMIC_SCOPED_PROVIDERS, MyOwnScoped
 <Accordion title="A free function inside a scoped subtree hits the wrong backend">
 
 Anything calling a **free function** (`fetchQuery()`, `login()`, `globalConfig.…`) runs on the default client,
-whatever subtree it sits in — inside a scope, that means querying the *first* backend, silently, since the
+whatever subtree it sits in — inside a scope, that means querying the _first_ backend, silently, since the
 request still succeeds. Audit your own components for those calls; the library's own code never makes them.
 
 </Accordion>

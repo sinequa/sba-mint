@@ -4,7 +4,7 @@ description: Search-as-you-type over users and groups — for assigning owners a
 icon: UserRoundSearch
 ---
 
-When a user has to pick *people* — the owners of a container, the readers of a resource, somebody to
+When a user has to pick *people* — the owners of a workspace, the readers of a resource, somebody to
 impersonate — you need a directory lookup, not a document search.
 
 ```ts title="one call" partial
@@ -252,7 +252,7 @@ Three calls touch principals, and they are not interchangeable:
 |---|---|---|
 | `principal.search` | `security.principal` | **Search-as-you-type.** Paginated, cancellable, users and groups. |
 | `principal.list` | `principal/list` | Browsing, with `isuser`/`isgroup` filters. Different response shape. |
-| `principal.byIds` | `security.principal` | Resolving `domain\|id` identities (a container's owners/readers) to names. |
+| `principal.byIds` | `security.principal` | Resolving `domain\|id` identities (a workspace's owners/readers) to names. |
 | `principal.userid(s)` | `principal?action=userid` | Resolving identifiers you already hold. |
 
 For a picker, `search` is the one: it is the only one with pagination and an `AbortSignal`.
@@ -307,8 +307,8 @@ leads users to believe their colleague is absent. Show the count, and page when 
 ## What's next
 
 <Cards>
-  <Card title="Document upload" href="../integration/document-upload.mdx">
-    Containers, whose owners and readers are principals.
+  <Card title="Agent Workspace" href="../integration/agent-workspace.mdx">
+    Workspaces, whose owners and readers are principals.
   </Card>
   <Card title="Impersonation" href="./impersonation.mdx">
     Picking a user to act as.

@@ -6,7 +6,7 @@ icon: Star
 
 A bookmark remembers one document; a **saved search** remembers a whole search state — the query text, every
 applied filter, the sort order — as the URL that reproduces it. `<saved-search-popover>` is the starred toggle
-that saves or unsaves the *current* search in one click; `<saved-searches>` is the paginated list of everything
+that saves or unsaves the _current_ search in one click; `<saved-searches>` is the paginated list of everything
 the user has saved.
 
 <Callout title="Concept — a saved search is a URL">
@@ -126,6 +126,12 @@ export class SaveButtonComponent {
 </Lang>
 
 </CodeSample>
+
+## Keyboard
+
+Same list, same keys as [recent searches](./recent-searches.mdx#keyboard): `↑` / `↓` to move, `Enter` to open, `Delete` to remove
+(`Backspace` too on a Mac). While the keyboard focus is in the list, the focused row and the footer say so — a
+mouse click never shows it.
 
 ## Options
 

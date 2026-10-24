@@ -37,14 +37,14 @@ to be known to `WorkspacesStore` — loaded by a list, a detail or `ensureLoaded
 
 ## How it works
 
-Every change — a role, a removal, people added — is saved at once, with the arrays the workspace holds *now*. The list
+Every change — a role, a removal, people added — is saved at once, with the arrays the workspace holds _now_. The list
 reads the store, so it shows what the server answered, and follows a change made elsewhere. Names arrive after the
 first paint (the directory is asked for them), so a row can read as a raw id for a moment.
 
 - **Two rows never get a role menu**: the creator's, which the API treats as immutable, and your own — an owner who
   demotes or removes themselves loses the workspace with no way back.
 - **Removing asks first**, inline in the row.
-- **Groups are never offered** in the search: the API documents `owners` and `readers` as *user* ids, so staging a
+- **Groups are never offered** in the search: the API documents `owners` and `readers` as _user_ ids, so staging a
   group would look like it worked and grant nobody anything.
 
 ## Pitfalls

@@ -4,6 +4,7 @@
     "atomic-client",
     "atomic-scope",
     "atomic-notifications",
+    "session-expiry",
     "bootstrap-app",
     "document-lang",
     "interceptors",

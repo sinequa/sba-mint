@@ -64,13 +64,13 @@ There is no intermediate content element — `SheetHeader`/`SheetBody` project s
 `left`/`right`, a **height** for `top`/`bottom`), the border, the rounded corners (the two corners flush
 against the viewport stay square) and the slide direction, all from the one input.
 
-| `size` | `left` / `right` (width) | `top` / `bottom` (height) |
-|---|---|---|
-| `sm` | 400px | 25% of the viewport |
-| `md` *(default)* | 520px | 33% of the viewport |
-| `lg` | 720px | 50% of the viewport |
-| `xl` | 960px | 75% of the viewport |
-| `full` | `100dvw` | `100dvh` |
+| `size`           | `left` / `right` (width) | `top` / `bottom` (height) |
+| ---------------- | ------------------------ | ------------------------- |
+| `sm`             | 400px                    | 25% of the viewport       |
+| `md` _(default)_ | 520px                    | 33% of the viewport       |
+| `lg`             | 720px                    | 50% of the viewport       |
+| `xl`             | 960px                    | 75% of the viewport       |
+| `full`           | `100dvw`                 | `100dvh`                  |
 
 Opening and closing both come from the same two CSS declarations — no keyframes, no JavaScript timer:
 
@@ -306,7 +306,7 @@ export const PickCollection = createCallable(PickCollectionSheet);
 </CodeSample>
 
 Cancelling resolves with `undefined`, since `picked` was never set — the promise always settles, whichever way
-the panel closed, `Escape` and a scrim click included. Reach for this only when the panel's *purpose* is to
+the panel closed, `Escape` and a scrim click included. Reach for this only when the panel's _purpose_ is to
 produce an answer for its caller; a panel driven by state that lives elsewhere (a preview bound to the current
 selection) has no result to await, and a declarative `<Sheet>` fits better there.
 

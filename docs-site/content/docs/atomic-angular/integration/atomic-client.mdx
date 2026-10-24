@@ -138,7 +138,7 @@ export class SampleComponent {
 <Accordion title="An application using @sinequa/agent or @sinequa/assistant stops working after adding provideAtomicClient()">
 
 Those packages read `globalConfig.backendUrl`/`.app`/`.userOverride*` directly — they know nothing of
-`ATOMIC_CLIENT`. A client created by `provideAtomicClient()` keeps a *snapshot* of the configuration it was
+`ATOMIC_CLIENT`. A client created by `provideAtomicClient()` keeps a _snapshot_ of the configuration it was
 handed, so `initializeConfig()` resolves `backendUrl` on that client alone, and the other packages go on
 building requests against `undefined`. Nothing warns you — the rest of the application keeps working, since
 it goes through the client.
@@ -158,7 +158,7 @@ Do not set `uiLanguage` there — `bootstrapApp()` keeps it on the interface lan
 <Accordion title="Requests silently use a configuration nobody maintains">
 
 Once an application provides a client, calling a **free function** (`fetchQuery()`, `login()`, …) still runs
-on the *default* client — configured from `globalConfig`, which the provided client never updates. The two
+on the _default_ client — configured from `globalConfig`, which the provided client never updates. The two
 share the browser session (same storage keys, unless `storagePrefix` differs), so requests still succeed; only
 the configuration silently diverges. `backendUrl` is the one that bites, since `initializeConfig()` writes it
 to the client only.

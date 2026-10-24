@@ -6,7 +6,7 @@ icon: FolderPlus
 
 `PickWorkspace` opens the "Save to workspace" / "Move to workspace" picker. It offers only the workspaces the user can
 write to, and can make a new one on the spot. `<workspace-mention-list>` is the other way in: the workspaces as rows to
-tick, for a chat's "+" menu.
+tick, for a chat's "+" menu — with search, select all and a new-workspace button on request (see [Mention workspaces](./mention-workspaces.mdx)).
 
 ## Minimal example
 
@@ -106,13 +106,16 @@ The ticks live in `WorkspacesStore`, not in the component: however many lists ar
 Every workspace is listed, the ones shared read-only too — mentioning one only reads it. `items()` gives a host that draws
 its own menu the rows, and `select(id)` ticks one from outside.
 
+The mention menu has its own page: search, select all, categories, a new-workspace button, and pieces you lay out yourself — see
+[Mention workspaces](./mention-workspaces.mdx).
+
 ## Pitfalls
 
 <Accordions>
 
 <Accordion title="A workspace the user can read is missing from the picker">
 
-The picker is for *writing*: a workspace shared read-only stays out of it. It stays in the mention list, which only reads.
+The picker is for _writing_: a workspace shared read-only stays out of it. It stays in the mention list, which only reads.
 
 </Accordion>
 
@@ -127,6 +130,9 @@ It had no `anchor`. Pass the element it should hang from — the button the user
 ## What's next
 
 <Cards>
+  <Card title="Mention workspaces" href="./mention-workspaces.mdx">
+    Search, select all, categories and pieces to lay out yourself.
+  </Card>
   <Card title="Custom elements" href="./custom-elements.mdx">
     The picker and the mention list as `<lexiq-workspace-picker>` and `<lexiq-workspace-mention-list>`.
   </Card>

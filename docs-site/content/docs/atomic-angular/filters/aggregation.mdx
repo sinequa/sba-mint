@@ -79,10 +79,10 @@ apply — a date facet of a query the app's column map does not know about, for 
 
 Two different situations can leave a facet with nothing to show, and `<Aggregation>` treats them differently:
 
-| Case | Behaviour |
-|---|---|
-| **Missing** — no entry in the store matching `name`/`column`, or an empty `[aggregation]` in controlled mode | Always hidden, unconditionally |
-| **Resolves to zero items** | Visible with a dimmed, non-expandable header by default; hidden too when `[hideWhenEmpty]="true"` |
+| Case                                                                                                         | Behaviour                                                                                         |
+| ------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------- |
+| **Missing** — no entry in the store matching `name`/`column`, or an empty `[aggregation]` in controlled mode | Always hidden, unconditionally                                                                    |
+| **Resolves to zero items**                                                                                   | Visible with a dimmed, non-expandable header by default; hidden too when `[hideWhenEmpty]="true"` |
 
 A missing aggregation is a misconfiguration (a typo'd `name`, an aggregation removed from the app's setup) —
 not a state worth showing the user anything about — so it always disappears. A facet that genuinely resolves
@@ -139,6 +139,51 @@ export class LanguagesFacetComponent {
 
 The same directive works on `<aggregation-tree>` — the context gains `level`/`expanded`/`hasChildren`, typed
 as required through `AggregationTreeItemContext` if you annotate `let-*` manually.
+
+### Announce a state the row only shows visually
+
+Each row carries an `aria-label` (its name), which replaces whatever the row renders in the accessible name — so a
+"not applied yet" mark drawn inside an `aggregationItem` template, even as `sr-only` text, is never read. Give
+`itemDescription` a callback instead: a non-empty string is exposed through `aria-describedby` on the row and
+announced after its name.
+
+<CodeSample id="aggregation-item-description" title="Announce the rows ticked but not applied">
+
+<Lang value="angular">
+
+```ts title="pending-facet.component.ts"
+import { Component, input } from "@angular/core";
+import { AggregationComponent } from "@sinequa/atomic-angular";
+import type { AggregationItemDescription } from "@sinequa/atomic-angular";
+import type { Aggregation } from "@sinequa/atomic";
+
+@Component({
+  selector: "pending-facet",
+  imports: [AggregationComponent],
+  template: `
+    <Aggregation
+      name="Languages"
+      column="language"
+      [aggregation]="aggregation()"
+      [itemDescription]="describe"
+    />
+  `,
+})
+export class PendingFacetComponent {
+  readonly aggregation = input.required<Aggregation>();
+
+  // Runs during the facet's change detection: signals read here are tracked.
+  protected readonly describe: AggregationItemDescription = (_item, { selected }) =>
+    selected ? "Selected, not applied yet" : null;
+}
+```
+
+</Lang>
+
+</CodeSample>
+
+The callback receives the item and `{ selected, level? }` (`level` is tree-only). It does not apply to the date
+variant.
 
 ### Full control over the data and the selection
 
@@ -224,6 +269,10 @@ internal state (pages loaded through load-more, tree nodes opened by the user ar
       default: "false",
       description: "Every selection gesture (row, checkbox, Space/Enter) applies immediately instead of only revealing Apply. Independent of the app-wide quickFilter flag — see Pitfalls.",
     },
+    itemDescription: {
+      type: "AggregationItemDescription | undefined",
+      description: "List/tree only. (item, { selected, level? }) => string | null | undefined. A non-empty result is exposed through aria-describedby on the row.",
+    },
     hideWhenEmpty: {
       type: "boolean",
       default: "false",
@@ -280,6 +329,14 @@ Expected, and the same contract as the list. The app-wide `features.quickFilter`
 shortcut only — clicking the label applies in one gesture, but the checkbox, the row and Space/Enter always
 just select and reveal the **Apply** button. Set `[applyOnSelect]="true"` on the instance to make every
 gesture apply immediately, independently of the app-wide flag.
+
+</Accordion>
+
+<Accordion title="Text added inside an aggregationItem template is never announced by a screen reader">
+
+Each row (the list's `option`, the tree's `treeitem`) is named by an `aria-label` the component sets, and an
+`aria-label` replaces the row's content in its accessible name — `sr-only` included. Use `itemDescription`
+instead (see Recipes): it goes through `aria-describedby`, which the `aria-label` does not override.
 
 </Accordion>
 

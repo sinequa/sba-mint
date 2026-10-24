@@ -42,7 +42,7 @@ export const atomicAngularDocsComponents = {
   Steps,
   Tab,
   Tabs,
-  TypeTable,
+  TypeTable
 };
 
 /**
@@ -55,14 +55,9 @@ export const atomicAngularDocsComponents = {
  * @param page - Source path of the page being rendered: `filters/aggregation.mdx`.
  * @param pages - Every page's source path and URL, from the host's loader.
  */
-export function createAtomicAngularDocsComponents(
-  page: string,
-  pages: readonly PageRef[],
-) {
+export function createAtomicAngularDocsComponents(page: string, pages: readonly PageRef[]) {
   return {
     ...atomicAngularDocsComponents,
-    Card: ({ href, ...rest }: ComponentProps<typeof Card>) => (
-      <Card {...rest} href={href ? resolveHref(href, page, pages) : href} />
-    ),
+    Card: ({ href, ...rest }: ComponentProps<typeof Card>) => <Card {...rest} href={href ? resolveHref(href, page, pages) : href} />
   };
 }

@@ -10,7 +10,7 @@
     "notifications",
     "logging",
     "audit",
-    "document-upload",
+    "agent-workspace",
     "testing"
   ],
   "defaultOpen": false,

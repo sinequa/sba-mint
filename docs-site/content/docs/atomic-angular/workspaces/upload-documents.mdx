@@ -45,7 +45,7 @@ The dialog refuses to open for someone who cannot write to the workspace and end
 
 ## How it works
 
-The dialog only *stages*: nothing leaves the browser until "Upload" is pressed, so the whole selection goes out as
+The dialog only _stages_: nothing leaves the browser until "Upload" is pressed, so the whole selection goes out as
 **one** ingest job instead of each drop starting its own. Dismissing the dialog any other way discards the selection.
 Two files with the same name collapse into one, because a document is addressed as `<jobId>/<fileName>` and two
 files sharing a name inside a job would collide on the server.

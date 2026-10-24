@@ -116,7 +116,7 @@ Every key is optional, `app` included: `initializeConfig()` derives `app` and `b
   }}
 />
 
-### The five events
+### The six events
 
 `on` is the least discoverable part of the surface, so here is the whole of it:
 
@@ -124,6 +124,7 @@ Every key is optional, `app` included: `initializeConfig()` derives `app` and `b
 |---|---|---|
 | `authenticated` | `{ authenticated: boolean }` | A sign-in completes — **or fails**. Read the payload |
 | `unauthorized` | `{ endpoint, error }` | A request came back `401`, just before it throws |
+| `sessionLost` | `{ endpoint, error, reason }` | A `401` actually reached the caller: the session could not be recovered. Never fires for a recovered `401` |
 | `requestFailed` | `{ endpoint, status, error }` | **Any** request ended on an error status, `401` included |
 | `tokenRefreshed` | `{ token }` | A token was stored, the sliding refresh included — so it is chatty |
 | `loggedOut` | `{}` | `logout()` completed its local cleanup |
@@ -140,7 +141,7 @@ stop();
 A handler that throws is swallowed on purpose: an observer must never break the flow it observes.
 
 Two things `on` is **not** for. Recovering a session on a `401` is `auth.recoverFromUnauthorized`, which also
-replays the request — `unauthorized` only lets you watch it happen
+replays the request — `unauthorized` only lets you watch it happen, and `sessionLost` tells you it failed
 ([Handling a 401](../auth/handling-401.mdx)). And a per-request failure handler is `options`, not a global
 subscription.
 
@@ -214,7 +215,7 @@ removed — so `client.api.query.search(query)` is `fetchQuery(query, ctx)`.
   <Folder name="userProfile">
     <File name="get · create · patch · deleteProperty" />
   </Folder>
-  <Folder name="containers">
+  <Folder name="workspaces">
     <File name="list · get · create · update · delete · listDocuments · addDocuments · deleteDocuments · uploadStatus" />
   </Folder>
   <Folder name="password">

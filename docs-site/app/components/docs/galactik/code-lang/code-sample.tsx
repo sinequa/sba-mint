@@ -20,25 +20,11 @@ import { LanguageSelect } from "./language-select";
  * pages link to, and the label the import checker reports against, so keep it
  * stable once published.
  */
-export function CodeSample({
-  id,
-  title,
-  children,
-}: {
-  id?: string;
-  title?: string;
-  children: ReactNode;
-}) {
+export function CodeSample({ id, title, children }: { id?: string; title?: string; children: ReactNode }) {
   return (
     <section id={id} className="my-6">
       <div className="mb-2 flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
-        {title ? (
-          <span className="text-sm font-medium text-fd-foreground">
-            {title}
-          </span>
-        ) : (
-          <span />
-        )}
+        {title ? <span className="text-fd-foreground text-sm font-medium">{title}</span> : <span />}
         {CODE_LANGS.length > 1 && <LanguageSelect />}
       </div>
 

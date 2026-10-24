@@ -30,7 +30,8 @@ export const appConfig: ApplicationConfig = {
 
 `400`, `403`, `500` and `503` raise a `notify.error(…)` toast; an impersonation rejected by the server
 (`401` with `errorCode: 6`) gets its own explicit message. A plain `401` raises nothing — it is handled by the
-authentication path, not shown to the user. Two sources of noise are silenced on top of that: a `400` on
+authentication path, not shown to the user; [`provideSessionExpiry()`](./session-expiry.mdx) is the opt-in that tells
+the user their session ended. Two sources of noise are silenced on top of that: a `400` on
 `api/v2/user-profile` (the expected "not created yet" answer) and any failure on `api/v1/preview`, which the
 preview panel surfaces itself.
 

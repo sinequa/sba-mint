@@ -250,7 +250,9 @@ There are **no tests** (no `*.spec.ts`), and `ng lint` cannot run (its builder w
 - Source: `docs/mint/**/*.mdx` (Fumadocs). Site: `docs-site/`. `npm run start:docs` to preview,
   `npm run docs:build` to build, `npm run docs:check` for the checks (content, links; `docs:check:api` for
   imports/types). `docs/**` is excluded from oxfmt/oxlint.
-- The `atomic` / `atomic-angular` docs are aggregated by `docs-site/scripts/sync-docs.mjs`.
+- The `atomic` / `atomic-angular` / `galactik` docs are aggregated by `docs-site/scripts/sync-docs.mjs`.
+  Their copies are committed; `npm run docs:sync:libs` refreshes them from the `develop` branch
+  of the libraries' GitLab repositories (see `docs-site/README.md`).
 - Do not put raw HTML snippets in notes synced to external tools: some strip them.
 
 ---

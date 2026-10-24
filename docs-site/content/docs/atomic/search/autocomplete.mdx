@@ -20,7 +20,7 @@ under headings.
     "suggest.get(name, text, filter?, kinds?, showSource?)": {
       type: "Promise<Suggestion[]>",
       description:
-        "Suggestions from an autocomplete web service, by its configured name. The general case: terms, entities, past searches.",
+        "Suggestions from a suggest query, by its name — one of the `suggestQueries` of the app's autocomplete web service, not the service's own name. The general case: terms, entities, past searches.",
     },
     "suggest.field(text, fields, query?)": {
       type: "Promise<Suggestion[]>",
@@ -44,7 +44,7 @@ reply that is no longer current — otherwise suggestions for a prefix overwrite
 
 ```ts title="src/autocomplete.ts"
 import { createAtomicClient, sysLang } from "@sinequa/atomic";
-import type { Suggestion } from "@sinequa/atomic";
+import type { CCApp, CCAutocomplete, Suggestion } from "@sinequa/atomic";
 
 const client = createAtomicClient({
   app: "<your-app>",
@@ -54,9 +54,19 @@ const client = createAtomicClient({
 await client.initializeConfig();
 await client.auth.login();
 
-// The autocomplete service to use is configuration, not a constant to invent.
+// What feeds autocomplete is configuration, not a constant to invent.
 const app = await client.api.app.get();
-const suggestService = app.autocomplete;
+const suggestQueries = suggestQueriesOf(app);
+
+/**
+ * The suggest queries behind the app's autocomplete web service. `app.autocomplete` names the
+ * service; `suggest.get` takes one of the suggest queries it lists, never the service's name.
+ */
+function suggestQueriesOf(app: CCApp): string[] {
+  const service = app.webServices[app.autocomplete] as CCAutocomplete | undefined;
+  if (!service || service.enabled === false) return [];
+  return service.suggestQueries.split(",").map((name) => name.trim()).filter(Boolean);
+}
 
 let timer: ReturnType<typeof setTimeout> | undefined;
 let generation = 0;
@@ -73,10 +83,10 @@ export function onInput(text: string, render: (groups: Map<string, Suggestion[]>
   timer = setTimeout(async () => {
     // Each request claims a generation; a late reply from an older one is dropped.
     const mine = ++generation;
-    const suggestions = await client.api.suggest.get(suggestService, text);
+    const replies = await Promise.all(suggestQueries.map((name) => client.api.suggest.get(name, text)));
     if (mine !== generation) return;
 
-    render(groupByCategory(suggestions));
+    render(groupByCategory(replies.flat()));
   }, 150);
 }
 
@@ -102,8 +112,18 @@ function groupByCategory(suggestions: Suggestion[]) {
 ```ts title="src/app/autocomplete.component.ts"
 import { ChangeDetectionStrategy, Component, computed, inject, resource, signal } from "@angular/core";
 import { sysLang } from "@sinequa/atomic";
-import type { Suggestion } from "@sinequa/atomic";
+import type { CCApp, CCAutocomplete, Suggestion } from "@sinequa/atomic";
 import { SINEQUA } from "./sinequa";
+
+/**
+ * The suggest queries behind the app's autocomplete web service. `app.autocomplete` names the
+ * service; `suggest.get` takes one of the suggest queries it lists, never the service's name.
+ */
+function suggestQueriesOf(app: CCApp): string[] {
+  const service = app.webServices[app.autocomplete] as CCAutocomplete | undefined;
+  if (!service || service.enabled === false) return [];
+  return service.suggestQueries.split(",").map((name) => name.trim()).filter(Boolean);
+}
 
 @Component({
   selector: "app-autocomplete",
@@ -142,19 +162,25 @@ export class AutocompleteComponent {
   private readonly client = inject(SINEQUA);
 
   readonly text = signal("");
-  /** The configured autocomplete service — read from CCApp, never hardcoded. */
-  readonly service = signal("");
+
+  /** The configured suggest queries — read from CCApp, never hardcoded. */
+  private readonly app = resource({ loader: () => this.client.api.app.get() });
+  readonly suggestQueries = computed(() => {
+    const app = this.app.value();
+    return app ? suggestQueriesOf(app) : [];
+  });
 
   readonly suggestions = resource({
-    params: () => ({ text: this.text(), service: this.service() }),
-    loader: ({ params, abortSignal }) => {
+    params: () => ({ text: this.text(), queries: this.suggestQueries() }),
+    loader: async ({ params, abortSignal }) => {
       // Below two characters the server matches nearly everything.
-      if (!params.service || params.text.length < 2) return Promise.resolve([]);
+      if (!params.queries.length || params.text.length < 2) return [];
 
       // `resource` aborts the previous load itself, so a stale reply is discarded
       // without a generation counter.
       abortSignal.throwIfAborted();
-      return this.client.api.suggest.get(params.service, params.text);
+      const replies = await Promise.all(params.queries.map((name) => this.client.api.suggest.get(name, params.text)));
+      return replies.flat();
     },
   });
 
@@ -185,39 +211,49 @@ export class AutocompleteComponent {
 
 ```tsx title="src/Autocomplete.tsx"
 import { sysLang } from "@sinequa/atomic";
-import type { Suggestion } from "@sinequa/atomic";
+import type { CCApp, CCAutocomplete, Suggestion } from "@sinequa/atomic";
 import { useEffect, useMemo, useState } from "react";
 import { ready, sinequa } from "./sinequa";
 
+/**
+ * The suggest queries behind the app's autocomplete web service. `app.autocomplete` names the
+ * service; `suggest.get` takes one of the suggest queries it lists, never the service's name.
+ */
+function suggestQueriesOf(app: CCApp): string[] {
+  const service = app.webServices[app.autocomplete] as CCAutocomplete | undefined;
+  if (!service || service.enabled === false) return [];
+  return service.suggestQueries.split(",").map((name) => name.trim()).filter(Boolean);
+}
+
 export function Autocomplete({ onAccept }: { onAccept: (value: string) => void }) {
   const [text, setText] = useState("");
-  const [service, setService] = useState("");
+  const [queries, setQueries] = useState<string[]>([]);
   const [suggestions, setSuggestions] = useState<Suggestion[]>([]);
 
-  // The autocomplete service to use is configuration, not a constant to invent.
+  // What feeds autocomplete is configuration, not a constant to invent.
   useEffect(() => {
-    ready.then(() => sinequa.api.app.get()).then((app) => setService(app.autocomplete));
+    ready.then(() => sinequa.api.app.get()).then((app) => setQueries(suggestQueriesOf(app)));
   }, []);
 
   useEffect(() => {
     // Below two characters the server matches nearly everything.
-    if (!service || text.length < 2) {
+    if (!queries.length || text.length < 2) {
       setSuggestions([]);
       return;
     }
 
     let active = true;
     const timer = setTimeout(async () => {
-      const next = await sinequa.api.suggest.get(service, text);
+      const replies = await Promise.all(queries.map((name) => sinequa.api.suggest.get(name, text)));
       // The user types faster than the server answers: drop a stale reply.
-      if (active) setSuggestions(next);
+      if (active) setSuggestions(replies.flat());
     }, 150);
 
     return () => {
       active = false;
       clearTimeout(timer);
     };
-  }, [text, service]);
+  }, [text, queries]);
 
   const groups = useMemo(() => {
     const byHeading = new Map<string, Suggestion[]>();
@@ -301,6 +337,16 @@ list ends up showing suggestions for "rep" while the box reads "report".
 
 Every example above guards against it — a generation counter, `resource`'s own abort, or an `active` flag in
 the effect cleanup. Debouncing alone does not fix it: it only reduces how often it happens.
+
+</Accordion>
+
+<Accordion title="&quot;Suggest query … not found in configuration&quot;">
+
+`app.autocomplete` is the name of the autocomplete **web service**, not of a suggest query. Passing it to
+`suggest.get` fails with exactly that message, on a backend whose configuration is correct.
+
+`suggest.get` wants one of the service's `suggestQueries` — a comma-separated list in
+`app.webServices[app.autocomplete]`. Query each of them and merge the replies, as every example above does.
 
 </Accordion>
 

@@ -16,7 +16,7 @@ export const CODE_LANGS = ["angular"] as const;
 export type CodeLang = (typeof CODE_LANGS)[number];
 
 export const CODE_LANG_LABELS: Record<CodeLang, string> = {
-  angular: "Angular",
+  angular: "Angular"
 };
 
 export const DEFAULT_CODE_LANG: CodeLang = "angular";
@@ -33,10 +33,7 @@ let currentLang: CodeLang = DEFAULT_CODE_LANG;
 let hydrated = false;
 
 function isCodeLang(value: unknown): value is CodeLang {
-  return (
-    typeof value === "string" &&
-    (CODE_LANGS as readonly string[]).includes(value)
-  );
+  return typeof value === "string" && (CODE_LANGS as readonly string[]).includes(value);
 }
 
 function emit(): void {

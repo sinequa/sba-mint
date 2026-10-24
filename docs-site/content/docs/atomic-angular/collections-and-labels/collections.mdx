@@ -4,7 +4,7 @@ description: A paginated list of the user's saved collections (baskets), with an
 icon: Inbox
 ---
 
-A **collection** (the API calls it a *basket*) is a user-managed group of documents, persisted server-side
+A **collection** (the API calls it a _basket_) is a user-managed group of documents, persisted server-side
 through `UserSettingsStore`. `<collections>` renders the current user's collections as a list; the
 `AddToCollection` and `DeleteCollection` callables handle adding articles to one and removing one entirely.
 
@@ -94,6 +94,12 @@ export class AddButtonComponent {
 The dialog shows a checkbox per collection, checked (or indeterminate, for several articles) if the article is
 already in it — ticking one toggles membership immediately, no separate "confirm" step; a "Create collection"
 screen at the bottom lets the user start a brand-new one already containing the article(s).
+
+## Keyboard
+
+Same list, same keys as [recent searches](../bookmarks-and-searches/recent-searches.mdx#keyboard): `↑` / `↓` to move, `Enter` to open, `Delete` to remove
+(`Backspace` too on a Mac). While the keyboard focus is in the list, the focused row and the footer say so — a
+mouse click never shows it.
 
 ## Options
 
