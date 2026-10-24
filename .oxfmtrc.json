@@ -19,6 +19,7 @@
   "experimentalSortPackageJson": false,
   "ignorePatterns": [
     "src/assets/vendors/**/*",
+    "tools/sinequa-docs-mcp.mjs",
     "*.html",
     "**/package-lock.json",
     "docs/**/*",

@@ -260,6 +260,11 @@ There are **no tests** (no `*.spec.ts`), and `ng lint` cannot run (its builder w
 Everything above applies to an agent; in addition:
 
 - Read `CLAUDE.md` first. It is loaded automatically by Claude Code, and it is intentionally short.
+- `.mcp.json` declares the `sinequa-docs` MCP server (Claude Code offers it on opening the project): full-text
+  search and reading of the published atomic, atomic-angular and galactik documentation — `docs_search`,
+  `docs_read`, `docs_index`. No authentication, no Sinequa backend; it runs `tools/sinequa-docs-mcp.mjs` with
+  Node. That file is a generated bundle of the `sinequa-docs-mcp` project: never edit it, replace it with a new
+  `npm run bundle` output.
 - Create changesets **by hand** (`npm run changeset` is interactive). Format in `CONTRIBUTING-changesets.md`.
 - Use `git commit -F <file>` for multi-line messages on Windows PowerShell (here-strings break).
 - Do not commit on `release/11.15.0` directly; work on a branch and open an MR.
