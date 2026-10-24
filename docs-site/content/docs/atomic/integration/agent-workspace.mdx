@@ -1,22 +1,22 @@
 ---
-title: Document upload
-description: Containers of user-uploaded documents — their roles, their locks, and the delete call that reports per-id results.
+title: Agent Workspace
+description: Workspaces of user-uploaded documents — their roles, their locks, and the delete call that reports per-id results.
 icon: FolderUp
 ---
 
-A **container** is a collection of documents a user uploaded, which the platform then indexes so they turn up in
-search. The library covers managing containers and listing their contents; the upload itself is not part of these
+A **workspace** is a collection of documents a user uploaded, which the platform then indexes so they turn up in
+search. The library covers managing workspaces and listing their contents; the upload itself is not part of these
 endpoints.
 
-<Callout title="Concept — a container">
+<Callout title="Concept — a workspace">
 A named collection with an owner, readers, and a document count. It is a unit of *sharing*: rights are held on
-the container, not on each file. `currentUserRole` tells you what the signed-in user may do with the one you are
+the workspace, not on each file. `currentUserRole` tells you what the signed-in user may do with the one you are
 looking at.
 </Callout>
 
 ## Roles decide what you may render
 
-`ContainerRole` is `"creator" | "owner" | "reader"`, and it comes back on every container as
+`WorkspaceRole` is `"creator" | "owner" | "reader"`, and it comes back on every workspace as
 `currentUserRole` — so an interface never has to guess:
 
 | Role | May |
@@ -27,13 +27,13 @@ looking at.
 
 ## Listing and creating
 
-<CodeSample id="containers-manage" title="List containers, create one, list its documents">
+<CodeSample id="workspaces-manage" title="List workspaces, create one, list its documents">
 
 <Lang value="js">
 
-```ts title="src/containers.ts"
+```ts title="src/workspaces.ts"
 import { createAtomicClient } from "@sinequa/atomic";
-import type { Container } from "@sinequa/atomic";
+import type { Workspace } from "@sinequa/atomic";
 
 const client = createAtomicClient({
   app: "<your-app>",
@@ -45,15 +45,15 @@ await client.auth.login();
 
 /** Paginated, so show the total rather than implying the page is everything. */
 export async function list(page = 1) {
-  const response = await client.api.containers.list({ page, pageSize: 20 });
+  const response = await client.api.workspaces.list({ page, pageSize: 20 });
 
-  console.log(`${response.containers.length} of ${response.total}`);
+  console.log(`${response.workspaces.length} of ${response.total}`);
   return response;
 }
 
 /** Owners and readers are principal ids — see Finding principals. */
 export function create(name: string, owners: string[], readers: string[]) {
-  return client.api.containers.create({
+  return client.api.workspaces.create({
     name,
     description: "",
     owners,
@@ -62,14 +62,14 @@ export function create(name: string, owners: string[], readers: string[]) {
   });
 }
 
-export async function documentsOf(container: Container) {
-  const response = await client.api.containers.listDocuments(container.id, {
+export async function documentsOf(workspace: Workspace) {
+  const response = await client.api.workspaces.listDocuments(workspace.id, {
     page: 1,
     pageSize: 50,
   });
 
   for (const document of response.documents) {
-    // Note what a container document does NOT carry: no size, no source, no
+    // Note what a workspace document does NOT carry: no size, no source, no
     // uploader. Only what the API returns is available.
     console.log(document.name, document.createdAt);
   }
@@ -78,8 +78,8 @@ export async function documentsOf(container: Container) {
 }
 
 /** Render controls from the role the server reported, not from a guess. */
-export function mayEdit(container: Container) {
-  return container.currentUserRole === "creator" || container.currentUserRole === "owner";
+export function mayEdit(workspace: Workspace) {
+  return workspace.currentUserRole === "creator" || workspace.currentUserRole === "owner";
 }
 ```
 
@@ -87,31 +87,31 @@ export function mayEdit(container: Container) {
 
 <Lang value="angular">
 
-```ts title="src/app/containers.service.ts"
+```ts title="src/app/workspaces.service.ts"
 import { Injectable, inject, resource, signal } from "@angular/core";
-import type { Container } from "@sinequa/atomic";
+import type { Workspace } from "@sinequa/atomic";
 import { SINEQUA } from "./sinequa";
 
 @Injectable({ providedIn: "root" })
-export class ContainersService {
+export class WorkspacesService {
   private readonly client = inject(SINEQUA);
 
   readonly page = signal(1);
 
   /** Paginated: show the total rather than implying the page is everything. */
-  readonly containers = resource({
+  readonly workspaces = resource({
     params: () => ({ page: this.page() }),
-    loader: ({ params }) => this.client.api.containers.list({ page: params.page, pageSize: 20 }),
+    loader: ({ params }) => this.client.api.workspaces.list({ page: params.page, pageSize: 20 }),
   });
 
   /** Owners and readers are principal ids — see Finding principals. */
   create(name: string, owners: string[], readers: string[]) {
-    return this.client.api.containers.create({ name, description: "", owners, readers, tags: [] });
+    return this.client.api.workspaces.create({ name, description: "", owners, readers, tags: [] });
   }
 
   /** Render controls from the role the server reported, not from a guess. */
-  mayEdit(container: Container) {
-    return container.currentUserRole === "creator" || container.currentUserRole === "owner";
+  mayEdit(workspace: Workspace) {
+    return workspace.currentUserRole === "creator" || workspace.currentUserRole === "owner";
   }
 }
 ```
@@ -120,24 +120,24 @@ export class ContainersService {
 
 <Lang value="react">
 
-```ts title="src/useContainers.ts"
-import type { Container, ContainerListResponse } from "@sinequa/atomic";
+```ts title="src/useWorkspaces.ts"
+import type { Workspace, WorkspaceListResponse } from "@sinequa/atomic";
 import { useCallback, useEffect, useState } from "react";
 import { ready, sinequa } from "./sinequa";
 
 /** Render controls from the role the server reported, not from a guess. */
-export function mayEdit(container: Container) {
-  return container.currentUserRole === "creator" || container.currentUserRole === "owner";
+export function mayEdit(workspace: Workspace) {
+  return workspace.currentUserRole === "creator" || workspace.currentUserRole === "owner";
 }
 
-export function useContainers(page = 1) {
-  const [response, setResponse] = useState<ContainerListResponse>();
+export function useWorkspaces(page = 1) {
+  const [response, setResponse] = useState<WorkspaceListResponse>();
 
   useEffect(() => {
     let active = true;
     ready
       // Paginated: show the total rather than implying the page is everything.
-      .then(() => sinequa.api.containers.list({ page, pageSize: 20 }))
+      .then(() => sinequa.api.workspaces.list({ page, pageSize: 20 }))
       .then((next) => active && setResponse(next));
     return () => {
       active = false;
@@ -147,7 +147,7 @@ export function useContainers(page = 1) {
   /** Owners and readers are principal ids — see Finding principals. */
   const create = useCallback(
     (name: string, owners: string[], readers: string[]) =>
-      sinequa.api.containers.create({ name, description: "", owners, readers, tags: [] }),
+      sinequa.api.workspaces.create({ name, description: "", owners, readers, tags: [] }),
     [],
   );
 
@@ -164,33 +164,33 @@ identifiers.
 
 ## Deleting is bulk-only, and reports per id
 
-There is no single-container route. `deleteContainers` takes an array and answers with what succeeded and what
+There is no single-workspace route. `deleteWorkspaces` takes an array and answers with what succeeded and what
 did not:
 
 ```ts title="partial success is the normal case" partial
-const { succeeded, failed } = await client.api.containers.delete([a.id, b.id]);
+const { succeeded, failed } = await client.api.workspaces.delete([a.id, b.id]);
 
-for (const { containerId, error } of failed) {
-  console.error(`${containerId} was not deleted: ${error}`);
+for (const { workspaceId, error } of failed) {
+  console.error(`${workspaceId} was not deleted: ${error}`);
 }
 ```
 
-So deleting three containers can leave one behind, and the promise still resolves. Report the failures rather
+So deleting three workspaces can leave one behind, and the promise still resolves. Report the failures rather
 than assuming the operation was atomic.
 
 ## Locks during indexing
 
-An upload or an indexing job holds the container. While it does, `updateContainer` and
-`deleteContainerDocuments` throw an `ApiError` with **`status === 409`**:
+An upload or an indexing job holds the workspace. While it does, `updateWorkspace` and
+`deleteWorkspaceDocuments` throw an `ApiError` with **`status === 409`**:
 
 ```ts title="a lock is a temporary state, not an error to surface raw" partial
 import { ApiError } from "@sinequa/atomic";
 
 try {
-  await client.api.containers.update(container.id, { name });
+  await client.api.workspaces.update(workspace.id, { name });
 } catch (error) {
   if (error instanceof ApiError && error.status === 409) {
-    notify("This container is being indexed. Try again in a moment.");
+    notify("This workspace is being indexed. Try again in a moment.");
   } else {
     throw error;
   }
@@ -203,7 +203,7 @@ try {
 
 <Accordion title="Treating a 409 as a failure">
 
-It means "busy", not "wrong". The request is fine and will succeed once the indexing job releases the container.
+It means "busy", not "wrong". The request is fine and will succeed once the indexing job releases the workspace.
 Surfacing the raw error makes users retry blindly; saying "being indexed" makes them wait.
 
 </Accordion>
@@ -217,16 +217,16 @@ both arrays — a resolved promise does not mean everything was deleted.
 
 <Accordion title="Sending a partial owners list to update">
 
-`updateContainer` **replaces** `owners` and `readers` wholesale; there is no delta. Sending one new owner
+`updateWorkspace` **replaces** `owners` and `readers` wholesale; there is no delta. Sending one new owner
 removes every other one.
 
-Read the container, add to its list, send the whole thing.
+Read the workspace, add to its list, send the whole thing.
 
 </Accordion>
 
 <Accordion title="Expecting file metadata that is not there">
 
-A container document carries `id`, `name`, `containerId` and `createdAt`. No size, no source, no uploader — the
+A workspace document carries `id`, `name`, `workspaceId` and `createdAt`. No size, no source, no uploader — the
 API does not return them, and the types say so honestly rather than declaring optional fields that are always
 absent.
 
@@ -234,15 +234,15 @@ absent.
 
 <Accordion title="Rendering edit controls for a reader">
 
-`currentUserRole` is on every container precisely so you do not have to infer rights from the owner list. A
+`currentUserRole` is on every workspace precisely so you do not have to infer rights from the owner list. A
 reader shown an edit button gets a failed request they cannot act on.
 
 </Accordion>
 
-<Accordion title="Twenty containers of two hundred, and a user certain theirs is gone">
+<Accordion title="Twenty workspaces of two hundred, and a user certain theirs is gone">
 
 Both list calls are paginated and report `total`. An interface showing the first twenty of two hundred without
-saying so leads users to believe their container is missing.
+saying so leads users to believe their workspace is missing.
 
 </Accordion>
 
@@ -252,7 +252,7 @@ saying so leads users to believe their container is missing.
 
 <Cards>
   <Card title="Finding principals" href="../users/security-principals.mdx">
-    Picking the owners and readers a container needs.
+    Picking the owners and readers a workspace needs.
   </Card>
   <Card title="Errors" href="../core/errors.mdx">
     `ApiError` and its status, which the 409 arrives as.

@@ -12,13 +12,7 @@ import { type CodeLang, useCodeLang } from "./lang-context";
  * still wrap each example in `<Lang value="angular">` — adding a second language
  * later costs one array entry rather than a rewrite of every page.
  */
-export function Lang({
-  value,
-  children,
-}: {
-  value: CodeLang;
-  children: ReactNode;
-}) {
+export function Lang({ value, children }: { value: CodeLang; children: ReactNode }) {
   const active = useCodeLang();
   const isActive = value === active;
 
@@ -29,8 +23,7 @@ export function Lang({
       // the accessibility tree, the class survives a host stylesheet that resets
       // [hidden] to a display value of its own.
       hidden={!isActive}
-      className={isActive ? undefined : "hidden"}
-    >
+      className={isActive ? undefined : "hidden"}>
       {children}
     </div>
   );

@@ -46,8 +46,25 @@ export class SampleComponent {
 
 </CodeSample>
 
-The toolbar is invisible (`opacity-0`, translated off-screen) whenever `SelectionStore.multiSelectCount()` is
-zero — there is no `hidden`/`shown` input to manage yourself.
+The toolbar is invisible (`opacity-0`, translated off-screen) **and `inert`** whenever
+`SelectionStore.multiSelectCount()` is zero — there is no `hidden`/`shown` input to manage yourself. `inert`
+is what keeps its buttons out of the tab order while it cannot be seen.
+
+## Keyboard and screen readers
+
+The bar is a `role="toolbar"` named by the `multiSelectionToolbar.label` key. Because it is `inert` while
+empty, the lib cannot announce anything *from inside it*: a separate `role="status"` region renders the
+selection count ("3 items selected") and nothing when the selection is empty.
+
+Reaching the bar is the application's job, since the lib cannot know how a page lays out its zones. Use the
+`hint` input to tell screen reader users how, on the **first** selection only:
+
+```html
+<multi-selection-toolbar [hint]="'searchZones.selectionHint' | transloco" (cleared)="focusResults()" />
+```
+
+`Escape` inside the bar clears the selection. The bar then becomes `inert` and drops the focus, so the
+`cleared` output is where the page puts it back (for example on the results).
 
 ## How it works
 
@@ -73,6 +90,8 @@ it.
   type={{
     class: { type: "string", default: '""', description: "Additional CSS classes merged into the computed variant classes." },
     variant: { type: '"dark" | "light" | "glassy"', default: '"dark"', description: "Visual style of the bar." },
+    hint: { type: "string", description: "Appended to the screen reader announcement on the first selection only (e.g. how to reach the bar). Omitted by default: the lib assumes no shortcut." },
+    cleared: { type: "OutputEmitterRef<void>", description: "Fires when the selection is emptied from the bar (the count button or Escape). Restore the focus here — the bar goes inert." },
     updatedCollections: { type: "OutputEmitterRef<void>", description: "Fires once AddToCollection resolves with an actual add or remove (not on a plain dismiss)." },
   }}
 />

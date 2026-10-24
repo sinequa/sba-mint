@@ -40,7 +40,7 @@ flowchart TD
     A["aggregations input"] -->|"non-empty"| B["render exactly these, in order"]
     A -->|"empty (default)"| C["AppStore.filters() with position left/both"]
     C --> D["rejectHidden — admin hidden rule"]
-    D --> E["one Aggregation per entry, in a shared ngGrid"]
+    D --> E["one Aggregation per entry"]
     B --> E
 ```
 
@@ -48,9 +48,10 @@ Passing an explicit `aggregations` list **bypasses** the JSON `position`/`hidden
 listed aggregations render as-is, in the given order, provided they exist in the store. Resolution tries each
 entry as a `name` first (the canonical identifier), then falls back to a `column` match.
 
-Facet headers share one keyboard grid (`ngGrid`): `ArrowUp`/`ArrowDown` jump straight from one facet's
-`<summary>` to the next, rather than tabbing through every header's own controls (collapse toggle, clear,
-apply, select-all) in between.
+Each facet is a native `<details>`/`<summary>`. The `<summary>` row is **not** a keyboard stop (`tabindex="-1"`):
+`Tab` goes straight to the header's own buttons — select-all, clear, apply, and the chevron that collapses
+the facet — and on to the facet's content. The chevron button is the keyboard way to collapse a facet, and it
+exposes `aria-expanded`; clicking the row with a pointer still toggles it.
 
 ## Recipes
 
@@ -143,12 +144,12 @@ the current query's result — `[aggregations]` filters an existing list, it doe
 
 </Accordion>
 
-<Accordion title="Arrow keys move focus inside an open facet's content instead of to the next header">
+<Accordion title="Tab skips the facet's header row and the arrow keys don't jump between facets">
 
-Expected only while focus is genuinely inside the facet's expanded content (its list, its search box). Arrow
-keys jump between **facet headers** — once focus moves into a facet's own interactive content (a listbox, a
-tree, a radio group), that content's own keyboard handling takes over, by design; the ambient grid stops
-propagating past that boundary.
+By design. The `<summary>` row has `tabindex="-1"`, so it never takes the keyboard focus, and facet headers
+are not wired into a grid: the arrow keys belong to the facet's own content (a listbox, a tree, a radio
+group). Reach a facet's header actions with `Tab`, and collapse it with the chevron button — a facet that is
+not `collapsible` has no chevron because there is nothing to toggle.
 
 </Accordion>
 

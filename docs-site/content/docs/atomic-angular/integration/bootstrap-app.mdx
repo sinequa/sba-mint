@@ -46,7 +46,7 @@ flowchart TD
 
 Resolving `backendUrl` and the authentication mode **before** signing in is what removes a long-standing
 bootstrap race: every store or service that derives its API URL from the client's configuration is only
-constructed *after* that resolution, so none of them can capture an unresolved backend URL. `bootstrapApp` also
+constructed _after_ that resolution, so none of them can capture an unresolved backend URL. `bootstrapApp` also
 wires the client's `recoverFromUnauthorized` hook to `signIn()`, so a `401` on any of the client's own requests
 re-authenticates and replays the request once — the same recovery the HTTP interceptors provide for requests
 the client never sees (see [Cross-cutting interceptors](./interceptors.mdx)).

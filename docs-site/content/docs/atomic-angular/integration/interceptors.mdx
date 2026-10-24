@@ -62,7 +62,9 @@ flowchart TD
 Same recovery as the client's own `recoverFromUnauthorized` hook (see [Bootstrap the
 application](./bootstrap-app.mdx)), on the `HttpClient` channel: on a `401`, call `signIn()`, and retry the
 original request **once** — only if `signIn()` reports the user is authenticated. A `403` is propagated as a
-permanent auth failure, never retried.
+permanent auth failure, never retried. When a `401` still reaches the caller — `signIn()` could not authenticate, or
+the retry was rejected again — the interceptor tells [`provideSessionExpiry()`](./session-expiry.mdx), which raises its
+"session expired" toast for this channel too.
 
 ### `auditInterceptorFn` — audit metadata
 

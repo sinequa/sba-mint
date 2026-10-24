@@ -1,12 +1,13 @@
 # Documentation site
 
-Fumadocs on React Router, built as a fully static SPA. It serves three modules from one
-version at the root of the site — Mint, Atomic and Atomic for Angular.
+Fumadocs on React Router, built as a fully static SPA. It serves four modules from one
+version at the root of the site — Mint, Atomic, Atomic for Angular and Galactik.
 
 ```
 npm ci                 # never npm install: this folder has its own lockfile
-npm run dev            # dev server, syncs content first
+npm run dev            # dev server, syncs Mint's content first
 npm run build          # sync -> build -> postbuild, into build/client
+npm run sync:libs      # refresh the libraries' docs from GitLab, then commit the result
 npm start              # serve build/client locally
 npm run types:check
 ```
@@ -15,23 +16,38 @@ npm run types:check
 
 | Module | Source of truth | In this folder |
 |---|---|---|
-| Mint | `../docs/` — in this repository | `content/docs/` (gitignored) |
-| Atomic | `../../atomic/docs/` | `content/docs/atomic/` (committed) |
-| Atomic for Angular | `../../atomic-angular/projects/atomic-angular/docs/` | `content/docs/atomic-angular/` (committed) |
+| Mint | `../docs/` — in this repository | `content/docs/(mint)/` (gitignored) |
+| Atomic | `sba-atomic-js` on GitLab, `docs/content/` | `content/docs/atomic/` (committed) |
+| Atomic for Angular | `sba-atomic-angular` on GitLab, `projects/atomic-angular/docs/content/` | `content/docs/atomic-angular/` (committed) |
+| Galactik | `sba-atomic-angular` on GitLab, `projects/galactik/docs/content/` | `content/docs/galactik/` (committed) |
 
-`scripts/sync-docs.mjs` fills `content/docs/` from those three. It runs automatically before
-`dev` and `build`.
+The libraries' MDX components (`docs/components/`) are copied alongside, into
+`app/components/docs/<library>/` (committed).
+
+`scripts/sync-docs.mjs` fills `content/docs/` from those sources.
 
 **Edit the source, never `content/docs/`.** The sync overwrites it.
 
 Why the two regimes. Mint's source is in this repository, so committing the copy as well
-would put the same text twice in git, so the copy is ignored. The libraries live in other repositories, which a CI runner does not clone, so
-their copies are committed and the sync keeps them when it cannot find the sources. Every
-`meta.json` is committed, beside whichever copy git tracks: Mint's under `../docs/`, the
-libraries' here.
+would put the same text twice in git, so the copy is ignored. The libraries live in other
+repositories, so their copies are committed: the site builds offline, from this repository
+alone. Every `meta.json` is committed, beside whichever copy git tracks: Mint's under
+`../docs/`, the libraries' here.
 
-Refreshing the libraries' documentation therefore means running `npm run sync` on a machine
-that has all three repositories side by side, and committing the result.
+Hence two modes:
+
+- `npm run sync` — Mint only. Runs automatically before `dev` and `build`; the libraries'
+  committed copies are used as they are.
+- `npm run sync:libs` (`npm run docs:sync:libs` from the repository root) — also fetches the
+  libraries from the **`develop` branch** of their GitLab repositories (atomic-angular's also
+  carries galactik). It needs git access to GitLab (your usual credentials; the clone is
+  shallow and sparse). Commit the result, quoting the commits the log prints
+  (`sba-atomic-js@develop (<sha>)`). A refused access fails before any copy is touched.
+
+To preview a library's documentation that is not released yet, point the sync at a local clone
+instead of GitLab: `DOCS_ATOMIC_DIR=../../atomic` and/or
+`DOCS_ATOMIC_ANGULAR_DIR=../../atomic-angular` (repository roots), with `sync:libs`. The log
+flags the local source; do not commit that output.
 
 ## Writing a page
 

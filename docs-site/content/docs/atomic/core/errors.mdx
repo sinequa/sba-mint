@@ -73,13 +73,14 @@ SharePoint transport where the response is synthetic.
 
 ## Reacting without wrapping every call
 
-Two events fire before the error is thrown, so an application can surface failures in one place instead of at
+Three events fire before the error is thrown, so an application can surface failures in one place instead of at
 every call site:
 
 | Event | Fires for | Payload |
 |---|---|---|
 | `requestFailed` | **Any** failed request, 401 included | `{ endpoint, status, error }` |
 | `unauthorized` | The 401 in particular | `{ endpoint, error }` |
+| `sessionLost` | A 401 that reached the caller — not one the recovery repaired ([Handling a 401](../auth/handling-401.mdx)) | `{ endpoint, error, reason }` |
 
 <CodeSample id="errors-events" title="One place to report failures">
 

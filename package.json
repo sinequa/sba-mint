@@ -19,6 +19,7 @@
     "docs:serve": "cd docs-site && npm start",
     "docs:start": "npm run start:docs",
     "docs:sync": "cd docs-site && npm run sync",
+    "docs:sync:libs": "cd docs-site && npm run sync:libs",
     "fmt": "oxfmt",
     "fmt:check": "oxfmt --check",
     "lint": "oxlint",

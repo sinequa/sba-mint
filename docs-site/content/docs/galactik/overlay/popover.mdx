@@ -139,6 +139,41 @@ export class SampleComponent {}
 
 </CodeSample>
 
+### Hiding the popover when its trigger scrolls away
+
+A popover lives in the browser's top layer, so no ancestor clips it: when its trigger scrolls out of the list or
+container it sits in, the popover keeps floating over nothing. `[hideWhenTriggerHidden]="true"` hides it
+(`visibility: hidden`, it stays open) while the trigger is out of sight, and shows it again when the trigger comes back.
+
+<CodeSample id="popover-hide-when-trigger-hidden" title="A popover that follows its trigger out of sight">
+
+<Lang value="angular">
+
+```ts title="sample.component.ts"
+import { Component } from "@angular/core";
+import { DropdownDirective } from "@sinequa/galactik";
+
+@Component({
+  selector: "sample-component",
+  imports: [DropdownDirective],
+  template: `
+    <div class="h-48 overflow-auto">
+      <button popovertarget="row-actions">Row actions</button>
+      <div class="h-96"></div>
+    </div>
+
+    <div popover id="row-actions" [hideWhenTriggerHidden]="true" class="w-56 p-3">
+      <p>Hidden while the button is scrolled out of the box.</p>
+    </div>
+  `,
+})
+export class SampleComponent {}
+```
+
+</Lang>
+
+</CodeSample>
+
 ### Programmatic control and reactive state
 
 Grab the directive instance with `exportAs="popover"` (or `"dropdown"`) to drive it imperatively, and read
@@ -195,6 +230,11 @@ export class SampleComponent {}
       type: "boolean",
       default: "false",
       description: "Forces the popover to stay at the exact placement, disabling the flip()/shift() middleware.",
+    },
+    hideWhenTriggerHidden: {
+      type: "boolean",
+      default: "false",
+      description: "Hides the popover (visibility: hidden, still open) while its trigger is scrolled out of sight.",
     },
   }}
 />

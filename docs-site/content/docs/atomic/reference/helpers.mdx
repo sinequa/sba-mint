@@ -56,6 +56,7 @@ task, and every one of them either points at the guide that uses it or says why 
 |---|---|---|
 | `sysLang(text, locale)` | One language out of an `all[fr]tous[de]alle` string | Server labels are multilingual; this is how you read them |
 | `translateAggregationToDateOptions(agg)` | `DateFilter[]` | Turns a date facet into relative-date choices |
+| `getDateMask(value)` / `getMaskedDateBounds(value, mask)` | `"YYYY" \| "YYYY-MM" \| undefined` / `{ from, to }` | A masked date value (`2016`, `2016-03`) and the real period it stands for: first day, and first day of the next period (exclusive). `translateAggregationToDateOptions` uses them to filter a masked item on `>= from AND < to`, and returns its `mask` — put it in `query.aggregation_overrides[<aggregation name>]` |
 | `getRelativeDate(offset)` | `RelativeDate` | The unit is always `"day"` — the parameter suggesting otherwise is ignored |
 
 [Localisation](../integration/localization.mdx)

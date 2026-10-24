@@ -366,7 +366,8 @@ Calling a callable several times in a row mounts independent, concurrently open 
 replacing the previous one. `injectCallRef()` exposes `index()`/`stackSize()` for position-aware UI, and
 `ended()` for driving an exit-animation state while teardown is pending. `call(props, options)` also accepts
 an explicit `injector` — useful when `provideCallable()` was not registered, or from a lazily-loaded
-subtree — and an `unmountDelay` that leaves time for a CSS exit transition before the component is destroyed.
+subtree — an `unmountDelay` that leaves time for a CSS exit transition before the component is destroyed, and a
+`container` that changes where the dialog is mounted ([next recipe](#open-a-dialog-from-inside-a-native-popover--container)).
 
 <CodeSample id="dialog-stacked" title="A stacked, dismissible notice">
 
@@ -444,6 +445,73 @@ export class DialogCloseButtonDirective {
 </Lang>
 
 </CodeSample>
+
+### Open a dialog from inside a native popover — `container`
+
+A callable dialog is mounted in `document.body`. That is a problem when the caller lives in a native
+`popover="auto"` (the `[popover]` directive, a filter panel, a dropdown): `showModal()` hides every auto popover
+that is **not an ancestor of the dialog**, so the popover closes the instant the dialog opens — and whatever
+the popover rendered is destroyed with it, the dialog included.
+
+Pass the popover element as `container`: the dialog is then a DOM descendant of the popover, the browser keeps
+the popover open behind the modal, and the dialog still renders in the top layer above it.
+
+```mermaid
+sequenceDiagram
+    participant Facet as Component in the popover
+    participant Service as DialogService
+    participant Popover as popover="auto"
+    Facet->>Service: Confirm.call(props, container = popover)
+    Service->>Popover: appendChild(dialog host)
+    Service->>Popover: dialog.showModal()
+    Note over Popover: dialog is a descendant, so the popover stays open
+    Popover-->>Facet: call resolves, popover still open
+```
+
+<CodeSample id="dialog-in-popover" title="A dialog opened from a popover, without closing it">
+
+<Lang value="angular">
+
+```ts title="sample.component.ts"
+import { Component, ElementRef, inject } from "@angular/core";
+import { ButtonComponent } from "@sinequa/galactik";
+import { Confirm } from "./confirm-dialog";
+
+@Component({
+  selector: "sample-component",
+  imports: [ButtonComponent],
+  template: `
+    <button variant="secondary" size="md" popovertarget="actions-popover">Actions</button>
+    <div popover id="actions-popover" class="p-3">
+      <button variant="primary" size="md" (click)="remove()">Delete item…</button>
+    </div>
+  `,
+})
+export class SampleComponent {
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
+
+  protected async remove() {
+    const confirmed = await Confirm.call(
+      { message: "Delete this item?" },
+      // The nearest popover, if any: undefined falls back to document.body.
+      { container: this.host.nativeElement.closest<HTMLElement>("[popover]") ?? undefined },
+    );
+    if (confirmed) console.log("deleted");
+  }
+}
+```
+
+</Lang>
+
+</CodeSample>
+
+`closest("[popover]")` keeps the component reusable: inside a popover it mounts there, anywhere else it falls
+back to `document.body`. `ConfirmDialog` is the one from the [minimal example](#minimal-example) — nothing in
+the dialog itself changes.
+
+Mounting in the popover has one side effect to know: the dialog inherits whatever the popover's ancestors
+do with events. A popover that stops `click`/`keydown` propagation (to isolate itself from a toolbar, say) also
+isolates the dialog from those ancestors.
 
 ## Options
 
@@ -562,6 +630,43 @@ it. Nothing acts on that class unless your application defines the rule.
 ```
 
 Add the equivalent for the manual backdrop `<div>` too, if you stack `[dialog]` attribute hosts.
+
+</Accordion>
+
+<Accordion title="The popover closes as soon as the dialog opens">
+
+`showModal()` closes every native `popover="auto"` that is not an **ancestor** of the dialog. A callable dialog
+is mounted in `document.body`, so it is never one: opening it from inside a popover hides that popover — and
+destroys whatever it rendered, the caller and the dialog with it. The symptom is a dialog that flashes and
+disappears, or never seems to open.
+
+Pass the popover as the call's `container` — see
+[Open a dialog from inside a native popover](#open-a-dialog-from-inside-a-native-popover--container). A
+popover with `popover="manual"` is not affected, but then it no longer closes on outside click or `Escape`.
+
+</Accordion>
+
+<Accordion title="The code after `await Callable.call()` runs on a destroyed component">
+
+A callable dialog outlives the component that opened it: if that component is destroyed while the dialog is
+open, the promise stays pending, and whatever eventually ends the call resumes your code on a component that no
+longer exists.
+
+Pass the caller's `DestroyRef` in the call options. When it is destroyed, the call ends and the promise
+resolves with `undefined` (the instance is torn down), so you can bail out:
+
+```ts title="saved-chats.component.ts" partial
+const destroyRef = inject(DestroyRef);
+
+async rename(): Promise<void> {
+  const name = await RenameDialog.call({ current: this.name() }, { destroyRef });
+  if (name === undefined) return; // dismissed, or this component was destroyed
+  this.save(name);
+}
+```
+
+The registration is dropped as soon as the call ends normally. A result type that already uses `undefined`
+for "dismissed" needs no extra handling.
 
 </Accordion>
 

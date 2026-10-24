@@ -6,6 +6,7 @@
   "type": "module",
   "scripts": {
     "sync": "node scripts/sync-docs.mjs",
+    "sync:libs": "node scripts/sync-docs.mjs --libs",
     "predev": "npm run sync",
     "dev": "react-router dev",
     "prebuild": "npm run sync",

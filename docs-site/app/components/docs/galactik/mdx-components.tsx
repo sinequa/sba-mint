@@ -42,7 +42,7 @@ export const galactikDocsComponents = {
   Steps,
   Tab,
   Tabs,
-  TypeTable,
+  TypeTable
 };
 
 /**
@@ -55,14 +55,9 @@ export const galactikDocsComponents = {
  * @param page - Source path of the page being rendered: `overlay/dialog.mdx`.
  * @param pages - Every page's source path and URL, from the host's loader.
  */
-export function createGalactikDocsComponents(
-  page: string,
-  pages: readonly PageRef[],
-) {
+export function createGalactikDocsComponents(page: string, pages: readonly PageRef[]) {
   return {
     ...galactikDocsComponents,
-    Card: ({ href, ...rest }: ComponentProps<typeof Card>) => (
-      <Card {...rest} href={href ? resolveHref(href, page, pages) : href} />
-    ),
+    Card: ({ href, ...rest }: ComponentProps<typeof Card>) => <Card {...rest} href={href ? resolveHref(href, page, pages) : href} />
   };
 }

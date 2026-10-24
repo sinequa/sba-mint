@@ -34,11 +34,42 @@ export class SampleComponent {
 
 </CodeSample>
 
-## Accessible name
+## Label
 
-A switch projects no content, so its inner input has no name unless you give it one. Both inputs below are
-applied to the `<input role="switch">`. Do not wrap the switch in a `<label>`: it already renders its own, and
-nested labels are invalid.
+Project the label as the content of the switch. It renders to the right of the switch, inside the switch's own
+`<label>`: it names the switch and a click on the text toggles it, as with `Checkbox`. The content can be
+text, optionally with a decorative icon (`aria-hidden`).
+
+<CodeSample id="switch-label" title="A switch labelled by its projected content">
+
+<Lang value="angular">
+
+```ts title="sample.component.ts"
+import { Component, signal } from "@angular/core";
+import { SwitchComponent } from "@sinequa/galactik";
+
+@Component({
+  selector: "sample-component",
+  imports: [SwitchComponent],
+  template: `<switch [(checked)]="debug">Debug mode</switch>`,
+})
+export class SampleComponent {
+  debug = signal(false);
+}
+```
+
+</Lang>
+
+</CodeSample>
+
+## Accessible name without a label
+
+When the label cannot be projected, name the inner `<input role="switch">` with one of the two inputs below.
+Do not wrap the switch in a `<label>`: it already renders its own, and nested labels are invalid.
+
+- `aria-label`: a text, for a switch with no visible label.
+- `aria-labelledby`: the id of a visible element elsewhere, for a label that must not toggle the switch
+  (for example the header of an expandable card). It takes precedence over `aria-label` and over the projected content.
 
 <CodeSample id="switch-accessible-name" title="Naming a switch from a text or from a visible label">
 
@@ -75,8 +106,10 @@ export class SampleComponent {
     "aria-label": { type: "string | undefined", description: "Accessible name of the inner input." },
     "aria-labelledby": { type: "string | undefined", description: "Id of the element that names the inner input; takes precedence over aria-label." },
     checked: { type: "boolean", default: "false", description: "Two-way bindable on/off state." },
-    size: { type: '"small" | "xsmall"', default: '"small"', description: '"xs" is also accepted, identical to "xsmall".' },
+    size: { type: '"small" | "xsmall" | "xs"', default: '"small"', description: '"xs" is identical to "xsmall".' },
     disabled: { type: "boolean", default: "false", description: "Disables the control; usable as a bare attribute." },
+    compact: { type: "boolean", default: "false", description: "Drops the 44×44 touch target: the hitbox shrinks to the track. For a switch inside a row that is already the touch target." },
+    presentational: { type: "boolean", default: "false", description: "Decorative state indicator inside a parent control: not focusable, hidden from assistive technology, implies compact." },
   }}
 />
 
@@ -88,7 +121,8 @@ export class SampleComponent {
 
 Unlike `Checkbox`, `Switch` does not stop click propagation on its host — a `<switch>` nested inside another
 clickable row will also fire that row's own click handler. Stop propagation yourself on the row if that is not
-wanted.
+wanted. This includes a click on the projected label, which reaches the row once for the label and once for the
+input it forwards to.
 
 </Accordion>
 

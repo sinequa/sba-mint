@@ -187,7 +187,7 @@ floating on top of whatever sibling content follows it.
 </CodeSample>
 
 `floating`/`inset` collapse differently from the default `sidebar` variant: instead of narrowing to an icon
-rail, the *whole* panel slides off-screen (and is marked `inert` while hidden, so its own header trigger
+rail, the _whole_ panel slides off-screen (and is marked `inert` while hidden, so its own header trigger
 cannot still be reached by keyboard). An app using either variant with collapse therefore needs a **third**
 trigger placed outside the `<Sidebar>`, shown only while `collapsed()` is true.
 
@@ -266,7 +266,7 @@ Fixed in the current component, but worth knowing why it happened: `<aside>` use
 always-active `translateX(0)`. Per the CSS Transforms spec, **any** transform value other than `none` —
 including one that moves nothing — establishes a new containing block for `position: fixed`/`absolute`
 descendants. A `Menu`/`Popover`/`Dialog` projected into `sidebarContent`/`sidebarFooter` is exactly such a
-descendant, and floating-ui still measures the *real* viewport for its placement decisions — so the
+descendant, and floating-ui still measures the _real_ viewport for its placement decisions — so the
 computed placement gets applied against the wrong containing block, commonly looking like it "flipped" to
 the wrong side no matter which `placement` was requested. If you see this with a custom fork or an older
 version, check that the transform resolves to the literal keyword `none` whenever no slide is in progress.

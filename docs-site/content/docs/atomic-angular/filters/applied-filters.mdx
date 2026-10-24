@@ -62,7 +62,7 @@ flowchart TD
 
 Removing a chip never deletes the whole stored entry outright: `rebuildWithout` returns the entry **minus**
 that one value, so the aggregation's other selections survive. A named entry (one carrying the aggregation's
-`name`) is *replaced* through `updateFilter` rather than patched, because `updateFilter` only ever merges —
+`name`) is _replaced_ through `updateFilter` rather than patched, because `updateFilter` only ever merges —
 growing a selection, never shrinking it.
 
 A chip's identity is its **leaf filter**, not its value: a date distribution's two bounds can share one value

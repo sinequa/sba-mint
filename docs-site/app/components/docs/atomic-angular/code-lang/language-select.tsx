@@ -1,18 +1,9 @@
 "use client";
 
 import { buttonVariants } from "fumadocs-ui/components/ui/button";
-import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-} from "fumadocs-ui/components/ui/popover";
+import { Popover, PopoverContent, PopoverTrigger } from "fumadocs-ui/components/ui/popover";
 import { useState } from "react";
-import {
-  CODE_LANG_LABELS,
-  CODE_LANGS,
-  setCodeLang,
-  useCodeLang,
-} from "./lang-context";
+import { CODE_LANG_LABELS, CODE_LANGS, setCodeLang, useCodeLang } from "./lang-context";
 
 // Inlined rather than imported from lucide-react: that package is a dependency of
 // fumadocs-ui, not of this content package, and relying on a transitive dependency
@@ -27,8 +18,7 @@ function ChevronsUpDownIcon() {
       strokeWidth="2"
       strokeLinecap="round"
       strokeLinejoin="round"
-      className="size-3.5 shrink-0 opacity-60"
-    >
+      className="size-3.5 shrink-0 opacity-60">
       <path d="m7 15 5 5 5-5" />
       <path d="m7 9 5-5 5 5" />
     </svg>
@@ -45,8 +35,7 @@ function CheckIcon() {
       strokeWidth="2.5"
       strokeLinecap="round"
       strokeLinejoin="round"
-      className="size-3.5 shrink-0"
-    >
+      className="size-3.5 shrink-0">
       <path d="M20 6 9 17l-5-5" />
     </svg>
   );
@@ -75,16 +64,15 @@ export function LanguageSelect({ label = "Language" }: { label?: string }) {
         className={buttonVariants({
           color: "secondary",
           size: "sm",
-          className: "gap-2 text-xs font-medium",
-        })}
-      >
+          className: "gap-2 text-xs font-medium"
+        })}>
         {CODE_LANG_LABELS[lang]}
         <ChevronsUpDownIcon />
       </PopoverTrigger>
 
       <PopoverContent align="end" className="w-40 p-1">
         <div role="listbox" aria-label={label}>
-          {CODE_LANGS.map((value) => {
+          {CODE_LANGS.map(value => {
             const active = value === lang;
 
             return (
@@ -97,8 +85,7 @@ export function LanguageSelect({ label = "Language" }: { label?: string }) {
                   setCodeLang(value);
                   setOpen(false);
                 }}
-                className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-start text-sm transition-colors hover:bg-fd-accent hover:text-fd-accent-foreground"
-              >
+                className="hover:bg-fd-accent hover:text-fd-accent-foreground flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-start text-sm transition-colors">
                 <span className={active ? undefined : "invisible"}>
                   <CheckIcon />
                 </span>

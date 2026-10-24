@@ -40,6 +40,65 @@ export class SampleComponent {
 
 </CodeSample>
 
+## With suggestions
+
+Without suggestions, `SearchInput` is a native search field. To show a list of suggestions under it, add the static
+`suggestions` attribute and import `SearchInputSuggestionsComponent` instead: its inner `<input>` then carries
+`ngCombobox`, so assistive technology announces a combobox only when there is a popup to go with it. The popup is yours:
+an `ng-template` bound to the combobox the component exposes through `combobox()`.
+
+<CodeSample id="search-input-suggestions" title="A search field with a suggestions list">
+
+<Lang value="angular">
+
+```ts title="sample.component.ts"
+import { ComboboxPopup, ComboboxWidget } from "@angular/aria/combobox";
+import { Listbox, Option } from "@angular/aria/listbox";
+import { Component, computed, signal } from "@angular/core";
+import { SearchInputSuggestionsComponent } from "@sinequa/galactik";
+
+const FRUITS = ["Apple", "Apricot", "Banana", "Cherry"];
+
+@Component({
+  selector: "sample-component",
+  imports: [SearchInputSuggestionsComponent, ComboboxPopup, ComboboxWidget, Listbox, Option],
+  template: `
+    <SearchInput suggestions #si aria-label="Fruit" [(value)]="query" />
+
+    <ng-template ngComboboxPopup [combobox]="si.combobox()">
+      <ul
+        ngComboboxWidget
+        ngListbox
+        #lb="ngListbox"
+        focusMode="activedescendant"
+        selectionMode="explicit"
+        [activeDescendant]="lb.activeDescendant()"
+        (valueChange)="pick($event)">
+        @for (fruit of matches(); track fruit) {
+          <li ngOption [value]="fruit">{{ fruit }}</li>
+        }
+      </ul>
+    </ng-template>
+  `,
+})
+export class SampleComponent {
+  query = signal("");
+  matches = computed(() => FRUITS.filter(fruit => fruit.toLowerCase().includes(this.query().toLowerCase())));
+
+  pick(values: readonly string[]) {
+    const picked = values.at(-1);
+    if (picked) this.query.set(picked);
+  }
+}
+```
+
+</Lang>
+
+</CodeSample>
+
+The `suggestions` attribute is a choice made once, when the field is created: it cannot be bound or toggled afterwards.
+`SearchBar` works the same way (`SearchBarSuggestionsComponent`).
+
 ## Options
 
 <TypeTable
@@ -56,13 +115,13 @@ export class SampleComponent {
 
 <Accordions>
 
-<Accordion title="A test on input.disabled fails although the field is disabled">
+<Accordion title="A test on input.disabled fails on a field with suggestions">
 
-`disabled` is conveyed by ARIA, not by the native property: the inner `<input>` carries the combobox directive, which takes
-over `[disabled]` and exposes `aria-disabled="true"` and `readonly`, while the host is dimmed and ignores the pointer. The
-DOM `disabled` property stays `false`, and the field stays reachable with `Tab`. Assert on
-`input.getAttribute("aria-disabled")` instead. This follows the combobox pattern, which wants a disabled field to remain
-focusable; a native `disabled` would take it out of the tab order.
+Only with the `suggestions` attribute: the inner `<input>` then carries the combobox directive, which takes over
+`[disabled]` and exposes `aria-disabled="true"` and `readonly`, while the host is dimmed and ignores the pointer. The DOM
+`disabled` property stays `false`, and the field stays reachable with `Tab`. Assert on `input.getAttribute("aria-disabled")`
+instead. This follows the combobox pattern, which wants a disabled field to remain focusable. Without `suggestions` the
+field is a native input and `disabled` is the DOM property.
 
 </Accordion>
 
