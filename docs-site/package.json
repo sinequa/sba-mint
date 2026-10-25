@@ -13,6 +13,7 @@
     "build": "react-router build",
     "postbuild": "node scripts/postbuild.mjs",
     "start": "serve ./build/client",
+    "deploy:ghpages": "node scripts/deploy-ghpages.mjs",
     "types:check": "react-router typegen && tsc --noEmit"
   },
   "dependencies": {
