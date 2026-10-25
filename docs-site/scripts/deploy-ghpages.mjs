@@ -10,6 +10,7 @@
 //   npm run deploy:ghpages -- <org>/<repo> --skip-build  # reuse the existing build/client and demo build
 //   npm run deploy:ghpages -- <org>/<repo> --no-demo     # docs only
 //   npm run deploy:ghpages -- <org>/<repo> --demo-repo <path>  # atomic-angular checkout (default ../atomic-angular)
+//   npm run deploy:ghpages -- <org>/<repo> --versions-url <url>  # target of the "Versions" link
 //   npm run deploy:ghpages -- <org>/<repo> --create      # create the repo if missing, enable Pages
 //   node scripts/deploy-ghpages.mjs <org>/<repo> --dry-run  # assemble the site, push nothing
 //                                                            (not via `npm run`: npm swallows --dry-run)
@@ -24,8 +25,10 @@
 // mode and published under <basePath>/demo/. GitHub Pages only serves the ROOT 404.html, which is the
 // docs' "not found" page: it gets a small redirect (deep link → /demo/?p=<path>) that only fires under
 // <basePath>/demo/, and the published demo/index.html restores the URL from it. The sources of the demo
-// are left untouched. `npm run build` already flattens the base path folder and writes .nojekyll and
-// 404.html (see scripts/postbuild.mjs), so the BASE_PATH must be the one used here.
+// are left untouched. The docs build gets VITE_DEMO_URL so that its navigation links to the demo (a
+// --skip-build reuses the previous build, link included or not).
+// `npm run build` already flattens the base path folder and writes .nojekyll and 404.html (see
+// scripts/postbuild.mjs), so the BASE_PATH must be the one used here.
 //
 // Authentication relies on your own git credentials (Windows Credential Manager).
 
@@ -41,6 +44,9 @@ const root = path.resolve(here, "..");
 const outDir = path.join(root, "build", "client");
 const repoRoot = path.resolve(root, "..");
 
+// Where the previous documentation (11.14.0) lives: the preview has no sibling /versions/ page.
+const OFFICIAL_SITE = "https://sinequa.github.io/sba-mint/";
+
 const USAGE = `Publishes the docs site (and the atomic-angular demo app under /demo/) to the gh-pages branch of a GitHub repo.
 
 Usage:
@@ -50,6 +56,7 @@ Usage:
 <org>/<repo> can also be a full GitHub URL. URL: https://<org>.github.io/<repo>/
 
 Options:
+  --versions-url <u>  Target of the "Versions" link (default: ${OFFICIAL_SITE}, the 11.14.0 docs)
   --create            Create the repo (public) if missing and enable GitHub Pages (needs gh)
   --root              Empty base path (custom domain)
   --base-path <path>  Force the base path (default: /<repo>, empty for <org>/<org>.github.io)
@@ -73,6 +80,7 @@ function parseArgs(argv) {
     skipBuild: false,
     demo: true,
     demoRepo: undefined,
+    versionsUrl: OFFICIAL_SITE,
     dryRun: false,
     create: false
   };
@@ -88,6 +96,7 @@ function parseArgs(argv) {
     else if (arg === "--dry-run") opts.dryRun = true;
     else if (arg === "--base-path") opts.basePath = argv[++i];
     else if (arg === "--demo-repo") opts.demoRepo = argv[++i];
+    else if (arg === "--versions-url") opts.versionsUrl = argv[++i];
     else if (arg.startsWith("-")) fail(`Unknown option: ${arg}\n\n${USAGE}`);
     else opts.target = arg;
   }
@@ -190,12 +199,19 @@ if (opts.demo && !existsSync(path.join(demoRepo, "angular.json"))) {
 
 if (opts.create) ensureRepository(slug, opts.dryRun);
 
+const demoPath = `${basePath}/demo/`;
+
 if (!opts.skipBuild) {
   console.log(`\n▶ Building the site (BASE_PATH="${basePath}")…`);
-  run("npm", ["run", "build"], { cwd: root, env: { ...process.env, BASE_PATH: basePath } });
+  // VITE_DEMO_URL adds the "Demo" link to the navigation (see app/lib/layout.shared.tsx).
+  const env = {
+    ...process.env,
+    BASE_PATH: basePath,
+    VITE_DEMO_URL: opts.demo ? demoPath : "",
+    VITE_VERSIONS_URL: opts.versionsUrl
+  };
+  run("npm", ["run", "build"], { cwd: root, env });
 }
-
-const demoPath = `${basePath}/demo/`;
 if (opts.demo && !opts.skipBuild) {
   console.log(`
 ▶ Building the demo app from ${demoRepo} (--base-href ${demoPath})…`);

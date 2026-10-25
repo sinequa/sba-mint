@@ -11,7 +11,12 @@ import { appName, gitConfig } from "./shared";
 // Ici et non dans shared.ts : celui-ci est aussi importe par react-router.config.ts,
 // hors Vite, ou `import.meta.env` n'existe pas.
 const baseUrl = import.meta.env.BASE_URL;
-const versionsUrl = baseUrl === "/" ? null : `${baseUrl.replace(/[^/]+\/$/, "")}versions/`;
+// Un build publie hors de /sba-mint/ (apercu GitHub Pages, scripts/deploy-ghpages.mjs) n'a
+// pas de page soeur : VITE_VERSIONS_URL la remplace par une adresse absolue.
+const versionsUrl: string | null = import.meta.env.VITE_VERSIONS_URL || (baseUrl === "/" ? null : `${baseUrl.replace(/[^/]+\/$/, "")}versions/`);
+// L'application de demo d'atomic-angular n'existe que si le build est publie avec elle
+// (scripts/deploy-ghpages.mjs renseigne VITE_DEMO_URL) : sinon, pas de lien mort.
+const demoUrl: string | undefined = import.meta.env.VITE_DEMO_URL || undefined;
 
 export function baseOptions(): BaseLayoutProps {
   return {
@@ -19,8 +24,11 @@ export function baseOptions(): BaseLayoutProps {
       // JSX supported
       title: appName
     },
-    // Hors du routeur : la page de versions est un fichier statique, pas une route.
-    links: versionsUrl ? [{ text: "Versions", url: versionsUrl, external: true }] : [],
+    // Hors du routeur : la page de versions et la demo sont des fichiers statiques, pas des routes.
+    links: [
+      ...(versionsUrl ? [{ text: "Versions", url: versionsUrl, external: true }] : []),
+      ...(demoUrl ? [{ text: "Demo", url: demoUrl, external: true }] : [])
+    ],
     githubUrl: `https://github.com/${gitConfig.user}/${gitConfig.repo}`
   };
 }
