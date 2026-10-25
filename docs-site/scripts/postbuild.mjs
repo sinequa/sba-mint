@@ -301,8 +301,10 @@ const KNOWN_BROKEN = new Set([]);
 // (.github/workflows/deploy-public.yml) : la page de choix de version, frere du dossier
 // de ce build (`/sba-mint/11.15.0/` -> `/sba-mint/versions/`). Absentes de build/client,
 // donc a exclure du controle. Vide sans base path : rien n'est alors assemble autour.
-const SIBLING_PAGES =
-  basePath === "" ? [] : [`${path.posix.dirname(basePath)}/versions`.replace(/^\/\//, "/")];
+// L'application de demo d'atomic-angular (VITE_DEMO_URL, scripts/deploy-ghpages.mjs) est
+// ajoutee de la meme facon, apres le build.
+const DEMO_URL = (process.env.VITE_DEMO_URL ?? "").replace(/\/$/, "");
+const SIBLING_PAGES = [...(basePath === "" ? [] : [`${path.posix.dirname(basePath)}/versions`.replace(/^\/\//, "/")]), ...(DEMO_URL === "" ? [] : [DEMO_URL])];
 
 /** Un protocole (`http:`, `data:`, `mailto:`) ou un lien protocol-relative. */
 function isExternal(href) {
