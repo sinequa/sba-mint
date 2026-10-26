@@ -113,8 +113,7 @@ component boundary, so each layout exposes it and `SearchAllComponent` reads it 
 
 **5. `search-all.ts` — the page zone.** In the `injectPageZones([...])` array, between
 `search-zone-options` and `search-zone-results` — **above** the comment that belongs to the results zone. This
-makes the overview reachable with F6 and from the skip links. The JSDoc above the array says "The five zones
-of the page": it now has six; update it if you like.
+makes the overview reachable with F6 and from the skip links. The JSDoc above the array describes the zones of the page without counting them, so it needs no edit.
 
 ```ts
     { id: "search-zone-options", labelKey: "searchZones.options", available: () => this.hasRowCount() },
