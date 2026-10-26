@@ -23,8 +23,8 @@ La route à auditer, `/home` par défaut. Si l'utilisateur n'en donne pas, deman
   le proxy) : sinon la page reste vide et **axe rapporte une page parfaitement propre**.
 - **Serveur de dev** : `npm start` → configuration `development`, **HTTPS** sur
   `https://localhost:4200`, proxy vers `su-sba.demo.sinequa.com` (`proxy.conf.json`). Quand ce
-  backend est injoignable, `npm run start:local` proxifie vers un serveur Sinequa local
-  (`proxy.conf.local.json`, `http://localhost`).
+  backend est injoignable, `npm run start:backend -- local` proxifie vers un serveur Sinequa
+  local (`backends.json`, `http://localhost`).
 - **Authentification** : OAuth `identity-dev` (`src/environments/environment.ts`) — elle est
   **manuelle**, l'utilisateur se connecte dans la fenêtre Edge, le script attend. Contre un
   serveur local, c'est un login par credentials, c'est-à-dire **une route de l'application** et

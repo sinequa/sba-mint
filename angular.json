@@ -91,6 +91,17 @@
               "extractLicenses": false,
               "sourceMap": true
             },
+            "backend": {
+              "optimization": false,
+              "extractLicenses": false,
+              "sourceMap": true,
+              "fileReplacements": [
+                {
+                  "replace": "src/environments/environment.ts",
+                  "with": "src/environments/environment.backend.ts"
+                }
+              ]
+            },
             "spfx": {
               "tsConfig": "tsconfig.spfx.json",
               "optimization": false,
@@ -158,6 +169,11 @@
               "buildTarget": "sinequa-mint:build:development",
               "ssl": true,
               "proxyConfig": "proxy.conf.json"
+            },
+            "backend": {
+              "buildTarget": "sinequa-mint:build:backend",
+              "ssl": true,
+              "proxyConfig": "proxy.conf.backend.json"
             },
             "spfx": {
               "buildTarget": "sinequa-mint:build:spfx",

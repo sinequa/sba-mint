@@ -123,10 +123,61 @@ a development-only concern that looks like a deployment one.
 ### Use a server running on your own machine
 
 ```sh
-npm run start:local
+npm run start:backend -- local
 ```
 
-Same as `npm start`, but proxied to `http://localhost` through `proxy.conf.local.json`.
+Same as `npm start`, but proxied to `http://localhost` through the `local` backend of `backends.json`.
+Override its app or authentication in `backends.local.json` (see below).
+
+### Switch between several backends
+
+When you move between servers, editing `environment.ts` and `proxy.conf.json` back and forth is both
+tedious and risky — a local value ends up committed. Name the backends instead:
+
+```sh
+npm run start:backend                 # list them
+npm run start:backend -- dev          # serve against one
+npm run start:backend -- local --port=4300   # anything after the name goes to ng serve
+```
+
+The committed ones live in `backends.json`; yours go in `backends.local.json`, which git ignores. An
+entry there adds a backend, or overrides a committed one key by key:
+
+```json title="backends.local.json"
+{
+  "my-server": {
+    "description": "Our staging server",
+    "target": "https://sinequa.staging.example.com",
+    "app": "<your-app>",
+    "auth": "oauth:<your-oauth-provider>"
+  },
+  "local": { "app": "<your-local-app>" }
+}
+```
+
+<TypeTable
+  type={{
+    target: { type: "string", description: "The server the dev server proxies to. Required." },
+    app: { type: "string", description: "The app name, written as `app` in the environment." },
+    auth: {
+      type: "string",
+      description:
+        "`oauth:<provider>`, `saml:<provider>`, `sso` or `credentials`, written as the matching `AuthMode.*` call. There is deliberately no bearer form: a token does not belong in a file."
+    },
+    environment: { type: "object", description: "Any other `Environment` key, copied as is (`uiLanguage`, `loginPath`…)." },
+    proxy: {
+      type: "object",
+      description: "Options merged into the proxy entry — `context` replaces the list of proxied paths, `headers` adds headers."
+    },
+    description: { type: "string", description: "Shown when the backends are listed." }
+  }}
+/>
+
+The script writes two untracked files — `src/environments/environment.backend.ts` and
+`proxy.conf.backend.json` — and runs `ng serve --configuration backend`, whose build configuration
+swaps that environment in through `fileReplacements`. `environment.ts` and `proxy.conf.json` are never
+touched, so `npm start` keeps its default. Edit `backends*.json`, not the generated files: they are
+rewritten on every start.
 
 ### Authenticate with a server-to-server token
 
