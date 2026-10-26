@@ -5,11 +5,12 @@
      No padding here — the thumbnail runs edge to edge on the left — so the hover and selected
      backgrounds only show around the text on the right. That is intended: the thumbnail keeps its
      own `rounded-s-lg` and covers the left half of the card. -->
+@let hasThumbnail = article().thumbnailUrl && !thumbnailFailed();
 <div
   class="group/article group flex cursor-default flex-row rounded-(--radius-lg) text-(--font-primary-base) transition-[background-color] duration-100 ease-out hover:bg-(--bg-primary-lighter) has-[a[aria-current]]:bg-(--bg-primary-light) has-[a[aria-current]]:hover:bg-(--bg-primary-light)"
   (keydown.control.enter)="onCtrlEnter()">
   <div class="relative max-w-40 min-w-32 shrink-0">
-    @if (article().thumbnailUrl && !thumbnailFailed()) {
+    @if (hasThumbnail) {
       <!-- Decorative: the thumbnail repeats the title, which the link right next to it already
            carries. An `img` role here would also be a stray child of the grid row, outside any
            cell.
@@ -17,7 +18,7 @@
            thumbnail is already constrained by `h-full w-full object-cover`. -->
       <img class="h-full w-full rounded-s-lg object-cover" [src]="article().thumbnailUrl" (error)="thumbnailFailed.set(true)" alt="" />
     } @else {
-      <div class="flex size-full items-center justify-center rounded-s-lg bg-(--bg-neutral-base) text-(--font-primary-base)">
+      <div class="flex size-full items-center justify-center rounded-s-lg bg-(--bg-neutral-base) text-4xl text-(--font-primary-base) [&_img]:size-[1em]">
         <source [collection]="article().collection" [connector]="article().connector" />
       </div>
     }
@@ -37,12 +38,16 @@
       <!-- Icon sizes as a font size — see record-card.html. -->
       @if (checked()) {
         <SquareCheckBig class="text-(length:--icon-lg)" />
-      } @else {
+      } @else if (hasThumbnail) {
         <SquareIcon class="hidden text-(length:--icon-lg) group-hover/article:block peer-focus-visible/checkbox:block" />
         <source
           class="text-(length:--icon-lg) group-hover/article:hidden peer-focus-visible/checkbox:hidden"
           [collection]="article().collection"
           [connector]="article().connector" />
+      } @else {
+        <!-- No thumbnail: the source already fills the placeholder, so the badge only carries the
+             checkbox, shown on hover or focus, rather than repeating it (ES-33975). -->
+        <SquareIcon class="hidden text-(length:--icon-lg) group-hover/article:block peer-focus-visible/checkbox:block" />
       }
     </label>
   </div>
