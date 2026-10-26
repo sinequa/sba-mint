@@ -82,9 +82,10 @@ flowchart TD
       description:
         "The development configuration: HTTPS, and `proxy.conf.json` pointing at the public demo server."
     },
-    "npm run start:local": {
-      type: "ng serve --ssl=true --proxy-config=proxy.conf.local.json",
-      description: "Same, proxied to `http://localhost` — a Sinequa server running on your own machine."
+    "npm run start:backend": {
+      type: "node scripts/serve-backend.mjs",
+      description:
+        "Same, against a backend named in `backends.json` or `backends.local.json` — `npm run start:backend -- local` for a Sinequa server running on your own machine."
     },
     "npm run build": {
       type: "ng build",

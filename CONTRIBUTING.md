@@ -60,9 +60,12 @@ Useful background documents at the repository root:
 5. `npm start` — **HTTPS** (`ssl: true`, self-signed certificate) on `https://localhost:4200/`. Routes
    are **hash-based** (`withHashLocation()`), so a URL is `https://localhost:4200/#/search`. A `curl` over
    `http://` returns an empty answer that looks like a dead server — it is not. API calls are proxied to
-   the backend in `proxy.conf.json` (`proxy.conf.local.json`: your own backend).
+   the backend in `proxy.conf.json` (`npm run start:backend -- local`: your own backend).
+   `npm run start:backend -- <name>` serves against a backend named in `backends.json` or your untracked
+   `backends.local.json` (app, auth mode and proxy target together) without touching
+   `src/environments/environment.ts` or `proxy.conf.json`; with no name it lists them.
 
-Other scripts: `npm run build`, `npm run watch`, `npm run start:local`, `npm run start:agent`,
+Other scripts: `npm run build`, `npm run watch`, `npm run start:backend`,
 `npm run fmt` / `fmt:check`, `npm run lint` / `lint:fix`, `npm run changeset:status`.
 All of them are in `package.json`.
 
