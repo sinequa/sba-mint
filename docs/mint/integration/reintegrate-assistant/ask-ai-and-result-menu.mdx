@@ -67,8 +67,8 @@ import { ActivatedRoute, Router } from "@angular/router"; // [!code ++]
 import { notify, warn } from "@sinequa/atomic"; // [!code --]
 import { CCApp, notify, warn } from "@sinequa/atomic"; // [!code ++]
 import { AppStore, QueryParamsStore, SavedSearchPopover, SearchItem } from "@sinequa/atomic-angular";
-import { SearchBarComponent, type SearchBarVariants } from "@sinequa/galactik"; // [!code --]
-import { ButtonComponent, SearchBarComponent, SparklesIcon, type SearchBarVariants } from "@sinequa/galactik"; // [!code ++]
+import { SearchBarSuggestionsComponent, type SearchBarVariants } from "@sinequa/galactik"; // [!code --]
+import { ButtonComponent, SearchBarSuggestionsComponent, SparklesIcon, type SearchBarVariants } from "@sinequa/galactik"; // [!code ++]
 // [!code ++:1]
 import { cn } from "cn";
 ```
@@ -79,8 +79,8 @@ template, so it is a public field):
 ```ts
 @Component({
   selector: "app-search",
-  imports: [ReactiveFormsModule, TranslocoPipe, SearchBarComponent, SavedSearchPopover], // [!code --]
-  imports: [ReactiveFormsModule, TranslocoPipe, ButtonComponent, SparklesIcon, SearchBarComponent, SavedSearchPopover], // [!code ++]
+  imports: [ReactiveFormsModule, TranslocoPipe, SearchBarSuggestionsComponent, SavedSearchPopover], // [!code --]
+  imports: [ReactiveFormsModule, TranslocoPipe, ButtonComponent, SparklesIcon, SearchBarSuggestionsComponent, SavedSearchPopover], // [!code ++]
   // …
 })
 export class SearchComponent {
@@ -88,7 +88,7 @@ export class SearchComponent {
   cn = cn;
 
   // search bar reference (optional: read before view init by the projected autocomplete)
-  inputComponent = viewChild<SearchBarComponent>(SearchBarComponent);
+  inputComponent = viewChild<SearchBarSuggestionsComponent>(SearchBarSuggestionsComponent);
 ```
 
 **3. `search.ts` — the injected services.** In the `inject()` block, add `Router` after `route`, and
