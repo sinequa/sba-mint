@@ -316,5 +316,23 @@ result list fails to render.
 
 </Callout>
 
+**5. `search-all.html`: the multi-selection bar.** `<MultiSelectionToolbar>` shows its own "Add to the AI
+Overview" action only when the host opts in, because the library cannot tell whether the application embeds an
+assistant. Bind `allowAI`:
+
+```html
+<MultiSelectionToolbar
+  id="search-zone-selection"
+  data-page-zone="selection"
+  tabindex="-1"
+  class="z-(--z-multiselection)"
+  [allowAI]="true" <!-- [!code ++] -->
+  [hint]="'searchZones.selectionHint' | transloco"
+```
+
+The bar still checks that the assistant is allowed and that user input is enabled in the backend
+configuration, so `true` is the right value here. The input exists from the `@sinequa/atomic-angular` version
+that introduced it (see the changelog): on an older version the template does not compile.
+
 Previous: [Step 7: AI Overview](./ai-overview.mdx)
 Next: [Step 10: preview tabs](./preview-tabs.mdx)

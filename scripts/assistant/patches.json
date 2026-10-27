@@ -152,6 +152,10 @@
         {
           "before": "          (rowActivate)=\"openArticle($event)\"\n          (endApproached)=\"nextPage()\">\n          <ng-template let-article>\n            <ng-container\n              *ngComponentOutlet=\"getArticleType(article?.docformat); inputs: { article, strategy: 'replace', allowAI: allowAI() && enabledUserInput() }\" />\n          </ng-template>\n        </row-feed>\n",
           "after": "          (rowActivate)=\"openArticle($event)\"\n          (endApproached)=\"nextPage()\">\n          <ng-template let-article>\n            <ng-container *ngComponentOutlet=\"getArticleType(article?.docformat); inputs: { article, strategy: 'replace' }\" />\n          </ng-template>\n        </row-feed>\n"
+        },
+        {
+          "before": "  class=\"z-(--z-multiselection)\"\n  [allowAI]=\"true\"\n  [hint]=\"'searchZones.selectionHint' | transloco\"",
+          "after": "  class=\"z-(--z-multiselection)\"\n  [hint]=\"'searchZones.selectionHint' | transloco\""
         }
       ]
     },
