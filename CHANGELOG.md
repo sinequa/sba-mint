@@ -1,5 +1,22 @@
 # sinequa-mint
 
+## 11.15.0-5
+
+_Dernier build ES connu à la génération : es-11.15.0.1029 (indicatif, non garanti pour ce commit précis)._
+
+### Minor Changes
+
+- 3aa87dd: The "session about to expire" notification now has an "Extend session" button, so users can keep their session open without leaving what they are doing. The notifications are also wider on screens of 600 px and more, so their text wraps less.
+
+### Patch Changes
+
+- 087c96a: Send only the value in the body of user profile PATCH requests, instead of repeating the full `data`/`customData` hierarchy.
+- 4ae038b: Docs tooling only: add a `deploy:ghpages` script to the docs site that publishes the static documentation and the atomic-angular demo app to the `gh-pages` branch of any GitHub repository (with `--create`, `--no-demo`, `--demo-repo` and `--dry-run`), to preview the docs before the official publication. The docs navigation gets a "Demo" link when the demo is published with the site, and the "Versions" link of such a preview targets the official site (`--versions-url`). No change to the application.
+- 8acd7f3: Fix the slide card showing the source icon twice when the document has no thumbnail: the icon is now displayed only in the thumbnail placeholder, and the selection badge only shows the checkbox on hover or focus.
+- 9a8afc2: Assistant reintegration kit: `npm run assistant:enable` now also binds `[allowAI]="true"` on the multi-selection bar in `search-all.html`, and `assistant:disable` removes it. Without the assistant, the bar no longer offers "Add to the AI Overview" (ES-34224). **Requires a `@sinequa/atomic-angular` version that has the `allowAI` input of `MultiSelectionToolbar`** — bump the dependency once it is released, before reintegrating the assistant.
+- 95f929d: Keep the keyboard focus after a navigation (ES-32643): activating "See all" in a home widget (or any control whose page is replaced) left the focus on the page body, so the next Tab restarted from the top and a screen reader announced nothing. Once the new page is rendered, the focus now goes to the main content, unless an element already holds it. The first navigation after loading is left alone, so the skip link stays the first Tab stop.
+- 95f929d: Make the skip links visible when focused (ES-32643): the global skip link and the page zone skip links ("Search query", "Filters", "Shortcuts and history") stayed clipped to 0×0 by the legacy `.sr-only` rule, so Tab from the user menu landed on invisible buttons before the search field. They now appear centered at the top edge of the window, as a tab with rounded bottom corners, and the page zone links read "Skip to: <zone>" (translated in English, French and German).
+
 ## 11.15.0-4
 
 _Dernier build ES connu à la génération : es-11.15.0.1027 (indicatif, non garanti pour ce commit précis)._
