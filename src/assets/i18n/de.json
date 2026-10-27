@@ -173,6 +173,7 @@
   "pageZones": {
     "title": "Seitenbereiche",
     "skipTo": "Zu einem Bereich springen",
+    "skipToZone": "Springen zu: {{zone}}",
     "nextZone": "Nächster Seitenbereich",
     "previousZone": "Vorheriger Seitenbereich"
   },

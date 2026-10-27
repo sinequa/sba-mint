@@ -1,10 +1,11 @@
 import { NgTemplateOutlet } from "@angular/common";
-import { Component, computed, DestroyRef, effect, inject, viewChild } from "@angular/core";
-import { toSignal } from "@angular/core/rxjs-interop";
-import { RouterOutlet } from "@angular/router";
+import { afterNextRender, Component, computed, DestroyRef, effect, inject, Injector, viewChild } from "@angular/core";
+import { takeUntilDestroyed, toSignal } from "@angular/core/rxjs-interop";
+import { NavigationEnd, Router, RouterOutlet } from "@angular/router";
 import { TranslocoPipe, TranslocoService } from "@jsverse/transloco";
 import { ApplicationStore, FeatureFlags, KeyboardShortcutsService, Settings, UserSettingsStore } from "@sinequa/atomic-angular";
 import { PanelLeftIcon, SidebarInsetDirective, SidebarTriggerDirective, TooltipDirective } from "@sinequa/galactik";
+import { filter } from "rxjs";
 import { HeaderExtrasService } from "@core/services/header-extras.service";
 import { SETTINGS_SHORTCUT_COMBOS } from "@core/utils/settings-shortcut";
 import { injectCurrentUrl } from "../core/utils/routing";
@@ -29,6 +30,8 @@ export class AppComponent {
   private readonly userSettingsStore = inject(UserSettingsStore);
   private readonly applicationStore = inject(ApplicationStore);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly injector = inject(Injector);
+  private readonly router = inject(Router);
   private readonly shortcuts = inject(KeyboardShortcutsService);
   protected readonly headerExtras = inject(HeaderExtrasService);
 
@@ -59,8 +62,40 @@ export class AppComponent {
     main?.scrollIntoView({ block: "start" });
   }
 
+  /**
+   * A navigation that destroys the focused element (the "See all" button of a home widget, a link of
+   * the sidebar once the page is replaced...) leaves the focus on <body>: the next Tab restarts from
+   * the top of the document and a screen reader announces nothing (WCAG 2.4.3). Once the new page is
+   * rendered, the focus goes to <main> — unless something already holds it.
+   *
+   * The very first navigation is skipped: on load the first Tab stop must stay the skip link.
+   */
+  private restoreFocusAfterNavigation(): void {
+    let firstNavigation = true;
+    this.router.events
+      .pipe(
+        filter(event => event instanceof NavigationEnd),
+        takeUntilDestroyed(this.destroyRef)
+      )
+      .subscribe(() => {
+        if (firstNavigation) {
+          firstNavigation = false;
+          return;
+        }
+        afterNextRender(
+          () => {
+            const active = document.activeElement;
+            if (active && active !== document.body) return;
+            document.getElementById("main-content")?.focus({ preventScroll: true });
+          },
+          { injector: this.injector }
+        );
+      });
+  }
+
   constructor() {
     this.setupApplicationLanguage();
+    this.restoreFocusAfterNavigation();
     this.applicationStore.updateReadyState(true);
 
     const controller = new AbortController();

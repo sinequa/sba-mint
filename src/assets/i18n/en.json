@@ -192,6 +192,7 @@
   "pageZones": {
     "title": "Page zones",
     "skipTo": "Skip to a zone",
+    "skipToZone": "Skip to: {{zone}}",
     "nextZone": "Next page zone",
     "previousZone": "Previous page zone"
   },
