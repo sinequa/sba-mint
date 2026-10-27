@@ -32,13 +32,13 @@ import type { PageZone } from "../core/composables/page-zones";
         <li>
           <button
             type="button"
-            class="sr-only focus:not-sr-only focus:absolute focus:start-2 focus:top-2 focus:z-50 focus:rounded-(--radius-sm) focus:bg-(--bg-neutral-white) focus:px-4 focus:py-2 focus:text-(--font-primary-base) focus:outline-2 focus:outline-(--stroke-focus) focus:outline-solid"
+            class="sr-only focus:not-sr-only focus:[clip:auto] focus:fixed focus:start-1/2 focus:top-0 focus:-translate-x-1/2 focus:z-50 focus:rounded-t-none focus:rounded-b-(--radius-sm) focus:bg-(--bg-neutral-white) focus:px-4 focus:py-2 focus:text-(--font-primary-base) focus:outline-2 focus:outline-(--stroke-focus) focus:outline-solid"
             [keyShortcut]="zone.combo ?? ''"
             [shortcutDisabled]="!zone.combo"
             [shortcutLabelKey]="zone.labelKey"
             shortcutCategoryKey="pageZones.title"
             (click)="jump.emit({ id: zone.id, event: $event })">
-            {{ zone.labelKey | transloco }}
+            {{ 'pageZones.skipToZone' | transloco: { zone: zone.labelKey | transloco } }}
           </button>
         </li>
       }
