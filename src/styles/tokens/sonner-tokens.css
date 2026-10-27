@@ -16,8 +16,10 @@
  * The severity groups only apply because `provideToasts()` sets `richColors: true`; without it the
  * library paints every toast with the neutral set whatever its type. */
 [data-sonner-toasters] {
-  /* 320px, as the `w-80` this replaces — not the library's 356px default. */
-  --sonner-width: 20rem;
+  /* 400px: wider than the `w-80` (320px) this replaces and the library's 356px default. A toast
+     with an action button shares its row with it, and at 320px the title and description wrap
+     over four lines (ES-32644). */
+  --sonner-width: 25rem;
 
   /* Neutral toast: `notify` has no "default" channel today, so this covers the description text and
      the close button of a toast whose type carries no colour of its own. */
