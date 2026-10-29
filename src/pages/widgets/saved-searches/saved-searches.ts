@@ -1,65 +1,73 @@
-import { afterNextRender, ChangeDetectorRef, Component, effect, inject, signal } from "@angular/core";
+import { afterNextRender, Component, computed, inject, signal } from "@angular/core";
 import { Router, RouterModule } from "@angular/router";
 import { provideTranslocoScope, TranslocoPipe, TranslocoService } from "@jsverse/transloco";
 
 import { getQueryParamsFromUrl, notify } from "@sinequa/atomic";
-import { ApplicationService, SavedSearchesService, SearchItem } from "@sinequa/atomic-angular";
-import { ButtonComponent, RowGridComponent, StarIcon, TrashIcon } from "@sinequa/galactik";
+import { ApplicationService, SavedSearchesService, SearchItem, UserSettingsStore } from "@sinequa/atomic-angular";
+import { ButtonComponent, RowGridComponent, StarIcon, TagComponent, TrashIcon, LinkComponent } from "@sinequa/galactik";
+import { LibraryPageComponent, LibrarySort } from "../library/library-page";
+import { LibraryRowComponent } from "../library/library-row";
 
 @Component({
   selector: "SavedSearches",
-  imports: [RouterModule, TranslocoPipe, ButtonComponent, RowGridComponent, TrashIcon, StarIcon],
+  host: { class: "contents" },
+  imports: [RouterModule, TranslocoPipe, ButtonComponent, TagComponent, RowGridComponent, LibraryPageComponent, LinkComponent, LibraryRowComponent, TrashIcon],
   templateUrl: "./saved-searches.html",
   providers: [provideTranslocoScope("searches")]
 })
 export class SavedSearchesComponent {
-  cdr = inject(ChangeDetectorRef);
   private readonly transloco = inject(TranslocoService);
 
   private readonly router = inject(Router);
   private readonly savedSearchesService = inject(SavedSearchesService);
+  private readonly userSettingsStore = inject(UserSettingsStore);
   readonly applicationService = inject(ApplicationService);
 
-  protected readonly savedSearches = signal<SearchItem[]>([]);
+  protected readonly icon = StarIcon;
+  /**
+   * The saved searches with their query parameters decoded. A computed rather than an effect that sets
+   * a signal: an effect runs after the first render, which showed the empty state for one frame.
+   */
+  protected readonly savedSearches = computed<SearchItem[]>(() =>
+    (this.savedSearchesService.getSavedSearches() || []).map(savedSearch => {
+      const queryParams = getQueryParamsFromUrl(savedSearch.url);
+
+      return Object.assign(savedSearch, { label: queryParams?.text || "", filterCount: queryParams?.filters?.length || 0, queryParams });
+    })
+  );
+
+  protected readonly filter = signal("");
+  protected readonly sort = signal<LibrarySort | null>(null);
+
+  protected readonly sortOptions = computed<LibrarySort[]>(() => [
+    { key: "recent", label: this.transloco.translate("library.sortRecent") },
+    { key: "alpha", label: this.transloco.translate("library.sortAlpha") }
+  ]);
+
+  /** What the filter lets through, in the order the sort asks for. */
+  protected readonly visible = computed(() => {
+    const filter = this.filter().trim().toLowerCase();
+    const name = (s: SearchItem) => s.display || s.label || "";
+    const list = filter ? this.savedSearches().filter(s => name(s).toLowerCase().includes(filter)) : [...this.savedSearches()];
+
+    return this.sort()?.key === "alpha" ? list.sort((a, b) => name(a).localeCompare(name(b))) : list;
+  });
 
   constructor() {
     afterNextRender(this.setTitle.bind(this));
 
-    effect(() => {
-      const savedSearches = this.savedSearchesService.getSavedSearches();
-
-      this.savedSearches.set(
-        (savedSearches || []).reduce((acc, savedSearch) => {
-          const queryParams = getQueryParamsFromUrl(savedSearch.url);
-
-          acc.push(
-            Object.assign(savedSearch, {
-              label: queryParams?.text || "",
-              filterCount: queryParams?.filters?.length || 0,
-              queryParams
-            })
-          );
-
-          return acc;
-        }, [] as SearchItem[])
-      );
-    });
-
     this.transloco.langChanges$.subscribe(this.setTitle.bind(this));
   }
 
-  /**
-   * Query params the row's link points at.
-   *
-   * This used to be an `onClick` calling `router.navigate` from a non-focusable element. The
-   * navigation is identical, but expressed as a `routerLink` the browser can give a real href to —
-   * so the row is focusable, activates on Enter and opens in a new tab like any other link.
-   */
-  protected readonly trackSavedSearch = (savedSearch: SearchItem, index: number) => (savedSearch.display || savedSearch.label || "") + index;
+  protected readonly trackSavedSearch = (savedSearch: SearchItem) => savedSearch.url;
 
   /** Enter on a row replays the saved search, as clicking its link does. */
   protected openSavedSearch(savedSearch: SearchItem): void {
     this.router.navigate([savedSearch.queryParams?.path], { queryParams: this.queryParamsOf(savedSearch) }).catch(() => undefined);
+  }
+
+  protected startSearch(): void {
+    this.router.navigate(["/search"]).catch(() => undefined);
   }
 
   protected queryParamsOf(savedSearch: SearchItem): { q: string; f?: string } {
@@ -70,18 +78,43 @@ export class SavedSearchesComponent {
     return queryParams;
   }
 
-  public onDelete(event: Event, index: number) {
-    event.stopPropagation();
-    this.savedSearchesService.deleteSavedSearch(index);
-    notify.success(this.transloco.translate("searches.saved.deleted"), { duration: 2000 });
+  protected getDate(date: string): string {
+    return new Intl.DateTimeFormat(this.transloco.getActiveLang(), { dateStyle: "medium" }).format(new Date(date));
   }
 
   /**
-   * Sets the page title to the translated "mySavedSearches" text.
-   * Uses the transloco service to get the localized title and updates
-   * the application title through the applicationService.
-   * @private
+   * Deletes a saved search by its place in the stored list (the visible list may be filtered or
+   * sorted), then offers to put it back.
    */
+  public async onDelete(event: Event, savedSearch: SearchItem) {
+    event.stopPropagation();
+
+    // A copy, as the store's delete methods may splice its own array in place.
+    const before = [...this.userSettingsStore.savedSearches()];
+    const index = before.findIndex(s => s.url === savedSearch.url);
+    if (index < 0) return;
+
+    await this.savedSearchesService.deleteSavedSearch(index);
+
+    notify.success(this.transloco.translate("library.saved.removedItem", { name: savedSearch.display || savedSearch.label }), {
+      duration: 8000,
+      action: { label: this.transloco.translate("library.undo"), onClick: () => void this.userSettingsStore.updateSavedSearches(before) }
+    });
+  }
+
+  /** Deletes every saved search, then offers to put them all back. */
+  public async clearAll() {
+    // A copy, as the store's delete methods may splice its own array in place.
+    const before = [...this.userSettingsStore.savedSearches()];
+    await this.userSettingsStore.updateSavedSearches([]);
+
+    notify.success(this.transloco.translate("library.saved.cleared"), {
+      duration: 8000,
+      action: { label: this.transloco.translate("library.undo"), onClick: () => void this.userSettingsStore.updateSavedSearches(before) }
+    });
+  }
+
+  /** Sets the page title to the translated "mySavedSearches" text. */
   private setTitle() {
     const title = this.transloco.translate("mySavedSearches");
     this.applicationService.setTitle(title);

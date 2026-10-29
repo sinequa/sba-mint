@@ -216,5 +216,68 @@
       "warning": "Warning",
       "loading": "Loading"
     }
+  },
+  "library": {
+    "title": "My library",
+    "nav": "My library",
+    "filter": "Filter",
+    "sortBy": "Sort by",
+    "sortRecent": "Most recent",
+    "sortAlpha": "A to Z",
+    "sortManual": "Custom order",
+    "sortSize": "Number of documents",
+    "count": "{count, plural, =0 {No items} one {# item} other {# items}}",
+    "countOf": "{shown} of {total}",
+    "noResults": "No results",
+    "noResultsText": "Nothing matches \"{filter}\".",
+    "clearFilter": "Clear filter",
+    "undo": "Undo",
+    "removed": "Removed.",
+    "recent": {
+      "empty": "No search yet",
+      "emptyText": "Your searches appear here so you can run them again in one click.",
+      "clearAll": "Clear all",
+      "cleared": "History cleared.",
+      "save": "Save search \"{name}\"",
+      "saved": "\"{name}\" saved in your saved searches.",
+      "remove": "Remove \"{name}\" from history",
+      "removedItem": "\"{name}\" removed from history.",
+      "unsave": "Remove \"{name}\" from saved searches",
+      "unsaved": "\"{name}\" removed from your saved searches."
+    },
+    "saved": {
+      "empty": "No saved search",
+      "emptyText": "Save a search from your history or from the results page to find it here.",
+      "remove": "Delete saved search \"{name}\"",
+      "removedItem": "\"{name}\" deleted.",
+      "clearAll": "Clear all",
+      "cleared": "Saved searches cleared."
+    },
+    "bookmarks": {
+      "empty": "No bookmark",
+      "emptyText": "Use the bookmark button on a result to keep it within reach.",
+      "removedItem": "Bookmark removed."
+    },
+    "collections": {
+      "empty": "No collection",
+      "emptyText": "A collection groups documents around a topic or a case.",
+      "new": "New collection",
+      "name": "Collection name",
+      "create": "Create",
+      "cancel": "Cancel",
+      "created": "Collection \"{name}\" created.",
+      "rename": "Rename \"{name}\"",
+      "remove": "Delete \"{name}\"",
+      "moveUp": "Move \"{name}\" up",
+      "moveDown": "Move \"{name}\" down",
+      "position": "\"{name}\" is now at position {position} of {total}.",
+      "empty1": "Empty",
+      "documents": "{count, plural, one {# document} other {# documents}}",
+      "reorderHint": "Drag a row, or press Alt + ↑ / ↓, to change the order."
+    },
+    "startSearch": "Start a search",
+    "inTab": "in",
+    "filtersCount": "{count, plural, one {# filter} other {# filters}}",
+    "loading": "Loading…"
   }
 }
