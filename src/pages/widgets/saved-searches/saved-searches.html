@@ -1,67 +1,63 @@
-<h1 class="mt-(--spacing-xl) mb-(--spacing-md) flex items-center gap-(--spacing-2xs) text-(length:--size-3xl) font-semibold">
-  <star-icon />
-  {{ "mySavedSearches" | transloco }}
-</h1>
+<library-page
+  [heading]="'mySavedSearches' | transloco"
+  [icon]="icon"
+  [emptyTitle]="'library.saved.empty' | transloco"
+  [emptyText]="'library.saved.emptyText' | transloco"
+  [total]="savedSearches().length"
+  [shown]="visible().length"
+  [sortOptions]="sortOptions()"
+  [(filter)]="filter"
+  [(sort)]="sort">
+  <button toolbar-actions variant="secondary" class="text-(--font-error-base)" (click)="clearAll()">
+    <TrashIcon />
+    {{ "library.saved.clearAll" | transloco }}
+  </button>
 
-@if (savedSearches().length) {
+  <button empty-action variant="primary" (click)="startSearch()">{{ "library.startSearch" | transloco }}</button>
+
   <!-- The same grid as the search results and the other lists: ↑↓ walk the rows, Tab enters the
        focused one. A listbox would have been the obvious fit for a flat list, but an option may not
        contain focusable controls and each row holds a link and a delete button. -->
   <row-grid
-    class="mt-(--spacing-md) block"
-    [items]="savedSearches()"
+    [items]="visible()"
     [ariaLabel]="'mySavedSearches' | transloco"
     [trackBy]="trackSavedSearch"
-    gridClass="gap-0"
-    cellClass="rounded-(--radius-xs) focus-visible:-outline-offset-2"
+    gridClass="gap-(--spacing-2xs)"
+    cellClass="rounded-(--radius-sm) focus-visible:-outline-offset-2"
     (rowActivate)="openSavedSearch($event)">
-    <ng-template let-savedSearch let-index="index">
-      <!-- A real link. It used to be an <a role="link"> with neither href nor tabindex — unreachable
-           by keyboard although it carried (keydown.enter). onClick() did nothing but
-           router.navigate([path], { queryParams }), so a routerLink says it better and gives back
-           everything a link brings: focus, Enter, open in a new tab. -->
-      <div class="group grid grid-cols-[1fr_min-content] items-center rounded-(--radius-xs) hover:bg-(--bg-primary-lighter)">
-        <!-- No per-row icon: the page heading already carries the star, repeating it on every line
-             adds nothing but noise — and one more thing for a screen reader to skip. -->
+    <ng-template let-savedSearch>
+      <library-row>
         <a
-          class="grid grid-cols-[auto_20%] items-center p-(--spacing-3xs) focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-(--stroke-focus)"
+          link
+          size="md"
+          class="inline-block min-h-6 max-w-full font-semibold break-words whitespace-normal after:absolute after:inset-0 after:rounded-(--radius-sm) after:content-['']"
           [routerLink]="[savedSearch.queryParams?.path]"
           [queryParams]="queryParamsOf(savedSearch)">
-          <span class="ms-(--spacing-2xs)">
-            {{ savedSearch.display || savedSearch.label }}
-          </span>
-
-          <span class="text-(--font-primary-muted)">
-            {{ "in" | transloco }}
-
-            <span class="font-semibold capitalize">
-              {{ savedSearch.queryParams?.tab ?? "all" }}
-            </span>
-
-            @if (savedSearch.filterCount) {
-              ,
-              <span class="font-semibold lowercase"> {{ savedSearch.filterCount }} {{ "filters" | transloco }} </span>
-            }
-          </span>
+          {{ savedSearch.display || savedSearch.label }}
         </a>
+        <div class="mt-(--spacing-4xs) flex flex-wrap items-center gap-(--spacing-2xs) text-(length:--size-xs) text-(--font-primary-muted)">
+          <Tag variant="primary" scheme="info" size="xs" class="capitalize">{{ savedSearch.queryParams?.tab ?? "all" | transloco }}</Tag>
+          @if (savedSearch.filterCount) {
+            <Tag variant="primary" scheme="sage" size="xs">{{ "library.filtersCount" | transloco: { count: savedSearch.filterCount } }}</Tag>
+          }
+          @if (savedSearch.date) {
+            <time [attr.datetime]="savedSearch.date">{{ getDate(savedSearch.date) }}</time>
+          }
+        </div>
 
-        <!-- group-focus-within alongside group-hover: a control revealed by hover alone is invisible,
-             hence unfocusable, for anyone on a keyboard. The label was hardcoded English; the library
-             already ships the translation. -->
-        <button
-          variant="tertiary"
-          size="sm"
-          [iconOnly]="true"
-          class="invisible text-(--font-error-base) group-focus-within:visible group-hover:visible [@media(hover:none)]:visible"
-          [attr.aria-label]="'searches.saved.remove' | transloco"
-          (click)="onDelete($event, index)">
-          <TrashIcon />
-        </button>
-      </div>
+        <!-- Always visible, never revealed by hover alone: that control does not exist for a keyboard
+             or a touch screen. -->
+        <ng-container actions>
+          <button
+            variant="tertiary"
+            [iconOnly]="true"
+            class="text-(--font-error-base) focus-visible:-outline-offset-2"
+            [attr.aria-label]="'library.saved.remove' | transloco: { name: savedSearch.display || savedSearch.label }"
+            (click)="onDelete($event, savedSearch)">
+            <TrashIcon />
+          </button>
+        </ng-container>
+      </library-row>
     </ng-template>
   </row-grid>
-} @else {
-  <p class="no-records mt-(--spacing-md)">
-    {{ "searches.saved.noSavedSearches" | transloco }}
-  </p>
-}
+</library-page>

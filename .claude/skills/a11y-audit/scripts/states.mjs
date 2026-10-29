@@ -154,7 +154,18 @@ export const STATES = {
   },
 
   "/chat/new": DEFAULT_STATE,
-  "/assistant": DEFAULT_STATE
+  "/assistant": DEFAULT_STATE,
+
+  // The four library pages. Each opens its sort menu (the header card clips, so a menu that cannot
+  // open over its edge would show up here); the collections also open the new collection form.
+  "/widgets/recent-searches": { ...DEFAULT_STATE, "sort-open": [click("library-page [role='combobox'], library-page select-menu button"), waitFor("[role='listbox']", 4000)] },
+  "/widgets/saved-searches": { ...DEFAULT_STATE, "sort-open": [click("library-page [role='combobox'], library-page select-menu button"), waitFor("[role='listbox']", 4000)] },
+  "/widgets/bookmarks": DEFAULT_STATE,
+  "/widgets/collections": {
+    ...DEFAULT_STATE,
+    "sort-open": [click("library-page [role='combobox'], library-page select-menu button"), waitFor("[role='listbox']", 4000)],
+    creating: [click("[toolbar-actions]"), waitFor("#new-collection-name", 4000)]
+  }
 };
 
 /**
@@ -170,7 +181,9 @@ export const READY_SELECTORS = {
   // rather than by the list's `aria-label`, which is translated and therefore not a stable hook.
   "/search": "record-card, slide-card, noresult, div[role='alert']",
   "/chat/new": "textarea, [contenteditable='true']",
-  "/assistant": "textarea, [contenteditable='true']"
+  "/assistant": "textarea, [contenteditable='true']",
+  // The library pages: their heading is rendered once the page is there (before it, only the shell).
+  "/widgets": "library-page h1"
 };
 
 /**

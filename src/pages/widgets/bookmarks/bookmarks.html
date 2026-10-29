@@ -1,40 +1,39 @@
-<h1 class="mt-(--spacing-xl) mb-(--spacing-md) flex items-center gap-(--spacing-2xs) text-(length:--size-3xl) font-semibold">
-  <bookmark-icon />
-  {{ "bookmarks.myBookmarks" | transloco }}
-</h1>
+<library-page
+  [heading]="'bookmarks.myBookmarks' | transloco"
+  [icon]="icon"
+  [emptyTitle]="'library.bookmarks.empty' | transloco"
+  [emptyText]="'library.bookmarks.emptyText' | transloco"
+  [loading]="loading()"
+  [total]="bookmarksArticle().length"
+  [shown]="visible().length"
+  [(filter)]="filter">
+  <button empty-action variant="primary" (click)="startSearch()">{{ "library.startSearch" | transloco }}</button>
 
-<!-- The same grid as the search results, and for the same reason: a bookmark row is a card holding
-     several controls, so ↑↓ move from one bookmark to the next and Tab enters the focused one. The
-     cards need nothing here — they pick the cell up by injection. No aria-rowcount: unlike the
-     search results, this list is entirely present. -->
-@if (bookmarksArticle().length) {
-  <row-grid
-    class="mt-(--spacing-md) block"
-    [items]="bookmarksArticle()"
-    [ariaLabel]="'bookmarks.myBookmarks' | transloco"
-    [trackBy]="trackBookmark"
-    (rowActivate)="openBookmark($event)">
+  <!-- The same grid as the search results, and for the same reason: a bookmark row is a card holding
+       several controls, so ↑↓ move from one bookmark to the next and Tab enters the focused one. The
+       cards need nothing here, they pick the cell up by injection. No aria-rowcount: unlike the
+       search results, this list is entirely present. -->
+  <row-grid [items]="visible()" [ariaLabel]="'bookmarks.myBookmarks' | transloco" [trackBy]="trackBookmark" (rowActivate)="openBookmark($event)">
     <ng-template let-item>
       @if (item.article && item.article.docformat) {
         <ng-container *ngComponentOutlet="getArticleType(item.article.docformat)!; inputs: { article: item.article, strategy: 'replace' }" />
       } @else {
         <!-- The document behind this bookmark is gone from the index; all that is left to offer is
              its id and a way to drop it. -->
-        <div class="flex items-center p-(--spacing-2xs)">
-          <span class="line-clamp-1 grow text-(--font-primary-muted)">{{ item.bookmark.id }}</span>
-          <button
-            class="ms-(--spacing-3xs) flex min-h-6 min-w-6 items-center justify-center rounded-(--radius-xs) text-(--font-error-base) hover:scale-125 focus-visible:outline-2 focus-visible:outline-(--stroke-focus)"
-            [attr.title]="'bookmarks.removeBookmark' | transloco"
-            [attr.aria-label]="'bookmarks.removeBookmark' | transloco"
-            (click)="onDelete(item.bookmark)">
-            <trash-can-icon />
-          </button>
-        </div>
+        <library-row>
+          <span class="line-clamp-1 text-(--font-primary-muted)">{{ item.bookmark.id }}</span>
+          <ng-container actions>
+            <button
+              variant="tertiary"
+              [iconOnly]="true"
+              class="text-(--font-error-base) focus-visible:-outline-offset-2"
+              [attr.aria-label]="'bookmarks.removeBookmark' | transloco"
+              (click)="onDelete(item.bookmark)">
+              <trash-can-icon />
+            </button>
+          </ng-container>
+        </library-row>
       }
     </ng-template>
   </row-grid>
-} @else {
-  <p class="no-records mt-(--spacing-md)">
-    {{ "bookmarks.noBookmarks" | transloco }}
-  </p>
-}
+</library-page>

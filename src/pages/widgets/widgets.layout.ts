@@ -3,18 +3,29 @@ import { RouterOutlet } from "@angular/router";
 import { provideTranslocoScope } from "@jsverse/transloco";
 import { PreviewComponent } from "@shared/preview/preview";
 import { injectTabletBreakpoint } from "@core/composables/inject-tablet-breakpoint";
+import { LibraryNavComponent } from "./library/library-nav";
 
 @Component({
   selector: "widgets-layout",
-  imports: [RouterOutlet, PreviewComponent],
+  imports: [RouterOutlet, PreviewComponent, LibraryNavComponent],
   template: `
-    <div class="sm:m-auto sm:w-[70%]">
-      <!-- pb-3: the app scroller ends exactly on the last row, so it is already at its maximum
-           scroll offset and the scroll-my-3 the rows carry has nowhere to go. The row stays flush
-           against the bottom edge and the focus ring, drawn 3.2px outside it, is clipped away.
-           This padding lengthens the scrolled content by the same 12px the scroll margin asks for,
-           which is what lets the browser stop short of the edge and keep the ring visible. -->
-      <div class="mx-2 flex flex-col pb-3">
+    <!-- The inset layout of the settings of atomic-angular: the navigation sits on a tinted surface and the
+         page is a white card set into it. Stacked on a narrow screen, with the navigation above the card.
+
+         The layout takes the whole height left by the shell, and it is the list, not the page, that
+         scrolls: the shell gives <main> no height of its own (the agent and search pages size
+         themselves the same way), so the height is stated here, 100dvh minus what the shell keeps
+         around the content: the fixed mobile header, or on desktop the margin of the inset on both
+         sides. overflow-hidden keeps the tinted surface from ever scrolling with the card. -->
+    <div
+      class="flex flex-col gap-(--spacing-xs) overflow-hidden rounded-(--radius-2xl) bg-(--bg-primary-lighter) p-(--spacing-xs) max-md:h-[calc(100dvh-var(--mobile-header-height))] md:h-[calc(100dvh-var(--spacing-2xs)*2)] md:flex-row">
+      <div class="shrink-0 p-(--spacing-3xs) md:w-60 md:p-(--spacing-sm)">
+        <library-nav />
+      </div>
+
+      <!-- The column of the two cards a library page renders (header, then the list that scrolls). The
+           pages and library-page take no box of their own, so the cards are its direct children. -->
+      <div class="flex min-h-0 min-w-0 grow flex-col gap-(--spacing-xs)">
         <router-outlet />
       </div>
     </div>

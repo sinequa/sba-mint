@@ -216,5 +216,68 @@
       "warning": "Avertissement",
       "loading": "Chargement"
     }
+  },
+  "library": {
+    "title": "Ma bibliothèque",
+    "nav": "Ma bibliothèque",
+    "filter": "Filtrer",
+    "sortBy": "Trier par",
+    "sortRecent": "Plus récents",
+    "sortAlpha": "A → Z",
+    "sortManual": "Ordre personnalisé",
+    "sortSize": "Nombre de documents",
+    "count": "{count, plural, =0 {Aucun élément} one {# élément} other {# éléments}}",
+    "countOf": "{shown} sur {total}",
+    "noResults": "Aucun résultat",
+    "noResultsText": "Aucun élément ne correspond à « {filter} ».",
+    "clearFilter": "Effacer le filtre",
+    "undo": "Annuler",
+    "removed": "Supprimé.",
+    "recent": {
+      "empty": "Pas encore de recherche",
+      "emptyText": "Vos recherches apparaissent ici pour que vous puissiez les relancer en un clic.",
+      "clearAll": "Tout effacer",
+      "cleared": "Historique effacé.",
+      "save": "Enregistrer la recherche « {name} »",
+      "saved": "« {name} » ajoutée à vos recherches enregistrées.",
+      "remove": "Supprimer « {name} » de l'historique",
+      "removedItem": "« {name} » supprimée de l'historique.",
+      "unsave": "Retirer « {name} » des recherches enregistrées",
+      "unsaved": "« {name} » retirée de vos recherches enregistrées."
+    },
+    "saved": {
+      "empty": "Aucune recherche enregistrée",
+      "emptyText": "Enregistrez une recherche depuis votre historique ou la page de résultats pour la retrouver ici.",
+      "remove": "Supprimer la recherche enregistrée « {name} »",
+      "removedItem": "« {name} » supprimée.",
+      "clearAll": "Tout effacer",
+      "cleared": "Recherches enregistrées effacées."
+    },
+    "bookmarks": {
+      "empty": "Aucun favori",
+      "emptyText": "Utilisez le bouton favori d'un résultat pour le garder à portée de main.",
+      "removedItem": "Favori retiré."
+    },
+    "collections": {
+      "empty": "Aucune collection",
+      "emptyText": "Une collection regroupe des documents autour d'un sujet ou d'un dossier.",
+      "new": "Nouvelle collection",
+      "name": "Nom de la collection",
+      "create": "Créer",
+      "cancel": "Annuler",
+      "created": "Collection « {name} » créée.",
+      "rename": "Renommer « {name} »",
+      "remove": "Supprimer « {name} »",
+      "moveUp": "Monter « {name} »",
+      "moveDown": "Descendre « {name} »",
+      "position": "« {name} » est en position {position} sur {total}.",
+      "empty1": "Vide",
+      "documents": "{count, plural, one {# document} other {# documents}}",
+      "reorderHint": "Faites glisser une ligne, ou appuyez sur Alt + ↑ / ↓, pour changer l'ordre."
+    },
+    "startSearch": "Lancer une recherche",
+    "inTab": "dans",
+    "filtersCount": "{count, plural, one {# filtre} other {# filtres}}",
+    "loading": "Chargement…"
   }
 }

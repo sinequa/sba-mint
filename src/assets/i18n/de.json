@@ -197,5 +197,68 @@
       "warning": "Warnung",
       "loading": "Wird geladen"
     }
+  },
+  "library": {
+    "title": "Meine Bibliothek",
+    "nav": "Meine Bibliothek",
+    "filter": "Filtern",
+    "sortBy": "Sortieren nach",
+    "sortRecent": "Neueste zuerst",
+    "sortAlpha": "A bis Z",
+    "sortManual": "Eigene Reihenfolge",
+    "sortSize": "Anzahl Dokumente",
+    "count": "{count, plural, =0 {Keine Einträge} one {# Eintrag} other {# Einträge}}",
+    "countOf": "{shown} von {total}",
+    "noResults": "Keine Ergebnisse",
+    "noResultsText": "Nichts entspricht „{filter}“.",
+    "clearFilter": "Filter löschen",
+    "undo": "Rückgängig",
+    "removed": "Entfernt.",
+    "recent": {
+      "empty": "Noch keine Suche",
+      "emptyText": "Ihre Suchen erscheinen hier, damit Sie sie mit einem Klick wiederholen können.",
+      "clearAll": "Alle löschen",
+      "cleared": "Verlauf gelöscht.",
+      "save": "Suche „{name}“ speichern",
+      "saved": "„{name}“ wurde bei den gespeicherten Suchen hinzugefügt.",
+      "remove": "„{name}“ aus dem Verlauf entfernen",
+      "removedItem": "„{name}“ aus dem Verlauf entfernt.",
+      "unsave": "„{name}“ aus den gespeicherten Suchen entfernen",
+      "unsaved": "„{name}“ aus den gespeicherten Suchen entfernt."
+    },
+    "saved": {
+      "empty": "Keine gespeicherte Suche",
+      "emptyText": "Speichern Sie eine Suche aus dem Verlauf oder der Ergebnisseite, um sie hier wiederzufinden.",
+      "remove": "Gespeicherte Suche „{name}“ löschen",
+      "removedItem": "„{name}“ gelöscht.",
+      "clearAll": "Alle löschen",
+      "cleared": "Gespeicherte Suchen gelöscht."
+    },
+    "bookmarks": {
+      "empty": "Kein Lesezeichen",
+      "emptyText": "Verwenden Sie die Lesezeichen-Schaltfläche eines Ergebnisses, um es griffbereit zu halten.",
+      "removedItem": "Lesezeichen entfernt."
+    },
+    "collections": {
+      "empty": "Keine Sammlung",
+      "emptyText": "Eine Sammlung fasst Dokumente zu einem Thema oder Vorgang zusammen.",
+      "new": "Neue Sammlung",
+      "name": "Name der Sammlung",
+      "create": "Erstellen",
+      "cancel": "Abbrechen",
+      "created": "Sammlung „{name}“ erstellt.",
+      "rename": "„{name}“ umbenennen",
+      "remove": "„{name}“ löschen",
+      "moveUp": "„{name}“ nach oben",
+      "moveDown": "„{name}“ nach unten",
+      "position": "„{name}“ steht jetzt an Position {position} von {total}.",
+      "empty1": "Leer",
+      "documents": "{count, plural, one {# Dokument} other {# Dokumente}}",
+      "reorderHint": "Ziehen Sie eine Zeile oder drücken Sie Alt + ↑ / ↓, um die Reihenfolge zu ändern."
+    },
+    "startSearch": "Suche starten",
+    "inTab": "in",
+    "filtersCount": "{count, plural, one {# Filter} other {# Filter}}",
+    "loading": "Wird geladen…"
   }
 }

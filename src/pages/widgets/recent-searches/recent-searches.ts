@@ -1,164 +1,227 @@
-import { afterNextRender, Component, computed, effect, inject, signal, untracked } from "@angular/core";
+import { afterNextRender, Component, computed, inject, signal } from "@angular/core";
 import { Router, RouterModule } from "@angular/router";
 import { provideTranslocoScope, TranslocoPipe, TranslocoService } from "@jsverse/transloco";
 import { getRelativeDate, notify } from "@sinequa/atomic";
 import { ApplicationService, SearchItem, TranslocoDateImpurePipe, UserSettingsStore } from "@sinequa/atomic-angular";
-import { ButtonComponent, HistoryIcon, RowGridComponent, TrashIcon } from "@sinequa/galactik";
+import { ButtonComponent, HistoryIcon, RowGridComponent, StarIcon, TagComponent, TrashIcon, LinkComponent } from "@sinequa/galactik";
+import { LibraryPageComponent, LibrarySort } from "../library/library-page";
+import { LibraryRowComponent } from "../library/library-row";
 
 /** A row of the history grid: either a day heading, or one of that day's searches. */
 type HistoryRow = { kind: "day"; date: string } | { kind: "search"; search: SearchItem };
 
 @Component({
   selector: "app-recent-searches",
-  imports: [RouterModule, TranslocoPipe, ButtonComponent, RowGridComponent, TrashIcon, HistoryIcon],
+  host: { class: "contents" },
+  imports: [
+    RouterModule,
+    TranslocoPipe,
+    ButtonComponent,
+    TagComponent,
+    RowGridComponent,
+    LibraryPageComponent,
+    LinkComponent,
+    LibraryRowComponent,
+    TrashIcon,
+    StarIcon
+  ],
   template: `
-    <h1 class="mt-6 mb-4 flex items-center gap-2 text-2xl font-semibold">
-      <HistoryIcon />
-      {{ "history" | transloco }}
-    </h1>
+    <library-page
+      [heading]="'history' | transloco"
+      [icon]="icon"
+      [emptyTitle]="'library.recent.empty' | transloco"
+      [emptyText]="'library.recent.emptyText' | transloco"
+      [total]="searches().length"
+      [shown]="visible().length"
+      [sortOptions]="sortOptions()"
+      [(filter)]="filter"
+      [(sort)]="sort">
+      <button toolbar-actions variant="secondary" class="text-(--font-error-base)" (click)="clearAll()">
+        <TrashIcon />
+        {{ "library.recent.clearAll" | transloco }}
+      </button>
 
-    <!-- One grid for the whole history, day headings included as rows of their own, so ↑↓ walk the
-         entire list and cross from one day to the next. A rowgroup would have been the ARIA way to
-         express the grouping, but its only permitted child is a row — the headings could not have
-         lived inside one. They stay real h2, so jumping by heading still works.
-         This also settles what axe reported on the previous markup ("ul must only directly contain
-         li"): a li[role="presentation"] is not a listitem any more, and there is no ul left. -->
-    <div class="flex h-[calc(100%-72px)] flex-col overflow-auto">
-      @if (rows().length) {
-        <row-grid
-          [items]="rows()"
-          [ariaLabel]="'history' | transloco"
-          [trackBy]="trackRow"
-          gridClass="gap-0"
-          cellClass="rounded-(--radius-xs) focus-visible:-outline-offset-2"
-          (rowActivate)="openRow($event)">
-          <ng-template let-row>
-            @if (row.kind === "day") {
-              <h2 class="sticky top-0 my-(--spacing-xs) bg-(--bg-neutral-white) text-(length:--size-xl) font-semibold capitalize">
-                {{ getDate(row.date) }}
-              </h2>
-            } @else {
-              @let search = row.search;
-              <!-- The row is a link, not a clickable container. It used to be the li itself, which
-                   RouterLink made focusable with a tabindex but which a screen reader still
-                   announced as a plain list item — and whose focus ring was removed by the dead
-                   legacy ListItem cva, pulled in silently by role="listitem". -->
-              <div class="group grid grid-cols-[1fr_min-content] items-center rounded-(--radius-xs) hover:bg-(--bg-primary-lighter)">
+      <button empty-action variant="primary" (click)="startSearch()">{{ "library.startSearch" | transloco }}</button>
+
+      <!-- One grid for the whole history, day headings included as rows of their own, so ↑↓ walk the
+           entire list and cross from one day to the next. A rowgroup would have been the ARIA way to
+           express the grouping, but its only permitted child is a row, so the headings could not have
+           lived inside one. They stay real h2, which keeps "jump by heading" working. -->
+      <row-grid
+        [items]="rows()"
+        [ariaLabel]="'history' | transloco"
+        [trackBy]="trackRow"
+        gridClass="gap-(--spacing-2xs)"
+        cellClass="rounded-(--radius-sm) focus-visible:-outline-offset-2"
+        (rowActivate)="openRow($event)">
+        <ng-template let-row>
+          @if (row.kind === "day") {
+            <h2 class="sticky top-0 z-2 flex items-baseline justify-between bg-(--bg-neutral-white) pt-(--spacing-xs) pb-(--spacing-3xs) text-(length:--size-xl) font-semibold capitalize">
+              {{ getDate(row.date) }}
+            </h2>
+          } @else {
+            @let search = row.search;
+            <library-row>
               <a
-                class="grid grid-cols-[auto_20%] items-center p-(--spacing-3xs) focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-(--stroke-focus)"
-                attr.data-href="{{ search.path || search.queryParams?.path }}"
+                link size="md" class="inline-block max-w-full min-h-6 font-semibold break-words whitespace-normal after:absolute after:inset-0 after:rounded-(--radius-sm) after:content-['']"
                 [routerLink]="[search.path || search.queryParams?.path]"
                 [queryParams]="getQueryParams(search)">
-                <span class="ms-(--spacing-2xs)">
-                  {{ search.display || search.label }}
-                </span>
-
-                <span class="text-(--font-primary-muted)">
-                  {{ "in" | transloco }}
-
-                  <span class="font-semibold capitalize">
-                    {{ search.queryParams?.tab ?? "all" | transloco }}
-                  </span>
-
-                  @if (search.filterCount) {
-                    ,
-                    <span class="font-semibold lowercase"> {{ search.filterCount }} {{ "filters" | transloco }} </span>
-                  }
-                </span>
+                {{ search.display || search.label }}
               </a>
+              <div class="mt-(--spacing-4xs) flex flex-wrap items-center gap-(--spacing-2xs) text-(length:--size-xs) text-(--font-primary-muted)">
+                <time [attr.datetime]="search.date">{{ getTime(search.date) }}</time>
+                <Tag variant="primary" scheme="info" size="xs" class="capitalize">{{ search.queryParams?.tab ?? "all" | transloco }}</Tag>
+                @if (search.filterCount) {
+                  <Tag variant="primary" scheme="sage" size="xs">{{ "library.filtersCount" | transloco: { count: search.filterCount } }}</Tag>
+                }
+              </div>
 
-              <!-- group-focus-within alongside group-hover: a control revealed by hover alone is
-                   invisible, hence unfocusable, for anyone on a keyboard. -->
-              <!-- The ring is drawn inside the button. It sits in the last grid column, flush against
-                   the right edge of a container that scrolls, so the outward ring galactik's cva
-                   gives it (outline-offset-2, hence 4px past the edge) was clipped by the overflow.
-                   Same reasoning as the link above, and as the result cards. -->
-              <button
-                variant="tertiary"
-                size="sm"
-                [iconOnly]="true"
-                class="invisible text-(--font-error-base) group-focus-within:visible group-hover:visible focus-visible:-outline-offset-2 [@media(hover:none)]:visible"
-                [attr.aria-label]="'searches.recent.remove' | transloco"
+              <!-- Always visible: a control revealed by hover alone does not exist for a keyboard or
+                   a touch screen. The ring is drawn inside, the button sitting flush against the
+                   edge of a container that scrolls. -->
+              <ng-container actions>
+                <button
+                  variant="tertiary"
+                  [iconOnly]="true"
+                  class="focus-visible:-outline-offset-2"
+                  [attr.aria-pressed]="isSaved(search)"
+                  [attr.aria-label]="(isSaved(search) ? 'library.recent.unsave' : 'library.recent.save') | transloco: { name: search.display || search.label }"
+                  (click)="toggleSaved(search)">
+                  <StarIcon [solid]="isSaved(search)" />
+                </button>
+                <button
+                  variant="tertiary"
+                  [iconOnly]="true"
+                  class="text-(--font-error-base) focus-visible:-outline-offset-2"
+                  [attr.aria-label]="'library.recent.remove' | transloco: { name: search.display || search.label }"
                   (click)="remove($event, search)">
                   <TrashIcon />
                 </button>
-              </div>
-            }
-          </ng-template>
-        </row-grid>
-      } @else {
-        <p class="no-records">
-          {{ "searches.recent.noRecentSearches" | transloco }}
-        </p>
-      }
-    </div>
+              </ng-container>
+            </library-row>
+          }
+        </ng-template>
+      </row-grid>
+    </library-page>
   `,
   providers: [TranslocoDateImpurePipe, provideTranslocoScope("searches")]
 })
 export class RecentSearchesComponent {
   readonly getRelativeDate = getRelativeDate;
+  protected readonly icon = HistoryIcon;
 
   readonly router = inject(Router);
   readonly userSettingsStore = inject(UserSettingsStore);
-  readonly history = signal<{ date: string; searches: SearchItem[] }[]>([]);
-
-  /**
-   * The history flattened into grid rows, each day's heading followed by its searches.
-   *
-   * One grid for everything rather than one per day, so ↑↓ cross the day boundaries. A rowgroup
-   * would have been the ARIA way to express the grouping, but its only permitted child is a row —
-   * the headings could not have lived inside one.
-   */
-  protected readonly rows = computed<HistoryRow[]>(() =>
-    this.history().flatMap(scope => [{ kind: "day" as const, date: scope.date }, ...scope.searches.map(search => ({ kind: "search" as const, search }))])
-  );
-
-  protected readonly trackRow = (row: HistoryRow) => (row.kind === "day" ? "day:" + row.date : "search:" + (row.search.display || row.search.label));
-
   readonly transloco = inject(TranslocoService);
   readonly datePipe = inject(TranslocoDateImpurePipe);
   readonly applicationService = inject(ApplicationService);
 
+  protected readonly filter = signal("");
+  protected readonly sort = signal<LibrarySort | null>(null);
+  private readonly sortKey = computed(() => this.sort()?.key ?? "recent");
+
+  protected readonly sortOptions = computed<LibrarySort[]>(() => [
+    { key: "recent", label: this.transloco.translate("library.sortRecent") },
+    { key: "alpha", label: this.transloco.translate("library.sortAlpha") }
+  ]);
+
+  protected readonly searches = this.userSettingsStore.recentSearches;
+
+  /** What the filter lets through, in the order the sort asks for. */
+  protected readonly visible = computed(() => {
+    const filter = this.filter().trim().toLowerCase();
+    const list = filter ? this.searches().filter(s => (s.display || s.label || "").toLowerCase().includes(filter)) : [...this.searches()];
+
+    return this.sortKey() === "alpha" ? list.sort((a, b) => (a.display || a.label || "").localeCompare(b.display || b.label || "")) : list;
+  });
+
+  /**
+   * The history flattened into grid rows. Grouped by day, each day's heading followed by its
+   * searches, when sorted by date; a flat list when sorted by name, where a day heading would mean
+   * nothing.
+   */
+  protected readonly rows = computed<HistoryRow[]>(() => {
+    const list = this.visible();
+
+    if (this.sortKey() === "alpha") return list.map(search => ({ kind: "search" as const, search }));
+
+    const groupedByDay = list.reduce(
+      (acc, search) => {
+        const date = new Date(search.date).toISOString().split("T")[0];
+        (acc[date] ??= []).push(search);
+        return acc;
+      },
+      {} as Record<string, SearchItem[]>
+    );
+
+    return Object.keys(groupedByDay)
+      .sort((a, b) => b.localeCompare(a))
+      .flatMap(date => [{ kind: "day" as const, date }, ...groupedByDay[date].map(search => ({ kind: "search" as const, search }))]);
+  });
+
+  protected readonly trackRow = (row: HistoryRow) =>
+    row.kind === "day" ? "day:" + row.date : "search:" + (row.search.display || row.search.label) + row.search.date;
+
   constructor() {
     afterNextRender(this.setTitle.bind(this));
-
-    effect(() => {
-      const recentSearches = this.userSettingsStore.recentSearches();
-
-      untracked(() => {
-        const groupedByDay = recentSearches.reduce(
-          (acc, search) => {
-            const date = new Date(search.date).toISOString().split("T")[0];
-
-            if (!acc[date]) acc[date] = [];
-
-            acc[date].push(search);
-
-            return acc;
-          },
-          {} as Record<string, SearchItem[]>
-        );
-        const sortedDates = Object.keys(groupedByDay).sort((a, b) => b.localeCompare(a));
-        const sortedGroupedByDay = sortedDates.map(date => ({ date, searches: groupedByDay[date] }));
-
-        this.history.set(sortedGroupedByDay);
-      });
-    });
-
     this.transloco.langChanges$.subscribe(this.setTitle.bind(this));
   }
 
+  /**
+   * Removes a search, then offers to take it back: deleting is one click, so the way back has to be
+   * as cheap, and the toast is announced by the live region of the notifications.
+   */
   async remove(event: Event, search: SearchItem) {
     event.stopImmediatePropagation();
 
-    const index = this.userSettingsStore.recentSearches().findIndex(s => s === search);
+    // A copy: deleteRecentSearch splices the store's own array, so a reference would already be
+    // shortened by the time the undo writes it back.
+    const before = [...this.userSettingsStore.recentSearches()];
+    const index = before.findIndex(s => s === search);
     await this.userSettingsStore.deleteRecentSearch(index);
 
-    notify.success(this.transloco.translate("searches.recent.deleted"));
+    notify.success(this.transloco.translate("library.recent.removedItem", { name: search.display || search.label }), {
+      duration: 8000,
+      action: { label: this.transloco.translate("library.undo"), onClick: () => void this.userSettingsStore.updateRecentSearches(before) }
+    });
+  }
+
+  async clearAll() {
+    const before = [...this.userSettingsStore.recentSearches()];
+    await this.userSettingsStore.updateRecentSearches([]);
+
+    notify.success(this.transloco.translate("library.recent.cleared"), {
+      duration: 8000,
+      action: { label: this.transloco.translate("library.undo"), onClick: () => void this.userSettingsStore.updateRecentSearches(before) }
+    });
+  }
+
+  /** Urls of the saved searches: what tells a history row it is already saved. */
+  private readonly savedUrls = computed(() => new Set(this.userSettingsStore.savedSearches().map(s => s.url)));
+
+  protected isSaved(search: SearchItem): boolean {
+    return this.savedUrls().has(search.url);
   }
 
   /**
-   * Enter on a row replays the search. Nothing to replay on a day heading — it is a row of the grid
+   * The star is a toggle: it saves the search, or takes it back out of the saved searches when it is
+   * already there, so the state shown by the icon is also the one a click flips.
+   */
+  protected async toggleSaved(search: SearchItem) {
+    const saved = [...this.userSettingsStore.savedSearches()];
+    const name = search.display || search.label;
+
+    if (this.isSaved(search)) {
+      await this.userSettingsStore.updateSavedSearches(saved.filter(s => s.url !== search.url));
+      notify.success(this.transloco.translate("library.recent.unsaved", { name }), { duration: 4000 });
+    } else {
+      await this.userSettingsStore.updateSavedSearches([...saved, { ...search, date: new Date().toISOString() }]);
+      notify.success(this.transloco.translate("library.recent.saved", { name }), { duration: 4000 });
+    }
+  }
+
+  /**
+   * Enter on a row replays the search. Nothing to replay on a day heading: it is a row of the grid
    * so that the arrows can cross it, not an action.
    */
   protected openRow(row: HistoryRow): void {
@@ -178,6 +241,14 @@ export class RecentSearchesComponent {
     } as any;
   }
 
+  protected startSearch(): void {
+    this.router.navigate(["/search"]).catch(() => undefined);
+  }
+
+  getTime(date: string): string {
+    return new Intl.DateTimeFormat(this.transloco.getActiveLang(), { timeStyle: "short" }).format(new Date(date));
+  }
+
   getDate(date: string): string {
     const d = getRelativeDate("en", date);
     const formattedDate = this.datePipe.transform(date, "fullDate");
@@ -191,12 +262,7 @@ export class RecentSearchesComponent {
     return formattedDate || date;
   }
 
-  /**
-   * Sets the page title to the translated "mySavedSearches" text.
-   * Uses the transloco service to get the localized title and updates
-   * the application title through the applicationService.
-   * @private
-   */
+  /** Sets the page title to the translated "history" text. */
   private setTitle() {
     const title = this.transloco.translate("history");
     this.applicationService.setTitle(title);
