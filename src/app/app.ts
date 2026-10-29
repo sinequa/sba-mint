@@ -36,7 +36,7 @@ export class AppComponent {
   protected readonly headerExtras = inject(HeaderExtrasService);
 
   /** `MainSidebarComponent` itself exposes its `<Sidebar>` view child — chained here so the mobile
-   * header's own trigger (a SIBLING of `<nav><app-sidebar/></nav>`, not a descendant of `<Sidebar>`)
+   * header's own trigger (a SIBLING of `<div><app-sidebar/></div>`, not a descendant of `<Sidebar>`)
    * can still reach it: `SIDEBAR_REF` only flows down the tree it's projected into. */
   private readonly appSidebar = viewChild(MainSidebarComponent);
   protected readonly appSidebarRef = computed(() => this.appSidebar()?.sidebarRef());

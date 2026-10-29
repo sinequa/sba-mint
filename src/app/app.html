@@ -10,9 +10,12 @@
       (click)="focusMainContent($event)">
       {{ "skipToContent" | transloco }}
     </a>
-    <nav [attr.aria-label]="'navigation' | transloco">
+    <!-- A div, not a nav: the sidebar already holds the navigation landmark (the nav of its content,
+         named "Main navigation"), and a second nav with the same name around it made two identical
+         landmarks on every page (axe landmark-unique). -->
+    <div>
       <app-sidebar />
-    </nav>
+    </div>
   }
 
   <!-- `overflow-clip`, not `overflow-hidden`: both clip identically, but `hidden` is a *scrollable*
