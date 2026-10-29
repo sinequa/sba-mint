@@ -1,5 +1,13 @@
 # sinequa-mint
 
+## 11.15.0-6
+
+_Dernier build ES connu à la génération : es-11.15.0.1031 (indicatif, non garanti pour ce commit précis)._
+
+### Patch Changes
+
+- 738ea68: Update the Sinequa libraries (atomic 2.12.0, atomic-angular 2.7.0, galactik 2.4.0): the search bar now emits the search on Enter, the menu closes with Escape and gives the focus back to its trigger, the user profile form gets defaults, typed rows and a card layout, and the did-you-mean message punctuation is aligned with Vanilla.
+
 ## 11.15.0-5
 
 _Dernier build ES connu à la génération : es-11.15.0.1029 (indicatif, non garanti pour ce commit précis)._
