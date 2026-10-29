@@ -3,6 +3,7 @@ import { bootstrapApplication } from "@angular/platform-browser";
 import { getState } from "@ngrx/signals";
 import { error, info, setGlobalConfig } from "@sinequa/atomic";
 import { UserSettingsStore } from "@sinequa/atomic-angular";
+import { buildVersion } from "../package.json";
 import agent from "../node_modules/@sinequa/agent/package.json";
 import atomic from "../node_modules/@sinequa/atomic/package.json";
 import atomicAngular from "../node_modules/@sinequa/atomic-angular/package.json";
@@ -32,6 +33,7 @@ bootstrapApplication(AppComponent, appConfig)
     info("atomic-angular", atomicAngular.version);
     info("galactik", galactik.version);
     info("agent", agent.version);
+    info("build", buildVersion);
   })
   .catch(err => {
     // this catch is triggered when the bootstrapApplication fails, for example when the appConfig is not valid
