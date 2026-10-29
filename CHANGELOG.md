@@ -1,5 +1,19 @@
 # sinequa-mint
 
+## 11.15.0-7
+
+_Dernier build ES connu à la génération : es-11.15.0.1031 (indicatif, non garanti pour ce commit précis)._
+
+### Minor Changes
+
+- 5950d1d: Redesign the recent searches, saved searches, bookmarks and collections pages: a vertical navigation with item counts next to two inset cards (a fixed header with filter and sort, and a list that scrolls on its own), always-visible accessible actions, an "Undo" on every removal, richer rows, loading and empty states. Collections can be reordered with Alt + arrow keys as well as by dragging.
+
+### Patch Changes
+
+- 54c7691: Update the Sinequa libraries (atomic-angular 2.8.0, galactik 2.5.0): the lists of bookmarks, collections, recent and saved searches get two-line rows, a tooltip on cut-off text and richer empty states, and the alerts list shows when each alert fires, has an on/off switch, can be reordered by drag and drop or with Alt + arrow keys, and offers "Undo" when an alert is deleted.
+- 3abe16b: Library pages (recent searches, saved searches, bookmarks, collections): the header and the list now sit in a single inset card instead of two separate ones.
+- b805f8c: Fix the main navigation being exposed twice to assistive technologies: the sidebar was wrapped in a second landmark with the same name.
+
 ## 11.15.0-6
 
 _Dernier build ES connu à la génération : es-11.15.0.1031 (indicatif, non garanti pour ce commit précis)._
