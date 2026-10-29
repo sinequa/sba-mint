@@ -23,7 +23,7 @@ import { LibraryNavComponent } from "./library/library-nav";
         <library-nav />
       </div>
 
-      <!-- The column of the two cards a library page renders (header, then the list that scrolls). The
+      <!-- The column holding the single card a library page renders (header, then the list that scrolls). The
            pages and library-page take no box of their own, so the cards are its direct children. -->
       <div class="flex min-h-0 min-w-0 grow flex-col gap-(--spacing-xs)">
         <router-outlet />
