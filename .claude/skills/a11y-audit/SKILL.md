@@ -2,6 +2,8 @@
 name: a11y-audit
 description: Audite l'accessibilité (WCAG 2.2 AA + ARIA) d'une page de Mint en pilotant un vrai Edge via CDP — scan axe-core, arbre d'accessibilité, parcours clavier, thèmes clair/sombre, reflow 320 px — puis classe chaque correctif entre l'app et les librairies (galactik / atomic-angular). À déclencher quand on demande de « vérifier l'accessibilité / l'a11y / l'ARIA » d'une page, ou de rejouer l'audit après correction.
 argument-hint: "[route] (ex. /home, /search, /chat/new)"
+metadata:
+  internal: true
 ---
 
 # Audit d'accessibilité d'une page Mint
