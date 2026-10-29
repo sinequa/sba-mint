@@ -139,7 +139,7 @@ export class MainSidebarComponent {
   private readonly navigationEnd = toSignal(inject(Router).events.pipe(filter(e => e instanceof NavigationEnd)));
 
   /** Exposed so `AppComponent` can reach this `<Sidebar>` from OUTSIDE its own component subtree
-   * (the mobile header's own trigger sits in `app.html`, a sibling of `<nav><app-sidebar/></nav>`,
+   * (the mobile header's own trigger sits in `app.html`, a sibling of `<div><app-sidebar/></div>`,
    * not a descendant of `<Sidebar>` — `SIDEBAR_REF` only flows down the tree it's projected into). */
   readonly sidebarRef = viewChild.required(SidebarComponent);
 
