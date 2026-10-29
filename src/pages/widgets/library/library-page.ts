@@ -16,9 +16,12 @@ export type LibrarySort = { key: string; label: string };
   selector: "library-page",
   imports: [NgComponentOutlet, TranslocoPipe, ButtonComponent, SearchInputComponent, SelectComponent, SidebarInsetDirective, SpinnerIcon],
   template: `
-    <!-- Two cards of the inset layout: the header (heading, filter, sort, count) stays where it is (a flex column with a gap: the space between its rows exists only when both rows do), the list
-         below it is what scrolls. The header is overflow-visible (the inset directive clips) so the sort menu can open over its edge. -->
-    <div sidebarInset class="flex-none overflow-visible rounded-(--radius-2xl) bg-(--bg-neutral-white) gap-(--spacing-xs) px-(--spacing-xl) pt-(--spacing-md) pb-(--spacing-xl) shadow-none">
+    <!-- One card of the inset layout holds both parts, so they read as a single inset: the header (heading,
+         filter, sort, count) stays where it is, the list below it is what scrolls. The card is overflow-visible
+         (the inset directive clips) so the sort menu can open over its edge; the header sits above the list for
+         the same reason. -->
+    <div sidebarInset class="flex min-h-0 grow flex-col overflow-visible rounded-(--radius-2xl) bg-(--bg-neutral-white) shadow-none">
+    <div class="relative z-10 flex flex-none flex-col gap-(--spacing-xs) px-(--spacing-xl) pt-(--spacing-md) pb-(--spacing-xs)">
     <div class="flex flex-wrap items-baseline justify-between gap-x-(--spacing-md)">
       <h1 class="flex items-center gap-(--spacing-2xs) text-(length:--size-2xl) font-semibold">
       @if (icon(); as icon) {
@@ -68,13 +71,13 @@ export type LibrarySort = { key: string; label: string };
     <ng-content select="[below-toolbar]" />
     </div>
 
-    <!-- The list card. The card clips, an inner container scrolls: a scrollbar on the card itself sits on its
+    <!-- The list. An inner container scrolls: a scrollbar on the card itself sits on its
          outer edge, far from the content and over the rounded corners. The relative class makes the scroller
          the containing block of the absolutely positioned bits of the cards (sr-only text, popovers), which
          would otherwise belong to the window, escape the overflow and lengthen the document. The padding at
          the bottom lets the focus ring of the last row show: the scroller is already at its maximum offset
          when it ends on that row, so the scroll-my-3 the rows carry has nowhere to go without it. -->
-    <div sidebarInset class="flex min-h-0 grow flex-col overflow-hidden rounded-(--radius-2xl) bg-(--bg-neutral-white) py-(--spacing-xl) ps-(--spacing-xl) pe-(--spacing-2xs) shadow-none">
+    <div class="flex min-h-0 grow flex-col overflow-hidden rounded-b-(--radius-2xl) pb-(--spacing-xl) ps-(--spacing-xl) pe-(--spacing-2xs)">
     <div class="relative flex min-h-0 grow scrollbar-thin flex-col overflow-y-auto pe-(--spacing-xl)">
     @if (loading()) {
       <!-- The list is not there yet, which is not the same as empty: saying "nothing here" for a
@@ -104,8 +107,9 @@ export type LibrarySort = { key: string; label: string };
     }
     </div>
     </div>
+    </div>
   `,
-  // Its two cards are children of the column of the layout, the host takes no box of its own.
+  // Its card is a child of the column of the layout, the host takes no box of its own.
   host: { class: "contents" }
 })
 export class LibraryPageComponent {
