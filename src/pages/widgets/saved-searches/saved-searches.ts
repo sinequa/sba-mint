@@ -4,14 +4,26 @@ import { provideTranslocoScope, TranslocoPipe, TranslocoService } from "@jsverse
 
 import { getQueryParamsFromUrl, notify } from "@sinequa/atomic";
 import { ApplicationService, SavedSearchesService, SearchItem, UserSettingsStore } from "@sinequa/atomic-angular";
-import { ButtonComponent, RowGridComponent, StarIcon, TagComponent, TrashIcon, LinkComponent } from "@sinequa/galactik";
+import { ButtonComponent, CalendarDayIcon, RowGridComponent, StarIcon, TagComponent, TrashIcon, LinkComponent, TooltipDirective } from "@sinequa/galactik";
 import { LibraryPageComponent, LibrarySort } from "../library/library-page";
 import { LibraryRowComponent } from "../library/library-row";
 
 @Component({
   selector: "SavedSearches",
   host: { class: "contents" },
-  imports: [RouterModule, TranslocoPipe, ButtonComponent, TagComponent, RowGridComponent, LibraryPageComponent, LinkComponent, LibraryRowComponent, TrashIcon],
+  imports: [
+    RouterModule,
+    TranslocoPipe,
+    ButtonComponent,
+    TagComponent,
+    RowGridComponent,
+    LibraryPageComponent,
+    LinkComponent,
+    LibraryRowComponent,
+    TrashIcon,
+    TooltipDirective,
+    CalendarDayIcon
+  ],
   templateUrl: "./saved-searches.html",
   providers: [provideTranslocoScope("searches")]
 })
