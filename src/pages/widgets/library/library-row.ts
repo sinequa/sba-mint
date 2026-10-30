@@ -3,7 +3,7 @@ import { Component } from "@angular/core";
 /**
  * One row of a library list. The page projects the main content, plus its buttons into `[actions]`.
  *
- * The title link of a row stretches over the whole card (a galactik `a[link]` carrying `after:absolute after:inset-0`), so the card is one
+ * The title link of a row stretches over the whole row (a galactik `a[link]` carrying `after:absolute after:inset-0`), so the row is one
  * click target while the buttons, raised above it by `[actions]`, stay separate controls: no button
  * nested in a link.
  */
@@ -16,7 +16,7 @@ import { Component } from "@angular/core";
   `,
   host: {
     class:
-      "group relative flex min-w-0 max-w-full flex-wrap items-center gap-x-(--spacing-md) gap-y-(--spacing-3xs) rounded-(--radius-sm) border border-(--stroke-primary-light) bg-(--bg-neutral-white) p-(--spacing-xs) hover:border-(--stroke-primary-base) hover:bg-(--bg-primary-lightest) has-focus-visible:border-(--stroke-focus)"
+      "group relative flex min-w-0 max-w-full flex-wrap items-center gap-x-(--spacing-md) gap-y-(--spacing-3xs) rounded-(--radius-sm) px-(--spacing-xs) py-(--spacing-3xs) hover:bg-(--bg-primary-lightest) has-focus-visible:bg-(--bg-primary-lightest)"
   }
 })
 export class LibraryRowComponent {}

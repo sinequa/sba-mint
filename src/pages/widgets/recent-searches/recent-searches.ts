@@ -3,7 +3,17 @@ import { Router, RouterModule } from "@angular/router";
 import { provideTranslocoScope, TranslocoPipe, TranslocoService } from "@jsverse/transloco";
 import { getRelativeDate, notify } from "@sinequa/atomic";
 import { ApplicationService, SearchItem, TranslocoDateImpurePipe, UserSettingsStore } from "@sinequa/atomic-angular";
-import { ButtonComponent, HistoryIcon, RowGridComponent, StarIcon, TagComponent, TrashIcon, LinkComponent } from "@sinequa/galactik";
+import {
+  ButtonComponent,
+  HistoryIcon,
+  RowGridComponent,
+  StarIcon,
+  TagComponent,
+  TrashIcon,
+  LinkComponent,
+  TooltipDirective,
+  CalendarDayIcon
+} from "@sinequa/galactik";
 import { LibraryPageComponent, LibrarySort } from "../library/library-page";
 import { LibraryRowComponent } from "../library/library-row";
 
@@ -23,7 +33,9 @@ type HistoryRow = { kind: "day"; date: string } | { kind: "search"; search: Sear
     LinkComponent,
     LibraryRowComponent,
     TrashIcon,
-    StarIcon
+    StarIcon,
+    TooltipDirective,
+    CalendarDayIcon
   ],
   template: `
     <library-page
@@ -51,31 +63,31 @@ type HistoryRow = { kind: "day"; date: string } | { kind: "search"; search: Sear
         [items]="rows()"
         [ariaLabel]="'history' | transloco"
         [trackBy]="trackRow"
-        gridClass="gap-(--spacing-2xs)"
+        gridClass="gap-0"
         cellClass="rounded-(--radius-sm) focus-visible:-outline-offset-2"
         (rowActivate)="openRow($event)">
         <ng-template let-row>
           @if (row.kind === "day") {
-            <h2 class="sticky top-0 z-2 flex items-baseline justify-between bg-(--bg-neutral-white) pt-(--spacing-xs) pb-(--spacing-3xs) text-(length:--size-xl) font-semibold capitalize">
+            <h2 class="sticky top-0 z-2 flex items-center gap-(--spacing-2xs) bg-(--bg-neutral-white) pt-(--spacing-sm) pb-(--spacing-3xs) ps-(--spacing-xs) text-(length:--size-md) font-semibold text-(--font-primary-muted) capitalize">
+              <CalendarDayIcon />
               {{ getDate(row.date) }}
             </h2>
           } @else {
             @let search = row.search;
             <library-row>
+              <time class="w-16 shrink-0 whitespace-nowrap text-(length:--size-xs) text-(--font-primary-muted) tabular-nums" handle [attr.datetime]="search.date">{{ getTime(search.date) }}</time>
+              <div class="flex flex-wrap items-center gap-x-(--spacing-sm) gap-y-(--spacing-3xs)">
               <a
-                link size="md" class="inline-block max-w-full min-h-6 font-semibold break-words whitespace-normal after:absolute after:inset-0 after:rounded-(--radius-sm) after:content-['']"
+                link size="md" class="inline-block max-w-full min-h-6 font-semibold break-words whitespace-normal group-hover:underline after:absolute after:inset-0 after:rounded-(--radius-sm) after:content-['']"
                 [routerLink]="[search.path || search.queryParams?.path]"
                 [queryParams]="getQueryParams(search)">
                 {{ search.display || search.label }}
               </a>
-              <div class="mt-(--spacing-4xs) flex flex-wrap items-center gap-(--spacing-2xs) text-(length:--size-xs) text-(--font-primary-muted)">
-                <time [attr.datetime]="search.date">{{ getTime(search.date) }}</time>
                 <Tag variant="primary" scheme="info" size="xs" class="capitalize">{{ search.queryParams?.tab ?? "all" | transloco }}</Tag>
                 @if (search.filterCount) {
                   <Tag variant="primary" scheme="sage" size="xs">{{ "library.filtersCount" | transloco: { count: search.filterCount } }}</Tag>
                 }
               </div>
-
               <!-- Always visible: a control revealed by hover alone does not exist for a keyboard or
                    a touch screen. The ring is drawn inside, the button sitting flush against the
                    edge of a container that scrolls. -->
@@ -86,6 +98,7 @@ type HistoryRow = { kind: "day"; date: string } | { kind: "search"; search: Sear
                   class="focus-visible:-outline-offset-2"
                   [attr.aria-pressed]="isSaved(search)"
                   [attr.aria-label]="(isSaved(search) ? 'library.recent.unsave' : 'library.recent.save') | transloco: { name: search.display || search.label }"
+                  [tooltip]="(isSaved(search) ? 'library.recent.unsave' : 'library.recent.save') | transloco: { name: search.display || search.label }"
                   (click)="toggleSaved(search)">
                   <StarIcon [solid]="isSaved(search)" />
                 </button>
@@ -94,6 +107,7 @@ type HistoryRow = { kind: "day"; date: string } | { kind: "search"; search: Sear
                   [iconOnly]="true"
                   class="text-(--font-error-base) focus-visible:-outline-offset-2"
                   [attr.aria-label]="'library.recent.remove' | transloco: { name: search.display || search.label }"
+                  [tooltip]="'library.recent.remove' | transloco: { name: search.display || search.label }"
                   (click)="remove($event, search)">
                   <TrashIcon />
                 </button>

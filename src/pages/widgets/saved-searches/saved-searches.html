@@ -22,28 +22,31 @@
     [items]="visible()"
     [ariaLabel]="'mySavedSearches' | transloco"
     [trackBy]="trackSavedSearch"
-    gridClass="gap-(--spacing-2xs)"
+    gridClass="gap-0"
     cellClass="rounded-(--radius-sm) focus-visible:-outline-offset-2"
     (rowActivate)="openSavedSearch($event)">
     <ng-template let-savedSearch>
       <library-row>
-        <a
-          link
-          size="md"
-          class="inline-block min-h-6 max-w-full font-semibold break-words whitespace-normal after:absolute after:inset-0 after:rounded-(--radius-sm) after:content-['']"
-          [routerLink]="[savedSearch.queryParams?.path]"
-          [queryParams]="queryParamsOf(savedSearch)">
-          {{ savedSearch.display || savedSearch.label }}
-        </a>
-        <div class="mt-(--spacing-4xs) flex flex-wrap items-center gap-(--spacing-2xs) text-(length:--size-xs) text-(--font-primary-muted)">
+        <div class="flex flex-wrap items-center gap-x-(--spacing-sm) gap-y-(--spacing-3xs)">
+          <a
+            link
+            size="md"
+            class="inline-block min-h-6 max-w-full font-semibold break-words whitespace-normal group-hover:underline after:absolute after:inset-0 after:rounded-(--radius-sm) after:content-['']"
+            [routerLink]="[savedSearch.queryParams?.path]"
+            [queryParams]="queryParamsOf(savedSearch)">
+            {{ savedSearch.display || savedSearch.label }}
+          </a>
           <Tag variant="primary" scheme="info" size="xs" class="capitalize">{{ savedSearch.queryParams?.tab ?? "all" | transloco }}</Tag>
           @if (savedSearch.filterCount) {
             <Tag variant="primary" scheme="sage" size="xs">{{ "library.filtersCount" | transloco: { count: savedSearch.filterCount } }}</Tag>
           }
-          @if (savedSearch.date) {
-            <time [attr.datetime]="savedSearch.date">{{ getDate(savedSearch.date) }}</time>
-          }
         </div>
+        @if (savedSearch.date) {
+          <div class="mt-(--spacing-4xs) flex items-center gap-(--spacing-3xs) text-(length:--size-xs) text-(--font-primary-muted)">
+            <CalendarDayIcon />
+            <time [attr.datetime]="savedSearch.date">{{ getDate(savedSearch.date) }}</time>
+          </div>
+        }
 
         <!-- Always visible, never revealed by hover alone: that control does not exist for a keyboard
              or a touch screen. -->
@@ -53,6 +56,7 @@
             [iconOnly]="true"
             class="text-(--font-error-base) focus-visible:-outline-offset-2"
             [attr.aria-label]="'library.saved.remove' | transloco: { name: savedSearch.display || savedSearch.label }"
+            [tooltip]="'library.saved.remove' | transloco: { name: savedSearch.display || savedSearch.label }"
             (click)="onDelete($event, savedSearch)">
             <TrashIcon />
           </button>
