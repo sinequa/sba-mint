@@ -31,7 +31,7 @@ The tokens set `--family-base: "Hanken Grotesk"` (fallbacks `--family-second: Ar
 
 ## Which token to pick
 
-Always the semantic token (`--bg-*`, `--font-*`, `--stroke-*`), never a primitive (`--sage-800`, `--pink-200`) in a component: only semantic tokens are redefined in dark mode.
+Always the semantic token (`--bg-*`, `--font-*`, `--stroke-*`), never a primitive (`--sage-800`, `--pink-200`) in a component: only semantic tokens are redefined in dark mode. How to apply them (property to token, states, surfaces, safe contrast pairs): `tokens-usage.md`; what each component reads: `component-tokens.md`.
 
 | Need | Token (light value) |
 | --- | --- |

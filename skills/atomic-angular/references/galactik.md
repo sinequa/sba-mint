@@ -18,7 +18,7 @@ Galactik ships **no CSS**. The app declares the token custom properties once und
 - Form controls: `InputComponent` (`<input-group>` + `InputControlDirective`, attribute `input-control`), `TextareaComponent`, `CheckboxComponent`, `RadioComponent`, `SwitchComponent`, `SelectComponent`, `AutocompleteComponent`, `TagInputComponent`, `SearchInputComponent`, `SearchBarComponent`.
 - Display: `TagComponent`, `BadgeComponent`, `BulletComponent`, `KbdComponent`, `AvatarComponent`.
 - Lists and navigation: `ListComponent`, `TreeComponent`, `RowGridComponent`, `RowFeedComponent`, `TabsComponent`, `MenuComponent` (+ `MenuTriggerDirective`), `SidebarComponent`.
-- Overlays: `DialogComponent` family, `SheetComponent`, `PopoverDirective`, `TooltipDirective`, `injectFloatingPanel`.
+- Overlays: `DialogComponent` family, `SheetComponent`, `PopoverDirective`, `TooltipDirective`, `TruncatedDirective` (`[truncated]`: tooltip only when a text is cut off), `injectFloatingPanel`.
 - Layout: `ResizablePanelGroupComponent`, `ResizablePanelComponent`, `ResizableHandleComponent`.
 - Services: `BreakpointObserverService`. The icon catalogue is re-exported from the entry point.
 

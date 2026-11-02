@@ -21,7 +21,7 @@
 
 6. **Dialog**: the name comes from `DialogTitle`; `aria-describedby` is not automatic (set an `id` on `DialogDescription` and bind `[attr.aria-describedby]` on `DialogContent`). Set `closeLabel` translated, once on the `<dialog>`.
 7. **Sheet** needs a `DialogTitle` in `SheetHeader`, or `ariaLabel` / `labelledby`, otherwise it is announced as a bare "dialog". Translate `closeLabel`.
-8. **Tooltips describe, never contain**: no essential or interactive content (use `Popover` or `Dialog`). They open on keyboard focus and close on Escape (first Escape closes the tooltip, the second the enclosing dialog). Do not repeat the `aria-label` text in the tooltip. Put the directive on a wrapper when the button is `disabled`.
+8. **Tooltips describe, never contain**: no essential or interactive content (use `Popover` or `Dialog`). They open on keyboard focus and close on Escape (first Escape closes the tooltip, the second the enclosing dialog). Do not repeat the `aria-label` text in the tooltip. Put the directive on a wrapper when the button is `disabled`. A **cut-off text** (`truncate`, `line-clamp-*`) hides information, so it needs two paths: a mouse path (`[tooltip]` + `[tooltipDisabled]="!cut.isTruncated()"` with `[truncated]`, so a text that fits gets no redundant tooltip) and a keyboard path (the label is inside a focusable row, so the tooltip never opens: lift the cut on focus with `in-focus-visible:line-clamp-none` or `in-focus-visible:whitespace-normal`). Never move the tooltip to the focusable row: its `aria-describedby` makes a screen reader read the label twice.
 9. **Menu items** that toggle use `role="menuitemcheckbox"` / `"menuitemradio"` + `checked`; never a control inside a `MenuItem`.
 
 ## Keyboard and focus
@@ -41,8 +41,9 @@
 
 17. `Kbd` combinations: real `<kbd>` elements, accessible name on `KbdGroup`, each key and separator `aria-hidden="true"`.
 18. `ResizableHandle`: default `aria-label` "Resize panels" is shared by all handles: give each its own, translated.
-19. Disabled-looking controls: `Link` `disabled` only blocks interaction, the URL stays reachable; a disabled button shows no tooltip.
-20. `SearchBar`: never project a natively `disabled` element into it (it greys out and disables the whole bar). On <= 2.3.0 Enter in its field does not emit `search`, and a `(search)` handler on the host can receive a native `Event`: see "Search field with SearchBar" in `examples.md`.
+19. `[sortable]` lists: the keyboard way is Alt + ↑/↓ on the focused item (it needs `tabindex="0"` on `[sortableItem]`); give `[sortableAnnounce]` a translated sentence or a move is silent.
+20. Disabled-looking controls: `Link` `disabled` only blocks interaction, the URL stays reachable; a disabled button shows no tooltip.
+21. `SearchBar`: never project a natively `disabled` element into it (it greys out and disables the whole bar). On <= 2.3.0 Enter in its field does not emit `search`, and a `(search)` handler on the host can receive a native `Event`: see "Search field with SearchBar" in `examples.md`.
 
 ## Page structure and testing
 

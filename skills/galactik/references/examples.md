@@ -15,6 +15,9 @@ Copy-ready snippets. Every import comes from `@sinequa/galactik`.
 - Select with object options (code and label)
 - Form with Signal Forms
 - Filter drawer with Sheet
+- Field error message
+- Form inside a Sheet
+- Field block with a visible label
 
 ## Application bootstrap
 
@@ -398,3 +401,135 @@ import {
 })
 export class FiltersDrawer {}
 ```
+
+## Field error message
+
+A helper that returns the message of a field only once it has been touched, to pair `scheme="error"` with a visible text. `FieldTree` is exported by `@angular/forms/signals`. Give every validator a `message`, so that `errors()[0]?.message` is what the user reads.
+
+```ts
+import { FieldTree } from "@angular/forms/signals";
+
+// in the component class
+protected errorOf(field: FieldTree<string>): string | null {
+  const state = field();
+  return state.touched() && state.invalid() ? (state.errors()[0]?.message ?? null) : null;
+}
+```
+
+```html
+<input-group [scheme]="errorOf(f.name) ? 'error' : 'default'">
+  <input input-control type="text" aria-labelledby="name-label" [formField]="f.name" />
+</input-group>
+@if (errorOf(f.name); as message) {
+  <p role="alert" class="text-(length:--size-sm) text-(--font-error-base)">{{ message }}</p>
+}
+```
+
+Validators with their messages, including a cross-field rule:
+
+```ts
+import { form, minLength, required, validate } from "@angular/forms/signals";
+
+protected readonly f = form(this.model, p => {
+  required(p.password, { message: "The new password is required." });
+  minLength(p.password, 8, { message: "At least 8 characters." });
+  validate(p.confirm, ({ value, valueOf }) => (value() && value() !== valueOf(p.password) ? { kind: "mismatch", message: "The passwords do not match." } : undefined));
+});
+```
+
+## Form inside a Sheet
+
+The form lives in `SheetBody` (the only scrolling area), the buttons in `SheetFooter`. A button outside the `<form>` submits it through the `form` attribute, which is how the footer stays a footer: wrapping body and footer in one `<form>` would break the Sheet layout. Checked in a browser on 2026-11-01: submitting empty shows the field errors and the Sheet stays open.
+
+```ts
+@Component({
+  selector: "password-sheet",
+  imports: [FormRoot, FormField, ButtonComponent, DialogTitleComponent, InputComponent, InputControlDirective, SheetBodyComponent, SheetComponent, SheetFooterComponent, SheetHeaderComponent],
+  template: `
+    <button variant="secondary" size="md" (click)="open()">Change password</button>
+
+    <Sheet #panel="sheet" side="right" size="md">
+      <SheetHeader closeLabel="Close"><DialogTitle>Change password</DialogTitle></SheetHeader>
+      <SheetBody>
+        <form id="password-form" [formRoot]="f" class="flex flex-col gap-(--spacing-md)">
+          <input-group [scheme]="errorOf(f.password) ? 'error' : 'default'">
+            <input input-control type="password" aria-label="New password" [formField]="f.password" />
+          </input-group>
+          @if (errorOf(f.password); as message) { <p role="alert" class="text-(length:--size-sm) text-(--font-error-base)">{{ message }}</p> }
+        </form>
+      </SheetBody>
+      <SheetFooter>
+        <button type="button" variant="secondary" size="md" (click)="panel.close()">Cancel</button>
+        <button type="submit" form="password-form" variant="primary" size="md">Update</button>
+      </SheetFooter>
+    </Sheet>
+  `
+})
+export class PasswordSheet {
+  private readonly panel = viewChild.required(SheetComponent);
+  private readonly model = signal({ password: "" });
+  protected readonly f = form(this.model, p => required(p.password, { message: "The new password is required." }), {
+    name: "password",
+    submission: { action: async () => { /* call your service */ this.panel().close("dialog-confirm"); return undefined; } }
+  });
+
+  protected open(): void {
+    this.model.set({ password: "" }); // the body is destroyed on close: reset the state when opening
+    this.panel().open();
+  }
+
+  protected errorOf(field: FieldTree<string>): string | null {
+    const state = field();
+    return state.touched() && state.invalid() ? (state.errors()[0]?.message ?? null) : null;
+  }
+}
+```
+
+Imports not shown: `Component`, `signal`, `viewChild` from `@angular/core`; `FieldTree`, `form`, `FormField`, `FormRoot`, `required` from `@angular/forms/signals`. Give the form its own `id` (unique in the page).
+
+## Field block with a visible label
+
+Galactik has no FormField or Label component. A small block of your own gives every field the same visible label, an optional hint and the error message, styled like the label `SelectMenu` draws itself with `fieldLabel` (`--size-base`, semibold, `--font-primary-base`) so that selects and the other fields line up. The label is named by id: the control carries `aria-labelledby` (a `for`/`id` pairing is unreliable because `[formField]` can rewrite the control id). Compiled and rendered in a browser on 2026-11-01.
+
+```ts
+import { ChangeDetectionStrategy, Component, input } from "@angular/core";
+
+/** A labelled form field: visible label (named by id), the control, a hint and the error message. */
+@Component({
+  selector: "field-block",
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  host: { class: "flex min-w-0 flex-col gap-(--spacing-3xs)" },
+  template: `
+    <span [id]="labelId()" class="text-(length:--size-base) font-(--weight-semibold) text-(--font-primary-base)">
+      {{ label() }}
+      @if (required()) {
+        <span aria-hidden="true" class="text-(--font-error-base)">*</span>
+      }
+    </span>
+    <ng-content />
+    @if (hint(); as text) {
+      <p class="text-(length:--size-sm) text-(--font-neutral-muted)">{{ text }}</p>
+    }
+    @if (error(); as message) {
+      <p role="alert" class="text-(length:--size-sm) text-(--font-error-base)">{{ message }}</p>
+    }
+  `
+})
+export class FieldBlock {
+  readonly labelId = input.required<string>();
+  readonly label = input.required<string>();
+  readonly required = input(false);
+  readonly hint = input<string | null>(null);
+  readonly error = input<string | null>(null);
+}
+```
+
+```html
+<field-block labelId="profile-email-label" label="Email" [required]="true" [error]="errorOf(f.email)">
+  <input-group [scheme]="errorOf(f.email) ? 'error' : 'default'">
+    <input input-control type="email" aria-labelledby="profile-email-label" [formField]="f.email" />
+  </input-group>
+</field-block>
+```
+
+Notes: `FieldBlock` must be `export`ed and listed in the `imports` of the component that uses it. The `*` is decoration (`aria-hidden`): say once above the form that starred fields are required, and let the schema (`required()`) carry the rule. For a `SelectMenu` use its own `fieldLabel`, no block around it. `errorOf` is the helper of "Field error message".

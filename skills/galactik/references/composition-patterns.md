@@ -7,6 +7,7 @@ How to assemble screens from Galactik components. Snippets are in `examples.md`.
 - Screen skeleton
 - Forms
 - Dialogs and panels
+- Danger zone
 - Destructive actions
 - Navigation without a router, Sidebar and Tabs
 - Lists, tables, empty states, loading, feedback
@@ -30,7 +31,7 @@ Plain Tailwind for layout (`flex`, `grid`, `gap-(--spacing-md)`), tokens for col
 - Do not disable the submit button while the form is invalid: it blocks Enter-submit and hides the errors. Show errors after the field is touched.
 - Error state: `scheme="error"` on the group plus a visible text message (colour alone is not enough); success `scheme="success"`.
 - Submit button: `<button variant="primary" size="md" type="submit">`; secondary action `variant="secondary"`; destructive confirmations go through a Dialog.
-- Free-text lists: `TagInput` (call `commit()` before a programmatic submit). Fixed options: `SelectMenu`. Backend search with chips: `Autocomplete`. Exclusive choice shown as pills: `ToggleGroup`.
+- Free-text lists: `TagInput` (blur adds the typed word; call `commit()` only before a submit that starts while the field has the focus, see `components-forms.md`). Fixed options: `SelectMenu`. Backend search with chips: `Autocomplete`. Exclusive choice shown as pills: `ToggleGroup`.
 - Radio only models one boolean: build a group with a shared `name` and your own state, or prefer `SelectMenu` or `ToggleGroup`.
 
 ## Dialogs and panels
@@ -39,7 +40,12 @@ Plain Tailwind for layout (`flex`, `grid`, `gap-(--spacing-md)`), tokens for col
 - Filter drawer, details, mobile navigation: `Sheet` (`SheetHeader` > `DialogTitle`, `SheetBody` the only scrolling area, `SheetFooter`).
 - Row actions: `<button variant="tertiary" [iconOnly]="true" aria-label="Actions" [menuTrigger]="menu">` + `<Menu #menu="menu">`.
 - Hint on an icon button: `[tooltip]="'Delete'"` in addition to `aria-label`.
+- Label that can be cut (`truncate`, `line-clamp-2`): `truncated #cut="truncated" [tooltip]="label" [tooltipDisabled]="!cut.isTruncated()"` (tooltip only when cut), plus `in-focus-visible:line-clamp-none` so a keyboard user reads it whole (`components-overlays.md`, Tooltip).
 - State inside a Dialog body or a Sheet is destroyed on close: keep it in the host component or a service.
+
+## Danger zone
+
+A "danger zone" (delete the account, reset everything) is a **container**, not a red trigger: `rounded-(--radius-lg) border border-(--stroke-error-base) bg-(--bg-error-lightest) p-(--spacing-lg)`, title in `text-(--font-error-base)` (semibold), description in `text-(length:--size-sm) text-(--font-neutral-base)`, and an icon such as `triangle-alert`. The trigger inside stays a normal `secondary` button (with a `trash-icon`): the red is carried by the zone, and the irreversible step by the confirmation Dialog below (confirm button labelled with the verb). Text contrast on `--bg-error-lightest`, computed from the token values: `--font-neutral-base` 9.91:1 in light and 10.71:1 in dark, `--font-error-base` 10.06:1 and 8.62:1, `--font-neutral-muted` 5.07:1 and 7.09:1. **Which one to use:** when the request or the design names a "danger zone" (a titled area that groups the irreversible actions), build this container. When the destructive action is just one more setting row among others in a settings panel, use the row of `settings-screen.md` with the red-recoloured `secondary` button instead, no container. Both end with the confirmation Dialog.
 
 ## Destructive actions
 
@@ -56,7 +62,22 @@ Button has no destructive or danger variant (variants: `primary`, `secondary`, `
 
 - Selectable or navigable lists: `List` (`value` is an array). Rich rows or cards: `RowFeed` (cards) or `RowGrid` (several focusable controls per row); infinite scroll with `(endApproached)` + `[busy]`. Hierarchies: `Tree`.
 - Tabular data: native `<table>` styled with tokens (for example muted header text `text-(--font-primary-muted)` and row borders `border-(--layer-page-edge)`). Galactik has no Table component.
-- Empty state: no dedicated component. Compose text (`text-(--font-primary-muted)`), an icon from the catalogue and a primary `Button`. Built-in empty texts: SelectMenu `noOptionsText`, Autocomplete `noResultsText`.
+- Empty state: no dedicated component. A bare line of text reads as an error or a bug, so compose four things: an **icon on a pastel tile** (one accent per feature, so each list is recognisable at a glance), a short **title** that says what is missing, one **hint line** that says how to fill the list (« Save a search from the search bar to find it again here »), and a primary `Button` when the user can fix the emptiness right there. Built-in empty texts: SelectMenu `noOptionsText`, Autocomplete `noResultsText`. The pattern the Atomic Angular lists use:
+
+  ```html
+  <div class="flex flex-col items-center gap-(--spacing-xs) py-(--spacing-xs) text-center">
+    <span class="inline-flex size-12 items-center justify-center rounded-(--radius-md) bg-(--bg-info-base-alt) text-(--font-info-muted) [&_svg]:size-6 [&_svg]:opacity-80" aria-hidden="true">
+      <history-icon />
+    </span>
+    <p class="m-0 text-(length:--size-base) leading-(--line-height-3) font-semibold text-(--font-neutral-base)">No recent searches yet</p>
+    <p class="-mt-(--spacing-2xs) m-0 max-w-prose text-(length:--size-sm) leading-(--line-height-2) text-(--font-neutral-muted)">Your latest searches will appear here.</p>
+  </div>
+  ```
+
+  - The tile is decoration: `aria-hidden="true"` on it, the message alone carries the meaning. The icon is the one of the feature (the same as in its rows), never a generic one.
+  - Colours: tile = a light tint, icon = a stronger tint of the same family, **semantic tokens only** (they follow dark mode, a primitive such as `--yellow-100` or `--pink-200` does not): `--bg-yellow-base-alt` + `--font-yellow-muted`, `--bg-indigo-base-alt` + `--font-indigo-muted`, and the status families `--bg-info-base-alt` + `--font-info-muted` (blue), `--bg-accent-base-alt` + `--font-accent-muted` (pink), `--bg-success-base-alt` + `--font-success-muted` (green), `--bg-warning-base-alt` + `--font-warning-muted` (orange). Teal has no semantic pair: pick one of the six above rather than a primitive. (`error` has one too, but red is not for an empty list.)
+  - The hint is one sentence, imperative or descriptive, never a repeat of the title; it states the way to fill the list, not a generic « nothing here ». It sits close to its title (`-mt-(--spacing-2xs)` cancels most of the flex gap that separates the tile from the text) and is a real `<p>`, translated like the title — `--font-neutral-muted` on the page background measures 5.45:1, above the 4.5:1 of small text. Omit it where the list is filled by something the user cannot do from there.
+  - Text colour `text-(--font-neutral-base)`, never a raw Tailwind colour (`text-neutral-500`, `text-gray-*`): it emits no CSS in an app that does not declare it. Do not repeat the message in an `aria-label`, and do not put the pastel tile in the tab order.
 - Loading: Autocomplete shows its own spinner and `searchingText`; RowFeed has `busy`; otherwise use the `spinner` or `loading-circle` icon next to a text. There is no Skeleton component.
 - Feedback: there is no Toast or Alert component. Inline status uses a banner built from tokens (`bg-(--bg-error-base-alt) text-(--font-error-base)`, same for success, warning, info) with `role="alert"` for errors. Transient toasts: see "Toasts" below.
 - Status labels: `Badge` for counters, `Tag` for categories, `Bullet` for a colour dot always paired with text.

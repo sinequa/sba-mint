@@ -37,13 +37,13 @@ Every component is standalone: import the **class** in the `imports` of the comp
 | Actions | `ButtonComponent` (`button`), `LinkComponent` (`a[link]`), `ToggleComponent`, `ToggleGroupComponent` | forms |
 | Text fields | `InputComponent` (`input-group` + `input[input-control]`), `TextareaComponent`, `SearchInputComponent`, `SearchBarComponent`, `TagInputComponent` | forms |
 | Choice controls | `CheckboxComponent`, `RadioComponent`, `SwitchComponent`, `SelectComponent` (`SelectMenu`), `AutocompleteComponent` | forms |
-| Overlays | `DialogComponent` family, `SheetComponent` (`Sheet`), `MenuComponent` family, `PopoverDirective`, `TooltipDirective` (`[tooltip]`), `injectFloatingPanel` | overlays |
+| Overlays | `DialogComponent` family, `SheetComponent` (`Sheet`), `MenuComponent` family, `PopoverDirective`, `TooltipDirective` (`[tooltip]`), `TruncatedDirective` (`[truncated]`, tooltip only on cut-off text), `injectFloatingPanel` | overlays |
 | Navigation | `TabsComponent` family, `SidebarComponent` (`Sidebar`) | navigation-display |
 | Lists | `ListComponent`, `TreeComponent`, `RowGridComponent`, `RowFeedComponent` | navigation-display |
 | Display | `TagComponent`, `BadgeComponent`, `BulletComponent`, `KbdComponent`, `AvatarComponent`, icons (`<check-icon />`) | navigation-display, icons |
-| Layout, services | `ResizablePanelGroupComponent` (+ Panel, Handle), `BreakpointObserverService` | navigation-display |
+| Layout, services | `ResizablePanelGroupComponent` (+ Panel, Handle), `SortableDirective` + `SortableItemDirective` (`[sortable]`/`[sortableItem]`: reorder a list by native drag and drop or Alt + arrows), `BreakpointObserverService` | navigation-display |
 
-References: `references/components-forms.md`, `components-overlays.md`, `components-navigation-display.md`, `icons.md` (130 icons).
+References: `references/components-forms.md`, `components-overlays.md`, `components-navigation-display.md`, `icons.md` (133 icons).
 
 ## Choosing a component
 
@@ -54,19 +54,27 @@ References: `references/components-forms.md`, `components-overlays.md`, `compone
 - Standalone pill search with submit -> `SearchBar`; search field inside a form -> `SearchInput`.
 - Binary immediate setting -> `Switch`; independent 0..n choices -> `Checkbox`; exclusive choice -> `Radio` or `ToggleGroup`.
 - Rows with one or no action -> `List`; cards or several controls per row -> `RowFeed` / `RowGrid`; hierarchy -> `Tree`.
+- Settings, preferences or account screen with several groups of settings -> a **vertical navigation on the left and a panel of setting rows on the right** (`references/settings-screen.md`), not `Tabs`. `Tabs` stay for the sections of one page or document.
 - Icon-only button: `<button variant="tertiary" [iconOnly]="true" aria-label="..."><trash-icon /></button>`; avoid `variant="none"` (disables all styling). No destructive variant: confirm in a Dialog with a `primary` button labelled with the verb.
 - Sidebar entry: `a[sidebarItem]` + router for destinations, `button[sidebarItem]` for actions or router-less sections (set `aria-current="page"` yourself). Below 768px the Sidebar is a closed drawer: add an outside `button[sidebarTrigger][sidebar]` to open it.
 
-## Composing a screen
+## Building a screen from a request
 
-1. Lay out with plain Tailwind (`flex`, `grid`, `gap-(--spacing-md)`) and tokens (page `bg-(--layer-page-layer)`, text `text-(--font-primary-base)`, both flip in dark mode): `Sidebar` for app navigation, `Tabs` for sections, `ResizablePanelGroup` for split views.
-2. Build forms from `InputGroup`, `SelectMenu`, `Checkbox`, `Switch`, bound with Angular 22 Signal Forms (`@angular/forms/signals`: `form()` field tree, `<form [formRoot]>`, `[formField]` on controls; no `FormsModule`/`ngModel`).
-3. Open modals with `createCallable` + `injectCallRef` and `await` the result. Never CDK Dialog.
-4. Keep state and services out of presentation components (data in via inputs, events out via outputs/models; `inject()`). Translate every built-in string (`closeLabel`, `clearLabel`, `noOptionsText`...): no i18n layer.
+Follow these steps in order. **Read `references/workflow.md` before you start and again before you hand the work over**: it holds the review checklist and the verification commands. Complete screens that compile: `references/screen-example.md` (list with filters) and `references/settings-screen.md` (settings, the model for preferences and account screens).
+
+1. **Split the request into UI needs** and map each to a component with "Choosing a component" above. No matching component (Table, Card, Toast, Alert, EmptyState...)? Compose it from native elements and tokens; never invent a Galactik component or input.
+2. **Pick the structure**: `Sidebar` for app navigation, `Tabs` for sections, `ResizablePanelGroup` for split views, laid out with plain Tailwind (`flex`, `grid`, `gap-(--spacing-md)`) and page tokens (`bg-(--layer-page-layer) text-(--layer-page-font)`, both flip in dark mode).
+3. **Read the card of each component** you use (`components-*.md`): tag, inputs and defaults, variant values, pitfalls. Import the class, write the tag (they differ).
+4. **Apply tokens to everything that is not a component**: `references/tokens-usage.md` maps each CSS property to a token and gives the state, surface and contrast recipes. No raw value.
+5. **Wire the state**: signals for every `model` input, Angular 22 Signal Forms for forms (`@angular/forms/signals`: `form()` field tree, `<form [formRoot]>`, `[formField]`; no `FormsModule`/`ngModel`), modals through `createCallable` + `injectCallRef` (never CDK Dialog) or `Sheet`. Plan the empty, loading, error and disabled states.
+6. **Make it accessible and translated**: an accessible name on every control, landmarks, one `h1`; translate every built-in string (`closeLabel`, `clearLabel`, `noOptionsText`...): no i18n layer.
+7. **Verify** with the checklist of `references/workflow.md` (forbidden values, tokens that exist, `ng build`), and report what was and was not checked.
+
+Keep state and services out of presentation components: data in via inputs, events out via outputs and models.
 
 ## Accessibility
 
-Native elements first; every control needs an accessible name (`aria-label` on icon-only buttons, `fieldLabel` on selects); a `Sheet` needs a `DialogTitle` or `ariaLabel`; tooltips describe, never carry essential content; leave `aria-current` to the router; colour is never the only signal. Rules: `references/accessibility.md`.
+Native elements first; every control needs an accessible name (`aria-label` on icon-only buttons, `fieldLabel` on selects); a `Sheet` needs a `DialogTitle` or `ariaLabel`; tooltips describe, never carry essential content (a cut-off text gets a `[tooltip]` bound to `[truncated]`, and stays readable from the keyboard); leave `aria-current` to the router; colour is never the only signal. Rules: `references/accessibility.md`.
 
 ## Common mistakes
 
@@ -88,6 +96,7 @@ Native elements first; every control needs an accessible name (`aria-label` on i
 ## References
 
 - `references/components-forms.md` (also the outputs and models table), `components-overlays.md`, `components-navigation-display.md`, `icons.md`: selectors, inputs, outputs, pitfalls
-- `references/tokens-theming.md`: setup, which token to pick, Tailwind syntax, dark mode
+- `references/workflow.md`: the build procedure, the review checklist and the verification commands; `references/screen-example.md`: a complete screen that compiles; `references/settings-screen.md`: the settings screen model (navigation + setting rows)
+- `references/tokens-theming.md`: setup, which token to pick, Tailwind syntax, dark mode; `references/tokens-usage.md`: how to apply tokens (name anatomy, property to token, states, surfaces, type scale, contrast pairs, theme customisation); `references/component-tokens.md`: the tokens each component reads and its CSS hooks
 - `references/composition-patterns.md`: screens, forms, lists, feedback (toast colour tokens), responsive, i18n, Figma
 - `references/project-setup.md` (final setup files), `references/accessibility.md` (a11y rules, axe: landmarks, headings, skip link), `references/examples.md` (copy-ready code: dialog, menu, Sidebar + Tabs shell with skip link, theme ToggleGroup, SearchBar, object-option Select, Signal Forms form, Sheet), `assets/` (token CSS)

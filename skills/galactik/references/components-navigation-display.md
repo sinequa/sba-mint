@@ -35,6 +35,7 @@ Import the class in the `imports` array, write the tag or selector in the templa
 | `KbdComponent`, `KbdGroupComponent` | `<kbd>`, `<kbd-group>` / `<KbdGroup>` |
 | `AvatarComponent`, `AvatarImageComponent`, `AvatarFallbackComponent` | `<avatar>`, `<AvatarImage>`, `<AvatarFallback>` |
 | `ResizablePanelGroupComponent`, `ResizablePanelComponent`, `ResizableHandleComponent` | `<resizable-panel-group>`, `<resizable-panel>`, `<resizable-handle>` (PascalCase also works) |
+| `SortableDirective`, `SortableItemDirective` | `[sortable]` on the list, `[sortableItem]` on each element (see "Sortable lists") |
 | `BreakpointObserverService` | service: `inject(BreakpointObserverService)` |
 | icons | `XxxIcon` classes, tags like `<check-icon />` (see `icons.md`) |
 
@@ -103,7 +104,7 @@ Application navigation: collapsible to icons on desktop, a native-dialog drawer 
 - **Badge** (`badge`): counter or status on another element. `variant` `number` (default) | `icon` (square, one icon child; add `aria-label`, it then gets `role="img"`), `fill` `primary` (solid, default) | `secondary` (tonal), `scheme`, `size` `xs|sm|md` (default `sm`), `aria-label`. Badge `variant` and Tag `variant` mean different things. A badge carries no positioning: place it yourself.
 - **Bullet** (`bullet`): colour dot. `scheme`, `fill` `primary|secondary`, `size` `xs` (8px) | `sm` (12px) | `md` (18px, default), `pulse`, `aria-label`. Never colour alone: pair with a text label or an `aria-label`. Do not combine `pulse` with `animate-pulse`.
 - **Kbd** (`kbd`) and **KbdGroup**: `size` `xs|sm|md` (default `sm`). Write the keys in real `<kbd>` elements; for a combination put the accessible name on the group and mark each key and separator `aria-hidden="true"`.
-- **Avatar** (`avatar`): `size` `xsmall|small|medium|large` (default `large`), `fill` `primary|secondary`, `scheme`. Children `<AvatarImage src alt>` and `<AvatarFallback>JD</AvatarFallback>` (the parent switches to the fallback when the image fails; the fallback inherits size, fill, scheme).
+- **Avatar** (`avatar`): `size` `xsmall|small|medium|large` (default `large`; `large` is 44px and **the biggest there is**: no larger "profile" size exists, so a profile form shows a 44px avatar), `fill` `primary|secondary`, `scheme`. Do not stretch it with `h-*`/`w-*` classes: the initials keep their size. If the design needs a bigger one, say so in your report. Children `<AvatarImage src alt>` and `<AvatarFallback>JD</AvatarFallback>` (the parent switches to the fallback when the image fails; the fallback inherits size, fill, scheme).
 
 ## Resizable panels
 
@@ -126,3 +127,13 @@ Application navigation: collapsible to icons on desktop, a native-dialog drawer 
 ## Name collisions with @sinequa/ui
 
 The legacy `@sinequa/ui` exports components with the same names or selectors: `Button`, `Checkbox`, `Radio`, `Switch`, `Input`, `Tabs`, `ListItem`, `Popover`/`Dropdown`, `Dialog`, `Sheet`, `Resizable*`, `[tooltip]`. Never import both in one template or component; always check the import path is `@sinequa/galactik`.
+
+## Sortable lists
+
+`[sortable]="items"` on the list, `#s="sortable"`, `(reorder)="items.set($event)"`, and `@for (item of s.items(); track item) { <li [sortableItem]="item" tabindex="0"> }`. The directive owns the gesture (browser drag and drop, no `@angular/cdk`; Alt + ↑/↓ on a focused item), not the data: it emits the new order, the consumer keeps and saves the list.
+
+- Render from `s.items()` (the order shown: it follows the pointer while an item is dragged), and `track` the item itself: the elements are moved, not recreated, so they slide and keep the focus. `track $index` makes them jump.
+- The dragged element carries `data-dragging`: style the placeholder with `data-dragging:border-dashed data-dragging:*:invisible`. A tilted copy (3°, -3° going up) follows the pointer, in the top layer; it settles in its slot on drop. `prefers-reduced-motion` turns the animations off.
+- `(reorder)` fires on a drop that changes the order and on a keyboard move, never for an abandoned drag. For a server save, adopt the order in the handler and put the previous one back on failure.
+- Nothing is translated: `[sortableAnnounce]="(item, position, total) => string"` is the sentence read after a keyboard move, silent without it. `[sortableDisabled]` turns the whole list off, `[sortableItemDisabled]` one item (it is not moved by the user, the others are free and may pass it); a disabled item carries `data-disabled`.
+- No way to reorder on a touch screen that starts no native drag.
