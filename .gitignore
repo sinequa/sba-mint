@@ -72,7 +72,6 @@ Thumbs.db
 !/src/assets/i18n/*.json
 !/src/assets/i18n/article/
 !/src/assets/i18n/preview/
-!/src/assets/i18n/search-input/
 !/src/assets/i18n/user-menu/
 
 # Insight configuration

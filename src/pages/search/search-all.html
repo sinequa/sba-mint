@@ -6,18 +6,18 @@
 </ng-template>
 
 <!-- <search> is the native landmark (role=search), carried by the page rather than by
-     search-with-autocomplete: that component also serves /home, and putting the landmark inside it
+     search-box: that component also serves /home, and putting the landmark inside it
      would leave two nested containers here — the landmark in the component, the jump target in the
      page. One element owns the role, the id and the tabindex — wherever this template is outlet'd
      to (inline, or projected into the global fixed mobile header via HeaderExtrasService, see
      search-all.ts), it stays that single element. -->
 <ng-template #headerSearch>
   <search id="search-zone-query" data-page-zone="query" tabindex="-1" class="block w-full" [attr.aria-label]="'searchZones.query' | transloco">
-    <search-with-autocomplete class="w-full" />
+    <search-box class="w-full" />
   </search>
 </ng-template>
 
-<!-- Result categories, shared by both branches: same markup, and it is the target of Alt+2.
+<!-- Result categories, shared by both branches: same markup.
      <nav> is defensible rather than excessive — activating a tab is a real router.navigate, and the
      overflow menu holds routerLink anchors. A tablist inside a nav is legal: nav constrains no
      children. -->

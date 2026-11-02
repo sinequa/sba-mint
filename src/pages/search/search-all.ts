@@ -1,7 +1,6 @@
 import { NgComponentOutlet } from "@angular/common";
 import { Component, computed, DestroyRef, effect, Injector, inject, input, signal, TemplateRef, Type, untracked, viewChild } from "@angular/core";
 import { CardSkeleton } from "@shared/cards/record/skeleton";
-import { SearchWithAutocompleteComponent } from "./search-with-autocomplete";
 import { canRunQuery, fetchServerPage, notifyEmptySearchNotAllowed } from "@core/bootstrap/fetch-server-page";
 import { TranslocoPipe, TranslocoService } from "@jsverse/transloco";
 import { getState } from "@ngrx/signals";
@@ -20,6 +19,7 @@ import {
   PrincipalStore,
   QueryParamsStore,
   QueryService,
+  SearchBoxComponent,
   SearchFeedbackComponent,
   SelectionService,
   SelectionStore,
@@ -87,7 +87,7 @@ const RESULT_ROW_SELECTORS = ["[role='gridcell'][tabindex='0']", "[role='gridcel
     NavbarTabsComponent,
     CardSkeleton,
     SearchFeedbackComponent,
-    SearchWithAutocompleteComponent,
+    SearchBoxComponent,
     ButtonComponent,
     RowFeedComponent,
     PageZoneSkipLinksComponent,
@@ -134,7 +134,7 @@ export class SearchAllComponent {
   protected readonly queryService = inject(QueryService);
   protected readonly selectionService = inject(SelectionService);
   // true-mobile (768px) threshold: the global fixed header this component projects
-  // search-with-autocomplete into (via HeaderExtrasService) is itself md:hidden.
+  // search-box into (via HeaderExtrasService) is itself md:hidden.
   protected readonly breakpointService = inject(BreakpointObserverService);
   private readonly headerExtras = inject(HeaderExtrasService);
 
@@ -314,30 +314,17 @@ export class SearchAllComponent {
   protected readonly filtersPersistent = computed(() => this.isLargeScreen() && this.hasAsideFilters());
 
   /**
-   * Mirror of `filters-bar`'s own render condition (`hasFilters || basket || aggregations`).
-   *
-   * Duplicated and admittedly fragile, but a skip link pointing at a bar that renders nothing is a
-   * trap, and the library exposes no way to ask. TODO lib: expose a `hasContent` output on
-   * `filters-bar` and read that instead.
-   */
-  private readonly hasFilterBarContent = computed(() => {
-    const { filters, basket } = getState(this.queryParamsStore);
-    return !!basket || (Array.isArray(filters) && filters.length > 0) || this.aggregationsStore.aggregations().length > 0;
-  });
-
-  /**
    * Whether the filters zone renders anything at all — gates both the zone and its skip link.
    *
-   * `hasFilterBarContent()` only counts below 1024px if there is a filter bar to show it in, and the
-   * mobile branch renders none: its zone holds the drawer toggle alone. Without the `isMobile()`
-   * test, a query with aggregations announced a "Filters" region of zero width and height, with
-   * nothing to tab to and no focus ring to see — exactly the empty region this was meant to avoid.
+   * Above 1024px the zone always holds something: the bar leads with the quick filters pill, which is there
+   * whether or not the search returned aggregations. Below it the mobile branch renders no bar, and its zone holds
+   * the drawer toggle alone, so only the drawer counts there.
    *
-   * `canSearch()` comes first because the other two are configuration-driven: `hasAsideFilters()` is
+   * `canSearch()` comes first because the other test is configuration-driven: `hasAsideFilters()` is
    * true as soon as one filter is declared `position: left`, whether or not a search ever ran, and it
    * would leave the drawer toggle alone on an otherwise empty page.
    */
-  protected readonly hasFiltersZone = computed(() => this.canSearch() && (this.hasAsideFilters() || (!this.isMobile() && this.hasFilterBarContent())));
+  protected readonly hasFiltersZone = computed(() => this.canSearch() && (this.hasAsideFilters() || !this.isMobile()));
 
   /**
    * Whether the result-categories zone renders anything — gates the zone, its skip link and the tab
@@ -455,7 +442,7 @@ export class SearchAllComponent {
       this.hideFeedback.set(false);
     });
 
-    // Project search-with-autocomplete into the global fixed mobile header (<768px).
+    // Project search-box into the global fixed mobile header (<768px).
     // /search isn't route-reuse-cached, so destroyRef.onDestroy alone is enough cleanup
     // (no detach-without-destroy case to handle).
     effect(() => {

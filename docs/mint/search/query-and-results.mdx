@@ -147,8 +147,8 @@ request the gate exists to prevent.
 
 <Accordion title="The toast about empty searches shows a translation key">
 
-`searchInput.allowEmptySearch` instead of a sentence. The message is issued while the route is
-resolving, before the component that provides the `search-input` translation scope exists, and
+`searchBox.allowEmptySearch` instead of a sentence. The message is issued while the route is
+resolving, before the component that provides the `search-box` translation scope (provided by the library's search box) exists, and
 `translate` is synchronous — so it returns the key. `selectTranslate` loads the scope and then
 emits, which is why the notification uses it.
 

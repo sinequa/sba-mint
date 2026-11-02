@@ -39,12 +39,12 @@ export function canRunQuery({
  * nothing at all.
  *
  * `selectTranslate` et non `translate` : ce code s'exécute pendant la récupération de la route, donc
- * avant que le composant de recherche — qui fournit le scope « search-input » — n'existe. `translate`
+ * avant que le composant de recherche — qui fournit le scope « search-box » — n'existe. `translate`
  * est synchrone et rendait la clé elle-même, si bien que l'utilisateur lisait
- * « searchInput.allowEmptySearch » dans le toast. `selectTranslate` charge le scope puis émet.
+ * « searchBox.allowEmptySearch » dans le toast. `selectTranslate` charge le scope puis émet.
  */
 export function notifyEmptySearchNotAllowed(translocoService: TranslocoService): void {
-  void lastValueFrom(translocoService.selectTranslate("allowEmptySearch", {}, "search-input").pipe(take(1))).then(message => notify.info(message));
+  void lastValueFrom(translocoService.selectTranslate("allowEmptySearch", {}, "search-box").pipe(take(1))).then(message => notify.info(message));
 }
 
 export function fetchServerPage(

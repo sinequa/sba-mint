@@ -16,6 +16,12 @@
     <div>
       <app-sidebar />
     </div>
+
+    <!-- Beside the sidebar, in the same flex row: it grows from nothing when opened and pushes the inset
+         aside instead of covering it. The History entry of the sidebar opens it. It has the same vertical margins as
+         the inset below, so the two are the same height and their edges line up. Its colours come from the
+         --history-panel-* tokens (app-defaults.css): it belongs to the sidebar, not to the page. -->
+    <history-panel [(open)]="historyPanel.open" (searchSelected)="onHistorySearch()" class="md:my-(--spacing-2xs)" />
   }
 
   <!-- `overflow-clip`, not `overflow-hidden`: both clip identically, but `hidden` is a *scrollable*
@@ -62,7 +68,7 @@
            l'ordre de tabulation. `pt-(--mobile-header-height)` : le header ci-dessus est `fixed`
            (hors flux), donc sans cette compensation le contenu démarre sous lui au lieu d'en
            dessous. -->
-      <main id="main-content" tabindex="-1" class="pt-(--mobile-header-height) outline-none md:pt-0">
+      <main id="main-content" tabindex="-1" class="flex min-h-full flex-col pt-(--mobile-header-height) outline-none md:pt-0">
         <router-outlet></router-outlet>
       </main>
     </div>

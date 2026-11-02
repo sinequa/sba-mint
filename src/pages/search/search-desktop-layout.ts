@@ -2,9 +2,8 @@ import { NgTemplateOutlet } from "@angular/common";
 import { Component, input, TemplateRef } from "@angular/core";
 import { PreviewComponent } from "@shared/preview/preview";
 import { injectInlinePreviewBreakpoint } from "@core/composables/inject-inline-preview-breakpoint";
-import { SearchWithAutocompleteComponent } from "./search-with-autocomplete";
 import { TranslocoPipe } from "@jsverse/transloco";
-import { FiltersBarComponent } from "@sinequa/atomic-angular";
+import { FiltersBarComponent, QuickFiltersComponent, SearchBoxComponent } from "@sinequa/atomic-angular";
 import { ButtonComponent, FilterIcon, TooltipDirective } from "@sinequa/galactik";
 import { SearchActionsComponent } from "./search-actions";
 import { injectSearchLayoutState } from "./search-layout-state";
@@ -15,7 +14,8 @@ import { cn } from "cn";
   imports: [
     NgTemplateOutlet,
     PreviewComponent,
-    SearchWithAutocompleteComponent,
+    SearchBoxComponent,
+    QuickFiltersComponent,
     SearchActionsComponent,
     FiltersBarComponent,
     ButtonComponent,

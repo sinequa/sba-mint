@@ -17,7 +17,7 @@ export class SearchMobileLayoutComponent {
 
   protected readonly state = injectSearchLayoutState();
   // true-mobile (768px) threshold: the global fixed header this component's parent projects
-  // search-with-autocomplete into (via HeaderExtrasService) is itself md:hidden.
+  // search-box into (via HeaderExtrasService) is itself md:hidden.
   protected readonly breakpointService = inject(BreakpointObserverService);
 
   zoneSkipLinksTemplate = input.required<TemplateRef<unknown>>();

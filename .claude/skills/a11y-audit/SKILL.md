@@ -81,6 +81,18 @@ Chaque violation doit être reliée à **son** composant, puis rangée dans un d
 Vérifier dans quel dépôt vit réellement le composant (`grep` du sélecteur dans
 `C:\dev\atomic-angular/projects`) avant d'annoncer un correctif « lib ».
 
+**Cartes au survol et popups sous un champ.** Ces surfaces sont placées par `injectFloatingPanel` (galactik) : une
+carte de détail au survol d'une ligne (les filtres d'un filtre rapide), le popup sous la zone de saisie (`<search-box>`).
+Quand une page en porte une, vérifier au clavier et à la souris (critère 1.4.13, contenu au survol ou au focus) :
+
+- elle apparaît aussi **au focus** de la ligne, pas seulement au survol de la souris ;
+- elle **reste affichée** tant que le pointeur est sur elle (on peut la traverser sans qu'elle se ferme) ;
+- elle se **ferme** sans déplacer le pointeur ni le focus (Échap) et ne masque pas ce qu'elle décrit ;
+- elle n'est jamais le seul endroit d'une information essentielle ni d'une action (rôle `tooltip` : elle décrit) ;
+- l'écart avec son ancre vient de `offset` (ou de l'entrée `popupOffset` du composant), jamais d'une marge posée à la
+  main sur le panneau ; un `absolute top-full` ou un `[tooltip]` à contenu riche (puces, liste) est un défaut de
+  conception à signaler (dépôt : le composant concerné), pas un détail de style.
+
 Les `incomplete` d'axe ne sont **pas** des violations : ce sont des cas que l'outil n'a pas pu
 trancher (contraste sur un dégradé, texte sur image…). Les vérifier à la main avant de les citer.
 
