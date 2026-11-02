@@ -26,6 +26,7 @@ Import the class in the `imports` array, write the tag or selector in the templa
 | `MenuTriggerDirective` | `[menuTrigger]` (exportAs `menuTrigger`) |
 | `PopoverDirective` (alias `DropdownDirective`) | `[popover]`, `[dropdown]` |
 | `TooltipDirective`, `TooltipContentDirective` | `[tooltip]`, `[tooltip-content]` |
+| `TruncatedDirective` | `[truncated]` (exportAs `truncated`) |
 | `createCallable`, `provideCallable`, `injectCallRef`, `injectFloatingPanel` | functions, no tag |
 
 
@@ -109,3 +110,15 @@ Directive `[tooltip]` (`TooltipDirective`, exportAs `tooltip`). Opens on hover a
 - A `<button disabled>` is not a reliable anchor: Edge/Chromium 155 still opens the tooltip on pointer hover (verified), but engines that swallow pointer events on disabled controls will not, and a disabled button is never focusable. Put the directive on a wrapper, or use `aria-disabled="true"`.
 - The first Escape closes the tooltip and is swallowed (a second one closes the enclosing dialog); `[hideOnEscape]="false"` opts out.
 - Same `[tooltip]` selector as `@sinequa/ui`: one library per template.
+
+### Tooltip on a cut-off text: `[truncated]`
+
+`TruncatedDirective` (`[truncated]`, exportAs `truncated`) tells whether an element's text is cut (`truncate` or `line-clamp-*`): `isTruncated()` is a `Signal<boolean>`, measured at render and again on every resize (ResizeObserver, one pixel of slack). Bind its negation to `tooltipDisabled` so the tooltip appears only when it adds something.
+
+```html
+<span class="block truncate" truncated #cut="truncated" [tooltip]="label" [tooltipDisabled]="!cut.isTruncated()">{{ label }}</span>
+```
+
+- Input `truncated`: CSS selector, relative to the host, of the element that is actually cut; empty = the host. Use it when the cut element is inside a component whose host is never clamped: `<ListItemText truncated=".list-item-text" #cut="truncated" [tooltip]="label" [tooltipDisabled]="!cut.isTruncated()">` with `class="[&_.list-item-text]:line-clamp-2"`.
+- Mouse only: a tooltip opens on the focus of its host, and a label inside a list row is not focusable (the row is). For the keyboard, lift the cut while the row has the focus: `in-focus-visible:[&_.list-item-text]:line-clamp-none` on the `ListItemText`, `in-focus-visible:whitespace-normal` on a one-line `truncate`. Do not move `[tooltip]` onto the row (`aria-describedby` would read the label twice). The full text is always in the DOM, so a screen reader reads it whole.
+- Not available before the release that adds it: check the installed `@sinequa/galactik` exports `TruncatedDirective` before using it.
