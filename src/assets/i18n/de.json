@@ -90,6 +90,10 @@
   "sitemap": "Sitemap",
   "home": "Startseite",
   "agent": "Agent",
+  "agents": "Agenten",
+  "newSearch": "Neue Suche",
+  "workspaces": "Arbeitsbereiche",
+  "comingSoon": "Demnächst",
   "newChat": "Neuer Chat",
   "searchChats": "Chats durchsuchen",
   "seeMore": "Alle anzeigen",
@@ -167,9 +171,6 @@
     "toggleExtract": "Auszug des fokussierten Ergebnisses aus- oder einklappen",
     "toggleSidebar": "Navigationsleiste ein- oder ausblenden"
   },
-  "autocomplete": {
-    "suggestions": "Suchvorschläge"
-  },
   "pageZones": {
     "title": "Seitenbereiche",
     "skipTo": "Zu einem Bereich springen",
@@ -177,10 +178,11 @@
     "nextZone": "Nächster Seitenbereich",
     "previousZone": "Vorheriger Seitenbereich"
   },
+  "homeGreeting": "Hallo,",
+  "homeGreetingAnonymous": "Hallo.",
   "homeZones": {
     "query": "Suchanfrage",
-    "filters": "Filter",
-    "widgets": "Verknüpfungen und Verlauf"
+    "filters": "Filter"
   },
   "widgets": "Widgets",
   "clearSearch": "Suche löschen",

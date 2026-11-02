@@ -104,6 +104,26 @@
   --sidebar-avatar: var(--sage-200);
   --sidebar-avatar-foreground: var(--sage-800);
 
+  /* History panel, beside the sidebar (`<history-panel>`, @sinequa/atomic-angular). It belongs to the
+   * sidebar, so like the sidebar it is dark in both themes and adjusts by a step instead of inverting; the
+   * values are the ones of the design prototype. The component reads every colour from these variables and
+   * falls back to semantic tokens, which would invert and put a light card beside a dark sidebar. */
+  /* The inset already has its own margin on its side, so the panel only needs one on the sidebar side. */
+  --history-panel-gap: var(--spacing-2xs);
+  --history-panel-bg: var(--sage-900);
+  --history-panel-fg: var(--absolute-pure-white);
+  --history-panel-muted: var(--sage-200);
+  --history-panel-icon: var(--sage-300);
+  --history-panel-hover: var(--sage-800);
+  --history-panel-active: var(--sage-700);
+  --history-panel-group: var(--sage-800);
+  --history-panel-toggle-active: var(--grey-950);
+  --history-panel-toggle-hover: var(--sage-600);
+  --history-panel-fav: var(--yellow-500);
+  --history-panel-fav-hover-bg: var(--yellow-100);
+  --history-panel-del-hover-bg: var(--red-950);
+  --history-panel-del-hover-fg: var(--red-400);
+
   /* Logos
    * `bootstrapApp()` (@sinequa/atomic-angular) sets --logo-{light,dark}-{small,large,sidebar}
    * and --logo-alt-text on <html> from the `general` JSON config. The *-url values below are
@@ -119,6 +139,14 @@
   --logo-sidebar: var(--logo-light-sidebar, var(--logo-large-alt-url));
   --logo-large-alt: var(--logo-large-alt-url);
   --logo-alt-text: "Sinequa logo";
+
+  /* Home page: the mascot above the search field, and the greeting. The mascot is an image like the logos (an application
+   * can swap it in its brand layer); its colours and its float animation are in the file. The name in the greeting is
+   * painted with a gradient between the two colours below, which slides while the page is open. */
+  --home-mascot: url("../../assets/images/home-mascot.svg");
+  --home-greeting-size: 2rem;
+  --home-greeting-from: #1b97bf;
+  --home-greeting-to: #8a3bff;
 }
 
 /* Dark theme — the class is toggled on <html> in app.ts.

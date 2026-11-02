@@ -3,12 +3,13 @@ import { afterNextRender, Component, computed, DestroyRef, effect, inject, Injec
 import { takeUntilDestroyed, toSignal } from "@angular/core/rxjs-interop";
 import { NavigationEnd, Router, RouterOutlet } from "@angular/router";
 import { TranslocoPipe, TranslocoService } from "@jsverse/transloco";
-import { ApplicationStore, FeatureFlags, KeyboardShortcutsService, Settings, UserSettingsStore } from "@sinequa/atomic-angular";
-import { PanelLeftIcon, SidebarInsetDirective, SidebarTriggerDirective, TooltipDirective } from "@sinequa/galactik";
+import { ApplicationStore, FeatureFlags, HistoryPanelComponent, KeyboardShortcutsService, Settings, UserSettingsStore } from "@sinequa/atomic-angular";
+import { BreakpointObserverService, PanelLeftIcon, SidebarInsetDirective, SidebarTriggerDirective, TooltipDirective } from "@sinequa/galactik";
 import { filter } from "rxjs";
 import { HeaderExtrasService } from "@core/services/header-extras.service";
 import { SETTINGS_SHORTCUT_COMBOS } from "@core/utils/settings-shortcut";
 import { injectCurrentUrl } from "../core/utils/routing";
+import { HistoryPanelService } from "./shell/history-panel/history-panel.service";
 import { MainSidebarComponent } from "./shell/sidebar/sidebar";
 
 @Component({
@@ -16,6 +17,7 @@ import { MainSidebarComponent } from "./shell/sidebar/sidebar";
   imports: [
     RouterOutlet,
     MainSidebarComponent,
+    HistoryPanelComponent,
     SidebarInsetDirective,
     SidebarTriggerDirective,
     PanelLeftIcon,
@@ -34,6 +36,16 @@ export class AppComponent {
   private readonly router = inject(Router);
   private readonly shortcuts = inject(KeyboardShortcutsService);
   protected readonly headerExtras = inject(HeaderExtrasService);
+  protected readonly historyPanel = inject(HistoryPanelService);
+  private readonly breakpointObserver = inject(BreakpointObserverService);
+
+  /**
+   * A search re-run from the history panel. Beside the sidebar the panel stays open (it is part of the
+   * layout, the way a sidebar is); on mobile it is a sheet over the page, which has to give way to the results.
+   */
+  protected onHistorySearch(): void {
+    if (this.breakpointObserver.isMobile()) this.historyPanel.close();
+  }
 
   /** `MainSidebarComponent` itself exposes its `<Sidebar>` view child — chained here so the mobile
    * header's own trigger (a SIBLING of `<div><app-sidebar/></div>`, not a descendant of `<Sidebar>`)

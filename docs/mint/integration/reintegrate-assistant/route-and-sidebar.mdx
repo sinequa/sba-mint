@@ -92,21 +92,23 @@ navigation group when it is written between the two tags, not next to them.
 [step 2](./setup.mdx#step-2-restore-the-files). It renders the "Chats" entry pointing to `/assistant`, and registers the
 shortcut below.
 
-**3. The shortcut** — in `src/core/navigation-shortcuts.ts`, between `search` and `agent` in
+**3. The shortcut** — in `src/core/navigation-shortcuts.ts`, between `workspaces` and `agent` in
 `NAV_SHORTCUTS`. The sidebar entry reads `NAV_SHORTCUTS.assistant`, so without this line the project does
 not compile:
 
 ```ts
 export const NAV_SHORTCUTS = {
-  /** Home — always available. */
-  home: "Alt+1",
-  /** Search — always available. */
-  search: "Alt+2",
+  /** New search — the home page, always available. */
+  newSearch: "Alt+N",
+  /** History — opens the history panel beside the sidebar, always available. */
+  history: "Alt+S",
+  /** Workspaces — not available yet: nothing is registered. */
+  workspaces: "Alt+C",
   // [!code ++:2]
   /** Standalone assistant (`/assistant`) — registered only where the assistant is configured. */
-  assistant: "Alt+3",
-  /** Agent (`/chat/new`) — registered only where the agent is configured. */
-  agent: "Alt+4"
+  assistant: "Alt+H",
+  /** Agents (`/chat/new`) — registered only where the agent is configured. */
+  agent: "Alt+A"
 } as const;
 ```
 

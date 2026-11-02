@@ -19,7 +19,7 @@ import { AGENT_INSTANCE_ID_VALUE } from "./agent.constants";
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
   @if (allowAgent()) {
-    @let agent = 'agent' | transloco;
+    @let agent = 'agents' | transloco;
     <!-- Agent parent entry (mirrors the Search parent entry). -->
     <!-- La valeur traduite, et non la chaîne « agent » écrite en dur : c'était le nom de la CLÉ qui
          était exposé, jamais traduit. Il passait sous le radar des sondes parce que le paquet
@@ -34,6 +34,7 @@ import { AGENT_INSTANCE_ID_VALUE } from "./agent.constants";
       [attr.aria-keyshortcuts]="combo">
       <RobotIcon aria-hidden="true" />
       <span sidebarItemLabel>{{ agent }}</span>
+      <span class="ms-auto text-xs opacity-70 group-data-[collapsed=true]:hidden" aria-hidden="true">{{ combo }}</span>
     </a>
 
     <!-- Sub-entries, only while on the agent route (mirrors the Search widgets pattern).
@@ -75,7 +76,7 @@ export class SidebarGroupAgentComponent {
   readonly isAgentRoute = computed(() => this.currentUrl()?.startsWith("/chat") ?? false);
 
   constructor() {
-    // Alt+4 goes to `/chat/new`, the destination of the entry above — not to `/chat`, which only
+    // Alt+A goes to `/chat/new`, the destination of the entry above — not to `/chat`, which only
     // redirects. Registered from an effect because `ShortcutDefinition` carries no "disabled" flag and
     // the help dialog lists what is registered: where no agent is configured, the shortcut must not
     // exist rather than exist and do nothing.
@@ -83,7 +84,7 @@ export class SidebarGroupAgentComponent {
       if (!this.allowAgent()) return;
       const handle = this.shortcuts.register({
         combo: this.combo,
-        labelKey: "agent",
+        labelKey: "agents",
         categoryKey: "shortcuts.navigation",
         run: () => void this.router.navigate(["/chat/new"])
       });

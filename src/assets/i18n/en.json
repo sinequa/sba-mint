@@ -90,6 +90,10 @@
   "sitemap": "Site map",
   "home": "Home",
   "agent": "Agent",
+  "agents": "Agents",
+  "newSearch": "New search",
+  "workspaces": "Workspaces",
+  "comingSoon": "Coming soon",
   "newChat": "New chat",
   "searchChats": "Search chats",
   "seeMore": "See all",
@@ -186,9 +190,6 @@
     "toggleExtract": "Unfold or fold the extract of the focused result",
     "toggleSidebar": "Toggle the navigation sidebar"
   },
-  "autocomplete": {
-    "suggestions": "Search suggestions"
-  },
   "pageZones": {
     "title": "Page zones",
     "skipTo": "Skip to a zone",
@@ -196,10 +197,11 @@
     "nextZone": "Next page zone",
     "previousZone": "Previous page zone"
   },
+  "homeGreeting": "Hi,",
+  "homeGreetingAnonymous": "Hi.",
   "homeZones": {
     "query": "Search query",
-    "filters": "Filters",
-    "widgets": "Shortcuts and history"
+    "filters": "Filters"
   },
   "widgets": "Widgets",
   "clearSearch": "Clear search",

@@ -29,7 +29,7 @@
 
       <!-- See the mobile branch for why <search> is carried by the page and holds the padding. -->
       <search id="search-zone-query" data-page-zone="query" tabindex="-1" class="block w-full py-4" [attr.aria-label]="'searchZones.query' | transloco">
-        <search-with-autocomplete class="w-full" />
+        <search-box class="w-full" />
       </search>
 
       <ng-container *ngTemplateOutlet="categoriesZoneTemplate()" />
@@ -55,7 +55,9 @@
               <span class="sr-only">{{ "filters" | transloco }}</span>
             </button>
           }
-          <filters-bar class="min-w-0 flex-1" />
+          <filters-bar class="min-w-0 flex-1" appearance="pill">
+            <quick-filters filtersBarStart appearance="pill" />
+          </filters-bar>
         </section>
       }
 

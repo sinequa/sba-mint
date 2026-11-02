@@ -90,6 +90,10 @@
   "sitemap": "Plan du site",
   "home": "Accueil",
   "agent": "Agent",
+  "agents": "Agents",
+  "newSearch": "Nouvelle recherche",
+  "workspaces": "Espaces de travail",
+  "comingSoon": "Bientôt",
   "newChat": "Nouveau chat",
   "searchChats": "Rechercher un chat",
   "seeMore": "Voir plus",
@@ -186,9 +190,6 @@
     "toggleExtract": "Déplier ou replier le résumé du résultat focalisé",
     "toggleSidebar": "Afficher ou masquer la barre de navigation"
   },
-  "autocomplete": {
-    "suggestions": "Suggestions de recherche"
-  },
   "pageZones": {
     "title": "Zones de la page",
     "skipTo": "Aller à une zone",
@@ -196,10 +197,11 @@
     "nextZone": "Zone suivante de la page",
     "previousZone": "Zone précédente de la page"
   },
+  "homeGreeting": "Bonjour,",
+  "homeGreetingAnonymous": "Bonjour.",
   "homeZones": {
     "query": "Requête de recherche",
-    "filters": "Filtres",
-    "widgets": "Raccourcis et historique"
+    "filters": "Filtres"
   },
   "widgets": "Widgets",
   "clearSearch": "Effacer la recherche",
