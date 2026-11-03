@@ -174,7 +174,7 @@
     "previousZone": "Vorheriger Seitenbereich"
   },
   "homeGreeting": "Hallo,",
-  "homeGreetingAnonymous": "Hallo.",
+  "homeGreetingAnonymous": "Willkommen.",
   "homeZones": {
     "query": "Suchanfrage",
     "filters": "Filter"

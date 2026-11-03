@@ -193,7 +193,7 @@
     "previousZone": "Previous page zone"
   },
   "homeGreeting": "Hi,",
-  "homeGreetingAnonymous": "Hi.",
+  "homeGreetingAnonymous": "Welcome.",
   "homeZones": {
     "query": "Search query",
     "filters": "Filters"

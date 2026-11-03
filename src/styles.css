@@ -39,6 +39,8 @@
 /* The date facet's custom-range calendar (vanilla-calendar-pro, colors on galactik tokens). Before the
    overrides and brand.css, so a deployment can restyle it through the `--vc-*` properties. */
 @import "@sinequa/atomic-angular/styles/calendar.css";
+/* Animations (`animate-*` utilities and their keyframes): the home greeting's entrance and gradient. */
+@import "./styles/tokens/animations.css";
 /* third-party component overrides — angular cdk. Was imported by theme.css, which is gone. */
 @import "./styles/overrides/styles.css";
 /* App-owned defaults (sidebar, tooltip, logo fallbacks, agent gap-fillers) — see the file itself. */

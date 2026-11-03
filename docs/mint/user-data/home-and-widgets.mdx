@@ -8,7 +8,7 @@ The home page is the root route of the application (`#/`; the former `#/home` fa
 
 ## What is actually on it
 
-In DOM order: a screen-reader-only heading; the mascot and the greeting; a search landmark holding the
+In DOM order: a screen-reader-only heading; the greeting; a search landmark holding the
 search field; a **filters section**, which always exists; and the preview sheet.
 
 That is all. There is no carousel, no "recent documents" and **no widget tabs**: the four lists the page
@@ -31,12 +31,7 @@ from the pills.
     "The greeting": {
       type: "Hi, <first name>.",
       description:
-        "The first word of the user's full name, painted with a gradient that slides while the page is open (not under reduced motion, and a plain colour in forced-colors mode). Until the name is known, or when there is none, it reads \"Hi.\"."
-    },
-    "The mascot": {
-      type: "a decorative image",
-      description:
-        "Empty alt text, since the greeting beside it says what there is to say. It is a CSS image, not a file the template names: the --home-mascot token."
+        "The first word of the user's full name, painted with a gradient that slides while the page is open (not under reduced motion, and a plain colour in forced-colors mode). It rises into place from below the search field when the page opens (not under reduced motion). Until the name is known, or when there is none, it reads \"Welcome.\"."
     },
     "The search field": {
       type: "<search-box size=\"hero\" popup=\"inline\">",
@@ -135,7 +130,7 @@ real control.
 | Which facets appear on the home page | **yes** — `homepage: true` per filter |
 | Autocomplete suggestion counts per category | **yes** — the `autocomplete` key |
 | The logo and its alt text | **yes**, in the sidebar; the home page no longer shows it |
-| The mascot, the size and colours of the greeting | no — the `--home-mascot`, `--home-greeting-size`, `--home-greeting-from` and `--home-greeting-to` tokens |
+| The size and colours of the greeting | no — the `--home-greeting-size`, `--home-greeting-from` and `--home-greeting-to` tokens |
 | Which lists exist, and where | no — hardcoded |
 
 ## Pitfalls
