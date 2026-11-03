@@ -8,14 +8,14 @@
  * measurements land in the report next to every verdict.
  *
  * Usage:
- *   node rgaa-verify.mjs                                   # /home, /search and /chat/new, light + dark
+ *   node rgaa-verify.mjs                                   # /, /search and /chat/new, light + dark
  *   node rgaa-verify.mjs --routes /search --themes light
  *   node rgaa-verify.mjs --base https://localhost:4200 --scenes default,zones
  *   node rgaa-verify.mjs --rejudge reports/rgaa/latest.json # re-judge, no browser
  *
  * Options:
  *   --base <url>         application origin        (default: https://localhost:4200)
- *   --routes <list>      /home,/search,/chat/new   (default: all three)
+ *   --routes <list>      /,/search,/chat/new   (default: all three)
  *   --scenes <list>      subset of scene ids       (default: all of them for the route)
  *   --themes <list>      light,dark               (default: light,dark — dark only re-measures
  *                                                  what depends on colour)

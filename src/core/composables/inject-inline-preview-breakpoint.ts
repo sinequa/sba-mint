@@ -3,8 +3,7 @@ import { computed, DestroyRef, inject, signal } from "@angular/core";
 /**
  * Screens wide enough for the /search preview to sit inline as a third column next to the results.
  * Below it (and above the 1024px mobile layout, see `injectTabletBreakpoint`), the results column
- * would be squeezed to 50% of a narrow row, so the preview opens in a right-hand sheet instead,
- * like on /home.
+ * would be squeezed to 50% of a narrow row, so the preview opens in a right-hand sheet instead.
  */
 const INLINE_PREVIEW_BREAKPOINT = 1800; // px
 

@@ -147,11 +147,11 @@ the last case it lists the patch blocks and files that disagree. If it lists blo
 | --- | --- |
 | The `/assistant` page and its "Chats" sidebar entry | `src/pages/assistant/`, `routes.ts`, `sidebar.ts` |
 | The AI Overview block and its switch on `/search` | `search-all.ts`, the two search layouts, `search-actions.ts` |
-| The "Ask AI" button in the search bar | `search.ts`, `search.html` |
+| The "Ask AI" button in the search bar | `ask-ai-button.ts`, the three `<search-box>` (home, `search-all`, desktop layout) |
 | "Add to the AI Overview" in a result's menu | `card-menu.ts`, `record-card`, `slide-card` |
 | The summary and discussion tabs of the preview | `preview-tabs.ts`, `preview-sidebar.*`, `preview-assistant-registry.ts` |
 
-The `Alt+3` shortcut for the assistant page comes back with it. How each of these works is described in
+The `Alt+H` shortcut for the assistant page comes back with it. How each of these works is described in
 [The assistant page](../../assistant/assistant-page.mdx) and
 [Attachments and upload](../../assistant/attachments-and-upload.mdx).
 
@@ -180,11 +180,11 @@ this table first.
 
 Once the build passes, with a backend that has the assistant configured, in the browser:
 
-1. The **"Chats"** entry is in the sidebar, `Alt+3` and the entry open `/assistant`, and the chat answers.
+1. The **"Chats"** entry is in the sidebar, `Alt+H` and the entry open `/assistant`, and the chat answers.
 2. On `/search`, with some text typed, the **AI Overview** block is above the results, and the **AI Overview**
    switch is in the options bar.
-3. The search bar shows an **"Ask AI"** button, disabled while the field is empty; clicking it opens
-   `/assistant` with the search text.
+3. With some text in the search field, the **Ask AI** button is after the send button, on the home page and on
+   `/search`; it opens `/assistant` on that text.
 4. A result's `…` menu has **"Add to the AI Overview"**.
 5. Opening a document shows the **Summary** and **Discussion** tabs, and the expanded preview has the chat
    and summary side panels.

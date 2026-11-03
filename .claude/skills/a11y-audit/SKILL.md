@@ -1,7 +1,7 @@
 ---
 name: a11y-audit
 description: Audite l'accessibilité (WCAG 2.2 AA + ARIA) d'une page de Mint en pilotant un vrai Edge via CDP — scan axe-core, arbre d'accessibilité, parcours clavier, thèmes clair/sombre, reflow 320 px — puis classe chaque correctif entre l'app et les librairies (galactik / atomic-angular). À déclencher quand on demande de « vérifier l'accessibilité / l'a11y / l'ARIA » d'une page, ou de rejouer l'audit après correction.
-argument-hint: "[route] (ex. /home, /search, /chat/new)"
+argument-hint: "[route] (ex. /, /search, /chat/new)"
 metadata:
   internal: true
 ---
@@ -15,7 +15,9 @@ d'accessibilité rendu est la seule vérité (un `aria-label` sur un nœud ignor
 
 ## Paramètre
 
-La route à auditer, `/home` par défaut. Si l'utilisateur n'en donne pas, demander.
+La route à auditer, la home (route `/`, URL `https://localhost:4200/#/`) par défaut. Si l'utilisateur n'en donne pas, demander.
+Dans la grille et les rapports la home s'appelle `/` (page « Accueil » de la grille externe) ; son rapport est dans
+`reports/root/` et son onglet du rapport HTML s'intitule « / (accueil) ».
 
 ## Contexte fixe
 
@@ -45,12 +47,13 @@ La route à auditer, `/home` par défaut. Si l'utilisateur n'en donne pas, deman
 npm start          # en arrière-plan ; attendre « Application bundle generation complete »
 ```
 
-Si un serveur écoute déjà sur 4200, le réutiliser.
+Si un serveur écoute déjà sur 4200, le réutiliser — **après avoir vérifié que c'est Mint** : le `ng serve` de
+`atomic-angular` écoute lui aussi sur 4200, et un harnais lancé contre lui attend une authentification qui ne viendra pas.
 
 ### 2. Lancer l'audit
 
 ```bash
-node .claude/skills/a11y-audit/scripts/cdp-a11y.mjs --url https://localhost:4200/home
+node .claude/skills/a11y-audit/scripts/cdp-a11y.mjs --url https://localhost:4200/#/
 ```
 
 Le script se charge de tout : il démarre Edge avec le port CDP si besoin, installe `axe-core`
@@ -74,7 +77,7 @@ Chaque violation doit être reliée à **son** composant, puis rangée dans un d
 
 | Seau | Où corriger | Indices |
 |---|---|---|
-| **Mint** | `src/components/**`, `src/app/**` | sélecteurs `app-*`, `widgets-*`, `search-*`, `sheet-previewer` |
+| **Mint** | `src/app/**`, `src/core/**`, `src/pages/**`, `src/shared/**` | sélecteurs `app-*`, `search-*`, `history-panel` (hôte, mais composant de la bibliothèque), `sheet-previewer` |
 | **Librairies** | `C:\dev\atomic-angular/projects/…` | `SearchBar`, `Tabs`, `Sidebar`, `Dialog` → galactik ; `filters-bar`, widgets métier → atomic-angular ; icônes, `TooltipDirective` → galactik |
 | **Tiers** | contournement côté Mint uniquement | `@sinequa/assistant` (panneau de chat) |
 
@@ -195,10 +198,10 @@ et leur remède :
 - **Un `role` explicite remplace la sémantique de l'élément.** `<ul role="listbox">` avec des
   `li[role=presentation]` autour de `li[role=option]` est le motif correct d'un listbox, pas une
   liste malformée : RGAA 9.3 ne s'y applique pas.
-- **`sr-only` est tronqué par construction** (10.12) et les listes de widgets sont des
-  `role="listbox"` **permanents** (10.13) : compter les listbox visibles ne redescend jamais à zéro,
-  et « Échap ne ferme pas la liste » devient faux sur une page où Échap la ferme parfaitement.
-  L'`aria-expanded` du combobox est le signal qui fait foi.
+- **`sr-only` est tronqué par construction** (10.12). Et, avant la home Lexiq, les listes de widgets étaient des
+  `role="listbox"` **permanents** (10.13) : compter les listbox visibles ne redescendait jamais à zéro,
+  et « Échap ne ferme pas la liste » devenait faux sur une page où Échap la ferme parfaitement. Les widgets sont
+  partis, mais l'`aria-expanded` du combobox reste le signal qui fait foi.
 - **Une couleur mesurée doit appartenir au thème du passage.** Le thème est appliqué *après* le
   chargement de la page : la racine et le `body` peuvent déjà lire clair pendant qu'un contrôle
   peint encore sa couleur sombre. Un ratio calculé de part et d'autre de cette frontière est une
@@ -214,11 +217,11 @@ et leur remède :
 L'audit RGAA 4 commandé à l'extérieur (Access42) a été rejoué en septembre 2026 : la grille de
 référence est `SINEQUA-PLATEFORME__rgaa4-grille-audit-09-2026.xlsx` (onglets `P01 - Accueil`,
 `P02 - Rechercher`, `P03 - Agent`), qui **remplace** celle d'août (`sinequa-plateforme__rgaa4-grille-audit.xlsx`,
-52 critères sur `/home` et `/search`). Pour savoir ce que les correctifs ont changé, ne pas relire la
+52 critères sur l'accueil et `/search`). Pour savoir ce que les correctifs ont changé, ne pas relire la
 grille à la main : `scripts/rgaa-verify.mjs` la rejoue.
 
 La grille est transcrite en données dans `rgaa-grid.mjs` (le classeur n'est pas dans le dépôt). Trois
-pages sont jugées : `/home` (53 critères : 38 C, 14 NC, 1 NT), `/search` (53 : 34 C, 18 NC, 1 NT) et
+pages sont jugées : `/` (53 critères : 38 C, 14 NC, 1 NT), `/search` (53 : 34 C, 18 NC, 1 NT) et
 `/chat/new` (52 : 32 C, 18 NC, 2 NT). `P04 - Aide` (site d'aide, hors Mint) est hors périmètre. Le
 nombre de lignes diffère par page : ne pas supposer 52.
 
@@ -232,7 +235,7 @@ E (statut) et G (modifications à apporter) de chaque onglet, regénérer `CONFO
 contre l'onglet `Synthese`. Les tableurs se lisent sans dépendance : un `.xlsx` est un zip de XML.
 
 ```bash
-node .claude/skills/a11y-audit/scripts/rgaa-verify.mjs                      # /home, /search et /chat/new, clair + sombre
+node .claude/skills/a11y-audit/scripts/rgaa-verify.mjs                      # /, /search et /chat/new, clair + sombre
 node .claude/skills/a11y-audit/scripts/rgaa-verify.mjs --routes /search --scenes default,zones
 node .claude/skills/a11y-audit/scripts/rgaa-verify.mjs --rejudge .claude/skills/a11y-audit/reports/rgaa/latest.json
 ```
@@ -260,11 +263,32 @@ Deux règles qui tiennent tout l'édifice :
 Mesure et jugement étant séparés, `--rejudge` réapplique les verdicts au JSON d'un passage
 antérieur : corriger une règle de jugement ne coûte pas un nouveau passage navigateur.
 
+## La home Lexiq : barre latérale, panneau History, champ à onglets, Quick Filters
+
+Quatre surfaces de la home (route `/`) et de `/search`, avec leurs états (`states.mjs`) et leur scène (`rgaa-scenes.mjs`) :
+
+| Surface | États | Scène | Ce que la scène relève |
+|---|---|---|---|
+| Barre latérale à quatre entrées | `history-shortcut`, `global-nav-shortcut`, `sidebar-collapsed` | `sitemap` (sonde `SIDEBAR_ENTRIES_PROBE`) | New search (Alt+N) et Agents (Alt+A) sont des liens, History (Alt+S) un bouton `aria-expanded`, Workspaces un bouton désactivé « Coming soon » : les boutons ne sont pas des destinations pour 12.3 |
+| Panneau History (All / Favorites) | `history-open`, `history-favorites` | `history-panel` | ouverture par Alt+S (clic en repli), `inert` / `aria-hidden` fermé, le contenu est-il poussé (`mainLeft`), groupes par jour, boutons de ligne nommés, Échap depuis l'intérieur et où part le focus |
+| Champ `<search-box>`, popup à onglets Suggestions / Saved | `search-focus`, `autocomplete-open`, `search-tabs-suggestions`, `search-tabs-saved` | `search-box-tabs` (et `autocomplete`, 10.13) | Maj+Tab vers l'onglet, flèches, Tab vers la liste, Échap et retour du focus ; l'onglet Saved est celui qui porte une étoile |
+| Pastille Quick Filters (popover natif) | `quick-filters-open`, `quick-filters-tab-away` | `quick-filters` | focus à l'ouverture, Échap, fermeture en quittant le focus ; carte au survol d'une ligne (1.4.13) **s'il existe au moins un filtre rapide** dans les réglages du compte |
+
+Deux pièges propres à cette page : la pastille Quick Filters est le **premier** bouton de `filters-bar` (un sélecteur
+`filters-bar button` ouvre donc elle, pas une facette : viser `filters-bar filterbutton button`), et sur `/search` elle
+n'existe qu'au-dessus de 1024 px. Rien ne crée de filtre rapide dans la version de la bibliothèque de Mint : sans
+données dans les réglages, la partie « carte » de la scène sort `reached:false` avec sa raison.
+
+**Ces sélecteurs ont été écrits d'après les sources (Mint et `@sinequa/atomic-angular` 2.9.1-dev.1), pas d'après un
+passage** : le premier passage réel doit relire le DOM de chaque état avant de s'y fier. Les verdicts RGAA ne
+consomment pas encore ces trois scènes (`search-box-tabs`, `history-panel`, `quick-filters`) : elles livrent des
+mesures à lire, pas des statuts.
+
 ## Ce que le harnais ne couvre pas
 
 - **`/chat/new` exige un backend qui sert l'agent** : le témoin `agentChat` est attendu
   (`EXPECTED_WITNESSES`), et une route sans lui sort en `TOCHECK`, jamais en `C`. Contre un backend
-  local, ne rejouer que `--routes /home,/search`.
+  local, ne rejouer que `--routes /,/search`.
 - **Les facettes sont ouvertes une à une** (scène `filters`, sonde `facetPanels`) : chacune est mesurée
   puis refermée par son propre bouton — Échap laissait le panneau précédent ouvert et décrivait la mauvaise
   facette. 11.5 juge le conteneur de chaque facette (rôle, nom, cases exposées ou décoratives, « tout
@@ -274,7 +298,7 @@ antérieur : corriger une règle de jugement ne coûte pas un nouveau passage na
 - **8.7 est mesuré sur le panneau de recherche avancée** (scène `advanced-search`, sonde `ADVANCED_PANEL`) :
   la scène tape deux lettres pour ouvrir la liste de suggestions (un clic ou un focus par script ne
   l'ouvre pas), active le bouton « Recherche avancée » et relève chaque texte du panneau contre les
-  paquets de traduction racine et scopés (`drawers`, `filters`, `search-input`, `labels`). Un texte d'un
+  paquets de traduction racine et scopés (`drawers`, `filters`, `search-box`, `labels`). Un texte d'un
   autre paquet de langue sans `lang` est NC ; un texte sous un `lang` étranger est déclaré, donc conforme ;
   un texte qu'aucun paquet ne déclare (nom de colonne, valeur indexée) est dit en réserve, jamais imputé.
   La même scène alimente 11.1 (champs nommés) et 9.1 (aucun `<h1>` dans le panneau). Si le bouton est
@@ -282,7 +306,7 @@ antérieur : corriger une règle de jugement ne coûte pas un nouveau passage na
   en `TOCHECK`. Le résumé IA et les libellés de l'agent restent hors mesure.
 - **12.3 (plan de site)** se mesure par la scène `sitemap` : la barre latérale est relevée (entrées,
   libellés visibles), puis `#/sitemap` ; le verdict compare les libellés, l'ordre, le rattachement des
-  widgets sous « Rechercher », l'absence de titre de groupe et l'annonce des liens en nouvelle fenêtre
+  rattachement des sous-entrées sous « Rechercher » (les pages /widgets n'existent plus), l'absence de titre de groupe et l'annonce des liens en nouvelle fenêtre
   (texte + icône). C si tout concorde ; la pertinence d'ensemble reste en réserve (jugement de
   l'auditeur). Une route sans la scène retombe en `TOCHECK`. **13.1** (expiration de session) reste
   `TOCHECK` par construction.

@@ -645,7 +645,7 @@ export const VERDICTS = {
     if (!title) return ko("titre de page vide");
 
     // Relevance judged against the application's own `pageTitle` entries in the active bundle — no
-    // word list. A title reading « Startseite » on /home is the correct German title; a list of
+    // word list. A title reading « Startseite » on the home page is the correct German title; a list of
     // French and English words would have called it irrelevant, and did.
     if (reading?.titleIsDeclaredPageTitle === false) {
       return ko(
@@ -1112,7 +1112,7 @@ export const VERDICTS = {
   "10.13": data => {
     const { scene, missing } = sceneOrManual(data, "autocomplete", "saisir trois lettres dans le champ de recherche, presser Échap sans bouger la souris, puis rouvrir la liste et tabuler hors du champ");
     if (missing) return missing;
-    // Only the suggestion popup counts here: /home's widget lists are permanent `role="listbox"`
+    // Only the suggestion popup counts here: the former home's widget lists were permanent `role="listbox"`
     // elements, so a generic listbox count never drops to zero and Échap looks broken on a page
     // where it works.
     const opened = scene.opened.suggestions > 0 || scene.opened.comboExpanded === "true";
@@ -1208,7 +1208,7 @@ export const VERDICTS = {
     // presentational — so that complaint is void where the control exists.
     //
     // And it cannot exist here. The control is gated on the agent route on top of the server flag, so
-    // no configuration makes it appear on /home or /search: enabling the agent would not have helped,
+    // no configuration makes it appear on the home page or /search: enabling the agent would not have helped,
     // which is what the previous protocol asked for. What is left is the general criterion, and that
     // part is measurable: labels that differ only in their punctuation, their case or their spacing are
     // inconsistent whatever the function behind them, and needing no guess about function is exactly
@@ -1283,7 +1283,7 @@ export const VERDICTS = {
     // The profile dialog is folded in because it is the only state of the application that renders
     // real <label>/field couples: everywhere else the fields are named by aria-label, and an
     // aria-label has no position, so 11.4's question -- is the label next to the field? -- has no
-    // object. Judging the page alone reported "nothing measurable" on /home while eight labelled
+    // object. Judging the page alone reported "nothing measurable" on the home page while eight labelled
     // fields sat one click away.
     const fields = [snapshot(data), ...filterSnapshots(data), data.scenes.language?.profileSnapshot]
       .filter(Boolean)
@@ -1422,7 +1422,8 @@ export const VERDICTS = {
     const { sidebarEntries, sitemap } = scene;
     const widgetsInSidebar = sidebarEntries.filter(entry => entry.widget);
     // The alerts popover is not a page, and the site map's own entry is the way back here.
-    const destinations = sidebarEntries.filter(entry => !entry.widget && !entry.popover && entry.href !== "#/sitemap");
+    // Nor is History (a button that opens a panel) or Workspaces (disabled): actions, not destinations.
+    const destinations = sidebarEntries.filter(entry => !entry.widget && !entry.popover && !entry.action && entry.href !== "#/sitemap");
     const top = sitemap.tree;
     const search = top.find(node => node.href === "#/search");
     const children = search?.children ?? [];
@@ -1474,7 +1475,7 @@ export const VERDICTS = {
 
   "12.2": data => {
     const cross = data.crossRoute?.navPlacement;
-    if (!cross) return manual("comparaison inter-pages non disponible", "comparer la position du menu entre /home et /search");
+    if (!cross) return manual("comparaison inter-pages non disponible", "comparer la position du menu entre l'accueil (/) et /search");
     return cross.stable
       ? ok(`le menu occupe la même position sur ${cross.routes.join(" et ")} (${cross.boxes.map(b => `${b.route}: ${b.box}`).join(" / ")})`)
       : ko(`la position du menu diffère entre les pages : ${cross.boxes.map(b => `${b.route}: ${b.box}`).join(" / ")}`);

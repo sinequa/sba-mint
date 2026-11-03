@@ -22,36 +22,15 @@ export const routes: ExtendedRoutes = [
   { path: "login", component: AuthPageComponent },
   { path: "logout", component: AuthPageComponent },
   { path: "auth/:mode", component: AuthPageComponent },
-  { path: "home", component: HomeComponent, canActivate: [AuthGuard()], resolve: { queryName: queryNameResolver }, data: { display: "pageTitle.home" } },
+  // The home page is the root of the application. An unknown URL (the former `#/home` included) ends up here through the
+  // catch-all at the bottom of the table.
+  { path: "", component: HomeComponent, pathMatch: "full", canActivate: [AuthGuard()], resolve: { queryName: queryNameResolver }, data: { display: "pageTitle.home" } },
   {
     // Lazy: this is the only way `@sinequa/agent` enters the application (kept out of the initial bundle).
     path: "chat",
     canActivate: [AuthGuard()],
     loadChildren: () => import("@pages/agent/agent.routes"),
     data: { display: "pageTitle.agent" }
-  },
-  {
-    path: "widgets",
-    loadComponent: () => import("@pages/widgets/widgets.layout").then(m => m.WidgetsLayout2Component),
-    canActivate: [AuthGuard()],
-    children: [
-      {
-        path: "recent-searches",
-        loadComponent: () => import("@pages/widgets/recent-searches/recent-searches").then(m => m.RecentSearchesComponent)
-      },
-      {
-        path: "bookmarks",
-        loadComponent: () => import("@pages/widgets/bookmarks/bookmarks").then(m => m.BookmarksComponent)
-      },
-      {
-        path: "saved-searches",
-        loadComponent: () => import("@pages/widgets/saved-searches/saved-searches").then(m => m.SavedSearchesComponent)
-      },
-      {
-        path: "collections",
-        loadComponent: () => import("@pages/widgets/collections/collections").then(m => m.CollectionsComponent)
-      }
-    ]
   },
   {
     path: "search",
@@ -74,5 +53,5 @@ export const routes: ExtendedRoutes = [
     data: { display: "pageTitle.sitemap" }
   },
   { path: "error", component: ErrorComponent },
-  { path: "**", redirectTo: "home", pathMatch: "full" }
+  { path: "**", redirectTo: "", pathMatch: "full" }
 ];

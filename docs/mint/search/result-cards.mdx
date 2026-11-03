@@ -21,8 +21,7 @@ flowchart TD
 
 The dispatch is a plain function call from the template — `search-all.html` asks
 `getArticleType(article?.docformat)` and hands the answer to `NgComponentOutlet`. There is no
-service and no token on that path: the page imports the function directly, and so does the bookmarks
-widget.
+service and no token on that path: the page imports the function directly.
 
 The table lives in `src/registry/document-type-registry.ts` and has exactly two rows today: one for
 PowerPoint, one default. So in practice nearly every result is a `RecordCard` — not because the
@@ -139,8 +138,8 @@ service stacks registrations per combination: twenty cards meant twenty entries 
 dialog and exactly one working card.
 
 And the card reads the combination **back from the service** rather than hardcoding it, so it
-advertises `aria-keyshortcuts` only where the host page actually registered the key — the same card in
-the bookmarks widget correctly claims nothing.
+advertises `aria-keyshortcuts` only where the host page actually registered the key — the same card on a
+page that registers no such key correctly claims nothing.
 
 ## Pitfalls
 

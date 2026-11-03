@@ -22,9 +22,9 @@ changes on the next reload — no server, no administration, no rebuild of anyth
 }
 ```
 
-Three files rather than one, because they are used at three sizes and on two backgrounds: a mark
-for the collapsed sidebar, a full logo for the home page, and a light-on-dark variant for the
-expanded sidebar, which is dark in both themes.
+Three files rather than one, because they are used on two backgrounds: a mark for the collapsed sidebar, a
+light-on-dark variant for the expanded sidebar, which is dark in both themes, and a full logo, `--logo-large-url`,
+that no screen of Mint draws since the home page swapped it for a mascot — it stays for pages of your own.
 
 <Callout title="Why src/styles/brand.css">
 
@@ -133,13 +133,14 @@ the tab, and nothing breaks when it says nothing.
 
 <Accordions>
 
-<Accordion title="The logo changed on the home page and not in the sidebar">
+<Accordion title="I set the logo and nothing changed in the sidebar">
 
-Three variables, three places. The expanded sidebar uses `--logo-sidebar`, whose fallback is
-`--logo-large-alt-url` — the light-on-dark variant — because that sidebar is dark in both themes.
-Setting `--logo-large-url` alone therefore changes the home page and leaves the sidebar as it was.
+Three variables, and the sidebar uses two of them. The expanded sidebar uses `--logo-sidebar`, whose fallback
+is `--logo-large-alt-url` — the light-on-dark variant — because that sidebar is dark in both themes. The
+collapsed sidebar shows `--logo-small`.
 
-The collapsed sidebar is a fourth case: it shows `--logo-small`.
+Setting `--logo-large-url` alone therefore changes **nothing** that Mint draws: the home page used to show it,
+and now shows a mascot (`--home-mascot`) instead.
 
 </Accordion>
 

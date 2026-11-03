@@ -7,7 +7,7 @@
  * on first run into `vendor/` (git-ignored), never into the app's package.json.
  *
  * Usage:
- *   node cdp-a11y.mjs --url https://localhost:4200/home
+ *   node cdp-a11y.mjs --url https://localhost:4200/#/
  *   node cdp-a11y.mjs --url https://localhost:4200/search --themes light --states default
  *
  * Options:
@@ -52,7 +52,7 @@ function parseArgs(argv) {
       args[key] = argv[i + 1]?.startsWith("--") ? "true" : argv[++i];
     }
   }
-  if (!args.url) fail("--url is required, e.g. --url https://localhost:4200/home");
+  if (!args.url) fail("--url is required, e.g. --url https://localhost:4200/#/");
   return args;
 }
 
@@ -503,6 +503,10 @@ export const KEYS = {
   // Letters, for combinations such as Ctrl+K. `code` is what the shortcut engine compares digits on,
   // and `key` what it compares letters on, so both are sent.
   KeyK: { windowsVirtualKeyCode: 75, code: "KeyK", key: "k" },
+  // The letters of the global navigation family (src/core/navigation-shortcuts.ts): Alt+N, Alt+S, Alt+A.
+  KeyA: { windowsVirtualKeyCode: 65, code: "KeyA", key: "a" },
+  KeyN: { windowsVirtualKeyCode: 78, code: "KeyN", key: "n" },
+  KeyS: { windowsVirtualKeyCode: 83, code: "KeyS", key: "s" },
   // Digits, for the Alt+0..5 zone shortcuts. `code` is what the application matches on — that is the
   // whole point of the shortcut engine, so sending a plausible `code` is what makes the test real.
   ...Object.fromEntries(
@@ -712,7 +716,7 @@ async function reflowCheck(cdp) {
  * Mint routes on the fragment (`withHashLocation()`, app/app.config.ts): `/search` really lives
  * at `/#/search`, and such a URL has `/` for a pathname. Reading the pathname alone made the
  * harness look up the states of `/`, fall back to "default only", and — worse — consider any
- * rendered page as "on route", so a post-login redirect to `#/home` was audited as if it were the
+ * rendered page as "on route", so a post-login redirect to `#/` was audited as if it were the
  * requested page.
  */
 export function routeOf(rawUrl) {

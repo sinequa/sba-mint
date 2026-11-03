@@ -4,12 +4,12 @@
       "file": "src/app/app.config.ts",
       "hunks": [
         {
-          "before": "import { provideRouter, RouteReuseStrategy, withComponentInputBinding, withHashLocation } from \"@angular/router\";\nimport { CustomReuseStrategy } from \"@core/bootstrap/custom-reuse-strategy\";\nimport { appInterceptors } from \"@core/http/http-interceptors\";\nimport { provideAssistant } from \"@pages/assistant/assistant.providers\";\nimport { provideToasts } from \"@core/providers/toast.providers\";\nimport { provideTranslocoProviders } from \"@core/i18n/transloco-providers\";\nimport { getComponentsForDocumentType } from \"@core/registry/document-type-registry\";\nimport { providePreviewAssistantSlot } from \"@core/registry/preview-assistant-registry\";\nimport {\n  AppStore,\n  BOOKMARKS_CONFIG,\n  BOOKMARKS_OPTIONS,\n  bootstrapApp,",
-          "after": "import { provideRouter, RouteReuseStrategy, withComponentInputBinding, withHashLocation } from \"@angular/router\";\nimport { CustomReuseStrategy } from \"@core/bootstrap/custom-reuse-strategy\";\nimport { appInterceptors } from \"@core/http/http-interceptors\";\nimport { provideToasts } from \"@core/providers/toast.providers\";\nimport { provideTranslocoProviders } from \"@core/i18n/transloco-providers\";\nimport { getComponentsForDocumentType } from \"@core/registry/document-type-registry\";\nimport {\n  BOOKMARKS_CONFIG,\n  BOOKMARKS_OPTIONS,\n  bootstrapApp,"
+          "before": "import { provideRouter, RouteReuseStrategy, withComponentInputBinding, withHashLocation } from \"@angular/router\";\nimport { CustomReuseStrategy } from \"@core/bootstrap/custom-reuse-strategy\";\nimport { appInterceptors } from \"@core/http/http-interceptors\";\nimport { provideAssistant } from \"@pages/assistant/assistant.providers\";\nimport { provideToasts } from \"@core/providers/toast.providers\";\nimport { provideTranslocoProviders } from \"@core/i18n/transloco-providers\";\nimport { getComponentsForDocumentType } from \"@core/registry/document-type-registry\";\nimport { providePreviewAssistantSlot } from \"@core/registry/preview-assistant-registry\";\nimport {\n  AppStore,\n  bootstrapApp,",
+          "after": "import { provideRouter, RouteReuseStrategy, withComponentInputBinding, withHashLocation } from \"@angular/router\";\nimport { CustomReuseStrategy } from \"@core/bootstrap/custom-reuse-strategy\";\nimport { appInterceptors } from \"@core/http/http-interceptors\";\nimport { provideToasts } from \"@core/providers/toast.providers\";\nimport { provideTranslocoProviders } from \"@core/i18n/transloco-providers\";\nimport { getComponentsForDocumentType } from \"@core/registry/document-type-registry\";\nimport {\n  bootstrapApp,"
         },
         {
-          "before": "  COMPONENTS_FOR_DOCUMENT_TYPE,\n  FILTERS_BREAKPOINT,\n  HIGHLIGHTS,\n  PREVIEW_ASSISTANT_COMPONENT,\n  PREVIEW_CONFIG,\n  provideKeyboardShortcuts,\n  provideSessionExpiry,\n  RECENT_SEARCHES_CONFIG,\n  RECENT_SEARCHES_OPTIONS,\n  ROUTE_COMPONENTS,\n  SAVED_SEARCHES_CONFIG,\n  SAVED_SEARCHES_OPTIONS,\n  SelectionStore\n} from \"@sinequa/atomic-angular\";\nimport { provideCallable } from \"@sinequa/galactik\";\nimport { provideTanStackQuery, QueryClient } from \"@tanstack/angular-query-experimental\";",
-          "after": "  COMPONENTS_FOR_DOCUMENT_TYPE,\n  FILTERS_BREAKPOINT,\n  HIGHLIGHTS,\n  PREVIEW_CONFIG,\n  provideKeyboardShortcuts,\n  provideSessionExpiry,\n  RECENT_SEARCHES_CONFIG,\n  RECENT_SEARCHES_OPTIONS,\n  ROUTE_COMPONENTS,\n  SAVED_SEARCHES_CONFIG,\n  SAVED_SEARCHES_OPTIONS\n} from \"@sinequa/atomic-angular\";\nimport { provideCallable } from \"@sinequa/galactik\";\nimport { provideTanStackQuery, QueryClient } from \"@tanstack/angular-query-experimental\";"
+          "before": "  COMPONENTS_FOR_DOCUMENT_TYPE,\n  FILTERS_BREAKPOINT,\n  HIGHLIGHTS,\n  PREVIEW_ASSISTANT_COMPONENT,\n  PREVIEW_CONFIG,\n  provideKeyboardShortcuts,\n  provideSessionExpiry,\n  ROUTE_COMPONENTS,\n  SelectionStore\n} from \"@sinequa/atomic-angular\";\nimport { provideCallable } from \"@sinequa/galactik\";\nimport { provideTanStackQuery, QueryClient } from \"@tanstack/angular-query-experimental\";",
+          "after": "  COMPONENTS_FOR_DOCUMENT_TYPE,\n  FILTERS_BREAKPOINT,\n  HIGHLIGHTS,\n  PREVIEW_CONFIG,\n  provideKeyboardShortcuts,\n  provideSessionExpiry,\n  ROUTE_COMPONENTS\n} from \"@sinequa/atomic-angular\";\nimport { provideCallable } from \"@sinequa/galactik\";\nimport { provideTanStackQuery, QueryClient } from \"@tanstack/angular-query-experimental\";"
         },
         {
           "before": "    provideRouter(routes, withHashLocation(), withComponentInputBinding()),\n    // Two channels reach the backend, and each carries its own authentication.\n    //  - `@sinequa/atomic`'s client: adds CSRF, bearer and impersonation headers itself.\n    //  - Angular's HttpClient: used by `@sinequa/agent` and `@sinequa/assistant`, which build their\n    //    own requests (`api/v1/dev.plugin`, `api/v2/agent/*`) and know nothing of the client.\n    // The interceptor chain below serves that second channel. Dropping it answered 401 on every\n    // agent call. It lives in its own file: the `spfx` build swaps it for http-interceptors.spfx.ts\n    // (fileReplacements in angular.json) to insert the Azure AD interceptor.",
@@ -24,8 +24,8 @@
           "after": "    // it (and its dependent stores) before detection sets `backendUrl`.\n    provideAppInitializer(() => bootstrapApp({ createRoutes: true })),\n\n    // the agent's providers live on the lazy `/chat` route (pages/agent/agent.routes.ts)\n\n    { provide: LOCALE_ID, useValue: \"fr-FR\" },"
         },
         {
-          "before": "      useValue: getComponentsForDocumentType\n    },\n\n    // this token is used to configure the component to mount in a PreviewTabs assistant tab\n    // (\"summary\"/\"discussion\"); returning undefined hides that tab entirely\n    {\n      provide: PREVIEW_ASSISTANT_COMPONENT,\n      useFactory: providePreviewAssistantSlot,\n      deps: [AppStore, SelectionStore]\n    },\n\n    // those tokens are used to configure the path of the widgets\n    // by default, the routerLink is \"/xxx\", where xxx is the name of the widget\n    // if you want to change the path of the widget, you can use the routerLink property",
-          "after": "      useValue: getComponentsForDocumentType\n    },\n\n    // those tokens are used to configure the path of the widgets\n    // by default, the routerLink is \"/xxx\", where xxx is the name of the widget\n    // if you want to change the path of the widget, you can use the routerLink property"
+          "before": "      useValue: getComponentsForDocumentType\n    },\n\n    // this token is used to configure the component to mount in a PreviewTabs assistant tab\n    // (\"summary\"/\"discussion\"); returning undefined hides that tab entirely\n    {\n      provide: PREVIEW_ASSISTANT_COMPONENT,\n      useFactory: providePreviewAssistantSlot,\n      deps: [AppStore, SelectionStore]\n    },\n\n    // this token is used to configure how the extracts will be retrieved",
+          "after": "      useValue: getComponentsForDocumentType\n    },\n\n    // this token is used to configure how the extracts will be retrieved"
         }
       ]
     },
@@ -33,8 +33,25 @@
       "file": "src/app/routes.ts",
       "hunks": [
         {
-          "before": "  { path: \"logout\", component: AuthPageComponent },\n  { path: \"auth/:mode\", component: AuthPageComponent },\n  { path: \"home\", component: HomeComponent, canActivate: [AuthGuard()], resolve: { queryName: queryNameResolver }, data: { display: \"pageTitle.home\" } },\n  {\n    path: \"assistant\",\n    loadComponent: () => import(\"@pages/assistant/assistant.layout\").then(m => m.AssistantLayoutComponent),\n    canActivate: [AuthGuard()],\n    resolve: { queryName: queryNameResolver },\n    data: { display: \"pageTitle.assistant\", reuse: true } // This route will be \"frozen\" when we navigate away from it, and \"thawed\" when we come back to it\n  },\n  {\n    // Lazy: this is the only way `@sinequa/agent` enters the application (kept out of the initial bundle).\n    path: \"chat\",",
-          "after": "  { path: \"logout\", component: AuthPageComponent },\n  { path: \"auth/:mode\", component: AuthPageComponent },\n  { path: \"home\", component: HomeComponent, canActivate: [AuthGuard()], resolve: { queryName: queryNameResolver }, data: { display: \"pageTitle.home\" } },\n  {\n    // Lazy: this is the only way `@sinequa/agent` enters the application (kept out of the initial bundle).\n    path: \"chat\","
+          "before": "  { path: \"logout\", component: AuthPageComponent },\n  { path: \"auth/:mode\", component: AuthPageComponent },\n  // The home page is the root of the application. An unknown URL (the former `#/home` included) ends up here through the\n  // catch-all at the bottom of the table.\n  { path: \"\", component: HomeComponent, pathMatch: \"full\", canActivate: [AuthGuard()], resolve: { queryName: queryNameResolver }, data: { display: \"pageTitle.home\" } },\n  {\n    path: \"assistant\",\n    loadComponent: () => import(\"@pages/assistant/assistant.layout\").then(m => m.AssistantLayoutComponent),\n    canActivate: [AuthGuard()],\n    resolve: { queryName: queryNameResolver },\n    data: { display: \"pageTitle.assistant\", reuse: true } // This route will be \"frozen\" when we navigate away from it, and \"thawed\" when we come back to it\n  },\n  {\n    // Lazy: this is the only way `@sinequa/agent` enters the application (kept out of the initial bundle).\n    path: \"chat\",",
+          "after": "  { path: \"logout\", component: AuthPageComponent },\n  { path: \"auth/:mode\", component: AuthPageComponent },\n  // The home page is the root of the application. An unknown URL (the former `#/home` included) ends up here through the\n  // catch-all at the bottom of the table.\n  { path: \"\", component: HomeComponent, pathMatch: \"full\", canActivate: [AuthGuard()], resolve: { queryName: queryNameResolver }, data: { display: \"pageTitle.home\" } },\n  {\n    // Lazy: this is the only way `@sinequa/agent` enters the application (kept out of the initial bundle).\n    path: \"chat\","
+        }
+      ]
+    },
+    {
+      "file": "src/pages/home/home.ts",
+      "hunks": [
+        {
+          "before": "import { PageZoneSkipLinksComponent } from \"@shared/page-zone-skip-links\";\nimport { AskAiButtonComponent } from \"@pages/assistant\";",
+          "after": "import { PageZoneSkipLinksComponent } from \"@shared/page-zone-skip-links\";"
+        },
+        {
+          "before": "  imports: [SearchBoxComponent, AskAiButtonComponent, PreviewComponent, FiltersBarComponent, QuickFiltersComponent, PageZoneSkipLinksComponent, TranslocoPipe],",
+          "after": "  imports: [SearchBoxComponent, PreviewComponent, FiltersBarComponent, QuickFiltersComponent, PageZoneSkipLinksComponent, TranslocoPipe],"
+        },
+        {
+          "before": "        <search-box #box size=\"hero\" popup=\"inline\" (expandedChange)=\"searchOpen.set($event)\">\n          <ask-ai-button slot=\"trailing\" hero [text]=\"box.searchInputText()\" />\n        </search-box>",
+          "after": "        <search-box size=\"hero\" popup=\"inline\" (expandedChange)=\"searchOpen.set($event)\" />"
         }
       ]
     },
@@ -59,8 +76,8 @@
       "file": "src/core/navigation-shortcuts.ts",
       "hunks": [
         {
-          "before": "  home: \"Alt+1\",\n  /** Search — always available. */\n  search: \"Alt+2\",\n  /** Standalone assistant (`/assistant`) — registered only where the assistant is configured. */\n  assistant: \"Alt+3\",\n  /** Agent (`/chat/new`) — registered only where the agent is configured. */\n  agent: \"Alt+4\"\n} as const;",
-          "after": "  home: \"Alt+1\",\n  /** Search — always available. */\n  search: \"Alt+2\",\n  /** Agent (`/chat/new`) — registered only where the agent is configured. */\n  agent: \"Alt+4\"\n} as const;"
+          "before": "  /** Workspaces — not available yet: the entry is shown disabled and nothing is registered. */\n  workspaces: \"Alt+C\",\n  /** Standalone assistant (`/assistant`) — registered only where the assistant is configured. */\n  assistant: \"Alt+H\",\n  /** Agents (`/chat/new`) — registered only where the agent is configured. */\n  agent: \"Alt+A\"\n} as const;",
+          "after": "  /** Workspaces — not available yet: the entry is shown disabled and nothing is registered. */\n  workspaces: \"Alt+C\",\n  /** Agents (`/chat/new`) — registered only where the agent is configured. */\n  agent: \"Alt+A\"\n} as const;"
         }
       ]
     },
@@ -117,7 +134,7 @@
           "after": "    return false;\n  });\n\n  readonly hasPreview = computed(() => this.selectionStore.id?.() !== undefined);\n\n  /**"
         },
         {
-          "before": "  protected readonly hasCategoriesZone = computed(() => this.canSearch() && this.isTabSearchActive());\n\n  /**\n   * The AI overview block, asked for its own visibility.\n   *\n   * Deliberately the opposite of `hasFilterBarContent` above, which mirrors a library component's\n   * render condition and says so (\"admittedly fragile\", with a TODO to have the library expose it):\n   * this component is ours, so the condition exists once, where it belongs. Only one of the two\n   * responsive branches is ever instantiated, so the query resolves to a single instance.\n   *\n   * `viewChild(SearchOverviewComponent)` cannot reach across the layout components' boundary — a\n   * by-type query never traverses into a child component's own template — so it is resolved through\n   * each layout instead, bridged here. Only one of `mobileLayout`/`desktopLayout` is ever\n   * instantiated at a time, so there is no ambiguity.\n   */\n  private readonly mobileLayout = viewChild(SearchMobileLayoutComponent);\n  private readonly desktopLayout = viewChild(SearchDesktopLayoutComponent);\n  private readonly overview = computed(() => this.mobileLayout()?.overview() ?? this.desktopLayout()?.overview());\n\n  /**\n   * The zones of the page, in DOM order (the last one only exists while something is selected).",
+          "before": "  protected readonly hasCategoriesZone = computed(() => this.canSearch() && this.isTabSearchActive());\n\n  /**\n   * The AI overview block, asked for its own visibility.\n   *\n   * This component is ours, so its visibility condition exists once, where it belongs, rather than\n   * being mirrored from outside. Only one of the two responsive branches is ever instantiated, so the\n   * query resolves to a single instance.\n   *\n   * `viewChild(SearchOverviewComponent)` cannot reach across the layout components' boundary — a\n   * by-type query never traverses into a child component's own template — so it is resolved through\n   * each layout instead, bridged here. Only one of `mobileLayout`/`desktopLayout` is ever\n   * instantiated at a time, so there is no ambiguity.\n   */\n  private readonly mobileLayout = viewChild(SearchMobileLayoutComponent);\n  private readonly desktopLayout = viewChild(SearchDesktopLayoutComponent);\n  private readonly overview = computed(() => this.mobileLayout()?.overview() ?? this.desktopLayout()?.overview());\n\n  /**\n   * The zones of the page, in DOM order (the last one only exists while something is selected).",
           "after": "  protected readonly hasCategoriesZone = computed(() => this.canSearch() && this.isTabSearchActive());\n\n  /**\n   * The zones of the page, in DOM order (the last one only exists while something is selected)."
         },
         {
@@ -129,8 +146,8 @@
           "after": "      hasPreview: this.hasPreview,\n      result: this.result,\n      selectedAll: this.selectedAll,\n      toggleFilters: () => this.toggleFilters(),\n      selectAll: () => this.selectAll()\n    } satisfies Partial<SearchLayoutState>);"
         },
         {
-          "before": "      this.hideFeedback.set(false);\n    });\n\n    // Project search-with-autocomplete into the global fixed mobile header (<768px) — see\n    // assistant.layout.ts for the same pattern. /search isn't route-reuse-cached, so\n    // destroyRef.onDestroy alone is enough cleanup (no detach-without-destroy case to handle).\n    effect(() => {\n      const template = this.headerSearchTemplate();\n      if (!template) return;",
-          "after": "      this.hideFeedback.set(false);\n    });\n\n    // Project search-with-autocomplete into the global fixed mobile header (<768px).\n    // /search isn't route-reuse-cached, so destroyRef.onDestroy alone is enough cleanup\n    // (no detach-without-destroy case to handle).\n    effect(() => {\n      const template = this.headerSearchTemplate();\n      if (!template) return;"
+          "before": "      this.hideFeedback.set(false);\n    });\n\n    // Project search-box into the global fixed mobile header (<768px) — see\n    // assistant.layout.ts for the same pattern. /search isn't route-reuse-cached, so\n    // destroyRef.onDestroy alone is enough cleanup (no detach-without-destroy case to handle).\n    effect(() => {\n      const template = this.headerSearchTemplate();\n      if (!template) return;",
+          "after": "      this.hideFeedback.set(false);\n    });\n\n    // Project search-box into the global fixed mobile header (<768px).\n    // /search isn't route-reuse-cached, so destroyRef.onDestroy alone is enough cleanup\n    // (no detach-without-destroy case to handle).\n    effect(() => {\n      const template = this.headerSearchTemplate();\n      if (!template) return;"
         },
         {
           "before": "    });\n\n    effect(() => {\n      debug(\"effect - 7. update assistant query from current keys\");\n      const { page, tab, basket, spellingCorrectionMode, text } = this.currentKeys() || {};\n      const q = this.queryParamsStore.getQuery();\n      const query = { ...q, page, tab, basket, spellingCorrectionMode, text } as Query;\n\n      // this.assistantQuery = { ...this.assistantQuery, ...query };\n\n      untracked(() => {\n        // Record only on a genuine new search (params changed), non-empty text.\n        // Prevents re-recording when the query re-fires purely due to a user-override toggle. ES-32053.",
@@ -143,6 +160,14 @@
         {
           "before": "    return getComponentsForDocumentType(docType).articleComponent;\n  }\n\n  handleConditionalDisplayMessage(message: { result: string }) {\n    const { result } = message;\n    if (result.toLocaleLowerCase().includes(\"show overview\")) {\n      this.hideAssistant.set(false);\n    } else {\n      this.hideAssistant.set(true);\n    }\n  }\n\n  onFeedbackClose() {\n    this.hideFeedback.set(true);\n  }",
           "after": "    return getComponentsForDocumentType(docType).articleComponent;\n  }\n\n  onFeedbackClose() {\n    this.hideFeedback.set(true);\n  }"
+        },
+        {
+          "before": "import { SearchLayoutState } from \"./search-layout-state\";\nimport { AskAiButtonComponent } from \"@pages/assistant\";",
+          "after": "import { SearchLayoutState } from \"./search-layout-state\";"
+        },
+        {
+          "before": "    SearchFeedbackComponent,\n    SearchBoxComponent,\n    AskAiButtonComponent,\n    ButtonComponent,",
+          "after": "    SearchFeedbackComponent,\n    SearchBoxComponent,\n    ButtonComponent,"
         }
       ]
     },
@@ -156,6 +181,10 @@
         {
           "before": "  class=\"z-(--z-multiselection)\"\n  [allowAI]=\"true\"\n  [hint]=\"'searchZones.selectionHint' | transloco\"",
           "after": "  class=\"z-(--z-multiselection)\"\n  [hint]=\"'searchZones.selectionHint' | transloco\""
+        },
+        {
+          "before": "    <search-box #box class=\"w-full\">\n      <ask-ai-button slot=\"trailing\" [text]=\"box.searchInputText()\" />\n    </search-box>",
+          "after": "    <search-box class=\"w-full\" />"
         }
       ]
     },
@@ -163,12 +192,12 @@
       "file": "src/pages/search/search-desktop-layout.ts",
       "hunks": [
         {
-          "before": "import { NgTemplateOutlet } from \"@angular/common\";\nimport { Component, input, TemplateRef, viewChild } from \"@angular/core\";\nimport { SearchOverviewComponent } from \"@pages/assistant\";\nimport { PreviewComponent } from \"@shared/preview/preview\";\nimport { injectInlinePreviewBreakpoint } from \"@core/composables/inject-inline-preview-breakpoint\";\nimport { SearchWithAutocompleteComponent } from \"./search-with-autocomplete\";",
-          "after": "import { NgTemplateOutlet } from \"@angular/common\";\nimport { Component, input, TemplateRef } from \"@angular/core\";\nimport { PreviewComponent } from \"@shared/preview/preview\";\nimport { injectInlinePreviewBreakpoint } from \"@core/composables/inject-inline-preview-breakpoint\";\nimport { SearchWithAutocompleteComponent } from \"./search-with-autocomplete\";"
+          "before": "import { NgTemplateOutlet } from \"@angular/common\";\nimport { Component, input, TemplateRef, viewChild } from \"@angular/core\";\nimport { AskAiButtonComponent, SearchOverviewComponent } from \"@pages/assistant\";\nimport { PreviewComponent } from \"@shared/preview/preview\";\nimport { injectInlinePreviewBreakpoint } from \"@core/composables/inject-inline-preview-breakpoint\";\nimport { TranslocoPipe } from \"@jsverse/transloco\";",
+          "after": "import { NgTemplateOutlet } from \"@angular/common\";\nimport { Component, input, TemplateRef } from \"@angular/core\";\nimport { PreviewComponent } from \"@shared/preview/preview\";\nimport { injectInlinePreviewBreakpoint } from \"@core/composables/inject-inline-preview-breakpoint\";\nimport { TranslocoPipe } from \"@jsverse/transloco\";"
         },
         {
-          "before": "  selector: \"app-search-desktop-layout\",\n  imports: [\n    NgTemplateOutlet,\n    SearchOverviewComponent,\n    PreviewComponent,\n    SearchWithAutocompleteComponent,\n    SearchActionsComponent,",
-          "after": "  selector: \"app-search-desktop-layout\",\n  imports: [\n    NgTemplateOutlet,\n    PreviewComponent,\n    SearchWithAutocompleteComponent,\n    SearchActionsComponent,"
+          "before": "  imports: [\n    NgTemplateOutlet,\n    SearchOverviewComponent,\n    PreviewComponent,\n    SearchBoxComponent,\n    AskAiButtonComponent,\n    QuickFiltersComponent,",
+          "after": "  imports: [\n    NgTemplateOutlet,\n    PreviewComponent,\n    SearchBoxComponent,\n    QuickFiltersComponent,"
         },
         {
           "before": "  categoriesZoneTemplate = input.required<TemplateRef<unknown>>();\n  filtersDrawerTemplate = input.required<TemplateRef<unknown>>();\n  resultsListTemplate = input.required<TemplateRef<unknown>>();\n\n  readonly overview = viewChild(SearchOverviewComponent);\n}",
@@ -186,6 +215,10 @@
         {
           "before": "         infinite-scroll sentinel once `hasNextPage()` is false) has nowhere left to scroll to and\n         its ring stays clipped at the bottom edge. This padding is that room, unconditionally. -->\n      <div class=\"relative scrollbar-thin overflow-y-auto px-1 pb-3\">\n        <!-- always instantiated: the component gates itself on `allowAI` and hides itself when the\n           switch is off, so toggling never tears the chat session down. No `block` class here —\n           its :host owns `display`, which the collapse transition animates as a discrete\n           property. -->\n        <app-search-overview class=\"mt-2 w-full\" />\n        <ng-container *ngTemplateOutlet=\"resultsListTemplate()\" />\n      </div>\n    </div>",
           "after": "         infinite-scroll sentinel once `hasNextPage()` is false) has nowhere left to scroll to and\n         its ring stays clipped at the bottom edge. This padding is that room, unconditionally. -->\n      <div class=\"relative scrollbar-thin overflow-y-auto px-1 pb-3\">\n        <ng-container *ngTemplateOutlet=\"resultsListTemplate()\" />\n      </div>\n    </div>"
+        },
+        {
+          "before": "        <search-box #box class=\"w-full\">\n          <ask-ai-button slot=\"trailing\" [text]=\"box.searchInputText()\" />\n        </search-box>",
+          "after": "        <search-box class=\"w-full\" />"
         }
       ]
     },
@@ -225,48 +258,6 @@
         {
           "before": "  hasPreview!: Signal<boolean>;\n  result!: Signal<Result | undefined>;\n  selectedAll!: Signal<\"all\" | \"some\" | \"none\">;\n  allowAI!: Signal<boolean>;\n  toggleFilters!: () => void;\n  selectAll!: () => void;\n}",
           "after": "  hasPreview!: Signal<boolean>;\n  result!: Signal<Result | undefined>;\n  selectedAll!: Signal<\"all\" | \"some\" | \"none\">;\n  toggleFilters!: () => void;\n  selectAll!: () => void;\n}"
-        }
-      ]
-    },
-    {
-      "file": "src/pages/search/search.ts",
-      "hunks": [
-        {
-          "before": "import { booleanAttribute, Component, computed, DestroyRef, effect, ElementRef, inject, input, model, output, signal, viewChild } from \"@angular/core\";\nimport { takeUntilDestroyed } from \"@angular/core/rxjs-interop\";\nimport { FormControl, FormGroup, ReactiveFormsModule } from \"@angular/forms\";\nimport { ActivatedRoute, Router } from \"@angular/router\";\nimport { provideTranslocoScope, TranslocoPipe, TranslocoService } from \"@jsverse/transloco\";\nimport { getState } from \"@ngrx/signals\";\nimport { debounceTime, Subject } from \"rxjs\";\n\nimport { CCApp, notify, warn } from \"@sinequa/atomic\";\nimport { AppStore, QueryParamsStore, SavedSearchPopover, SearchItem } from \"@sinequa/atomic-angular\";\nimport { ButtonComponent, SearchBarSuggestionsComponent, SparklesIcon, type SearchBarVariants } from \"@sinequa/galactik\";\nimport { cn } from \"cn\";\n\n@Component({\n  selector: \"app-search\",\n  imports: [ReactiveFormsModule, TranslocoPipe, ButtonComponent, SparklesIcon, SearchBarSuggestionsComponent, SavedSearchPopover],\n  templateUrl: \"./search.html\",\n  host: {\n    \"(keydown.enter)\": \"emitText($event)\",",
-          "after": "import { booleanAttribute, Component, computed, DestroyRef, effect, ElementRef, inject, input, model, output, signal, viewChild } from \"@angular/core\";\nimport { takeUntilDestroyed } from \"@angular/core/rxjs-interop\";\nimport { FormControl, FormGroup, ReactiveFormsModule } from \"@angular/forms\";\nimport { ActivatedRoute } from \"@angular/router\";\nimport { provideTranslocoScope, TranslocoPipe, TranslocoService } from \"@jsverse/transloco\";\nimport { getState } from \"@ngrx/signals\";\nimport { debounceTime, Subject } from \"rxjs\";\n\nimport { notify, warn } from \"@sinequa/atomic\";\nimport { AppStore, QueryParamsStore, SavedSearchPopover, SearchItem } from \"@sinequa/atomic-angular\";\nimport { SearchBarSuggestionsComponent, type SearchBarVariants } from \"@sinequa/galactik\";\n\n@Component({\n  selector: \"app-search\",\n  imports: [ReactiveFormsModule, TranslocoPipe, SearchBarSuggestionsComponent, SavedSearchPopover],\n  templateUrl: \"./search.html\",\n  host: {\n    \"(keydown.enter)\": \"emitText($event)\","
-        },
-        {
-          "before": "  providers: [provideTranslocoScope(\"search-input\")]\n})\nexport class SearchComponent {\n  cn = cn;\n\n  // search bar reference (optional: read before view init by the projected autocomplete)\n  inputComponent = viewChild<SearchBarSuggestionsComponent>(SearchBarSuggestionsComponent);\n",
-          "after": "  providers: [provideTranslocoScope(\"search-input\")]\n})\nexport class SearchComponent {\n  // search bar reference (optional: read before view init by the projected autocomplete)\n  inputComponent = viewChild<SearchBarSuggestionsComponent>(SearchBarSuggestionsComponent);\n"
-        },
-        {
-          "before": "  combobox = computed(() => this.inputComponent()?.combobox());\n\n  protected readonly route = inject(ActivatedRoute);\n  protected readonly router = inject(Router);\n  protected readonly queryParamsStore = inject(QueryParamsStore);\n  protected readonly appStore = inject(AppStore);\n  protected readonly translocoService = inject(TranslocoService);\n  protected readonly appFeatures = this.appStore.general()?.features;\n\n  public readonly showSave = input(true, { transform: booleanAttribute });\n  /** galactik SearchBar scale — `medium` keeps the 36px height the former SearchInput had. */",
-          "after": "  combobox = computed(() => this.inputComponent()?.combobox());\n\n  protected readonly route = inject(ActivatedRoute);\n  protected readonly queryParamsStore = inject(QueryParamsStore);\n  protected readonly appStore = inject(AppStore);\n  protected readonly translocoService = inject(TranslocoService);\n\n  public readonly showSave = input(true, { transform: booleanAttribute });\n  /** galactik SearchBar scale — `medium` keeps the 36px height the former SearchInput had. */"
-        },
-        {
-          "before": "  public readonly searchInputText = model<string>(\"\");\n  private debounceInputText = new Subject<string>();\n\n  filters = computed(() => {\n    const { filters } = getState(this.queryParamsStore);\n    return filters ? JSON.stringify(filters) : undefined;\n  });\n\n  hasFilters = computed(() => {\n    // when the query parameters store updates, update the hasFilters signal\n    // to show or hide the clear filters button",
-          "after": "  public readonly searchInputText = model<string>(\"\");\n  private debounceInputText = new Subject<string>();\n\n  hasFilters = computed(() => {\n    // when the query parameters store updates, update the hasFilters signal\n    // to show or hide the clear filters button"
-        },
-        {
-          "before": "    return Array.isArray(filters) && filters.length > 0;\n  });\n\n  protected readonly allowAI = computed(() => this.appStore.isAssistantAllowed(this.instanceId()));\n  readonly instanceId = computed(() => {\n    const { usePrefixName = false } = this.appFeatures?.assistant || {};\n    if (usePrefixName) {\n      const { name } = getState(this.appStore) as CCApp;\n      return `${name}-standalone-assistant`;\n    } else {\n      return \"standalone-assistant\";\n    }\n  });\n\n  protected allowEmptySearch = computed(() => {\n    const { queryName } = this.route.snapshot.data;\n    return this.appStore.allowEmptySearch(queryName);",
-          "after": "    return Array.isArray(filters) && filters.length > 0;\n  });\n\n  protected allowEmptySearch = computed(() => {\n    const { queryName } = this.route.snapshot.data;\n    return this.appStore.allowEmptySearch(queryName);"
-        },
-        {
-          "before": "    this.selected.emit(element);\n    this.collapse();\n  }\n\n  handleRouting(e: Event): void {\n    // to prevent the routerLink to be triggered when selecting an autocomplete item with the keyboard\n    e.preventDefault();\n    e.stopImmediatePropagation();\n    // the button is only `aria-disabled` (see the template), so guard here too\n    if (this.searchInputText() === \"\") return;\n    this.router.navigate([\"/assistant\"], { queryParams: { q: this.searchInputText(), f: this.filters() } });\n  }\n}",
-          "after": "    this.selected.emit(element);\n    this.collapse();\n  }\n}"
-        }
-      ]
-    },
-    {
-      "file": "src/pages/search/search.html",
-      "hunks": [
-        {
-          "before": "         descendant: the whole pill turns grey, `cursor-not-allowed` and\n         `pointer-events: none` — the search field itself becomes unusable.\n         Use `aria-disabled` + `pointer-events-none opacity-50` + `tabindex=\"-1\"`\n         instead, and guard the handler (see the askAI button below). -->\n    <!-- pe-(--spacing-3xs): the bar's own px-(--spacing-md) leaves 16px on the right,\n         while the 24px-high action buttons sit 5px from the top/bottom border\n         ((36px bar - 2px border - 24px button) / 2). 4px lines the trailing button up",
-          "after": "         descendant: the whole pill turns grey, `cursor-not-allowed` and\n         `pointer-events: none` — the search field itself becomes unusable.\n         Use `aria-disabled` + `pointer-events-none opacity-50` + `tabindex=\"-1\"`\n         instead, and guard the handler. -->\n    <!-- pe-(--spacing-3xs): the bar's own px-(--spacing-md) leaves 16px on the right,\n         while the 24px-high action buttons sit 5px from the top/bottom border\n         ((36px bar - 2px border - 24px button) / 2). 4px lines the trailing button up"
-        },
-        {
-          "before": "      @if (showSave() && (searchInputText() !== \"\" || hasFilters())) {\n        <SavedSearchPopover [queryText]=\"searchInputText()\" (onSavedSearch)=\"saved.emit($event)\" />\n      }\n\n      <!-- slot=\"trailing\" keeps the CTA after the send button, while the saved-search star above\n           stays unmarked and therefore sits before it. The marker is on the <ng-container> and not\n           on the <button>: Angular only hoists a block's marker when the block has a single root\n           node, and the two @let below already break that (NG8011). -->\n      <ng-container slot=\"trailing\">\n        @if (allowAI()) {\n          @let askAI = \"askAI\" | transloco;\n          @let askAIDisabled = searchInputText() === \"\";\n          <!-- `aria-disabled`, never `disabled` — see the warning on SearchBar above -->\n          <!-- galactik has no `ai` variant (the former one relied on the removed\n               --ai-from/--ai-via/--ai-to tokens): `accent` is its highlight variant -->\n          <button\n            variant=\"accent\"\n            size=\"sm\"\n            [class]=\"cn('hidden transition-opacity sm:inline-flex', askAIDisabled && 'pointer-events-none opacity-50')\"\n            [attr.title]=\"askAI\"\n            [attr.aria-label]=\"askAI\"\n            [attr.aria-disabled]=\"askAIDisabled\"\n            [tabindex]=\"askAIDisabled ? -1 : 0\"\n            (click)=\"handleRouting($event)\">\n            <sparkles-icon class=\"me-1\" aria-hidden=\"true\" />\n            {{ askAI }}\n          </button>\n        }\n      </ng-container>\n    </SearchBar>\n  </form>\n  <!-- autocomplete: declares the ngComboboxPopup template attached to the SearchBar combobox -->",
-          "after": "      @if (showSave() && (searchInputText() !== \"\" || hasFilters())) {\n        <SavedSearchPopover [queryText]=\"searchInputText()\" (onSavedSearch)=\"saved.emit($event)\" />\n      }\n    </SearchBar>\n  </form>\n  <!-- autocomplete: declares the ngComboboxPopup template attached to the SearchBar combobox -->"
         }
       ]
     },
@@ -445,8 +436,8 @@
       "file": "src/assets/i18n/en.json",
       "hunks": [
         {
-          "before": "  \"search\": \"Search\",\n  \"sitemap\": \"Site map\",\n  \"home\": \"Home\",\n  \"chats\": \"Chats\",\n  \"agent\": \"Agent\",\n  \"newChat\": \"New chat\",\n  \"searchChats\": \"Search chats\",",
-          "after": "  \"search\": \"Search\",\n  \"sitemap\": \"Site map\",\n  \"home\": \"Home\",\n  \"agent\": \"Agent\",\n  \"newChat\": \"New chat\",\n  \"searchChats\": \"Search chats\","
+          "before": "  \"search\": \"Search\",\n  \"sitemap\": \"Site map\",\n  \"home\": \"Home\",\n  \"chats\": \"Chats\",\n  \"agent\": \"Agent\",\n  \"agents\": \"Agents\",\n  \"newSearch\": \"New search\",",
+          "after": "  \"search\": \"Search\",\n  \"sitemap\": \"Site map\",\n  \"home\": \"Home\",\n  \"agent\": \"Agent\",\n  \"agents\": \"Agents\",\n  \"newSearch\": \"New search\","
         },
         {
           "before": "  \"saved-search\": \"Saved searches\",\n  \"help\": \"Help\",\n  \"administration\": \"Administration\",\n  \"askAI\": \"Ask AI\",\n  \"aiOverview\": \"AI Overview\",\n  \"pageTitle\": {\n    \"sitemap\": \"Site map\",\n    \"home\": \"Home\",\n    \"search\": \"Search\",\n    \"assistant\": \"Assistant\",\n    \"agent\": \"Agent\",\n    \"preview\": \"Preview\"\n  },\n  \"assistant\": {\n    \"userPrompt\": \"Hi, my name is [[principal.fullName]].\",\n    \"connectionErrorMessage\": \"Connection lost! Please check your network connection and try again.\",\n    \"genericChatErrorMessage\": \"Sorry, an error happened while processing your request… 🥺\",\n    \"searchWarningMessage\": \"You must perform a full text search to retrieve some results.\",\n    \"disclaimer\": \"This content is AI-generated and may contain errors. Please verify the citations for accuracy.\",\n    \"panel\": \"Panel\",\n    \"workspace\": \"Workspace\",\n    \"saved-chats\": \"Discussions\",\n    \"new-discussion\": \"New discussion\",\n    \"my-documents\": \"My Documents\",\n    \"upload\": \"Upload\",\n    \"uploaded\": \"Uploaded\",\n    \"delete-all\": \"Delete All\",\n    \"refresh\": \"Refresh\",\n    \"expand-saved-chats\": \"Show more discussions\",\n    \"collapse-saved-chats\": \"Show fewer discussions\"\n  },\n  \"skipToContent\": \"Skip to main content\",\n  \"logoAlt\": \"Logo\",\n  \"logoAltNamed\": \"Logo {name}\",",
@@ -470,8 +461,8 @@
       "file": "src/assets/i18n/fr.json",
       "hunks": [
         {
-          "before": "  \"search\": \"Rechercher\",\n  \"sitemap\": \"Plan du site\",\n  \"home\": \"Accueil\",\n  \"chats\": \"Discussions\",\n  \"agent\": \"Agent\",\n  \"newChat\": \"Nouveau chat\",\n  \"searchChats\": \"Rechercher un chat\",",
-          "after": "  \"search\": \"Rechercher\",\n  \"sitemap\": \"Plan du site\",\n  \"home\": \"Accueil\",\n  \"agent\": \"Agent\",\n  \"newChat\": \"Nouveau chat\",\n  \"searchChats\": \"Rechercher un chat\","
+          "before": "  \"search\": \"Rechercher\",\n  \"sitemap\": \"Plan du site\",\n  \"home\": \"Accueil\",\n  \"chats\": \"Discussions\",\n  \"agent\": \"Agent\",\n  \"agents\": \"Agents\",\n  \"newSearch\": \"Nouvelle recherche\",",
+          "after": "  \"search\": \"Rechercher\",\n  \"sitemap\": \"Plan du site\",\n  \"home\": \"Accueil\",\n  \"agent\": \"Agent\",\n  \"agents\": \"Agents\",\n  \"newSearch\": \"Nouvelle recherche\","
         },
         {
           "before": "  \"saved-search\": \"Recherche enregistrée\",\n  \"help\": \"Aide\",\n  \"administration\": \"Administration\",\n  \"askAI\": \"Demander à l'IA\",\n  \"aiOverview\": \"Synthèse IA\",\n  \"pageTitle\": {\n    \"sitemap\": \"Plan du site\",\n    \"home\": \"Accueil\",\n    \"search\": \"Recherche\",\n    \"assistant\": \"Assistant\",\n    \"agent\": \"Agent\",\n    \"preview\": \"Aperçu\"\n  },\n  \"assistant\": {\n    \"userPrompt\": \"Bonjour, je m'appelle [[principal.fullName]].\",\n    \"connectionErrorMessage\": \"Erreur de connexion ! Veuillez vérifier votre connexion réseau et réessayer.\",\n    \"genericChatErrorMessage\": \"Désolé, une erreur s'est produite lors du traitement de votre demande… 🥺\",\n    \"searchWarningMessage\": \"Vous devez effectuer une recherche en texte intégral pour récupérer des résultats.\",\n    \"disclaimer\": \"Ce contenu est généré par l'IA et peut contenir des erreurs. Veuillez vérifier les citations pour leur exactitude.\",\n    \"panel\": \"Panneau\",\n    \"workspace\": \"Espace de travail\",\n    \"saved-chats\": \"Discussions\",\n    \"new-discussion\": \"Nouvelle discussion\",\n    \"my-documents\": \"Mes Documents\",\n    \"upload\": \"Téléverser\",\n    \"uploaded\": \"Importé\",\n    \"delete-all\": \"Tout supprimer\",\n    \"refresh\": \"Rafraîchir\",\n    \"expand-saved-chats\": \"Afficher plus de discussions\",\n    \"collapse-saved-chats\": \"Afficher moins de discussions\"\n  },\n  \"skipToContent\": \"Aller au contenu principal\",\n  \"logoAlt\": \"Logo\",\n  \"logoAltNamed\": \"Logo {name}\",",
@@ -495,8 +486,8 @@
       "file": "src/assets/i18n/de.json",
       "hunks": [
         {
-          "before": "  \"search\": \"Suche\",\n  \"sitemap\": \"Sitemap\",\n  \"home\": \"Startseite\",\n  \"chats\": \"Chats\",\n  \"agent\": \"Agent\",\n  \"newChat\": \"Neuer Chat\",\n  \"searchChats\": \"Chats durchsuchen\",",
-          "after": "  \"search\": \"Suche\",\n  \"sitemap\": \"Sitemap\",\n  \"home\": \"Startseite\",\n  \"agent\": \"Agent\",\n  \"newChat\": \"Neuer Chat\",\n  \"searchChats\": \"Chats durchsuchen\","
+          "before": "  \"search\": \"Suche\",\n  \"sitemap\": \"Sitemap\",\n  \"home\": \"Startseite\",\n  \"chats\": \"Chats\",\n  \"agent\": \"Agent\",\n  \"agents\": \"Agenten\",\n  \"newSearch\": \"Neue Suche\",",
+          "after": "  \"search\": \"Suche\",\n  \"sitemap\": \"Sitemap\",\n  \"home\": \"Startseite\",\n  \"agent\": \"Agent\",\n  \"agents\": \"Agenten\",\n  \"newSearch\": \"Neue Suche\","
         },
         {
           "before": "  \"saved-search\": \"Gespeicherte Suchen\",\n  \"help\": \"Hilfe\",\n  \"administration\": \"Verwaltung\",\n  \"askAI\": \"KI fragen\",\n  \"aiOverview\": \"KI-Übersicht\",\n  \"pageTitle\": {\n    \"sitemap\": \"Sitemap\",\n    \"home\": \"Startseite\",\n    \"search\": \"Suche\",\n    \"assistant\": \"Assistent\",\n    \"agent\": \"Agent\",\n    \"preview\": \"Vorschau\"\n  },\n  \"assistant\": {\n    \"userPrompt\": \"Hallo, mein Name ist [[principal.fullName]].\",\n    \"connectionErrorMessage\": \"Verbindung verloren! Bitte überprüfen Sie Ihre Netzwerkverbindung und versuchen Sie es erneut.\",\n    \"genericChatErrorMessage\": \"Entschuldigung, bei der Bearbeitung Ihrer Anfrage ist ein Fehler aufgetreten… 🥺\",\n    \"searchWarningMessage\": \"Sie müssen eine Volltextsuche durchführen, um Ergebnisse zu erhalten.\",\n    \"disclaimer\": \"Dieser Inhalt wurde von KI generiert und kann Fehler enthalten. Bitte überprüfen Sie die Zitate auf Richtigkeit.\",\n    \"panel\": \"Bereich\",\n    \"workspace\": \"Arbeitsbereich\",\n    \"saved-chats\": \"Diskussionen\",\n    \"new-discussion\": \"Neue Diskussion\",\n    \"my-documents\": \"Meine Dokumente\",\n    \"upload\": \"Hochladen\",\n    \"uploaded\": \"Hochgeladen\",\n    \"delete-all\": \"Alle löschen\",\n    \"refresh\": \"Aktualisieren\",\n    \"expand-saved-chats\": \"Mehr Unterhaltungen anzeigen\",\n    \"collapse-saved-chats\": \"Weniger Unterhaltungen anzeigen\"\n  },\n  \"skipToContent\": \"Zum Hauptinhalt springen\",\n  \"logoAlt\": \"Logo\",\n  \"logoAltNamed\": \"{name}-Logo\",",

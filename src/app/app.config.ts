@@ -10,23 +10,15 @@ import { provideToasts } from "@core/providers/toast.providers";
 import { provideTranslocoProviders } from "@core/i18n/transloco-providers";
 import { getComponentsForDocumentType } from "@core/registry/document-type-registry";
 import {
-  BOOKMARKS_CONFIG,
-  BOOKMARKS_OPTIONS,
   bootstrapApp,
   provideAtomicNotifications,
-  COLLECTIONS_CONFIG,
-  COLLECTIONS_OPTIONS,
   COMPONENTS_FOR_DOCUMENT_TYPE,
   FILTERS_BREAKPOINT,
   HIGHLIGHTS,
   PREVIEW_CONFIG,
   provideKeyboardShortcuts,
   provideSessionExpiry,
-  RECENT_SEARCHES_CONFIG,
-  RECENT_SEARCHES_OPTIONS,
-  ROUTE_COMPONENTS,
-  SAVED_SEARCHES_CONFIG,
-  SAVED_SEARCHES_OPTIONS
+  ROUTE_COMPONENTS
 } from "@sinequa/atomic-angular";
 import { provideCallable } from "@sinequa/galactik";
 import { provideTanStackQuery, QueryClient } from "@tanstack/angular-query-experimental";
@@ -112,42 +104,6 @@ export const appConfig: ApplicationConfig = {
       useValue: getComponentsForDocumentType
     },
 
-    // those tokens are used to configure the path of the widgets
-    // by default, the routerLink is "/xxx", where xxx is the name of the widget
-    // if you want to change the path of the widget, you can use the routerLink property
-    // showLoadMore is used to show the "Load more" button in the widgets, by default it is set to true, so here we set it to false
-    {
-      provide: RECENT_SEARCHES_CONFIG,
-      useValue: {
-        ...RECENT_SEARCHES_OPTIONS,
-        routerLink: "/widgets/recent-searches",
-        showLoadMore: false
-      }
-    },
-    {
-      provide: SAVED_SEARCHES_CONFIG,
-      useValue: {
-        ...SAVED_SEARCHES_OPTIONS,
-        routerLink: "/widgets/saved-searches",
-        showLoadMore: false
-      }
-    },
-    {
-      provide: BOOKMARKS_CONFIG,
-      useValue: {
-        ...BOOKMARKS_OPTIONS,
-        routerLink: "/widgets/bookmarks",
-        showLoadMore: false
-      }
-    },
-    {
-      provide: COLLECTIONS_CONFIG,
-      useValue: {
-        ...COLLECTIONS_OPTIONS,
-        routerLink: "/widgets/collections",
-        showLoadMore: false
-      }
-    },
     // this token is used to configure how the extracts will be retrieved
     // if worker is allowed by your Security Policy, the extracts will be retrieved using a web worker
     // if not, comment the line below or set it to false

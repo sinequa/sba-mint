@@ -1,12 +1,12 @@
 ---
 title: User data
-description: Bookmarks, collections, saved and recent searches — where they live, which widget renders them, and why the same feature behaves differently in two places.
+description: Bookmarks, collections, saved and recent searches — where they live, which surface shows each one, and why the same feature can behave differently in two places.
 icon: UserRound
 ---
 
-Four kinds of user data, all stored the same way, all rendered by **two different implementations**
-depending on where you are looking. Both of those facts cause more confusion than the features
-themselves, so they come first.
+Four kinds of user data, all stored the same way, all shown in **more than one place** — a panel, the
+search field, a full page. Both of those facts cause more confusion than the features themselves, so they
+come first.
 
 <Callout title="Everything is server-side">
 
@@ -20,17 +20,15 @@ repeating it.
 
 </Callout>
 
-<Callout type="warn" title="There are two of every widget, and they are not the same">
+<Callout type="warn" title="Only two of the four have a list, and bookmarks and collections have none">
 
-Each of these features has **two implementations with the same class name**:
+- **Recent searches** are listed by the library's History panel, opened from the sidebar.
+- **Saved searches** are listed by the Saved tab of the library's search field.
+- **Bookmarks** appear as a category of that field's suggestions; **collections** only as a card-menu dialog and
+  a `?b=<name>` link.
 
-- the **library's** version, rendered by the home page tabs and the sidebar popovers — a list panel,
-  five rows, delete on hover;
-- **Mint's own**, rendered by the `/widgets/*` routes — an ARIA grid, a page heading, day grouping for
-  history, drag-and-drop for collections.
-
-They behave differently, and two of them even have overlapping selectors, so an import can pick the
-wrong one. Any statement about "the bookmarks widget" is half wrong unless it says **where**.
+The pages that managed them (`/widgets/*`), the home tabs and the sidebar popovers have all been removed. A
+statement about "the bookmarks widget" describes code that no longer exists.
 
 </Callout>
 
@@ -38,15 +36,15 @@ wrong one. Any statement about "the bookmarks widget" is half wrong unless it sa
   <Card title="Where user data lives" href="./storage.mdx">
     One endpoint, one write path, and the three cases where a success message is a lie.
   </Card>
-  <Card title="The home page and its widgets" href="./home-and-widgets.mdx">
-    What the home page actually contains, the three surfaces a widget can appear on, and what an
-    integrator can change.
+  <Card title="The home page" href="./home-and-widgets.mdx">
+    What the home page actually contains, where its widget tabs went, and what an integrator can
+    change.
   </Card>
   <Card title="Bookmarks and collections" href="./bookmarks-and-collections.mdx">
     Setting a document aside — one at a time, or in a named set the server resolves.
   </Card>
   <Card title="Saved and recent searches" href="./saved-and-recent-searches.mdx">
-    Automatic versus deliberate, what each one stores, and how much of a search survives being
-    replayed.
+    Automatic versus deliberate, the History panel, favorites, quick filters, and how much of a search
+    survives being replayed.
   </Card>
 </Cards>

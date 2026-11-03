@@ -53,7 +53,7 @@ export const ASK_SINCE = {};
  * the same on both — which it was for most of them, the layout being common.
  */
 const ASK = {
-  "/home": {
+  "/": {
     "1.1": "Dans le menu déroulant du profil, l'option \"a propos de Sinequa\" a un icon carré+flèche pour indiquer l'ouverture d'un nouvel onglet. ce qui est parfait mais cette information est uniquement compréhensible pour l'utilisateur visuel. → indiquer dans la balise lien qui ouvre l'onglet qu'une nouvelle page va être ouverte et alors l'icon peut rester en décorative.",
     "7.1": "Les filtres de recherche \"dates\", \"sources\", \"auteurs\"... n'ont pas de ARIA dans le code",
     "7.3": "ne sont pas accessibles au clavier : ; - Le bouton d'agrandissement du menu latéral ; - le bouton de recherche avancée dans la serachbar ; - Chacune des checkbox dans les dropdown de filtres ; - Les tab non actives",
@@ -149,7 +149,7 @@ export const OWNERS = {
  * single pass, with no code change in between.
  *
  * A verdict that reads a route listed here and finds the witness absent must say « not measured »,
- * never « conformant ». Declared per route rather than inferred: `/home` legitimately renders no chat
+ * never « conformant ». Declared per route rather than inferred: `/` (the home page) legitimately renders no chat
  * panel, and a criterion has no business asking for one there.
  */
 export const EXPECTED_WITNESSES = {
@@ -159,7 +159,7 @@ export const EXPECTED_WITNESSES = {
 
 /** Criteria the audit judged conformant, per page. A re-verification must prove they still are. */
 const CONFORMANT = {
-  "/home": [
+  "/": [
     ["1.2", "A"], ["1.3", "A"], ["3.1", "A"], ["3.2", "AA"], ["3.3", "AA"], ["6.1", "A"],
     ["6.2", "A"], ["8.1", "A"], ["8.2", "A"], ["8.3", "A"], ["8.4", "A"], ["8.5", "A"],
     ["8.6", "A"], ["8.9", "A"], ["9.2", "A"], ["9.3", "A"], ["10.1", "A"], ["10.3", "A"],
@@ -188,7 +188,7 @@ const CONFORMANT = {
 
 /** Criteria the audit judged non-conformant, per page. */
 const NON_CONFORMANT = {
-  "/home": [
+  "/": [
     ["1.1", "A"], ["7.1", "A"], ["7.3", "A"], ["7.4", "A"], ["8.7", "AA"], ["9.1", "A"],
     ["10.2", "A"], ["10.4", "AA"], ["10.7", "A"], ["11.1", "A"], ["11.5", "A"], ["12.3", "AA"],
     ["12.7", "A"], ["12.8", "A"]
@@ -207,7 +207,7 @@ const NON_CONFORMANT = {
 
 /** Criteria the auditor could not test (`NT`), per page. Nothing was asked: the harness measures them for the first time. */
 const NOT_TESTED = {
-  "/home": [
+  "/": [
     ["13.1", "A"]
   ],
   "/search": [
@@ -303,7 +303,7 @@ export const byCriterion = (a, b) => {
 
 /** The grid, per audited page. `NA` rows are out of scope, so the row count differs per page. */
 export const GRID = {
-  "/home": rowsFor("/home"),
+  "/": rowsFor("/"),
   "/search": rowsFor("/search"),
   "/chat/new": rowsFor("/chat/new")
 };

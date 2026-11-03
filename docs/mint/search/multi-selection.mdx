@@ -127,12 +127,12 @@ into their next search, where the toolbar still shows a count for documents no l
 
 <Accordion title="The toolbar says 2 items selected and there is no checkbox anywhere">
 
-The bookmarks, collections and other widget pages render the same result card, checkbox included, and
-the toolbar is global. But the only thing that clears a selection on navigation is the **search
+The toolbar is global. But the only thing that clears a selection on navigation is the **search
 layout's** teardown — and that layout wraps `/search` alone.
 
-So a selection made under `/widgets` survives to `/home`, with nothing on screen to explain the count
-and no way to empty it but the toolbar's own button.
+So a selection made on any page that renders result cards, other than `/search`, would survive to the home
+page, with nothing on screen to explain the count and no way to empty it but the toolbar's own button. (The
+`/widgets` pages were the case that showed it; they no longer exist.)
 
 </Accordion>
 

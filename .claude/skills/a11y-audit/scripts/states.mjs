@@ -35,24 +35,67 @@ export const clickEach = (selector, delay = 400) => ({ type: "clickEach", select
 /** The state every route always gets: the page as it lands, with nothing touched. */
 const DEFAULT_STATE = { default: [] };
 
+/*
+ * Hooks of the Lexiq shell, on the home page (`/`) and /search. Neither Mint nor the libraries ship a `data-testid`, so each one
+ * is a tag name, a role, or an attribute that is itself a contract (the shortcut of a sidebar entry, which
+ * `src/core/navigation-shortcuts.ts` owns and which does not change with the language).
+ *
+ * They were written from the sources of Mint and of @sinequa/atomic-angular 2.9.1-dev.1, not from a run: when a
+ * state below reports « jamais apparu », read the DOM before reading the page as broken.
+ */
+
+/** The field of `<search-box>` (home: size hero, popup inline; /search: size medium, popup card). */
+const SEARCH_FIELD = "search-box input[type='search'], search-box input";
+
+/**
+ * What opening the field shows: two tabs (Suggestions, Saved) over one tab panel holding the one listbox. The Saved
+ * tab is the one that carries a star; there is no other hook, the labels being translated.
+ */
+const SEARCH_POPUP_LIST = "[role='tabpanel'] [role='listbox']";
+const SEARCH_TAB_SAVED = "[role='tablist'] [role='tab']:has(star-icon)";
+const SEARCH_TAB_SAVED_SELECTED = "[role='tab'][aria-selected='true']:has(star-icon)";
+const SEARCH_TAB_SUGGESTIONS = "[role='tablist']:has(star-icon) [role='tab']:not(:has(star-icon))";
+
+/** Sidebar entries, by shortcut: New search (Alt+N) is a link, History (Alt+S) a button, Agents (Alt+A) a link. */
+const SIDEBAR_HISTORY = "app-sidebar button[sidebaritem][aria-keyshortcuts='Alt+S']";
+const HISTORY_PANEL_OPEN = "history-panel aside:not([inert])";
+const HISTORY_FAVORITES = "history-panel toggle[value='favorites'], history-panel [value='favorites']";
+
+/** The Quick Filters pill, and its popover once open (a native popover, in the top layer). */
+const QUICK_FILTERS_PILL = "quick-filters button[aria-haspopup='dialog']";
+const QUICK_FILTERS_OPEN = "quick-filters [popover]:popover-open";
+
+/** A facet of the bar. The Quick Filters pill is projected into the same bar and is NOT one: `filterbutton` is. */
+const FACET_BUTTON = "filters-bar filterbutton button";
+
 export const STATES = {
-  "/home": {
+  // The home page is the root route (`#/`): the page « Accueil » of the external grid.
+  "/": {
     ...DEFAULT_STATE,
-    "search-focus": [click("#autocomplete-anchor input, #autocomplete-anchor")],
-    "autocomplete-open": [
-      click("#autocomplete-anchor input, #autocomplete-anchor"),
-      type("#autocomplete-anchor input", "sin"),
-      waitFor("[role='listbox'], [ngcomboboxpopup], .autocomplete", 6000)
-    ],
-    tabs: [clickEach("[role='tab']", 600)],
-    filters: [click("filters-bar button, filters-bar [role='button']"), waitMs(500)],
+    // Focusing the field from outside opens its popup (Suggestions tab first); nothing needs to be typed.
+    "search-focus": [click(SEARCH_FIELD), waitFor(SEARCH_POPUP_LIST, 4000)],
+    "autocomplete-open": [click(SEARCH_FIELD), type(SEARCH_FIELD, "sin"), waitFor(SEARCH_POPUP_LIST, 6000)],
+    // The two tabs of that popup, one after the other. Both listboxes are never in the page together: the tab panel
+    // holds one, and the Saved tab swaps it.
+    "search-tabs-suggestions": [click(SEARCH_FIELD), waitFor(SEARCH_TAB_SUGGESTIONS, 4000), waitMs(400)],
+    "search-tabs-saved": [click(SEARCH_FIELD), waitFor(SEARCH_TAB_SAVED, 4000), click(SEARCH_TAB_SAVED), waitFor(SEARCH_TAB_SAVED_SELECTED, 4000), waitMs(400)],
+    // The pill row. Only the facets flagged `homepage: true` are there, so this state is a no-op on a backend that flags
+    // none (the Quick Filters pill is not a facet).
+    filters: [click(FACET_BUTTON), waitMs(500)],
     // Un popover de filtre ouvert doit se refermer dès que le focus le quitte : un `popover="auto"`
     // natif ne se ferme qu'au clic extérieur ou sur Échap, et restait donc ouvert en tabulant.
-    "filters-tab-away": [click("filters-bar button, filters-bar [role='button']"), waitMs(500), key("Tab"), waitMs(400)],
-    "sidebar-collapsed": [click("sidebar-trigger, [data-sidebar='trigger']"), waitMs(500)],
+    "filters-tab-away": [click(FACET_BUTTON), waitMs(500), key("Tab"), waitMs(400)],
+    // The Quick Filters pill leads the bar and opens a popover that closes when the focus leaves it (Shift+Tab: forward
+    // would enter the popover, which follows the pill in the DOM).
+    "quick-filters-open": [click(QUICK_FILTERS_PILL), waitFor(QUICK_FILTERS_OPEN, 4000), waitMs(500)],
+    "quick-filters-tab-away": [click(QUICK_FILTERS_PILL), waitFor(QUICK_FILTERS_OPEN, 4000), keyWith("Tab", SHIFT), waitMs(400)],
+    // The History entry of the sidebar opens a panel beside it, which pushes the page aside instead of covering it.
+    "history-open": [click(SIDEBAR_HISTORY), waitFor(HISTORY_PANEL_OPEN, 4000), waitMs(600)],
+    "history-favorites": [click(SIDEBAR_HISTORY), waitFor(HISTORY_PANEL_OPEN, 4000), click(HISTORY_FAVORITES), waitMs(500)],
+    "sidebar-collapsed": [click("button[sidebartrigger]"), waitMs(500)],
 
-    // Zone navigation, same mechanism as /search: F6 cycles the page regions, and only the search
-    // field carries combinations of its own.
+    // Zone navigation, same mechanism as /search: F6 cycles the page regions (two here, the query and the filters),
+    // and only the search field carries combinations of its own.
     "zone-cycle-once": [
       key("F6"),
       evalJs(
@@ -63,11 +106,11 @@ export const STATES = {
     "zone-cycle-twice": [
       key("F6"),
       key("F6"),
-      evalJs("document.activeElement?.closest('[data-page-zone]')?.dataset.pageZone", "apres deux F6 (attendu: la 2e zone presente)")
+      evalJs("document.activeElement?.closest('[data-page-zone]')?.dataset.pageZone", "apres deux F6 (attendu: filters)")
     ],
     "zone-cycle-backwards": [
       keyWith("F6", SHIFT),
-      evalJs("document.activeElement?.closest('[data-page-zone]')?.dataset.pageZone", "apres Shift+F6 (attendu: widgets)")
+      evalJs("document.activeElement?.closest('[data-page-zone]')?.dataset.pageZone", "apres Shift+F6 (attendu: filters)")
     ],
     "search-shortcut": [
       keyWith("KeyK", CTRL),
@@ -76,8 +119,18 @@ export const STATES = {
         "apres Ctrl+K (attendu: INPUT in query)"
       )
     ],
-    // The global navigation family. Alt+2 leaves /home, so it is checked by the resulting URL.
-    "global-nav-shortcut": [keyWith("Digit2", ALT), waitMs(900), evalJs("location.hash", "apres Alt+2 (attendu: #/search)")]
+    // The global navigation family is `Alt+<letter>`, one per sidebar entry (New search, hiStory, Agents), and acts
+    // on every page. Alt+S opens the History panel without leaving the home page; Alt+A leaves it for /chat/new, where the
+    // agent is configured (on a backend without one, nothing is registered and the hash stays).
+    "history-shortcut": [
+      keyWith("KeyS", ALT),
+      waitMs(700),
+      evalJs(
+        "location.hash + ' / aria-expanded=' + document.querySelector(" + JSON.stringify(SIDEBAR_HISTORY) + ")?.getAttribute('aria-expanded')",
+        "apres Alt+S (attendu: #/ / aria-expanded=true)"
+      )
+    ],
+    "global-nav-shortcut": [keyWith("KeyA", ALT), waitMs(900), evalJs("location.hash", "apres Alt+A (attendu: #/chat/new si l'agent est configure, sinon #/)")]
   },
 
   // Angular renders a component with the exact tag written in the template, and the DOM lowercases
@@ -87,18 +140,20 @@ export const STATES = {
   // have to drive the page with.
   "/search": {
     ...DEFAULT_STATE,
-    "autocomplete-open": [
-      click("#autocomplete-anchor input, searchbar input"),
-      type("#autocomplete-anchor input, searchbar input", "sin"),
-      waitFor("#search-suggestions, [role='listbox']", 6000)
-    ],
+    // The same popup as on the home page, drawn as a card under the field instead of flat.
+    "autocomplete-open": [click(SEARCH_FIELD), type(SEARCH_FIELD, "sin"), waitFor(SEARCH_POPUP_LIST, 6000)],
+    "search-tabs-saved": [click(SEARCH_FIELD), waitFor(SEARCH_TAB_SAVED, 4000), click(SEARCH_TAB_SAVED), waitFor(SEARCH_TAB_SAVED_SELECTED, 4000), waitMs(400)],
+    // The Quick Filters pill leads the filters bar, ahead of the facets (desktop layout only: the mobile one has no bar).
+    "quick-filters-open": [click(QUICK_FILTERS_PILL), waitFor(QUICK_FILTERS_OPEN, 4000), waitMs(500)],
+    "history-open": [click(SIDEBAR_HISTORY), waitFor(HISTORY_PANEL_OPEN, 4000), waitMs(600)],
     // The left drawer only exists when the query declares `position: 'left' | 'both'` facets; the
     // opening button is the only one carrying a <filter-icon>.
     "filters-drawer": [click(".main-column button:has(filter-icon)"), waitFor("aside-filters", 5000), waitMs(400)],
     // A drawer that only closes on `mouseleave` (search-all.html) has no keyboard equivalent:
     // tabbing away must not leave a half-open panel swallowing the focus.
     "filters-drawer-tab-away": [click(".main-column button:has(filter-icon)"), waitMs(600), key("Tab"), waitMs(400)],
-    "facets-open": [click("filters-bar filterbutton button, filters-bar button[popovertarget]"), waitFor("[popover], [role='listbox']", 5000), waitMs(400)],
+    // FACET_BUTTON and not the broader `button[popovertarget]`: the first button of the bar is now the Quick Filters pill.
+    "facets-open": [click(FACET_BUTTON), waitFor("[popover]:popover-open, [role='listbox']", 5000), waitMs(400)],
     "sort-open": [click("sort-selector button[selectTrigger], sort-selector button"), waitMs(600)],
     // Clicking a card both selects it and opens the preview column (selectArticle directive, on the
     // card's host element).
@@ -138,15 +193,15 @@ export const STATES = {
       )
     ],
     // The skip-link bar is the first thing Tab reaches, and its buttons are sr-only until focused.
-    "zone-skip-links": [
-      evalJs("document.querySelector('[aria-label] button[aria-keyshortcuts]')?.focus(), 1", "focus du 1er lien d'evitement")
-    ],
+    "zone-skip-links": [evalJs("document.querySelector('[aria-label] button[aria-keyshortcuts]')?.focus(), 1", "focus du 1er lien d'evitement")],
     // The shortcut help dialog, opened by its own shortcut.
     "shortcuts-help": [keyWith("Digit0", ALT), waitFor("dialog[open]", 4000), waitMs(400)],
+    // The global navigation family: Alt+N is New search, the home page (route /), from any page.
+    "global-nav-shortcut": [keyWith("KeyN", ALT), waitMs(900), evalJs("location.hash", "apres Alt+N (attendu: #/)")],
     // A query with no result: no link may point at a zone that is not rendered.
     "no-results": [
-      click("#autocomplete-anchor input, searchbar input"),
-      type("#autocomplete-anchor input, searchbar input", "zzqxwvpl"),
+      click(SEARCH_FIELD),
+      type(SEARCH_FIELD, "zzqxwvpl"),
       key("Enter"),
       waitFor("noresult, div[role='alert']", 9000),
       evalJs("[...document.querySelectorAll('button[aria-keyshortcuts]')].length", "nombre de liens d'evitement a 0 resultat")
@@ -154,18 +209,7 @@ export const STATES = {
   },
 
   "/chat/new": DEFAULT_STATE,
-  "/assistant": DEFAULT_STATE,
-
-  // The four library pages. Each opens its sort menu (the header card clips, so a menu that cannot
-  // open over its edge would show up here); the collections also open the new collection form.
-  "/widgets/recent-searches": { ...DEFAULT_STATE, "sort-open": [click("library-page [role='combobox'], library-page select-menu button"), waitFor("[role='listbox']", 4000)] },
-  "/widgets/saved-searches": { ...DEFAULT_STATE, "sort-open": [click("library-page [role='combobox'], library-page select-menu button"), waitFor("[role='listbox']", 4000)] },
-  "/widgets/bookmarks": DEFAULT_STATE,
-  "/widgets/collections": {
-    ...DEFAULT_STATE,
-    "sort-open": [click("library-page [role='combobox'], library-page select-menu button"), waitFor("[role='listbox']", 4000)],
-    creating: [click("[toolbar-actions]"), waitFor("#new-collection-name", 4000)]
-  }
+  "/assistant": DEFAULT_STATE
 };
 
 /**
@@ -175,15 +219,14 @@ export const STATES = {
  * shell: axe then finds nothing and the audit silently reports a clean page.
  */
 export const READY_SELECTORS = {
-  "/home": "widgets-tabs [role='tab'], search-with-autocomplete input",
+  // The field is what a visitor of the home page comes for; the greeting and the pills arrive with it.
+  "/": "search-box input[type='search']",
   // Result cards render as `<record-card>` / `<slide-card>`, never as `<article>`; `noresult` and
   // the error block are the two other legitimate outcomes of a search. Targeted by element name
   // rather than by the list's `aria-label`, which is translated and therefore not a stable hook.
   "/search": "record-card, slide-card, noresult, div[role='alert']",
   "/chat/new": "textarea, [contenteditable='true']",
-  "/assistant": "textarea, [contenteditable='true']",
-  // The library pages: their heading is rendered once the page is there (before it, only the shell).
-  "/widgets": "library-page h1"
+  "/assistant": "textarea, [contenteditable='true']"
 };
 
 /**
@@ -205,7 +248,8 @@ export const auditHashForRoute = route => AUDIT_HASHES[route] ?? route;
 export function readySelectorForRoute(pathname) {
   const exact = READY_SELECTORS[pathname];
   if (exact) return exact;
-  const prefixMatch = Object.keys(READY_SELECTORS).find(route => pathname.startsWith(route));
+  // Never "/": every pathname starts with it, so it would answer for any route that has no entry of its own.
+  const prefixMatch = Object.keys(READY_SELECTORS).find(route => route !== "/" && pathname.startsWith(route));
   return prefixMatch ? READY_SELECTORS[prefixMatch] : "app-root *";
 }
 
