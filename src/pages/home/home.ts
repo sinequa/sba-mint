@@ -32,10 +32,10 @@ import { injectTabletBreakpoint } from "@core/composables/inject-tablet-breakpoi
       @if (pageTitle(); as title) {
         <h1 class="sr-only">{{ title }}</h1>
       }
-      <!-- The mascot is decoration: the greeting beside it says what there is to say. -->
-      <div class="mx-auto flex items-center justify-center gap-(--spacing-md)">
-        <img fetchpriority="high" alt="" class="w-[clamp(6.5rem,16vw,8.75rem)] shrink-0 content-(--home-mascot)" />
-        <p class="text-(length:--home-greeting-size) leading-tight font-medium text-(--font-primary-hovered)">
+      <div class="mx-auto flex items-center justify-center">
+        <!-- The greeting rises from below, as if it came out from behind the search field (which is painted above it). -->
+        <p
+          class="animate-greeting-entrance text-(length:--home-greeting-size) leading-tight font-medium text-(--font-primary-hovered) motion-reduce:animate-none">
           @if (firstName(); as name) {
             {{ "homeGreeting" | transloco }}
             <!-- In forced-colors mode a transparent text over a background-clip is invisible: the system colour takes over. -->
@@ -57,7 +57,7 @@ import { injectTabletBreakpoint } from "@core/composables/inject-tablet-breakpoi
         id="home-zone-query"
         data-page-zone="query"
         tabindex="-1"
-        class="row-start-2 mx-auto block w-[min(720px,90%)]"
+        class="relative z-10 row-start-2 mx-auto block w-[min(720px,90%)]"
         [attr.aria-label]="'homeZones.query' | transloco">
         <search-box size="hero" popup="inline" (expandedChange)="searchOpen.set($event)" />
       </search>

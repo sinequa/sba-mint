@@ -140,10 +140,8 @@
   --logo-large-alt: var(--logo-large-alt-url);
   --logo-alt-text: "Sinequa logo";
 
-  /* Home page: the mascot above the search field, and the greeting. The mascot is an image like the logos (an application
-   * can swap it in its brand layer); its colours and its float animation are in the file. The name in the greeting is
-   * painted with a gradient between the two colours below, which slides while the page is open. */
-  --home-mascot: url("../../assets/images/home-mascot.svg");
+  /* Home page greeting. The name in it is painted with a gradient between the two colours below, which slides while
+   * the page is open. */
   --home-greeting-size: 2rem;
   --home-greeting-from: #1b97bf;
   --home-greeting-to: #8a3bff;

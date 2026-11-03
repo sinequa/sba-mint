@@ -10,6 +10,19 @@
     }
   }
 
+  /* The home greeting rises into place from below, as if it came out from behind the search field. */
+  --animate-greeting-entrance: greeting-entrance 2s cubic-bezier(0.16, 1, 0.3, 1) both;
+  @keyframes greeting-entrance {
+    from {
+      opacity: 0;
+      transform: translateY(70px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+
   --animate-progress: progress 5s linear infinite;
   @keyframes progress {
     0% {

@@ -193,7 +193,7 @@
     "previousZone": "Zone précédente de la page"
   },
   "homeGreeting": "Bonjour,",
-  "homeGreetingAnonymous": "Bonjour.",
+  "homeGreetingAnonymous": "Bienvenue.",
   "homeZones": {
     "query": "Requête de recherche",
     "filters": "Filtres"
