@@ -15,21 +15,6 @@
   <MenuContent>
     @let user = principalStore.principal();
 
-    <!-- Item bascule : c'est le MenuItem qui porte le rôle et l'état (un contrôle interactif dans un
-         `menuitem` serait invalide, et resterait hors de la navigation clavier du menu). Le switch n'est
-         qu'un indicateur, d'où `presentational`. Le menu reste ouvert à l'activation.
-         Pour l'instant sans effet : la fonctionnalité n'est pas branchée. -->
-    <MenuItem value="enable-llm" role="menuitemcheckbox" [checked]="llmEnabled()">
-      <sparkles-icon class="dialog-item-icon" />
-      <span class="label truncate">{{ "userMenu.enableLlm" | transloco }}</span>
-      <!-- `presentational` : décoratif, il n'a plus à être cliquable, donc plus de cible tactile de 44×44.
-           En `xsmall` son rail mesure 18px, soit exactement l'interlignage du label — la rangée garde donc
-           la hauteur des autres. -->
-      <Switch size="xsmall" [checked]="llmEnabled()" presentational />
-    </MenuItem>
-
-    <div class="dialog-sep"></div>
-
     <MenuItem value="settings" [attr.aria-keyshortcuts]="settingsShortcutAria">
       <sliders-icon class="dialog-item-icon" />
       <span class="label">{{ "userMenu.settings" | transloco }}</span>
@@ -47,11 +32,14 @@
     <div class="dialog-sep"></div>
 
     @if (allowAgentDebug()) {
-      <!-- Même forme que « Enable LLM » : l'item porte le rôle et l'état, le switch est décoratif. -->
+      <!-- Item bascule : c'est le MenuItem qui porte le rôle et l'état (un contrôle interactif dans un
+           `menuitem` serait invalide, et resterait hors de la navigation clavier du menu). Le switch n'est
+           qu'un indicateur, d'où `presentational` : il n'a plus à être cliquable, donc plus de cible tactile de 44×44.
+           En `xsmall` son rail mesure 18px, soit exactement l'interlignage du label. Le menu reste ouvert à l'activation. -->
       <MenuItem value="agent-debug" role="menuitemcheckbox" [checked]="debug()">
         <debug-icon class="dialog-item-icon" />
-        <span class="label truncate">Agent Debug</span>
-        <Switch size="xsmall" [checked]="debug()" presentational />
+        <span id="user-menu-agent-debug-label" class="label truncate">Agent Debug</span>
+        <Switch size="xsmall" [checked]="debug()" aria-labelledby="user-menu-agent-debug-label" presentational />
       </MenuItem>
       <div class="dialog-sep"></div>
     }

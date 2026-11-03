@@ -1,4 +1,4 @@
-import { Component, computed, effect, inject, Injector, input, model, signal, untracked } from "@angular/core";
+import { Component, computed, effect, inject, Injector, input, model, untracked } from "@angular/core";
 import { Router } from "@angular/router";
 import { provideTranslocoScope, TranslocoPipe, TranslocoService } from "@jsverse/transloco";
 import { error } from "@sinequa/atomic";
@@ -19,7 +19,6 @@ import {
   SIDEBAR_REF,
   SidebarItemDirective,
   SlidersIcon,
-  SparklesIcon,
   SwitchComponent,
   TooltipDirective
 } from "@sinequa/galactik";
@@ -45,7 +44,6 @@ import { isApplePlatform, SETTINGS_SHORTCUT_COMBOS } from "@core/utils/settings-
     KbdGroupComponent,
     QuestionCircleIcon,
     SlidersIcon,
-    SparklesIcon,
     MenuTriggerDirective,
     SidebarItemDirective
   ],
@@ -87,9 +85,6 @@ export class SidebarUserMenuComponent {
 
   readonly debug = model(this.userSettingsStore.isDebugMode());
 
-  // TODO: "Enable LLM" is only the switch for now — it is not wired to anything yet.
-  protected readonly llmEnabled = signal(false);
-
   constructor() {
     // persist the debug mode. The agent's runtime store follows the persisted preference from
     // `AgentLayoutComponent` (the library is only loaded with the `/chat` route).
@@ -105,9 +100,6 @@ export class SidebarUserMenuComponent {
     if (!e) return;
 
     switch (e) {
-      case "enable-llm":
-        this.llmEnabled.update(value => !value);
-        break;
       case "agent-debug":
         this.debug.update(value => !value);
         break;
