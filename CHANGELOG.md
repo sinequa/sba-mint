@@ -1,5 +1,22 @@
 # sinequa-mint
 
+## 11.15.0-8
+
+_Dernier build ES connu à la génération : es-11.15.0.1034 (indicatif, non garanti pour ce commit précis)._
+
+### Minor Changes
+
+- 9b5cbdd: Upgrade `@sinequa/atomic` to 2.13.0 (JWT refresh header applied only when it changes and also refreshing the bearer), `@sinequa/atomic-angular` to 2.10.0 and `@sinequa/galactik` to 2.7.0: new filters bar (pill look, Tab navigation, drilldown "More" popover with resize handles), quick filters, favorite searches and history panel, a redesigned search box, a consistent select-all/clear/apply bar in every facet, a flat keyboard-key look, and a fix for document uploads (workspaceId in the tus metadata).
+- 06c78ea: The home page is now the root of the application (`/`): the `/home` route is gone, and an unknown address, the former `#/home` included, ends up on `/`. The widgets pages (`/widgets/recent-searches`, `/saved-searches`, `/bookmarks`, `/collections`) are removed with their menus and their entry in the site map. "New search" starts over: it goes to the home page and empties the search text, the filters and the page, tab and sort that went with them (the Alt+N shortcut does the same). On the home page the search field is at the very middle of the page, and the greeting and the filters are placed from it, so the field stays put whatever the height of the window or whether its popup is open.
+- b07177e: New home page and search field. The home page now greets the user (a mascot and "Hi, <first name>.") above a large search field, centred in the height of the page, with a row of pill filters 20px apart under it that includes a Quick Filters pill (the user's named sets of filters, applied in one click); the widgets tabs are gone. The search field (`<search-box>` from @sinequa/atomic-angular) opens a popup with two tabs, Suggestions and Saved: on the home page it is flat and replaces the filters while it is open, on the results page it is a card under the field. A star on each row saves or removes a search (Ctrl+Enter does the same from the keyboard), Shift+Tab goes up to the tabs and Tab comes back to the first row. The results page gets the same pill filters and the Quick Filters pill. The `search-input` translation scope is replaced by the library's `search-box` scope.
+- b07177e: New sidebar and history panel. The sidebar now has four entries: New search (the home page), History, Workspaces (shown disabled with a "Coming soon" tag, not available yet) and Agents. History opens a panel beside the sidebar that lists the recent searches grouped by day, with an All / Favorites switch, a star to favorite a search and a button to delete one; on mobile it opens as a sheet. The navigation shortcuts move from `Alt+1` / `Alt+2` / `Alt+4` to `Alt+N` (new search), `Alt+S` (history) and `Alt+A` (agents), shown beside each entry. The recent searches, saved searches, bookmarks and collections entries no longer appear in the sidebar.
+
+### Patch Changes
+
+- 67f81e8: The home page greeting now rises into place when the page opens, as if it came out from behind the search field, like the welcome message of the agent page. The mascot next to the greeting is removed, and the greeting shown when the user's name is not known reads "Welcome." instead of "Hi.". The sliding gradient on the user's name, which was not being applied, works again.
+- b34b220: Make the Recent searches and Saved searches lists lighter to read: rows are flat instead of boxed cards, tighter, with the time first and the tags next to the title, a calendar icon on the dates, and the whole row underlined on hover. The star and trash buttons now show a tooltip saying what a click does.
+- 7920ea1: Remove the unused "Enable LLM" switch from the user menu, and label the "Agent Debug" switch with its text through `aria-labelledby` (RGAA 11.4).
+
 ## 11.15.0-7
 
 _Dernier build ES connu à la génération : es-11.15.0.1031 (indicatif, non garanti pour ce commit précis)._
