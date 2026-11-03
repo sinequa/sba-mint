@@ -10,8 +10,7 @@ collection is a named set.
 <Callout type="warn" title="Two words for one thing">
 
 The code says **basket** everywhere — the state, the type, the store feature, the `?b=` query parameter.
-The interface says **collection** — the translations, the configuration token, the `/widgets/collections`
-route. One home page tab is internally named `baskets`.
+The interface says **collection** — the translations, the configuration token. The user-settings key is `baskets` too.
 
 They are the same thing. This page says *collection* for the feature and *basket* when naming the code,
 because no reader can connect the two otherwise.
@@ -23,12 +22,26 @@ because no reader can connect the two otherwise.
 A bookmark is a **flat object, not a document reference**: an id, and copies of the label, source and
 author. Plus the query name it was bookmarked from.
 
-That last field is what reopens it. The library's widget searches with the bookmark's own query first,
-falls back to the default query, and only warns when both fail. Mint's own page does one search per
-bookmark, in parallel.
+That last field is what reopens it: choosing a bookmark in the suggestions searches with it.
 
 Setting one is the star button on a result card, in the card list, the slide card and the preview
 navbar. **There is no limit** on how many.
+
+Bookmarks also surface in the search field, as the **Bookmarks** category of its Suggestions tab, matched on
+their label — see [Saved and recent searches](./saved-and-recent-searches.mdx#the-search-field-suggestions-and-saved).
+
+## Where to find them
+
+Nothing lists bookmarks or collections any more: the sidebar's widgets group, the home page tabs and the
+`/widgets/*` pages that did are gone (see [The home page](./home-and-widgets.mdx)). What remains:
+
+- the star and the "add to collection" entry of the card menu, which still create the data;
+- the **Bookmarks** category of the search field's suggestions, which opens a bookmark's search;
+- `?b=<name>`, which opens a collection as a search, from any link.
+
+So a user can no longer rename, reorder or delete a collection, nor remove a bookmark. This is temporary: bookmarks and
+collections are to be reworked as part of **Workspaces**, whose sidebar entry is disabled for now. (Favourites are a different
+thing: they are managed in the History panel.)
 
 ## Collections
 
@@ -46,13 +59,9 @@ client — they work because the server reads the same user settings.
       description:
         "A dialog with a checkbox per collection. The checkbox is a TOGGLE — ticking it on a document already in the collection removes it. It can also create one."
     },
-    "Create, rename, reorder": {
-      type: "/widgets/collections only",
-      description: "Mint's own page. Renaming is a blur handler; reordering is drag-and-drop."
-    },
-    "The home page tab": {
-      type: "list, open, delete",
-      description: "The library's widget has no create and no rename. That tab is close to read-only."
+    "Rename, reorder, delete": {
+      type: "nowhere",
+      description: "The /widgets/collections page that did it (blur handler, drag-and-drop) has been deleted."
     }
   }}
 />
@@ -63,8 +72,9 @@ client — they work because the server reads the same user settings.
 
 <Accordion title="Two collections can end up with the same name">
 
-Creating one refuses a duplicate name, and so does updating a single one. But the rename on Mint's page
-goes through the bulk update, which performs **no uniqueness check at all**.
+Creating one refuses a duplicate name, and so does updating a single one. But the bulk update — which the
+rename of the deleted `/widgets/collections` page used — performs **no uniqueness check at all**. Nothing in
+Mint calls it now; it is a trap for the next screen that does.
 
 Observable: two rows with the same name, and `?b=<name>` resolving to only one of them.
 
@@ -72,8 +82,8 @@ Observable: two rows with the same name, and `?b=<name>` resolving to only one o
 
 <Accordion title="A bookmark's parent-folder label never appears">
 
-The library's template renders it when the field is present. Nothing ever writes it. Two neighbouring
-icon fields are neither written nor read, and `source` is written and never read.
+Nothing ever writes it, and no screen renders it any more.
+Two neighbouring icon fields are neither written nor read, and `source` is written and never read.
 
 </Accordion>
 
@@ -87,7 +97,7 @@ method instead. It is a trap waiting for a caller, not an active bug. Worth know
 
 </Accordion>
 
-<Accordion title="Attaching, deleting or renaming reports success and does not persist">
+<Accordion title="Attaching, deleting or renaming (should a screen offer it again) reports success and does not persist">
 
 All three variants of the storage pitfalls — the optimistic toast, the pre-await splice, and the silent
 no-op before the first load. See [Where user data lives](./storage.mdx); they apply to both features here
@@ -109,7 +119,7 @@ a virtualised list is not the index in the store.
 
 <Cards>
   <Card title="Saved and recent searches" href="./saved-and-recent-searches.mdx">
-    The other two kinds of user data, and what a replayed search loses.
+    The other two kinds of user data, the History panel, and what a replayed search loses.
   </Card>
   <Card title="Where user data lives" href="./storage.mdx">
     The endpoint, and the three ways a write silently fails.

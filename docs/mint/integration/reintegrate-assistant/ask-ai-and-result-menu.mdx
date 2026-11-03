@@ -1,6 +1,6 @@
 ---
 title: Manual steps 8 and 9 - Ask AI and the result menu
-description: Put the "Ask AI" button of the search bar and the "Add to the AI Overview" entry of the result menu back.
+description: How to put the "Ask AI" button of the search bar back, and how to put the "Add to the AI Overview" entry of the result menu back.
 icon: MessageSquare
 ---
 
@@ -8,159 +8,148 @@ icon: MessageSquare
 
 ## Step 8: "Ask AI" in the search bar
 
-Two files: `src/pages/search/search.html` (the button) and `src/pages/search/search.ts` (what it needs).
+The search field of the home page and of `/search` is the library's `<search-box>`. It projects what an application marks
+`slot="trailing"` into its bar, after the send button, which is where the "Ask AI" button goes. The button is a small
+component of the application's own, and the three places that hold a `<search-box>` — the home page, the header of
+`/search`, and its desktop layout — each hand it the text of the field.
 
-**1. `search.html` — the button.** It goes **inside `<SearchBar>`, after the saved-search popover and
-before `</SearchBar>`**, wrapped in a `<ng-container slot="trailing">`. The `slot="trailing"` marker is
-what places it after the send button (unmarked content lands between the clear and the send button, which
-is where the saved-search star sits):
-
-```html
-    <SearchBar
-      class="w-full gap-(--spacing-3xs)! pe-(--spacing-3xs)"
-      id="autocomplete-anchor"
-      [size]="size()"
-      [placeholder]="placeholder"
-      [ariaLabel]="placeholder"
-      [value]="searchInputText()"
-      (valueChange)="onValueChange($event)"
-      (search)="onSearchText($event)">
-      @if (showSave() && (searchInputText() !== "" || hasFilters())) {
-        <SavedSearchPopover [queryText]="searchInputText()" (onSavedSearch)="saved.emit($event)" />
-      }
-
-      <!-- [!code ++:19] -->
-      <ng-container slot="trailing">
-        @if (allowAI()) {
-          @let askAI = "askAI" | transloco;
-          @let askAIDisabled = searchInputText() === "";
-          <!-- `aria-disabled`, never `disabled` — see the warning on SearchBar above -->
-          <button
-            variant="accent"
-            size="sm"
-            [class]="cn('hidden transition-opacity sm:inline-flex', askAIDisabled && 'pointer-events-none opacity-50')"
-            [attr.title]="askAI"
-            [attr.aria-label]="askAI"
-            [attr.aria-disabled]="askAIDisabled"
-            [tabindex]="askAIDisabled ? -1 : 0"
-            (click)="handleRouting($event)">
-            <sparkles-icon class="me-1" aria-hidden="true" />
-            {{ askAI }}
-          </button>
-        }
-      </ng-container>
-    </SearchBar>
-```
-
-The button is only `aria-disabled`, never `disabled`: galactik's `SearchBar` styles the disabled state with
-`has-disabled:`, which matches **any** disabled descendant — the whole pill would turn grey and lose its
-pointer events, the search field included. Galactik has no `ai` variant; `accent` is its highlight one.
-
-**2. `search.ts` — imports.** Four changes: `Router` back in the `@angular/router` import, `CCApp` back in
-the `@sinequa/atomic` one, `ButtonComponent` and `SparklesIcon` back in the `@sinequa/galactik` one, and
-the `cn` import as a whole:
+**1. The button.** A new file, `src/pages/assistant/ask-ai-button.ts` (the kit keeps it as
+`scripts/assistant/templates/src/pages/assistant/ask-ai-button.ts.tpl`):
 
 ```ts
-import { ActivatedRoute } from "@angular/router"; // [!code --]
-import { ActivatedRoute, Router } from "@angular/router"; // [!code ++]
-// …
-import { notify, warn } from "@sinequa/atomic"; // [!code --]
-import { CCApp, notify, warn } from "@sinequa/atomic"; // [!code ++]
-import { AppStore, QueryParamsStore, SavedSearchPopover, SearchItem } from "@sinequa/atomic-angular";
-import { SearchBarSuggestionsComponent, type SearchBarVariants } from "@sinequa/galactik"; // [!code --]
-import { ButtonComponent, SearchBarSuggestionsComponent, SparklesIcon, type SearchBarVariants } from "@sinequa/galactik"; // [!code ++]
-// [!code ++:1]
+import { booleanAttribute, Component, computed, inject, input } from "@angular/core";
+import { Router } from "@angular/router";
+import { TranslocoPipe } from "@jsverse/transloco";
+import { getState } from "@ngrx/signals";
+import { CCApp } from "@sinequa/atomic";
+import { AppStore, QueryParamsStore } from "@sinequa/atomic-angular";
+import { ButtonComponent, SparklesIcon } from "@sinequa/galactik";
 import { cn } from "cn";
-```
 
-and the decorator's `imports` and the class gain what the template now uses (`cn` is read by the
-template, so it is a public field):
-
-```ts
+/**
+ * "Ask AI": the call to action of the search field that opens the assistant on the text of the field.
+ *
+ * It goes into the bar of `<search-box>`, after the send button, by marking it `slot="trailing"` and handing it the text of
+ * the field (`searchInputText` of the box):
+ *
+ * ```html
+ * <search-box #box>
+ *   <ask-ai-button slot="trailing" [text]="box.searchInputText()" />
+ * </search-box>
+ * ```
+ *
+ * On the `hero` field of the home page, add `hero`: the button then takes the size and the round shape of the send button of
+ * that bar (36px, fully rounded) instead of the compact one of the header of a results page.
+ *
+ * Nothing is drawn when the assistant is not available for the application. The button is only `aria-disabled` while the
+ * field is empty, never `disabled`: the bar greys out whole on any disabled descendant, and the field itself would stop
+ * working.
+ */
 @Component({
-  selector: "app-search",
-  imports: [ReactiveFormsModule, TranslocoPipe, SearchBarSuggestionsComponent, SavedSearchPopover], // [!code --]
-  imports: [ReactiveFormsModule, TranslocoPipe, ButtonComponent, SparklesIcon, SearchBarSuggestionsComponent, SavedSearchPopover], // [!code ++]
-  // …
+  selector: "ask-ai-button",
+  imports: [ButtonComponent, SparklesIcon, TranslocoPipe],
+  template: `
+    @if (allowed()) {
+      @let label = "askAI" | transloco;
+      <!-- galactik has no AI variant: accent is its highlight variant -->
+      <button
+        type="button"
+        variant="accent"
+        [size]="hero() ? 'md' : 'sm'"
+        [class]="cn('hidden transition-opacity sm:inline-flex', hero() && 'rounded-full', disabled() && 'pointer-events-none opacity-50')"
+        [attr.title]="label"
+        [attr.aria-label]="label"
+        [attr.aria-disabled]="disabled()"
+        [tabindex]="disabled() ? -1 : 0"
+        (click)="ask($event)">
+        <sparkles-icon class="me-1" aria-hidden="true" />
+        {{ label }}
+      </button>
+    }
+  `,
+  host: { class: "contents" }
 })
-export class SearchComponent {
-  // [!code ++:1]
-  cn = cn;
+export class AskAiButtonComponent {
+  protected readonly cn = cn;
 
-  // search bar reference (optional: read before view init by the projected autocomplete)
-  inputComponent = viewChild<SearchBarSuggestionsComponent>(SearchBarSuggestionsComponent);
-```
+  /** The text of the field. */
+  readonly text = input("");
+  /** The button sits in the `hero` field of a home page: it matches the send button of that bar. */
+  readonly hero = input(false, { transform: booleanAttribute });
 
-**3. `search.ts` — the injected services.** In the `inject()` block, add `Router` after `route`, and
-`appFeatures` after `translocoService`:
+  private readonly router = inject(Router);
+  private readonly appStore = inject(AppStore);
+  private readonly queryParamsStore = inject(QueryParamsStore);
 
-```ts
-  protected readonly route = inject(ActivatedRoute);
-  // [!code ++:1]
-  protected readonly router = inject(Router);
-  protected readonly queryParamsStore = inject(QueryParamsStore);
-  protected readonly appStore = inject(AppStore);
-  protected readonly translocoService = inject(TranslocoService);
-  // [!code ++:1]
-  protected readonly appFeatures = this.appStore.general()?.features;
-```
-
-**4. `search.ts` — the signals.** (`getState` is already imported in this file.) Between `searchInputText` / `debounceInputText` and `hasFilters`, the
-`filters` signal (the current filters serialised for the URL); and between `hasFilters` and
-`allowEmptySearch`, the two assistant signals:
-
-```ts
-  public readonly searchInputText = model<string>("");
-  private debounceInputText = new Subject<string>();
-
-  // [!code ++:4]
-  filters = computed(() => {
-    const { filters } = getState(this.queryParamsStore);
-    return filters ? JSON.stringify(filters) : undefined;
-  });
-
-  hasFilters = computed(() => {
-    // …
-  });
-
-  // [!code ++:10]
-  protected readonly allowAI = computed(() => this.appStore.isAssistantAllowed(this.instanceId()));
-  readonly instanceId = computed(() => {
-    const { usePrefixName = false } = this.appFeatures?.assistant || {};
+  private readonly instanceId = computed(() => {
+    const { usePrefixName = false } = this.appStore.general()?.features?.assistant || {};
     if (usePrefixName) {
       const { name } = getState(this.appStore) as CCApp;
       return `${name}-standalone-assistant`;
-    } else {
-      return "standalone-assistant";
     }
+    return "standalone-assistant";
   });
 
-  protected allowEmptySearch = computed(() => {
-```
+  protected readonly allowed = computed(() => this.appStore.isAssistantAllowed(this.instanceId()));
+  protected readonly disabled = computed(() => this.text() === "");
 
-**5. `search.ts` — the click handler.** As the **last method of the class**, after `commitSuggestion`. It
-sends the search text and the filters to the assistant page through the URL (`q` and `f`):
-
-```ts
-  commitSuggestion(text: string, element: HTMLElement | null): void {
-    // …
-  }
-
-  // [!code ++:8]
-  handleRouting(e: Event): void {
-    // to prevent the routerLink to be triggered when selecting an autocomplete item with the keyboard
-    e.preventDefault();
-    e.stopImmediatePropagation();
+  protected ask(event: Event): void {
+    // the button sits in the form of the field: do not validate a search
+    event.preventDefault();
+    event.stopImmediatePropagation();
     // the button is only `aria-disabled` (see the template), so guard here too
-    if (this.searchInputText() === "") return;
-    this.router.navigate(["/assistant"], { queryParams: { q: this.searchInputText(), f: this.filters() } });
+    if (this.text() === "") return;
+    const { filters } = getState(this.queryParamsStore);
+    void this.router.navigate(["/assistant"], { queryParams: { q: this.text(), f: filters?.length ? JSON.stringify(filters) : undefined } });
   }
 }
 ```
 
-The button shows only when the assistant is allowed for the `standalone-assistant` instance
-(`features.assistant.usePrefixName` prefixes it with the application name), and it needs the `/assistant`
-route of the "route, sidebar and shortcut" step.
+It draws nothing when the assistant is not available for the application, and it is only `aria-disabled` while the field is
+empty — never `disabled`, which would grey out the whole bar. A click opens `/assistant?q=<text>&f=<filters as JSON>`.
+
+**2. Its export,** in `src/pages/assistant/index.ts`:
+
+```ts
+export { SearchOverviewComponent } from "./assistant-overview";
+export { AskAiButtonComponent } from "./ask-ai-button"; // [!code ++]
+```
+
+**3. The three search boxes.** In each component, import the button and add it to the `imports` array:
+
+```ts
+import { AskAiButtonComponent } from "@pages/assistant"; // [!code ++]
+
+@Component({
+  imports: [
+    // …
+    SearchBoxComponent,
+    AskAiButtonComponent, // [!code ++]
+    // …
+  ]
+})
+```
+
+then replace the `<search-box>` of the template, naming it so the button can read its text:
+
+| Component | Template | Search box |
+| --- | --- | --- |
+| `HomeComponent` | `src/pages/home/home.ts` (inline) | `<search-box size="hero" popup="inline" …>` |
+| `SearchAllComponent` | `src/pages/search/search-all.html` (the `headerSearch` template) | `<search-box class="w-full">` |
+| `SearchDesktopLayoutComponent` | `src/pages/search/search-desktop-layout.html` | `<search-box class="w-full">` |
+
+```html
+<search-box class="w-full" /> <!-- [!code --] -->
+<search-box #box class="w-full"> <!-- [!code ++:3] -->
+  <ask-ai-button slot="trailing" [text]="box.searchInputText()" />
+</search-box>
+```
+
+On the home page the box keeps its `size="hero" popup="inline"` and its `(expandedChange)` handler, and the button gets the
+`hero` attribute (`<ask-ai-button slot="trailing" hero [text]="box.searchInputText()" />`): it then has the height and the
+round shape of the send button of that bar. Mind the `import` of
+`AskAiButtonComponent` in `search-desktop-layout.ts`: it comes from the same `@pages/assistant` import as
+`SearchOverviewComponent` (step 7).
 
 ## Step 9: "Add to the AI Overview" in the result menu
 

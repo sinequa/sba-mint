@@ -1,5 +1,6 @@
 import { Component, computed, DestroyRef, inject } from "@angular/core";
-import { Router, RouterLink, RouterLinkActive } from "@angular/router";
+import { takeUntilDestroyed } from "@angular/core/rxjs-interop";
+import { NavigationCancel, NavigationEnd, NavigationError, NavigationSkipped, Router, RouterLink, RouterLinkActive } from "@angular/router";
 import { TranslocoPipe } from "@jsverse/transloco";
 import {
   FolderIcon,
@@ -13,7 +14,8 @@ import {
   TagComponent,
   TooltipDirective
 } from "@sinequa/galactik";
-import { KeyboardShortcutsService } from "@sinequa/atomic-angular";
+import { KeyboardShortcutsService, QueryParamsStore } from "@sinequa/atomic-angular";
+import { filter, take } from "rxjs";
 import { NAV_SHORTCUTS } from "@core/navigation-shortcuts";
 import { HistoryPanelService } from "../history-panel/history-panel.service";
 
@@ -27,9 +29,11 @@ import { HistoryPanelService } from "../history-panel/history-panel.service";
       <a
         sidebarItem
         [tooltip]="isCollapsed() ? newSearch : ''" tooltipPosition="right"
-        routerLink="/home"
+        routerLink="/"
         routerLinkActive
+        [routerLinkActiveOptions]="{ exact: true }"
         [ariaCurrentWhenActive]="'page'"
+        (click)="startNewSearch()"
         [attr.aria-keyshortcuts]="combos.newSearch">
         <PlusIcon aria-hidden="true" />
         <span sidebarItemLabel>{{ newSearch }}</span>
@@ -94,9 +98,40 @@ export class SidebarGroupNavigationComponent {
 
   private readonly router = inject(Router);
   private readonly shortcuts = inject(KeyboardShortcutsService);
+  private readonly queryParamsStore = inject(QueryParamsStore);
+  private readonly destroyRef = inject(DestroyRef);
 
   /** The navigation family, for the `aria-keyshortcuts` and the visible hint of the entries above. */
   protected readonly combos = NAV_SHORTCUTS;
+
+  /**
+   * "New search": the user starts over, so what they were searching is dropped — the text and the filters (and the basket), with
+   * the page, the tab and the sort that went with them. The link navigates to the home page by itself; the store is emptied once
+   * that page is shown, not before: the results page reacts to the store, and an empty query sent while it is still on screen
+   * would raise the "empty search" notice. The field and the pills of the home page follow the store. Already on the home page,
+   * there is nothing to wait for.
+   */
+  protected startNewSearch(): void {
+    if (this.router.url.split("?")[0] === "/") {
+      this.clearSearch();
+      return;
+    }
+    this.router.events
+      .pipe(
+        filter(
+          event => event instanceof NavigationEnd || event instanceof NavigationCancel || event instanceof NavigationError || event instanceof NavigationSkipped
+        ),
+        take(1),
+        takeUntilDestroyed(this.destroyRef)
+      )
+      .subscribe(event => {
+        if (event instanceof NavigationEnd) this.clearSearch();
+      });
+  }
+
+  private clearSearch(): void {
+    this.queryParamsStore.patch({ text: "", filters: [], basket: undefined, page: undefined, tab: "", sort: "" }, undefined, { syncUrl: false });
+  }
 
   constructor() {
     // `Alt+<letter>` is the application's GLOBAL navigation family: the same combination means the same
@@ -114,7 +149,15 @@ export class SidebarGroupNavigationComponent {
     // the whole family is still allocated in a single file.
     const destroyRef = inject(DestroyRef);
     this.shortcuts.register(
-      { combo: NAV_SHORTCUTS.newSearch, labelKey: "newSearch", categoryKey: "shortcuts.navigation", run: () => void this.router.navigate(["/home"]) },
+      {
+        combo: NAV_SHORTCUTS.newSearch,
+        labelKey: "newSearch",
+        categoryKey: "shortcuts.navigation",
+        run: () => {
+          this.startNewSearch();
+          void this.router.navigateByUrl("/");
+        }
+      },
       { destroyRef }
     );
     this.shortcuts.register(

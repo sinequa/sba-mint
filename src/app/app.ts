@@ -75,8 +75,7 @@ export class AppComponent {
   }
 
   /**
-   * A navigation that destroys the focused element (the "See all" button of a home widget, a link of
-   * the sidebar once the page is replaced...) leaves the focus on <body>: the next Tab restarts from
+   * A navigation that destroys the focused element (a link of the sidebar once the page is replaced...) leaves the focus on <body>: the next Tab restarts from
    * the top of the document and a screen reader announces nothing (WCAG 2.4.3). Once the new page is
    * rendered, the focus goes to <main> — unless something already holds it.
    *

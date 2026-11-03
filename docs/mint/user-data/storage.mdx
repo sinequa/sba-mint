@@ -8,6 +8,10 @@ Bookmarks, collections, saved searches and recent searches all live in the same 
 same way. That is convenient, and it means one class of bug affects all four — which is the real reason
 this page exists.
 
+The favorites of the History panel (`favoriteSearches`) and the quick filters (`quickFilters`) are stored the
+same way, under their own keys. Both **roll back** the visible list when the write fails, which the four
+older kinds do not — the pitfalls below are about those.
+
 ## One endpoint
 
 ```mermaid

@@ -57,7 +57,7 @@ file.
 
 | `data` key | Written by | Read by |
 | --- | --- | --- |
-| `queryName` | a **resolver** on `/home` and `/search/**`; static data on library-generated children | the filters, the query store, the tab links, `search.component` |
+| `queryName` | a **resolver** on the home page (`/`) and `/search/**`; static data on library-generated children | the filters, the query store, the tab links, `search.component` |
 | `display` | `routes.ts`, and the library for generated tabs | the **site map** — the presence of the key is the opt-in — and the tab label |
 | `wsQueryTab` | **only** the `routes` JSON | the tab count lookup and the tab link |
 | `icon` | **only** the `routes` JSON | the tab icon, and the tab's minimum width |

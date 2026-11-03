@@ -22,65 +22,70 @@ import { injectTabletBreakpoint } from "@core/composables/inject-tablet-breakpoi
 @Component({
   selector: "app-home",
   template: `
-    <page-zone-skip-links [zones]="zones.available()" (jump)="zones.focus($event.id, $event.event)" />
-    <div>
-      <header>
-        <!-- The page exposed no heading when the logo alone carried it: navigating by headings, a screen reader user's
-             first reflex, returned nothing. The greeting below is not a heading, the title is. -->
-        @if (pageTitle(); as title) {
-          <h1 class="sr-only">{{ title }}</h1>
-        }
-        <!-- The mascot is decoration: the greeting beside it says what there is to say. -->
-        <div class="mx-auto mb-(--spacing-2xl) flex items-center justify-center gap-(--spacing-md)">
-          <img fetchpriority="high" alt="" class="w-[clamp(6.5rem,16vw,8.75rem)] shrink-0 content-(--home-mascot)" />
-          <p class="text-(length:--home-greeting-size) leading-tight font-medium text-(--font-primary-hovered)">
-            @if (firstName(); as name) {
-              {{ "homeGreeting" | transloco }}
-              <!-- In forced-colors mode a transparent text over a background-clip is invisible: the system colour takes over. -->
-              <span
-                class="animate-greeting-gradient bg-[linear-gradient(93deg,var(--home-greeting-from),var(--home-greeting-to))] bg-size-[300%_100%] bg-clip-text text-transparent will-change-[background-position] motion-reduce:animate-none forced-colors:bg-none forced-colors:text-[CanvasText]"
-                >{{ name }}.</span
-              >
-            } @else {
-              {{ "homeGreetingAnonymous" | transloco }}
-            }
-          </p>
-        </div>
-      </header>
-      <div class="mx-auto flex w-[min(720px,90%)] flex-col gap-(--spacing-lg)">
-        <!-- Native search landmark, so a screen reader can jump straight to the query field
-             instead of walking the page. Carried by the page rather than by
-             search-box, which the search page also uses and where the landmark
-             doubles as the target of a zone shortcut. -->
-        <search id="home-zone-query" data-page-zone="query" tabindex="-1" class="block" [attr.aria-label]="'homeZones.query' | transloco">
-          <search-box size="hero" popup="inline" (expandedChange)="searchOpen.set($event)" />
-        </search>
-        <!-- The region always exists: the quick filters pill leads the bar and is shown even when the page has no
-             aggregation to filter on. While the search popup is open it is invisible, not removed: the popup takes
-             its place under the field, and keeping its room means the field does not move when the popup opens.
-             Invisible also takes it out of the tab order and of the accessibility tree.
-             (No backticks in this comment: the template is a template literal.) -->
-        <section
-          id="home-zone-filters"
-          data-page-zone="filters"
-          tabindex="-1"
-          class="block"
-          [class.invisible]="searchOpen()"
-          [attr.aria-label]="'homeZones.filters' | transloco">
-          <filters-bar appearance="pill" align="center" spacing="comfortable" [showClearButtons]="false" homepage>
-            <quick-filters filtersBarStart appearance="pill" />
-          </filters-bar>
-        </section>
+    <!-- The page is a grid of three rows: the greeting sits at the bottom of the first, the search field is the second
+         (so it is at the very middle of the page, whatever the height of what is above and under it), and the filters hang
+         from the top of the third. Everything else is placed from the field. -->
+    <page-zone-skip-links class="contents" [zones]="zones.available()" (jump)="zones.focus($event.id, $event.event)" />
+    <header class="row-start-1 flex flex-col justify-end pb-(--spacing-2xl)">
+      <!-- The page exposed no heading when the logo alone carried it: navigating by headings, a screen reader user's
+           first reflex, returned nothing. The greeting below is not a heading, the title is. -->
+      @if (pageTitle(); as title) {
+        <h1 class="sr-only">{{ title }}</h1>
+      }
+      <!-- The mascot is decoration: the greeting beside it says what there is to say. -->
+      <div class="mx-auto flex items-center justify-center gap-(--spacing-md)">
+        <img fetchpriority="high" alt="" class="w-[clamp(6.5rem,16vw,8.75rem)] shrink-0 content-(--home-mascot)" />
+        <p class="text-(length:--home-greeting-size) leading-tight font-medium text-(--font-primary-hovered)">
+          @if (firstName(); as name) {
+            {{ "homeGreeting" | transloco }}
+            <!-- In forced-colors mode a transparent text over a background-clip is invisible: the system colour takes over. -->
+            <span
+              class="animate-greeting-gradient bg-[linear-gradient(93deg,var(--home-greeting-from),var(--home-greeting-to))] bg-size-[300%_100%] bg-clip-text text-transparent will-change-[background-position] motion-reduce:animate-none forced-colors:bg-none forced-colors:text-[CanvasText]"
+              >{{ name }}.</span
+            >
+          } @else {
+            {{ "homeGreetingAnonymous" | transloco }}
+          }
+        </p>
       </div>
-    </div>
+    </header>
+      <!-- Native search landmark, so a screen reader can jump straight to the query field
+           instead of walking the page. Carried by the page rather than by
+           search-box, which the search page also uses and where the landmark
+           doubles as the target of a zone shortcut. -->
+      <search
+        id="home-zone-query"
+        data-page-zone="query"
+        tabindex="-1"
+        class="row-start-2 mx-auto block w-[min(720px,90%)]"
+        [attr.aria-label]="'homeZones.query' | transloco">
+        <search-box size="hero" popup="inline" (expandedChange)="searchOpen.set($event)" />
+      </search>
+      <!-- The region always exists: the quick filters pill leads the bar and is shown even when the page has no
+           aggregation to filter on. While the search popup is open it is invisible, not removed: the popup takes
+           its place under the field, and keeping its room means the field does not move when the popup opens.
+           Invisible also takes it out of the tab order and of the accessibility tree.
+           (No backticks in this comment: the template is a template literal.) -->
+      <section
+        id="home-zone-filters"
+        data-page-zone="filters"
+        tabindex="-1"
+        class="row-start-3 mx-auto block w-[min(720px,90%)] pt-(--spacing-lg)"
+        [class.invisible]="searchOpen()"
+        [attr.aria-label]="'homeZones.filters' | transloco">
+        <filters-bar appearance="pill" align="center" spacing="comfortable" [showClearButtons]="false" homepage>
+          <quick-filters filtersBarStart appearance="pill" />
+        </filters-bar>
+      </section>
     <!-- compact on the ipad range too (1024px), not just true mobile (768px): the full <preview>
          and its "expand" button opening a desktop dialog is too cramped there (ES-30542). -->
-    <preview mode="sheet" [compact]="tabletBreakpoint.isTabletOrMobile()" />
+    <preview class="contents" mode="sheet" [compact]="tabletBreakpoint.isTabletOrMobile()" />
   `,
   imports: [SearchBoxComponent, PreviewComponent, FiltersBarComponent, QuickFiltersComponent, PageZoneSkipLinksComponent, TranslocoPipe],
   host: {
-    // my-auto: centred in the height of the page (main is a column that fills it), the field staying put when its popup opens
-    class: "block my-auto"
+    // A grid that fills the height of the page (main is a column): its middle row, the search field, is at the middle of it.
+    // The rows give way to what they hold, so a short window scrolls instead of clipping.
+    class: "grid min-h-full flex-1 grid-cols-1 grid-rows-[minmax(auto,1fr)_auto_minmax(auto,1fr)]"
   }
 })
 export class HomeComponent {

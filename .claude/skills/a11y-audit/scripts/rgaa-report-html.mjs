@@ -25,7 +25,7 @@ const args = process.argv.slice(2).reduce((acc, arg, i, all) => {
 }, {});
 
 const report = JSON.parse(readFileSync(args.in ?? join(OUT_DIR, "latest.json"), "utf8"));
-const GRID_COUNTS = report.pages.map(page => `${page.rows.length} critères sur <code>${page.route}</code>`).join(", ");
+const GRID_COUNTS = report.pages.map(page => `${page.rows.length} critères sur <code>${page.route === "/" ? "/ (accueil)" : page.route}</code>`).join(", ");
 const outFile = args.out ?? join(OUT_DIR, "rgaa.html");
 
 const git = command => {
@@ -67,6 +67,11 @@ const slug = value =>
     .replace(/^-|-$/g, "")
     .toLowerCase();
 
+/** The id of a page's tab and section: the root route, `/`, has no letters to build one from. */
+const pageId = route => slug(route) || "home";
+/** What a page is called in the report: `/` is the home page. */
+const pageLabel = route => (route === "/" ? "/ (accueil)" : route);
+
 /**
  * Reading notes on a run, by `route:criterion` — a reviewer's judgement of what the measurement does
  * and does not prove, kept apart from the measurement itself. They belong to the run of 2026-10-13 at
@@ -74,13 +79,13 @@ const slug = value =>
  * a note outliving its run is worse than none.
  */
 const REVIEW_NOTES = {
-  "/home:7.1": "Le NC des passages précédents venait du harnais, qui ne trouvait pas le bouton de la barre latérale (attribut sidebarTrigger) et lisait mal son état. Corrigé : le bouton est trouvé, nommé, avec aria-expanded.",
-  "/home:10.2": "Conforme depuis que « Effacer la recherche » et « Lancer la recherche » portent un texte masqué (galactik next.49) : sans CSS, il s'affiche. La mesure porte sur toute la page ; elle ne dit rien d'une info-bulle seule, qui disparaît avec le CSS.",
-  "/home:10.4": "Faux positif levé : la sonde ouvre désormais le panneau latéral et les menus à 200 % avant de conclure, et lit les titres de section (les onglets des widgets deviennent des titres sous 768 px). Rien ne disparaît, comme vérifié à la main (1280 px contre 640 px). Le bouton « Demander à l'IA » de l'audit n'existe que sur un backend avec assistant.",
-  "/home:10.12": "Conforme depuis que galactik ne tronque plus le texte des listes par défaut (next.49) : c'est à l'application d'ajouter l'ellipse là où elle la veut. L'audit de septembre jugeait déjà ce critère conforme.",
-  "/home:8.7": "Mesuré sur le panneau de recherche avancée : un texte d'un autre paquet de langue sans lang est NC. Les noms de colonnes de l'index (« scope », « person »…) sont balisés lang=\"en\" par le panneau depuis atomic-angular next.62. Le résumé IA et les libellés de l'agent ne sont pas rejoués (pas d'assistant).",
-  "/home:11.1": "La modale « Gérer le profil » est maintenant mesurée (12 champs, 11 par <label>). Le panneau de recherche avancée et les cases « tout sélectionner » ne sont ouverts par aucune scène du harnais : à relire.",
-  "/home:11.5": "Les cinq facettes sont mesurées une à une (Date, Source, Sociétés, Auteurs, Tailles) : toutes regroupées par un conteneur nommé. Source est un tree et les trois autres des listbox, dont les cases sont décoratives : c'est le regroupement que prévoit l'ARIA, pas le fieldset que demande l'audit. À arbitrer avec l'auditeur.",
+  "/:7.1": "Le NC des passages précédents venait du harnais, qui ne trouvait pas le bouton de la barre latérale (attribut sidebarTrigger) et lisait mal son état. Corrigé : le bouton est trouvé, nommé, avec aria-expanded.",
+  "/:10.2": "Conforme depuis que « Effacer la recherche » et « Lancer la recherche » portent un texte masqué (galactik next.49) : sans CSS, il s'affiche. La mesure porte sur toute la page ; elle ne dit rien d'une info-bulle seule, qui disparaît avec le CSS.",
+  "/:10.4": "Faux positif levé : la sonde ouvre désormais le panneau latéral et les menus à 200 % avant de conclure, et lit les titres de section (les onglets des widgets deviennent des titres sous 768 px). Rien ne disparaît, comme vérifié à la main (1280 px contre 640 px). Le bouton « Demander à l'IA » de l'audit n'existe que sur un backend avec assistant.",
+  "/:10.12": "Conforme depuis que galactik ne tronque plus le texte des listes par défaut (next.49) : c'est à l'application d'ajouter l'ellipse là où elle la veut. L'audit de septembre jugeait déjà ce critère conforme.",
+  "/:8.7": "Mesuré sur le panneau de recherche avancée : un texte d'un autre paquet de langue sans lang est NC. Les noms de colonnes de l'index (« scope », « person »…) sont balisés lang=\"en\" par le panneau depuis atomic-angular next.62. Le résumé IA et les libellés de l'agent ne sont pas rejoués (pas d'assistant).",
+  "/:11.1": "La modale « Gérer le profil » est maintenant mesurée (12 champs, 11 par <label>). Le panneau de recherche avancée et les cases « tout sélectionner » ne sont ouverts par aucune scène du harnais : à relire.",
+  "/:11.5": "Les cinq facettes sont mesurées une à une (Date, Source, Sociétés, Auteurs, Tailles) : toutes regroupées par un conteneur nommé. Source est un tree et les trois autres des listbox, dont les cases sont décoratives : c'est le regroupement que prévoit l'ARIA, pas le fieldset que demande l'audit. À arbitrer avec l'auditeur.",
   "/search:5.3": "Le role=grid est un pattern ARIA volontaire (navigation aux flèches entre les cartes). L'auditeur le lit comme un tableau de mise en page. Le retirer coûte la navigation : arbitrage produit.",
   "/search:7.1": "Le bouton « Ouvrir l'aperçu » expose maintenant aria-haspopup=\"dialog\", aria-expanded (false puis true après le clic) et aria-controls=\"preview-panel\" (mesuré dans Edge le 14/10). Reste le NC du résumé IA : 5 boutons icône sans nom, défaut de @sinequa/assistant.",
   "/search:10.2": "Sans CSS, les boutons de la barre de recherche et des cartes portent un texte masqué. Reste le résumé IA, rejoué avec l'assistant réintégré : ses 5 boutons icône n'ont aucun texte, défaut de @sinequa/assistant.",
@@ -237,7 +242,7 @@ const todoSection = (() => {
 })();
 
 const pageNav = report.pages
-  .map((page, index) => `<button type="button" class="page-tab${index === 0 ? " is-current" : ""}" data-page="${slug(page.route)}" aria-pressed="${index === 0}">${esc(page.route)}</button>`)
+  .map((page, index) => `<button type="button" class="page-tab${index === 0 ? " is-current" : ""}" data-page="${pageId(page.route)}" aria-pressed="${index === 0}">${esc(pageLabel(page.route))}</button>`)
   .join("");
 
 const pageSections = report.pages
@@ -245,9 +250,9 @@ const pageSections = report.pages
     const counts = tally(page.rows);
     const unreached = unreachedScenes(page);
     return `
-      <section class="page${index === 0 ? " is-current" : ""}" id="page-${slug(page.route)}" data-page="${slug(page.route)}">
+      <section class="page${index === 0 ? " is-current" : ""}" id="page-${pageId(page.route)}" data-page="${pageId(page.route)}">
         <header class="page-head">
-          <h2>${esc(page.route)}</h2>
+          <h2>${esc(pageLabel(page.route))}</h2>
           <p class="page-meta">${page.rows.length} critères jugés par l'auditeur · <code>${esc(page.url)}</code></p>
           <p class="page-meta">${conditions(page)}</p>
           <dl class="mix">
@@ -671,7 +676,7 @@ const html = `<title>Grille RGAA de Mint</title>
       harnais : leur défaut est dans <code>@sinequa/assistant</code>, pas dans Mint. Aucune scène du harnais
       n'ouvre non plus le panneau de recherche avancée. La modale « Gérer le profil » est, elle, mesurée.
       10.4 ne tranche plus par comparaison de libellés : un contrôle que la barre latérale ou un menu replie à
-      200 % n'est plus compté comme perdu (vérifié à la main sur /home, rien ne disparaît) ; seul un défilement
+      200 % n'est plus compté comme perdu (vérifié à la main sur l'accueil (/), rien ne disparaît) ; seul un défilement
       horizontal mesuré donne un NC, le reste passe à vérifier.
     </p>
     <p class="provenance">

@@ -23,11 +23,16 @@ spacing, fonts and the sidebar come from the stylesheets, and need a rebuild.
 Those values are written onto `<html>` as custom properties at startup, and the stylesheets read them
 through built-in fallbacks. Three sizes, two themes, plus the alt text.
 
+Not every size is drawn by Mint's own screens any more. The sidebar uses `sidebar` (expanded) and `small`
+(collapsed). `large` was the logo of the home page, which now shows a mascot and a greeting instead (see
+[With a rebuild](#with-a-rebuild)): the value is still written to `--logo-large`, and nothing in Mint reads it.
+Keep setting it if a page of your own needs it.
+
 ### The text of the logos
 
-The company logo is drawn in two places — the sidebar and the home page — and it is **one piece of
-information, so it carries one name**. Both images expose the same accessible name, written as `alt` and
-as `aria-label`:
+The company logo is drawn in the sidebar, as the large image when it is expanded and as the small mark
+when it is collapsed, and it is **one piece of information, so it carries one name**. The image exposes that
+name, written as `alt` and as `aria-label`:
 
 1. **`logo.alt`** from the `general` JSON above, when it is set, used as it is. This is the way to
    rename the logo for a client, without a rebuild.
@@ -90,6 +95,16 @@ the built-in defaults. Branding cannot be verified from the login screen.
       type: "the token sheets",
       description:
         "src/styles/galactik-tokens.css for the light values and its dark twin for the rest. They mirror the design system — rebrand in src/styles/brand.css, by reassigning the primitives or the semantic tokens, rather than editing the mirror."
+    },
+    "The home page": {
+      type: "src/styles/tokens/app-defaults.css, or brand.css",
+      description:
+        "The mascot is an image like the logos: --home-mascot, a url() that an application can swap in its brand layer (its colours and its float animation live in the SVG file, src/assets/images/home-mascot.svg). The greeting reads --home-greeting-size and paints the name with a gradient from --home-greeting-from to --home-greeting-to. The company logo is not drawn on this page."
+    },
+    "The history panel": {
+      type: "src/styles/tokens/app-defaults.css",
+      description:
+        "Fourteen --history-panel-* tokens (background, text, muted text, icon, hover, active, the All / Favorites track, the favorite star, the delete button). Like the sidebar it sits next to, it is dark in both themes, so they are declared once and not restated in the dark block."
     },
     "The sidebar": {
       type: "src/styles/app-defaults.css",

@@ -320,7 +320,7 @@ export const SNAPSHOT = `(() => {
 
   // What the page uses *instead* of a list, so a 9.3 with nothing to judge can say what it saw
   // rather than "aucune liste rendue". Mint's widget panels are permanent role="listbox" custom
-  // elements, invisible to a ul/ol query: the criterion has no object on /home, which is a very
+  // elements, invisible to a ul/ol query: the criterion has no object on the home page, which is a very
   // different statement from "the scene never reached one".
   const listLike = [...document.querySelectorAll('[role=listbox],[role=grid],[role=tree],[role=table]')]
     .slice(0, 20)
@@ -936,7 +936,7 @@ export const ADVANCED_PANEL = `(async () => {
   const bundles = {};
   for (const lang of ['en', 'fr', 'de']) {
     const set = new Set();
-    for (const scope of ['', 'drawers/', 'filters/', 'search-input/', 'labels/']) {
+    for (const scope of ['', 'drawers/', 'filters/', 'search-box/', 'labels/']) {
       try {
         const response = await fetch('assets/i18n/' + scope + lang + '.json');
         if (response.ok) flatten(await response.json(), set);
@@ -1069,7 +1069,7 @@ export const CONTENT_LANGUAGE = `(async () => {
 
   // RGAA 8.6 — the page's own title, as the application declares it in the active bundle. Comparing
   // \`document.title\` to that entry judges relevance without any word list: a title reading
-  // « Startseite » on /home is the *right* title, and a list of French and English words would call
+  // « Startseite » on the home page is the *right* title, and a list of French and English words would call
   // it irrelevant.
   const pageTitles = raw[declared]?.pageTitle ?? null;
 
@@ -1155,8 +1155,8 @@ export const ACTIVE_ELEMENT = `(() => {
  * Counts the overlays a state opened — used to prove Escape and focus-out really close them.
  *
  * `suggestions` is the one that matters for RGAA 10.13, and it is deliberately narrow: the widget
- * lists of /home are permanent `role="listbox"` elements, so a generic listbox count never returns
- * to zero and "Échap ne ferme pas la liste" became a false failure on a page where Échap closes it
+ * lists of the home page used to be permanent `role="listbox"` elements (they are gone, the popup's listbox is the one
+ * that counts now), so a generic listbox count never returned to zero and "Échap ne ferme pas la liste" became a false failure on a page where Échap closes it
  * perfectly. The combobox's own `aria-expanded` is the authoritative signal.
  */
 export const OVERLAY_COUNT = `(() => {
@@ -1164,14 +1164,15 @@ export const OVERLAY_COUNT = `(() => {
     const r = el.getBoundingClientRect();
     return r.width > 0 && r.height > 0 && getComputedStyle(el).visibility !== 'hidden';
   }).length;
-  const combo = document.querySelector('[role=combobox],#autocomplete-anchor input,searchbar input');
+  const combo = document.querySelector('search-box input[type=search],[role=combobox]');
   return {
     listbox: open('[role=listbox]'),
     dialog: open('dialog[open],[role=dialog]'),
     menu: open('[role=menu]'),
     popover: open('[popover]:popover-open'),
-    suggestions: open('#search-suggestions'),
-    suggestionOptions: open('#search-suggestions [role=option]'),
+    // The popup of <search-box>: one listbox inside a tab panel, under the Suggestions / Saved tabs.
+    suggestions: open('[role=tabpanel] [role=listbox]'),
+    suggestionOptions: open('[role=tabpanel] [role=listbox] [role=option]'),
     comboExpanded: combo ? combo.getAttribute('aria-expanded') : null
   };
 })()`;

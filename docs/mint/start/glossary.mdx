@@ -32,9 +32,12 @@ as the rest of the application without being told anything.
 
 ## Pages
 
-**Widget** — one of the four personal-data pages: recent searches, saved searches, bookmarks,
-collections. Each is a route under `/widgets` and a card on the home page, configured through its
-own `*_CONFIG` injection token.
+**Widget** — a former list of personal data (recent searches, saved searches, bookmarks, collections), shown as a
+card on the home page, as a popover of the sidebar and as a page under `/widgets`. None of the three exists any
+more (see [The home page](../user-data/home-and-widgets.mdx)); the word survives in the library's `*_CONFIG` tokens.
+
+**History panel** — the panel the History entry of the sidebar opens beside it: the recent searches, grouped
+by day, with a switch to show only the favorites.
 
 **Assistant page** — the former route at `/assistant`, backed by the deprecated `@sinequa/assistant`.
 No longer shipped; see [Reintegrate the assistant](../integration/reintegrate-assistant/index.mdx).

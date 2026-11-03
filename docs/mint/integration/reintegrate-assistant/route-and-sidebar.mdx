@@ -13,7 +13,7 @@ and a **keyboard shortcut**. Three files: `src/app/routes.ts`, `src/app/shell/si
 `src/core/navigation-shortcuts.ts`. Do the three together: the sidebar entry reads the shortcut, so the
 project does not compile with only the first two.
 
-**1. The route** — in `src/app/routes.ts`, in the `routes` array, between the `home` route and the `chat`
+**1. The route** — in `src/app/routes.ts`, in the `routes` array, between the home route (`path: ""`) and the `chat`
 route (the agent's). No new import is needed: the page is loaded lazily, and `AuthGuard` and
 `queryNameResolver` are already imported in this file.
 
@@ -22,7 +22,9 @@ export const routes: ExtendedRoutes = [
   { path: "login", component: AuthPageComponent },
   { path: "logout", component: AuthPageComponent },
   { path: "auth/:mode", component: AuthPageComponent },
-  { path: "home", component: HomeComponent, canActivate: [AuthGuard()], resolve: { queryName: queryNameResolver }, data: { display: "pageTitle.home" } },
+  // The home page is the root of the application. An unknown URL (the former `#/home` included) ends up here through the
+  // catch-all at the bottom of the table.
+  { path: "", component: HomeComponent, pathMatch: "full", canActivate: [AuthGuard()], resolve: { queryName: queryNameResolver }, data: { display: "pageTitle.home" } },
   // [!code ++:7]
   {
     path: "assistant",
@@ -66,8 +68,8 @@ import { SidebarGroupNavigationComponent } from "./sidebar-group-navigation";
 ```
 
 *c. The template* — the component goes **inside** `<app-sidebar-group-navigation>`, as its first child,
-**before** `<app-sidebar-group-agent />`. `SidebarGroupNavigationComponent` renders its own entries (home,
-search, widgets) and then projects its children with `<ng-content />`, so the entry only appears in the
+**before** `<app-sidebar-group-agent />`. `SidebarGroupNavigationComponent` renders its own entries (New search,
+History, Workspaces) and then projects its children with `<ng-content />`, so the entry only appears in the
 navigation group when it is written between the two tags, not next to them.
 
 ```html

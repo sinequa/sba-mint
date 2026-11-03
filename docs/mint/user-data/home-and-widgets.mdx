@@ -1,50 +1,109 @@
 ---
-title: The home page and its widgets
-description: What the home page actually contains, the three surfaces a widget can appear on, the one flag that puts a facet there, and what an integrator can change without rebuilding.
+title: The home page
+description: What the home page (the root route) actually contains, where the four personal lists went when its widget tabs disappeared, the one flag that puts a facet there, and what an integrator can change without rebuilding.
 icon: House
 ---
 
-The home page is short, and knowing exactly what is on it saves looking for things that are not.
+The home page is the root route of the application (`#/`; the former `#/home` falls back on it). It is short, and knowing exactly what is on it saves looking for things that are not.
 
 ## What is actually on it
 
-In DOM order: a screen-reader-only heading; the logo, whose image **and** alt text both come from CSS
-custom properties; a search landmark with the search field; **conditionally** a filters bar; the widget
-tabs; and the preview sheet.
+In DOM order: a screen-reader-only heading; the mascot and the greeting; a search landmark holding the
+search field; a **filters section**, which always exists; and the preview sheet.
 
-That is all. There is no carousel, no "recent documents", no other widget.
+That is all. There is no carousel, no "recent documents" and **no widget tabs**: the four lists the page
+used to show are gone from it (see [Where the four lists went](#where-the-four-lists-went)).
+
+The page is a grid of three rows: the search field is the middle one, so it sits at the very middle of the page, the
+greeting is at the bottom of the row above it and the filters hang from the top of the row under it. The field stays put
+when its popup opens (the filters become invisible and the popup takes their place), whatever the height of the window;
+a window too short for all three scrolls.
+
+## New search
+
+The "New search" entry of the sidebar (Alt+N) starts over: it goes to the home page and empties the search text, the
+filters and the page, tab and sort that went with them. It does so once the home page is shown, so that the results page does
+not send an empty query while it is still on screen. Already on the home page, it empties the filters that were picked
+from the pills.
+
+<TypeTable
+  type={{
+    "The greeting": {
+      type: "Hi, <first name>.",
+      description:
+        "The first word of the user's full name, painted with a gradient that slides while the page is open (not under reduced motion, and a plain colour in forced-colors mode). Until the name is known, or when there is none, it reads \"Hi.\"."
+    },
+    "The mascot": {
+      type: "a decorative image",
+      description:
+        "Empty alt text, since the greeting beside it says what there is to say. It is a CSS image, not a file the template names: the --home-mascot token."
+    },
+    "The search field": {
+      type: "<search-box size=\"hero\" popup=\"inline\">",
+      description:
+        "The library's search box. Its popup is flat, under the field, with two tabs: Suggestions and Saved. The company logo is no longer drawn on this page."
+    },
+    "The filters section": {
+      type: "pill filters, then Quick Filters",
+      description:
+        "A centred row of pill filters, led by the Quick Filters pill. While the search popup is open the section is made invisible rather than removed: the popup takes its place under the field, and the field does not move."
+    }
+  }}
+/>
+
+The whole block is centred in the height of the page, because `<main>` is a column that fills it. Two page
+zones exist for `F6`: the query and the filters.
 
 <Callout title="The home page issues a search you never asked for">
 
 After first render it runs a first-page query with no text, for one purpose: to populate the
-aggregations store so the facets have something to show. Without it there are no facets on the home
+aggregations store so the facets have something to show. Without it there are no facet pills on the home
 page at all.
 
 </Callout>
 
-## The three surfaces
+## Where the four lists went
 
-The same four features appear in three places, and **which implementation renders them differs**.
+The sidebar no longer has a widgets group, the home page no longer has tabs, and the `/widgets/*` pages have
+been **deleted**, with their routes. Each list kept the places below, and nothing else.
 
 <TypeTable
   type={{
-    "The home page tabs": {
-      type: "the library's widgets",
-      description:
-        "Four, hardcoded: recent searches, saved searches, bookmarks, collections. Order and composition are not configurable without a rebuild. A list panel, capped at five visible rows by a CSS ceiling on the host."
+    "Recent searches": {
+      type: "the History panel",
+      description: "The History entry of the sidebar (Alt+S) opens a panel beside it. See Saved and recent searches."
     },
-    "The sidebar popovers": {
-      type: "the library's widgets",
-      description:
-        "Five — the same four plus alerts, which has no route and no configuration token, so it is reachable ONLY as a popover. And the whole group renders only under /search or /widgets: it is absent from the home page."
+    "Saved searches": {
+      type: "the Saved tab of the search field",
+      description: "Opening the field shows Suggestions and Saved. The star that saves the current search is in the field itself."
     },
-    "The /widgets/* routes": {
-      type: "Mint's own components",
+    "Bookmarks": {
+      type: "suggestions, and the card star",
       description:
-        "Four full pages, with the same class names as the library's. An ARIA grid, a real heading, day grouping for history, drag-and-drop reordering for collections. This is where creating and renaming happen."
+        "They appear as the Bookmarks category of the Suggestions tab. They are created by the star of a result card. There is no screen that lists, opens or deletes them any more."
+    },
+    "Collections": {
+      type: "the card menu, and ?b=<name>",
+      description:
+        "Adding a document to a collection, or creating one, is done from the menu of a result card. A collection is opened by a search link carrying ?b=<name>. There is no screen to rename, reorder or delete one any more."
+    },
+    "Alerts": {
+      type: "nothing",
+      description:
+        "The alerts list had no route: it was a popover of the sidebar's widgets group. It is not reachable from the interface at the moment."
     }
   }}
 />
+
+<Callout type="warn" title="Bookmarks and collections can be created and no longer managed">
+
+The pages that renamed, reordered and deleted them went with the widgets. The data is still in the user
+settings and still works (the star, the card menu, `?b=`), but with the current screens a user cannot remove a
+bookmark or a collection. That is expected for now: bookmarks and collections are to be reworked as part of
+**Workspaces**, whose sidebar entry is disabled ("Coming soon") until its component exists. Favourites are another case: they
+are managed in the History panel, where the star of an entry adds or removes one.
+
+</Callout>
 
 ## Putting a facet on the home page
 
@@ -56,9 +115,10 @@ One flag, per filter, in the `filters` customisation JSON:
 }
 ```
 
-It is an **opt-in per facet**, not a global switch. With no entry carrying it, the home page's filters
-section does not exist — and the page checks that before rendering the section, deliberately, because
-the bar itself would otherwise render as soon as the store held any aggregation at all.
+It is an **opt-in per facet**, not a global switch. The bar of the home page shows only the filters carrying
+it. With none flagged the bar shows no filter pill — but the section still exists, because the Quick Filters
+pill leads it whether or not there is anything to filter on. That is a change: the section used to be left
+out when no facet was flagged.
 
 <Callout type="warn" title="`features.filters.homepage` does nothing">
 
@@ -73,11 +133,10 @@ real control.
 | | Without a rebuild |
 | --- | --- |
 | Which facets appear on the home page | **yes** — `homepage: true` per filter |
-| The logo and its alt text | **yes** — the `general` JSON |
 | Autocomplete suggestion counts per category | **yes** — the `autocomplete` key |
-| Which tabs exist, and their order | no — hardcoded |
-| How many rows a widget shows | no — a token, plus a CSS ceiling |
-| The "See all" links | no — the four configuration tokens |
+| The logo and its alt text | **yes**, in the sidebar; the home page no longer shows it |
+| The mascot, the size and colours of the greeting | no — the `--home-mascot`, `--home-greeting-size`, `--home-greeting-from` and `--home-greeting-to` tokens |
+| Which lists exist, and where | no — hardcoded |
 
 ## Pitfalls
 
@@ -85,25 +144,16 @@ real control.
 
 <Accordion title="The home page has no facets while /search has ten">
 
-No entry in the `filters` JSON carries `homepage: true`. And note the flag above is not it.
+No entry in the `filters` JSON carries `homepage: true`. And note the flag above is not it. The page is not
+broken: the Quick Filters pill is there, alone.
 
 </Accordion>
 
-<Accordion title="A red clear-all-filters button appears on the home page">
+<Accordion title="Filters chosen on /search are still active on the home page, with no way to clear them there">
 
-The filters bar renders its clear button and basket chip whenever the query parameters store holds
-filters or a basket — state that survives navigating back from `/search`. Visible as soon as at least one
-facet is marked for the home page.
-
-</Accordion>
-
-<Accordion title="The widget panels opened from the sidebar have no title">
-
-The list panel's header renders its label only when it considers itself floating, and it decides that by
-injecting two popover components that **Mint does not use at all** — Mint's popovers
-are galactik directives.
-
-So the injection never resolves, the panel is never "floating", and the title is never rendered.
+The filter state survives navigating back from `/search`, so the pills of the home page show it. The bar is
+rendered without its clear-all and clear-basket buttons — the page asks the library to hide them — so the
+way out is to apply a quick filter, which **replaces** the active filters, or to clear them on `/search`.
 
 </Accordion>
 
@@ -117,26 +167,21 @@ Mechanism confirmed; the visible consequence was not run.
 
 </Accordion>
 
-<Accordion title="A widget's See-all link 404s">
-
-The four configuration tokens are what repoint those links under `/widgets/`. Their defaults point at
-top-level routes Mint does not declare, and the footer renders the button **unconditionally** — so
-without the overrides, every widget offers a broken link.
-
-</Accordion>
-
 </Accordions>
 
 ## What's next
 
 <Cards>
   <Card title="Bookmarks and collections" href="./bookmarks-and-collections.mdx">
-    Two of the four tabs, and where they can be managed rather than just listed.
+    Two of the four lists, now without a screen of their own.
+  </Card>
+  <Card title="Saved and recent searches" href="./saved-and-recent-searches.mdx">
+    The History panel, the Saved tab, favorites and the quick filters.
   </Card>
   <Card title="Filters and facets" href="../search/filters-and-facets.mdx">
     The `filters` JSON in full, including the whitelist rule.
   </Card>
   <Card title="Where user data lives" href="./storage.mdx">
-    What all four widgets read from.
+    What all of them read from.
   </Card>
 </Cards>

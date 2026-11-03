@@ -421,7 +421,7 @@ export const appConfig: ApplicationConfig = {
 ```
 
 **3. The preview slot token**, right after the `COMPONENTS_FOR_DOCUMENT_TYPE` provider and before the
-widgets' tokens (`RECENT_SEARCHES_CONFIG`…):
+`PREVIEW_CONFIG` one:
 
 ```ts
     {
@@ -438,7 +438,6 @@ widgets' tokens (`RECENT_SEARCHES_CONFIG`…):
       deps: [AppStore, SelectionStore]
     },
 
-    // those tokens are used to configure the path of the widgets
     // …
 ```
 

@@ -42,7 +42,7 @@ deliberately **no alias for the page layer** — which is why pages reach sidewa
 
 Add `resolve: { queryName: queryNameResolver }` only if the page queries the engine.
 
-**Order matters**: the table ends with a catch-all redirect to `/home`, and anything after it is
+**Order matters**: the table ends with a catch-all redirect to the home page (`/`), and anything after it is
 unreachable.
 
 </Step>
@@ -68,7 +68,7 @@ automatically, for every route whose path does not start with `login`, `logout`,
     "A sidebar entry": {
       type: "hardcoded",
       description:
-        "src/components/sidebar-groups/sidebar-group-navigation.ts, written by hand — and each entry is written twice: a button for the visual, hidden from assistive technology, and a screen-reader-only anchor for the semantics. The button directive has an element selector and cannot be placed on an anchor."
+        "src/app/shell/sidebar/sidebar-group-navigation.ts, written by hand: an anchor with the sidebarItem directive, a routerLink, an icon and a label, plus its tooltip when the sidebar is collapsed. An entry that opens something instead of going somewhere, like History, is a button that reports aria-expanded."
     },
     "A keyboard shortcut": {
       type: "three places",
@@ -89,7 +89,7 @@ one is excluded, which is how technical routes opt out.
 
 <Accordions>
 
-<Accordion title="The new route redirects straight to /home">
+<Accordion title="The new route redirects straight to the home page">
 
 It was added after the catch-all at the end of the table. Move it up.
 
@@ -102,17 +102,10 @@ chromeless. A fifth chromeless route means editing that test.
 
 </Accordion>
 
-<Accordion title="`Alt+5` does nothing although the link announces it">
+<Accordion title="`Alt+K` does nothing although the link announces it">
 
 The shortcut was added to the table but never registered with the shortcuts service. The table's own
 comment names this failure mode, because the three consumers are separate on purpose.
-
-</Accordion>
-
-<Accordion title="The page appears in the site map as a heading you cannot click">
-
-It has children, but none matches the empty path or `**`. The site map treats that shape as a heading —
-intended for `/widgets`, surprising anywhere else.
 
 </Accordion>
 

@@ -6,7 +6,7 @@
 </ng-template>
 
 <!-- <search> is the native landmark (role=search), carried by the page rather than by
-     search-box: that component also serves /home, and putting the landmark inside it
+     search-box: that component also serves the home page, and putting the landmark inside it
      would leave two nested containers here — the landmark in the component, the jump target in the
      page. One element owns the role, the id and the tabindex — wherever this template is outlet'd
      to (inline, or projected into the global fixed mobile header via HeaderExtrasService, see
@@ -192,7 +192,7 @@
 
 <!-- Multi-selection bar, mounted once for both layouts and only on this page: it used to sit in the
      application shell, where — invisible but still tabbable — it opened "Add to collection" on an empty
-     selection from /home (ES-31356). The host carries the F6 zone attributes: it is the one element the
+     selection from the home page (ES-31356). The host carries the F6 zone attributes: it is the one element the
      bar owns that is laid out (the toolbar inside is named by the library), and a zone with no box is
      skipped by the cycle. No aria-label here: the host has no role, where ARIA forbids it. -->
 <MultiSelectionToolbar

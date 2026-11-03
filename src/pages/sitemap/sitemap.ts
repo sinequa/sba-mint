@@ -6,7 +6,6 @@ import { provideTranslocoScope, TranslocoPipe, TranslocoService } from "@jsverse
 import { AppStore, ApplicationService, PrincipalStore } from "@sinequa/atomic-angular";
 import { LinkComponent } from "@sinequa/galactik";
 import { AGENT_INSTANCE_ID_VALUE } from "@pages/agent/agent.constants";
-import { WIDGET_MENUS } from "@pages/widgets";
 import { adminUrl, helpUrl } from "@core/utils/external-links";
 
 /** A node of the plan: a link to a view of the application, which may group the views that hang off it. */
@@ -23,13 +22,10 @@ type SitemapNode = {
  *
  * It mirrors the sidebar, entry for entry, and does not read the router. The first version walked the
  * router's configuration and listed whatever carried a display label; it drifted from the menu it is
- * supposed to double ("Recherche" against "Rechercher", the widgets under a heading of their own, the
- * search categories added at runtime). RGAA 12.3 asks the plan to be relevant, and a plan is relevant to
+ * supposed to double ("Recherche" against "Rechercher", the search categories added at runtime). RGAA 12.3 asks the plan to be relevant, and a plan is relevant to
  * someone who has just used the menu when it says the same things in the same places.
  *
- * So the labels are the sidebar's own translation keys, and the widgets come from `WIDGET_MENUS`, the
- * very list the sidebar renders. The widgets sit under "Search" because the sidebar shows them only
- * there. The agent is listed on the same condition as in the sidebar. The administration (administrators
+ * So the labels are the sidebar's own translation keys. The agent is listed on the same condition as in the sidebar. The administration (administrators
  * only, as in the menu) and the help, which now sit in the user menu rather than in the sidebar's footer,
  * still close the list, and say that they open another window (the Link component announces it and draws
  * the icon). The map does not list itself: the sidebar's own entry for it is how one reaches it. Not listed: the alerts (a
@@ -88,10 +84,9 @@ export class SitemapComponent {
   private readonly activeLang = toSignal(this.transloco.langChanges$, { initialValue: this.transloco.getActiveLang() });
 
   protected readonly tree = computed<SitemapNode[]>(() => {
-    const widgets = WIDGET_MENUS.filter(menu => menu.routerLink).map(menu => ({ labelKey: menu.display, path: menu.routerLink!, children: [] }));
     const nodes: SitemapNode[] = [
-      { labelKey: "home", path: "/home", children: [] },
-      { labelKey: "search", path: "/search", children: widgets }
+      { labelKey: "home", path: "/", children: [] },
+      { labelKey: "search", path: "/search", children: [] }
     ];
     if (this.appStore.isAgentAllowed(AGENT_INSTANCE_ID_VALUE)) nodes.push({ labelKey: "agent", path: "/chat/new", children: [] });
     if (this.principal.isAdministrator() || this.principal.isDelegatedAdmin()) {

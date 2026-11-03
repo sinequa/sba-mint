@@ -31,12 +31,6 @@ Everything else Mint provides matches the token's own factory, so it tells you n
       default: "5",
       description: "Mint allows 10 filter buttons in the bar before the rest collapse into the more menu."
     },
-    "RECENT_SEARCHES_CONFIG, SAVED_SEARCHES_CONFIG, BOOKMARKS_CONFIG, COLLECTIONS_CONFIG": {
-      type: "{ itemsPerPage, showLoadMore, routerLink }",
-      default: "10 items, load-more on, top-level routerLink",
-      description:
-        "Mint sets showLoadMore to false on all four and repoints every routerLink under /widgets/. That last part is load-bearing: the defaults point at routes Mint does not declare."
-    },
     RouteReuseStrategy: {
       type: "Angular",
       default: "destroy on leave",
@@ -124,24 +118,13 @@ component is overwritten unconditionally, so overriding that one entry does noth
 
 </Accordion>
 
-<Accordion title="Two Mint-local tokens look overridable and are not exported">
+<Accordion title="The categories of the search field are overridable, and Mint overrides nothing">
 
-`AUTOCOMPLETE_CATEGORIES_SORT_PREFERENCES` and `AUTOCOMPLETE_CATEGORIES_ICONS` are **real** injection
-tokens, with factories, injected by the autocomplete component. What stops you overriding them is smaller
-and easier to miss: they are not `export`ed.
-
-So the fix is a one-word change in that file rather than a redesign — but until it is made, changing them
-means editing the component.
-
-</Accordion>
-
-<Accordion title="The four widget configs are the only reason the See-all buttons work">
-
-Their `routerLink` defaults point at `/bookmarks`, `/collections`, `/recent-searches` and
-`/saved-searches` — none of which Mint declares. The list-panel footer renders that button
-**unconditionally**, so without these four overrides every widget would offer a link to a 404.
-
-`showLoadMore: false` is genuinely redundant on the collections one, whose default is already `false`.
+The search field's popup groups its suggestions by category. The order and the icons of those categories come
+from two tokens exported by the library, `SEARCH_BOX_CATEGORIES_SORT` and `SEARCH_BOX_CATEGORY_ICONS`. Mint
+provides neither, so the library's defaults apply; provide them in `app.config.ts` to change the order or the
+icons. (Mint used to carry two local tokens for this, `AUTOCOMPLETE_CATEGORIES_*`, which were not exported.
+They went with its own autocomplete component.)
 
 </Accordion>
 
