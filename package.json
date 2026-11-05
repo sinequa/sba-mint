@@ -70,7 +70,7 @@
     "@ngrx/signals": "^22.0.0",
     "@ngrx/store": "^22.0.0",
     "@sinequa/agent": "^4.0.4",
-    "@sinequa/atomic": "^2.13.0",
+    "@sinequa/atomic": "^2.14.0",
     "@sinequa/atomic-angular": "^2.12.0",
     "@sinequa/galactik": "^2.9.0",
     "@sinequa/ui": "^2.0.0-next.25",
