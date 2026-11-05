@@ -10,8 +10,8 @@ icon: MessageSquare
 
 The search field of the home page and of `/search` is the library's `<search-box>`. It projects what an application marks
 `slot="trailing"` into its bar, after the send button, which is where the "Ask AI" button goes. The button is a small
-component of the application's own, and the three places that hold a `<search-box>` — the home page, the header of
-`/search`, and its desktop layout — each hand it the text of the field.
+component of the application's own, and the two places that hold a `<search-box>` — the home page and the header of
+`/search` — each hand it the text of the field.
 
 **1. The button.** A new file, `src/pages/assistant/ask-ai-button.ts` (the kit keeps it as
 `scripts/assistant/templates/src/pages/assistant/ask-ai-button.ts.tpl`):
@@ -135,12 +135,11 @@ then replace the `<search-box>` of the template, naming it so the button can rea
 | Component | Template | Search box |
 | --- | --- | --- |
 | `HomeComponent` | `src/pages/home/home.ts` (inline) | `<search-box size="hero" popup="inline" …>` |
-| `SearchAllComponent` | `src/pages/search/search-all.html` (the `headerSearch` template) | `<search-box class="w-full">` |
-| `SearchDesktopLayoutComponent` | `src/pages/search/search-desktop-layout.html` | `<search-box class="w-full">` |
+| `SearchAllComponent` | `src/pages/search/search-all.html` (the `headerSearch` template) | `<search-box class="w-full" [size]="…">` |
 
 ```html
-<search-box class="w-full" /> <!-- [!code --] -->
-<search-box #box class="w-full"> <!-- [!code ++:3] -->
+<search-box class="w-full" [size]="breakpointService.isMobile() ? 'medium' : 'hero'" /> <!-- [!code --] -->
+<search-box #box class="w-full" [size]="breakpointService.isMobile() ? 'medium' : 'hero'"> <!-- [!code ++:3] -->
   <ask-ai-button slot="trailing" [text]="box.searchInputText()" />
 </search-box>
 ```
@@ -148,8 +147,7 @@ then replace the `<search-box>` of the template, naming it so the button can rea
 On the home page the box keeps its `size="hero" popup="inline"` and its `(expandedChange)` handler, and the button gets the
 `hero` attribute (`<ask-ai-button slot="trailing" hero [text]="box.searchInputText()" />`): it then has the height and the
 round shape of the send button of that bar. Mind the `import` of
-`AskAiButtonComponent` in `search-desktop-layout.ts`: it comes from the same `@pages/assistant` import as
-`SearchOverviewComponent` (step 7).
+`AskAiButtonComponent` in `search-all.ts` and `home.ts`: it comes from `@pages/assistant`.
 
 ## Step 9: "Add to the AI Overview" in the result menu
 
@@ -267,9 +265,22 @@ export class CardMenuComponent {
 The store is the only link with the assistant: `AssistantComponent` reads `assistantIdsToAttach` and attaches
 those documents to the conversation. The new array (`[...ids]`) is what triggers change detection.
 
-**4. `record-card.ts` and `record-card.html`.** Declare the input, and forward it to the menu:
+**4. `record-card.ts` and `record-card.html`.** The compact card of `/search` has no context menu of its own, so the
+menu comes back here: import it, declare the input, and render `<card-menu>` with the flag.
 
 ```ts
+import { cn } from "cn";
+import { CardMenuComponent } from "../card-menu"; // [!code ++]
+
+@Component({
+  imports: [
+    // …
+    EyeIcon,
+    CardMenuComponent, // [!code ++]
+    CheckboxComponent
+  ],
+  // …
+})
 export class RecordCard {
   cn = cn;
   public readonly customMetadata = input<CustomMetadata[] | undefined>([{ title: "labels", fields: ["public_label", "private_label"] }]);
@@ -279,15 +290,27 @@ export class RecordCard {
   // [!code ++:2]
   // by default add to assistant is disabled
   public readonly allowAI = input<boolean>(false);
-
-  destroyRef = inject(DestroyRef);
+  // …
+}
 ```
+
+In the template, the menu goes at the end of the title row — the `<section>` that holds the source icon, the title link,
+the bookmark button and the preview button — **right after the preview `<button>`**:
 
 ```html
-          <!-- card context-menu -->
-          <card-menu [tabIndex]="controlTabIndex()" [(article)]="article" /> <!-- [!code --] -->
-          <card-menu [tabIndex]="controlTabIndex()" [(article)]="article" [allowAI]="allowAI()" /> <!-- [!code ++] -->
+            <button variant="tertiary" size="sm" [iconOnly]="true" … (click)="openPreview($event)">
+              <eye-icon />
+              <span class="sr-only">{{ "openPreview" | transloco }}</span>
+            </button>
+
+            <!-- [!code ++:2] -->
+            <!-- card context-menu -->
+            <card-menu [tabIndex]="controlTabIndex()" [(article)]="article" [allowAI]="allowAI()" />
+          </section>
 ```
+
+The menu also lists "Edit labels" and "Add to collection", as it did on the former card: restoring the assistant
+brings them back too.
 
 **5. `slide-card.html`.** `SlideCard` extends `RecordCard`, so it inherits the `allowAI` input: only the
 template changes, with the same line as above, in the `card context-menu` section:

@@ -175,6 +175,19 @@
     "selectionHint": "Appuyez sur F6 pour accéder aux actions sur la sélection",
     "filtersPanel": "Panneau de filtres"
   },
+  "searchPage": {
+    "resultsOne": "{{count}} résultat",
+    "resultsOther": "{{count}} résultats",
+    "selectedOne": "{{count}} document sélectionné",
+    "selectedOther": "{{count}} documents sélectionnés",
+    "selectFilters": "Choisir des filtres",
+    "noActiveFilters": "Aucun filtre actif",
+    "clearAll": "Tout effacer ({{count}})",
+    "cancel": "Annuler",
+    "select": "Sélectionner",
+    "unselect": "Effacer la sélection",
+    "appliedFilters": "Filtres appliqués"
+  },
   "shortcuts": {
     "title": "Raccourcis clavier",
     "settings": "Ouvrir les paramètres",

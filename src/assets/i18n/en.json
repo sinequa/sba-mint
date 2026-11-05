@@ -175,6 +175,19 @@
     "selectionHint": "Press F6 to reach the actions on the selection",
     "filtersPanel": "Filters panel"
   },
+  "searchPage": {
+    "resultsOne": "{{count}} result",
+    "resultsOther": "{{count}} results",
+    "selectedOne": "{{count}} document selected",
+    "selectedOther": "{{count}} documents selected",
+    "selectFilters": "Select Filters",
+    "noActiveFilters": "No filters currently active",
+    "clearAll": "Clear all ({{count}})",
+    "cancel": "Cancel",
+    "select": "Select",
+    "unselect": "Clear selection",
+    "appliedFilters": "Applied filters"
+  },
   "shortcuts": {
     "title": "Keyboard shortcuts",
     "settings": "Open the settings",

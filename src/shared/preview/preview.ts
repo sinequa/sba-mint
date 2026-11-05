@@ -230,22 +230,21 @@ export class PreviewComponent {
   protected readonly expanded = signal(false);
 
   /**
-   * Square corners and no border when compact. The sheet's `side` variant draws the edge it is
-   * anchored to — `rounded-l-(--radius-lg) border-l` for a right-hand panel — which reads as the
-   * edge the panel slid in from. A full-width panel has no such edge: the radius carved two notches
-   * out of the left of the screen, and the border left a hairline stuck against it.
+   * Classes of the sheet itself.
+   *
+   * A full-width sheet takes galactik's own `full` look: a card inset from every edge of the viewport,
+   * rounded on all four corners — nothing to add here. (It used to be forced square and borderless, back
+   * when `full` meant flush against the viewport.)
    *
    * Expanded, the sheet leaves its edge and becomes a centered box almost as big as the window.
    *
-   * `!` is load-bearing, twice over. tailwind-merge cannot drop the side classes for us: it does not
-   * recognise the `rounded-l-(--var)` form at all, and treats `border-l` as its own group, so both
-   * sets reach the element. And once they both do, the cascade favours the library: at equal
-   * specificity the later rule wins, and Tailwind emits the side rules after `.rounded-none` and
-   * `.border-0` — measured in the built stylesheet. The important flag is what settles it.
+   * `!` is load-bearing for the expanded state: the sheet's `side` variant states one flush edge and a
+   * single pair of rounded corners, tailwind-merge does not recognise the `rounded-l-(--var)` form, and
+   * both sets of classes reach the element. The important flag is what settles the cascade.
    */
   protected readonly sheetClass = computed(() => {
     if (this.expanded()) return "inset-4! h-[calc(100dvh-2rem)]! w-[calc(100vw-2rem)]! max-w-none! rounded-(--radius-lg)! border!";
-    return this.isFull() ? "rounded-none! border-0!" : "w-[75%] max-w-dvw";
+    return this.isFull() ? "" : "w-[75%] max-w-dvw";
   });
 
   /**

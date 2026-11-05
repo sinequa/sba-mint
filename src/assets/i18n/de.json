@@ -156,6 +156,19 @@
     "selectionHint": "Drücken Sie F6, um zu den Aktionen für die Auswahl zu gelangen",
     "filtersPanel": "Filterbereich"
   },
+  "searchPage": {
+    "resultsOne": "{{count}} Ergebnis",
+    "resultsOther": "{{count}} Ergebnisse",
+    "selectedOne": "{{count}} Dokument ausgewählt",
+    "selectedOther": "{{count}} Dokumente ausgewählt",
+    "selectFilters": "Filter auswählen",
+    "noActiveFilters": "Derzeit keine Filter aktiv",
+    "clearAll": "Alle löschen ({{count}})",
+    "cancel": "Abbrechen",
+    "select": "Auswählen",
+    "unselect": "Auswahl aufheben",
+    "appliedFilters": "Angewendete Filter"
+  },
   "shortcuts": {
     "title": "Tastenkombinationen",
     "settings": "Einstellungen öffnen",

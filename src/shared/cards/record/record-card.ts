@@ -1,5 +1,5 @@
 import { GridCell } from "@angular/aria/grid";
-import { computed, effect, inject, input, model, signal, Component, DestroyRef } from "@angular/core";
+import { afterRenderEffect, computed, effect, ElementRef, inject, input, model, signal, Component, DestroyRef } from "@angular/core";
 import { DomSanitizer } from "@angular/platform-browser";
 import { TranslocoPipe } from "@jsverse/transloco";
 import { getState } from "@ngrx/signals";
@@ -19,10 +19,8 @@ import {
   SourceComponent,
   TranslocoDateImpurePipe
 } from "@sinequa/atomic-angular";
-import { ButtonComponent, CalendarDayIcon, EyeIcon, SquareCheckBigIcon, SquareIcon, TagComponent, TooltipDirective, UserIcon } from "@sinequa/galactik";
+import { ButtonComponent, CheckboxComponent, EyeIcon, LinkComponent, TooltipDirective } from "@sinequa/galactik";
 import { cn } from "cn";
-
-import { CardMenuComponent } from "../card-menu";
 
 type Tab = "attachments" | "similars";
 
@@ -52,21 +50,17 @@ export const RECORD_CARD_SELECTOR = "record-card, slide-card";
 @Component({
   selector: "record-card, recordcard, RecordCard",
   imports: [
-    TagComponent,
     BookmarkButtonComponent,
     SourceComponent,
     TranslocoDateImpurePipe,
     TranslocoPipe,
     MissingTermsComponent,
     MetadataComponent,
-    CardMenuComponent,
     ButtonComponent,
+    LinkComponent,
     TooltipDirective,
     EyeIcon,
-    SquareCheckBigIcon,
-    SquareIcon,
-    UserIcon,
-    CalendarDayIcon
+    CheckboxComponent
   ],
   templateUrl: "./record-card.html",
   // Shift+T unfolds the extract of the focused card — and the card no longer listens for the key
@@ -83,7 +77,8 @@ export const RECORD_CARD_SELECTOR = "record-card, slide-card";
   // ignores keys typed into a field, so a capital T in the search box unfolds nothing.
   host: {
     "[attr.aria-keyshortcuts]": "extractShortcut()",
-    "(mintToggleExtract)": "isLineClamped.set(!isLineClamped())"
+    "(mintToggleExtract)": "isLineClamped.set(!isLineClamped())",
+    "(click)": "onHostClick($event)"
   },
   hostDirectives: [
     {
@@ -97,6 +92,12 @@ export class RecordCard {
   public readonly customMetadata = input<CustomMetadata[] | undefined>([{ title: "labels", fields: ["public_label", "private_label"] }]);
   public readonly article = model<Article>({} as Article);
   public readonly strategy = input<SelectionStrategy>();
+  /**
+   * Select mode of the results page: the card shows a checkbox, and a click on it ticks the document
+   * instead of opening the preview (the page also passes the "emit" strategy, so the host directive stays
+   * out of the way).
+   */
+  public readonly selectMode = input(false);
 
   destroyRef = inject(DestroyRef);
   sanitize = inject(DomSanitizer);
@@ -153,6 +154,9 @@ export class RecordCard {
 
   // The document url, when there is one. Drives the title link's href so screen readers
   // announce it as a link and users can open it from the browser context menu.
+  /** Where the document lives, as the prototype writes it: "Source › Folder › Subfolder". */
+  protected locationPath = computed(() => (this.article().treepath?.[0]?.split("/").slice(1, -1) ?? []).join(" › "));
+
   protected documentUrl = computed(() => this.article().url1 || null);
 
   protected showTab = signal(false);
@@ -167,7 +171,21 @@ export class RecordCard {
     return undefined;
   });
 
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
+
   constructor() {
+    // The checkbox's inner input is out of reach of a `tabindex` binding (galactik's Checkbox has no such input), so
+    // it joins the card's shared tab index from here: the focus lands on the card and Tab walks that card's own
+    // controls, instead of every card of the page keeping one more tab stop.
+    afterRenderEffect(() => {
+      const index = this.controlTabIndex();
+      this.selectMode();
+      const input = this.host.nativeElement.querySelector<HTMLInputElement>("input.checkbox-input");
+      if (!input) return;
+      if (index === undefined) input.removeAttribute("tabindex");
+      else input.tabIndex = index;
+    });
+
     effect(() => {
       this.checked.set(!!this.multiSelected());
       this.article().$selected = !!this.multiSelected();
@@ -229,9 +247,24 @@ export class RecordCard {
     this.queryParamStore.updateFilter(filter);
   }
 
+  /** A click on the card while selecting ticks it. Buttons and the checkbox's own label look after themselves. */
+  protected onHostClick(event: Event): void {
+    if (!this.selectMode()) return;
+    if ((event.target as HTMLElement).closest("button, label")) return;
+    this.toggleMultiSelect();
+  }
+
+  /** The checkbox of the select mode was ticked or unticked. */
+  protected onSelectToggle(): void {
+    this.toggleMultiSelect();
+  }
+
   onMultiSelectToggle(event: Event): void {
     event.stopImmediatePropagation();
+    this.toggleMultiSelect();
+  }
 
+  private toggleMultiSelect(): void {
     this.checked.set(!this.checked());
 
     if (this.article()) {
@@ -243,6 +276,11 @@ export class RecordCard {
   }
 
   openExternal(event: Event) {
+    // Selecting: the title is part of the card, a click ticks it (the event goes on to the host) and the link stays shut.
+    if (this.selectMode()) {
+      event.preventDefault();
+      return;
+    }
     if (!this.article().url1) return;
     event.stopPropagation();
     // The link now carries a real href, so let openExternal do the navigation to keep

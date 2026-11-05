@@ -89,30 +89,38 @@
           "after": "import { Component, computed, inject, input, output } from \"@angular/core\";\nimport { TranslocoPipe } from \"@jsverse/transloco\";\nimport { Result } from \"@sinequa/atomic\";\nimport {\n  DidYouMeanComponent,"
         },
         {
-          "before": "  SelectionStore,\n  SortSelectorComponent,\n  SortingChoice,\n  SponsoredResultsComponent,\n  UserSettingsStore\n} from \"@sinequa/atomic-angular\";\nimport { ButtonComponent, SquareCheckBigIcon, SquareIcon, SquareMinusIcon, SwitchComponent } from \"@sinequa/galactik\";\n\n@Component({\n  selector: \"app-search-actions\",\n  imports: [\n    TranslocoPipe,\n    ButtonComponent,\n    SwitchComponent,\n    DidYouMeanComponent,\n    SponsoredResultsComponent,\n    SquareCheckBigIcon,",
-          "after": "  SelectionStore,\n  SortSelectorComponent,\n  SortingChoice,\n  SponsoredResultsComponent\n} from \"@sinequa/atomic-angular\";\nimport { ButtonComponent, SquareCheckBigIcon, SquareIcon, SquareMinusIcon } from \"@sinequa/galactik\";\n\n@Component({\n  selector: \"app-search-actions\",\n  imports: [\n    TranslocoPipe,\n    ButtonComponent,\n    DidYouMeanComponent,\n    SponsoredResultsComponent,\n    SquareCheckBigIcon,"
-        },
-        {
           "before": "    @if (hasRowCount()) {\n      <!-- role=\"group\" and NOT role=\"toolbar\".\n           A toolbar would cut the zone from three tab stops to one, but it needs its roving focus to\n           reach the real focusable of each widget — and for both sort-selector and switch that\n           element lives inside the component, behind a host that is display:contents with no role.\n           Putting ngToolbarWidget on those hosts makes an inert element focusable while the inner\n           control keeps its own tab stop: two stops, one of them useless. Making it work needs focus",
           "after": "    @if (hasRowCount()) {\n      <!-- role=\"group\" and NOT role=\"toolbar\".\n           A toolbar would cut the zone from three tab stops to one, but it needs its roving focus to\n           reach the real focusable of each widget — and for sort-selector that\n           element lives inside the component, behind a host that is display:contents with no role.\n           Putting ngToolbarWidget on those hosts makes an inert element focusable while the inner\n           control keeps its own tab stop: two stops, one of them useless. Making it work needs focus"
         },
         {
-          "before": "        <!-- min-w-0: the host is a flex item of this row, and its inner label already carries\n             hidden min-w-10 truncate sm:inline, so it stops shrinking at 40px instead of at its full width. -->\n        <sort-selector class=\"ms-auto min-w-0\" [result]=\"result()!\" position=\"bottom-start\" (onSort)=\"onSort($event)\" />\n\n        <!-- AI Overview visibility. One-way binding, not [(checked)]: the user settings store owns\n             the state (app-search-overview reads the same collapseAssistant). Nesting the switch in\n             a <label> is the pattern the library documents (docs/form/switch.md) — it has no\n             projected content of its own.\n\n             min-w-0 and NOT shrink-0: with a preview open the results column is capped at 50% of the\n             row, so this bar has to be able to squeeze. shrink-0 pinned the label at its max-content\n             width, and the text was a bare node with no way to truncate or wrap — so it spilled out of\n             the column and painted over the preview panel. Hence the span as well: only an element can\n             carry truncate. The accessible name is unchanged, the text stays whole in the DOM and only\n             its painting is cut. German (KI-Übersicht) is the worst case.\n\n             The switch keeps its incompressible 44px touch target (w-11 h-11 in switchRootVariants);\n             the min-content of the whole row still lands well under the width the column has left. -->\n        @if (allowAI()) {\n          <label class=\"ms-2 flex min-w-0 cursor-pointer items-center gap-2 text-sm\">\n            <switch size=\"xsmall\" [checked]=\"showOverview()\" (checkedChange)=\"onToggleOverview($event)\" />\n            <span class=\"truncate\">{{ \"aiOverview\" | transloco }}</span>\n          </label>\n        }\n      </section>\n    }\n  `",
-          "after": "        <!-- min-w-0: the host is a flex item of this row, and its inner label already carries\n             hidden min-w-10 truncate sm:inline, so it stops shrinking at 40px instead of at its full width. -->\n        <sort-selector class=\"ms-auto min-w-0\" [result]=\"result()!\" position=\"bottom-start\" (onSort)=\"onSort($event)\" />\n      </section>\n    }\n  `"
+          "before": "  SponsoredResultsComponent,\n  UserSettingsStore\n} from \"@sinequa/atomic-angular\";\nimport { ButtonComponent, CheckboxComponent, SwitchComponent } from \"@sinequa/galactik\";",
+          "after": "  SponsoredResultsComponent\n} from \"@sinequa/atomic-angular\";\nimport { ButtonComponent, CheckboxComponent } from \"@sinequa/galactik\";"
         },
         {
-          "before": "  protected readonly queryService = inject(QueryService);\n  protected readonly queryParamsStore = inject(QueryParamsStore);\n  protected readonly selectionStore = inject(SelectionStore);\n  protected readonly userSettingsStore = inject(UserSettingsStore);\n\n  selectAll = output();\n  selectedAll = input.required<\"all\" | \"some\" | \"none\">();\n\n  /** Gates the AI Overview switch — pointless when the assistant is not allowed. */\n  allowAI = input(false, { transform: booleanAttribute });\n\n  result = input.required<Result | undefined>();\n  hasRowCount = computed(() => (this.result()?.rowCount || 0) > 0);\n\n  /**\n   * Mirror of the persisted `collapseAssistant` setting, which app-search-overview also reads.\n   * Tested against `false` rather than negated: the setting is `undefined` until the user has ever\n   * toggled it, and app-search-overview starts collapsed in that case — `!undefined` would show the\n   * switch as on while the overview stays hidden.\n   */\n  protected readonly showOverview = computed(() => getState(this.userSettingsStore).collapseAssistant === false);\n\n  /** Persists the AI Overview visibility; app-search-overview picks the change up from the store. */\n  protected async onToggleOverview(checked: boolean): Promise<void> {\n    await this.userSettingsStore.updateAssistantCollapsed(!checked);\n  }\n\n  onSort(sort: SortingChoice): void {\n    const audit = {\n      type: \"Search_Sort\",",
-          "after": "  protected readonly queryService = inject(QueryService);\n  protected readonly queryParamsStore = inject(QueryParamsStore);\n  protected readonly selectionStore = inject(SelectionStore);\n\n  selectAll = output();\n  selectedAll = input.required<\"all\" | \"some\" | \"none\">();\n\n  result = input.required<Result | undefined>();\n  hasRowCount = computed(() => (this.result()?.rowCount || 0) > 0);\n\n  onSort(sort: SortingChoice): void {\n    const audit = {\n      type: \"Search_Sort\","
+          "before": "    ButtonComponent,\n    SwitchComponent,\n    DidYouMeanComponent,",
+          "after": "    ButtonComponent,\n    DidYouMeanComponent,"
+        },
+        {
+          "before": "          <sort-selector class=\"flex min-w-0 [&_button]:h-6 [&_button]:text-(length:--size-sm)\" [result]=\"result()!\" position=\"bottom-start\" (onSort)=\"onSort($event)\" />\n\n          <!-- AI Overview visibility. One-way binding, not [(checked)]: the user settings store owns\n               the state (app-search-overview reads the same collapseAssistant). Nesting the switch in\n               a <label> is the pattern the library documents (docs/form/switch.md) — it has no\n               projected content of its own. min-w-0, and a span around the text, so that a long label\n               (German: KI-Übersicht) truncates instead of spilling over the preview. -->\n          @if (allowAI()) {\n            <label class=\"ms-2 flex min-w-0 cursor-pointer items-center gap-2 text-sm\">\n              <switch size=\"xsmall\" [checked]=\"showOverview()\" (checkedChange)=\"onToggleOverview($event)\" />\n              <span class=\"truncate\">{{ \"aiOverview\" | transloco }}</span>\n            </label>\n          }",
+          "after": "          <sort-selector class=\"flex min-w-0 [&_button]:h-6 [&_button]:text-(length:--size-sm)\" [result]=\"result()!\" position=\"bottom-start\" (onSort)=\"onSort($event)\" />"
+        },
+        {
+          "before": "  protected readonly selectionStore = inject(SelectionStore);\n  protected readonly userSettingsStore = inject(UserSettingsStore);\n",
+          "after": "  protected readonly selectionStore = inject(SelectionStore);\n"
+        },
+        {
+          "before": "  selectedAll = input.required<\"all\" | \"some\" | \"none\">();\n\n  /** Gates the AI Overview switch — pointless when the assistant is not allowed. */\n  allowAI = input(false, { transform: booleanAttribute });\n",
+          "after": "  selectedAll = input.required<\"all\" | \"some\" | \"none\">();\n"
+        },
+        {
+          "before": "  hasRowCount = computed(() => (this.result()?.rowCount || 0) > 0);\n\n  /**\n   * Mirror of the persisted collapseAssistant setting, which app-search-overview also reads.\n   * Tested against false rather than negated: the setting is undefined until the user has ever\n   * toggled it, and app-search-overview starts collapsed in that case.\n   */\n  protected readonly showOverview = computed(() => getState(this.userSettingsStore).collapseAssistant === false);\n\n  /** Persists the AI Overview visibility; app-search-overview picks the change up from the store. */\n  protected async onToggleOverview(checked: boolean): Promise<void> {\n    await this.userSettingsStore.updateAssistantCollapsed(!checked);\n  }\n",
+          "after": "  hasRowCount = computed(() => (this.result()?.rowCount || 0) > 0);\n"
         }
       ]
     },
     {
       "file": "src/pages/search/search-all.ts",
       "hunks": [
-        {
-          "before": "import { TranslocoPipe, TranslocoService } from \"@jsverse/transloco\";\nimport { getState } from \"@ngrx/signals\";\nimport { getComponentsForDocumentType } from \"@core/registry/document-type-registry\";\nimport { MessageHandler } from \"@sinequa/assistant/chat\";\nimport { Aggregation, Article, bisect, CCApp, debug, isNotInputEvent, Query, QueryParams, Result as R, SpellingCorrectionMode } from \"@sinequa/atomic\";\nimport {\n  AggregationsStore,\n  AppStore,",
-          "after": "import { TranslocoPipe, TranslocoService } from \"@jsverse/transloco\";\nimport { getState } from \"@ngrx/signals\";\nimport { getComponentsForDocumentType } from \"@core/registry/document-type-registry\";\nimport { Aggregation, Article, bisect, debug, isNotInputEvent, Query, QueryParams, Result as R, SpellingCorrectionMode } from \"@sinequa/atomic\";\nimport {\n  AggregationsStore,\n  AppStore,"
-        },
         {
           "before": "  private readonly headerExtras = inject(HeaderExtrasService);\n\n  protected readonly appStore = inject(AppStore);\n  protected readonly appFeatures = this.appStore.general()?.features;\n  protected readonly aggregationsStore = inject(AggregationsStore);\n  protected readonly queryParamsStore = inject(QueryParamsStore);\n  protected readonly principalStore = inject(PrincipalStore);",
           "after": "  private readonly headerExtras = inject(HeaderExtrasService);\n\n  protected readonly appStore = inject(AppStore);\n  protected readonly aggregationsStore = inject(AggregationsStore);\n  protected readonly queryParamsStore = inject(QueryParamsStore);\n  protected readonly principalStore = inject(PrincipalStore);"
@@ -126,28 +134,8 @@
           "after": "   * Whether the current parameters describe a search the server will actually run.\n   *\n   * The single gate of the whole page: when it is false NOTHING below the search field is rendered —\n   * no categories, no filters, no options, no result list — because there is no\n   * search. Landing on `/search` with no query text on an app whose query web service has \"Allow\n   * empty search\" off used to render the entire page around a result that never existed, down to a\n   * \"no results found\" message blaming a search nobody had run."
         },
         {
-          "before": "    return ccQuery?.tabSearch.isActive ?? false;\n  });\n\n  /**\n   * Signal indicating whether streaming is currently active.\n   *\n   * @type {Signal<boolean>}\n   * - `true`: Streaming is active.\n   * - `false`: Streaming is inactive.\n   */\n  isStreaming = signal<boolean>(false);\n\n  /**\n   * Signal to control the visibility of the assistant.\n   *\n   * When set to `true`, the assistant is hidden. When set to `false`, the assistant is visible.\n   */\n  hideAssistant = signal(true);\n\n  /**\n   * Signal to track state of the selected all checkbox.\n   */",
-          "after": "    return ccQuery?.tabSearch.isActive ?? false;\n  });\n\n  /**\n   * Signal to track state of the selected all checkbox.\n   */"
-        },
-        {
           "before": "    return false;\n  });\n\n  /**\n   * Assistant related properties\n   */\n  readonly instanceId = computed(() => {\n    const { usePrefixName = false } = this.appFeatures?.assistant || {};\n    if (usePrefixName) {\n      const { name } = getState(this.appStore) as CCApp;\n      return `${name}-search-results-assistant`;\n    }\n    return `search-results-assistant`;\n  });\n  // allowAI is true if we are not in a basket search and the assistant is allowed for the current instance id\n  // if the current search is a basket search, we don't want to show the assistant even if it's allowed, because the assistant is not designed to handle basket searches and it could lead to a bad user experience\n  // and search with empty text should not show assistant as well, as it would not provide any value and could lead to a bad user experience\n  readonly allowAI = computed(() => !this.b() && this.appStore.isAssistantAllowed(this.instanceId()) && (this.currentKeys()?.text?.length || 0) > 0);\n  readonly enabledUserInput = computed(() => this.appStore.assistants()[this.instanceId()]?.modeSettings?.enabledUserInput === true);\n  // assistantQuery: Query = { name: 'assistant' };\n\n  readonly hasPreview = computed(() => this.selectionStore.id?.() !== undefined);\n\n  /**",
           "after": "    return false;\n  });\n\n  readonly hasPreview = computed(() => this.selectionStore.id?.() !== undefined);\n\n  /**"
-        },
-        {
-          "before": "  protected readonly hasCategoriesZone = computed(() => this.canSearch() && this.isTabSearchActive());\n\n  /**\n   * The AI overview block, asked for its own visibility.\n   *\n   * This component is ours, so its visibility condition exists once, where it belongs, rather than\n   * being mirrored from outside. Only one of the two responsive branches is ever instantiated, so the\n   * query resolves to a single instance.\n   *\n   * `viewChild(SearchOverviewComponent)` cannot reach across the layout components' boundary — a\n   * by-type query never traverses into a child component's own template — so it is resolved through\n   * each layout instead, bridged here. Only one of `mobileLayout`/`desktopLayout` is ever\n   * instantiated at a time, so there is no ambiguity.\n   */\n  private readonly mobileLayout = viewChild(SearchMobileLayoutComponent);\n  private readonly desktopLayout = viewChild(SearchDesktopLayoutComponent);\n  private readonly overview = computed(() => this.mobileLayout()?.overview() ?? this.desktopLayout()?.overview());\n\n  /**\n   * The zones of the page, in DOM order (the last one only exists while something is selected).",
-          "after": "  protected readonly hasCategoriesZone = computed(() => this.canSearch() && this.isTabSearchActive());\n\n  /**\n   * The zones of the page, in DOM order (the last one only exists while something is selected)."
-        },
-        {
-          "before": "    { id: \"search-zone-options\", labelKey: \"searchZones.options\", available: () => this.hasRowCount() },\n    // No `target`: the overview is there to be READ, so the container — named by its own heading — is\n    // the honest destination. Its container lives in the component, like the options zone's.\n    { id: \"search-zone-overview\", labelKey: \"searchZones.overview\", available: () => this.overview()?.visible() ?? false },\n    // `canSearch()`, not `true`: the zone takes in the skeleton, the error and the \"no results\"\n    // message, so it exists for any search that ran — but a search that never ran renders none of\n    // them, and a skip link to an absent region is a dead end.\n    { id: \"search-zone-results\", labelKey: \"searchZones.results\", available: () => this.canSearch(), target: RESULT_ROW_SELECTORS },\n    // The multi-selection bar exists (and is tabbable) only while something is selected, and sits after\n    // the results in the DOM — a keyboard user who has ticked a few rows would otherwise Tab through\n    // every remaining result to reach it. The bar announces this shortcut on the first selection.\n    // `button`: land on the first action, the container itself is not a control.\n    { id: \"search-zone-selection\", labelKey: \"searchZones.selection\", available: () => this.selectionStore.multiSelectCount() > 0, target: [\"button\"] }\n  ]);\n\n  conditionalMessageHandler: Map<string, MessageHandler<{ result: string }>> = new Map();\n\n  onUpdatedCollections(): void {",
-          "after": "    { id: \"search-zone-options\", labelKey: \"searchZones.options\", available: () => this.hasRowCount() },\n    // `canSearch()`, not `true`: the zone takes in the skeleton, the error and the \"no results\"\n    // message, so it exists for any search that ran — but a search that never ran renders none of\n    // them, and a skip link to an absent region is a dead end.\n    { id: \"search-zone-results\", labelKey: \"searchZones.results\", available: () => this.canSearch(), target: RESULT_ROW_SELECTORS },\n    // The multi-selection bar exists (and is tabbable) only while something is selected, and sits after\n    // the results in the DOM — a keyboard user who has ticked a few rows would otherwise Tab through\n    // every remaining result to reach it. The bar announces this shortcut on the first selection.\n    // `button`: land on the first action, the container itself is not a control.\n    { id: \"search-zone-selection\", labelKey: \"searchZones.selection\", available: () => this.selectionStore.multiSelectCount() > 0, target: [\"button\"] }\n  ]);\n\n  onUpdatedCollections(): void {"
-        },
-        {
-          "before": "      hasPreview: this.hasPreview,\n      result: this.result,\n      selectedAll: this.selectedAll,\n      allowAI: this.allowAI,\n      toggleFilters: () => this.toggleFilters(),\n      selectAll: () => this.selectAll()\n    } satisfies Partial<SearchLayoutState>);",
-          "after": "      hasPreview: this.hasPreview,\n      result: this.result,\n      selectedAll: this.selectedAll,\n      toggleFilters: () => this.toggleFilters(),\n      selectAll: () => this.selectAll()\n    } satisfies Partial<SearchLayoutState>);"
-        },
-        {
-          "before": "      this.hideFeedback.set(false);\n    });\n\n    // Project search-box into the global fixed mobile header (<768px) — see\n    // assistant.layout.ts for the same pattern. /search isn't route-reuse-cached, so\n    // destroyRef.onDestroy alone is enough cleanup (no detach-without-destroy case to handle).\n    effect(() => {\n      const template = this.headerSearchTemplate();\n      if (!template) return;",
-          "after": "      this.hideFeedback.set(false);\n    });\n\n    // Project search-box into the global fixed mobile header (<768px).\n    // /search isn't route-reuse-cached, so destroyRef.onDestroy alone is enough cleanup\n    // (no detach-without-destroy case to handle).\n    effect(() => {\n      const template = this.headerSearchTemplate();\n      if (!template) return;"
         },
         {
           "before": "    });\n\n    effect(() => {\n      debug(\"effect - 7. update assistant query from current keys\");\n      const { page, tab, basket, spellingCorrectionMode, text } = this.currentKeys() || {};\n      const q = this.queryParamsStore.getQuery();\n      const query = { ...q, page, tab, basket, spellingCorrectionMode, text } as Query;\n\n      // this.assistantQuery = { ...this.assistantQuery, ...query };\n\n      untracked(() => {\n        // Record only on a genuine new search (params changed), non-empty text.\n        // Prevents re-recording when the query re-fires purely due to a user-override toggle. ES-32053.",
@@ -158,16 +146,36 @@
           "after": "      });\n    });\n\n    // When the component is destroyed, clear the aggregations store\n    // to avoid memory leaks and ensure that the aggregations are reset\n    destroyRef.onDestroy(() => this.aggregationsStore.clear());"
         },
         {
-          "before": "    return getComponentsForDocumentType(docType).articleComponent;\n  }\n\n  handleConditionalDisplayMessage(message: { result: string }) {\n    const { result } = message;\n    if (result.toLocaleLowerCase().includes(\"show overview\")) {\n      this.hideAssistant.set(false);\n    } else {\n      this.hideAssistant.set(true);\n    }\n  }\n\n  onFeedbackClose() {\n    this.hideFeedback.set(true);\n  }",
-          "after": "    return getComponentsForDocumentType(docType).articleComponent;\n  }\n\n  onFeedbackClose() {\n    this.hideFeedback.set(true);\n  }"
+          "before": "import { getState } from \"@ngrx/signals\";\nimport { MessageHandler } from \"@sinequa/assistant/chat\";\nimport { Aggregation, Article, bisect, CCApp, debug, isNotInputEvent, Query, QueryParams, Result as R, SpellingCorrectionMode } from \"@sinequa/atomic\";",
+          "after": "import { getState } from \"@ngrx/signals\";\nimport { Aggregation, Article, bisect, debug, isNotInputEvent, Query, QueryParams, Result as R, SpellingCorrectionMode } from \"@sinequa/atomic\";"
         },
         {
-          "before": "import { SearchLayoutState } from \"./search-layout-state\";\nimport { AskAiButtonComponent } from \"@pages/assistant\";",
-          "after": "import { SearchLayoutState } from \"./search-layout-state\";"
+          "before": "  /**\n   * Signal indicating whether streaming is currently active.\n   *\n   * @type {Signal<boolean>}\n   * - `true`: Streaming is active.\n   * - `false`: Streaming is inactive.\n   */\n  isStreaming = signal<boolean>(false);\n\n  /**\n   * Signal to control the visibility of the assistant.\n   *\n   * When set to `true`, the assistant is hidden. When set to `false`, the assistant is visible.\n   */\n  hideAssistant = signal(true);\n\n  /**\n   * Signal to track state of the selected all checkbox.\n   */\n  selectedAll = signal",
+          "after": "  /**\n   * Signal to track state of the selected all checkbox.\n   */\n  selectedAll = signal"
         },
         {
-          "before": "    SearchFeedbackComponent,\n    SearchBoxComponent,\n    AskAiButtonComponent,\n    ButtonComponent,",
-          "after": "    SearchFeedbackComponent,\n    SearchBoxComponent,\n    ButtonComponent,"
+          "before": "  protected readonly hasCategoriesZone = computed(() => this.canSearch() && this.isTabSearchActive());\n\n  /**\n   * The AI overview block, asked for its own visibility.\n   *\n   * This component is ours, so its visibility condition exists once, where it belongs, rather than\n   * being mirrored from outside. A by-type query never traverses into a child component's own\n   * template, so it is resolved through the page layout, which holds the overview.\n   */\n  private readonly layout = viewChild(SearchPageLayoutComponent);\n  private readonly overview = computed(() => this.layout()?.overview());\n\n  /**\n   * The zones of the page, in DOM order",
+          "after": "  protected readonly hasCategoriesZone = computed(() => this.canSearch() && this.isTabSearchActive());\n\n  /**\n   * The zones of the page, in DOM order"
+        },
+        {
+          "before": "    { id: \"search-zone-options\", labelKey: \"searchZones.options\", available: () => this.hasRowCount() },\n    // No target: the overview is there to be READ, so the container — named by its own heading — is\n    // the honest destination. Its container lives in the component, like the options zone's.\n    { id: \"search-zone-overview\", labelKey: \"searchZones.overview\", available: () => this.overview()?.visible() ?? false },",
+          "after": "    { id: \"search-zone-options\", labelKey: \"searchZones.options\", available: () => this.hasRowCount() },"
+        },
+        {
+          "before": "  ]);\n\n  conditionalMessageHandler: Map<string, MessageHandler<{ result: string }>> = new Map();\n\n  handleConditionalDisplayMessage(message: { result: string }) {\n    const { result } = message;\n    if (result.toLocaleLowerCase().includes(\"show overview\")) {\n      this.hideAssistant.set(false);\n    } else {\n      this.hideAssistant.set(true);\n    }\n  }\n\n  onUpdatedCollections(): void {",
+          "after": "  ]);\n\n  onUpdatedCollections(): void {"
+        },
+        {
+          "before": "      selectedAll: this.selectedAll,\n      allowAI: this.allowAI,\n      selectMode: this.selectMode,",
+          "after": "      selectedAll: this.selectedAll,\n      selectMode: this.selectMode,"
+        },
+        {
+          "before": "import { FiltersMode, SearchLayoutState } from \"./search-layout-state\";\nimport { AskAiButtonComponent } from \"@pages/assistant\";",
+          "after": "import { FiltersMode, SearchLayoutState } from \"./search-layout-state\";"
+        },
+        {
+          "before": "    SearchBoxComponent,\n    AskAiButtonComponent,\n    ButtonComponent,\n    RowFeedComponent,",
+          "after": "    SearchBoxComponent,\n    ButtonComponent,\n    RowFeedComponent,"
         }
       ]
     },
@@ -175,80 +183,41 @@
       "file": "src/pages/search/search-all.html",
       "hunks": [
         {
-          "before": "          (rowActivate)=\"openArticle($event)\"\n          (endApproached)=\"nextPage()\">\n          <ng-template let-article>\n            <ng-container\n              *ngComponentOutlet=\"getArticleType(article?.docformat); inputs: { article, strategy: 'replace', allowAI: allowAI() && enabledUserInput() }\" />\n          </ng-template>\n        </row-feed>\n",
-          "after": "          (rowActivate)=\"openArticle($event)\"\n          (endApproached)=\"nextPage()\">\n          <ng-template let-article>\n            <ng-container *ngComponentOutlet=\"getArticleType(article?.docformat); inputs: { article, strategy: 'replace' }\" />\n          </ng-template>\n        </row-feed>\n"
-        },
-        {
           "before": "  class=\"z-(--z-multiselection)\"\n  [allowAI]=\"true\"\n  [hint]=\"'searchZones.selectionHint' | transloco\"",
           "after": "  class=\"z-(--z-multiselection)\"\n  [hint]=\"'searchZones.selectionHint' | transloco\""
         },
         {
-          "before": "    <search-box #box class=\"w-full\">\n      <ask-ai-button slot=\"trailing\" [text]=\"box.searchInputText()\" />\n    </search-box>",
-          "after": "    <search-box class=\"w-full\" />"
+          "before": "inputs: { article, strategy: selectMode() ? 'emit' : 'replace', selectMode: selectMode(), allowAI: allowAI() && enabledUserInput() }",
+          "after": "inputs: { article, strategy: selectMode() ? 'emit' : 'replace', selectMode: selectMode() }"
+        },
+        {
+          "before": "    <search-box #box class=\"w-full\" [size]=\"breakpointService.isMobile() ? 'medium' : 'hero'\">\n      <ask-ai-button slot=\"trailing\" [text]=\"box.searchInputText()\" />\n    </search-box>",
+          "after": "    <search-box class=\"w-full\" [size]=\"breakpointService.isMobile() ? 'medium' : 'hero'\" />"
         }
       ]
     },
     {
-      "file": "src/pages/search/search-desktop-layout.ts",
+      "file": "src/pages/search/search-page-layout.ts",
       "hunks": [
         {
-          "before": "import { NgTemplateOutlet } from \"@angular/common\";\nimport { Component, input, TemplateRef, viewChild } from \"@angular/core\";\nimport { AskAiButtonComponent, SearchOverviewComponent } from \"@pages/assistant\";\nimport { PreviewComponent } from \"@shared/preview/preview\";\nimport { injectInlinePreviewBreakpoint } from \"@core/composables/inject-inline-preview-breakpoint\";\nimport { TranslocoPipe } from \"@jsverse/transloco\";",
-          "after": "import { NgTemplateOutlet } from \"@angular/common\";\nimport { Component, input, TemplateRef } from \"@angular/core\";\nimport { PreviewComponent } from \"@shared/preview/preview\";\nimport { injectInlinePreviewBreakpoint } from \"@core/composables/inject-inline-preview-breakpoint\";\nimport { TranslocoPipe } from \"@jsverse/transloco\";"
+          "before": "import { PreviewComponent } from \"@shared/preview/preview\";\nimport { SearchOverviewComponent } from \"@pages/assistant\";",
+          "after": "import { PreviewComponent } from \"@shared/preview/preview\";"
         },
         {
-          "before": "  imports: [\n    NgTemplateOutlet,\n    SearchOverviewComponent,\n    PreviewComponent,\n    SearchBoxComponent,\n    AskAiButtonComponent,\n    QuickFiltersComponent,",
-          "after": "  imports: [\n    NgTemplateOutlet,\n    PreviewComponent,\n    SearchBoxComponent,\n    QuickFiltersComponent,"
+          "before": "  imports: [NgTemplateOutlet, SearchOverviewComponent, PreviewComponent, SearchActionsComponent, FiltersPanelComponent, AppliedFiltersComponent, ButtonComponent, TranslocoPipe],",
+          "after": "  imports: [NgTemplateOutlet, PreviewComponent, SearchActionsComponent, FiltersPanelComponent, AppliedFiltersComponent, ButtonComponent, TranslocoPipe],"
         },
         {
-          "before": "  categoriesZoneTemplate = input.required<TemplateRef<unknown>>();\n  filtersDrawerTemplate = input.required<TemplateRef<unknown>>();\n  resultsListTemplate = input.required<TemplateRef<unknown>>();\n\n  readonly overview = viewChild(SearchOverviewComponent);\n}",
-          "after": "  categoriesZoneTemplate = input.required<TemplateRef<unknown>>();\n  filtersDrawerTemplate = input.required<TemplateRef<unknown>>();\n  resultsListTemplate = input.required<TemplateRef<unknown>>();\n}"
-        }
-      ]
-    },
-    {
-      "file": "src/pages/search/search-desktop-layout.html",
-      "hunks": [
-        {
-          "before": "          [class]=\"cn('z-1 flex flex-col gap-1 bg-background')\"\n          [result]=\"state.result()\"\n          [selectedAll]=\"state.selectedAll()\"\n          [allowAI]=\"state.allowAI()\"\n          (selectAll)=\"state.selectAll()\" />\n      }\n",
-          "after": "          [class]=\"cn('z-1 flex flex-col gap-1 bg-background')\"\n          [result]=\"state.result()\"\n          [selectedAll]=\"state.selectedAll()\"\n          (selectAll)=\"state.selectAll()\" />\n      }\n"
+          "before": "          [selectedAll]=\"state.selectedAll()\"\n          [allowAI]=\"state.allowAI()\"\n",
+          "after": "          [selectedAll]=\"state.selectedAll()\"\n"
         },
         {
-          "before": "         infinite-scroll sentinel once `hasNextPage()` is false) has nowhere left to scroll to and\n         its ring stays clipped at the bottom edge. This padding is that room, unconditionally. -->\n      <div class=\"relative scrollbar-thin overflow-y-auto px-1 pb-3\">\n        <!-- always instantiated: the component gates itself on `allowAI` and hides itself when the\n           switch is off, so toggling never tears the chat session down. No `block` class here —\n           its :host owns `display`, which the collapse transition animates as a discrete\n           property. -->\n        <app-search-overview class=\"mt-2 w-full\" />\n        <ng-container *ngTemplateOutlet=\"resultsListTemplate()\" />\n      </div>\n    </div>",
-          "after": "         infinite-scroll sentinel once `hasNextPage()` is false) has nowhere left to scroll to and\n         its ring stays clipped at the bottom edge. This padding is that room, unconditionally. -->\n      <div class=\"relative scrollbar-thin overflow-y-auto px-1 pb-3\">\n        <ng-container *ngTemplateOutlet=\"resultsListTemplate()\" />\n      </div>\n    </div>"
+          "before": "      <div class=\"relative -mx-1 mt-4 min-h-0 flex-1 scrollbar-thin overflow-y-auto px-1 pb-3\">\n        <!-- always instantiated: the component gates itself on allowAI and hides itself when the\n             switch is off, so toggling never tears the chat session down. No block class here —\n             its :host owns display, which the collapse transition animates as a discrete\n             property. -->\n        <app-search-overview class=\"mt-2 w-full\" />\n        <ng-container *ngTemplateOutlet=\"resultsListTemplate()\" />",
+          "after": "      <div class=\"relative -mx-1 mt-4 min-h-0 flex-1 scrollbar-thin overflow-y-auto px-1 pb-3\">\n        <ng-container *ngTemplateOutlet=\"resultsListTemplate()\" />"
         },
         {
-          "before": "        <search-box #box class=\"w-full\">\n          <ask-ai-button slot=\"trailing\" [text]=\"box.searchInputText()\" />\n        </search-box>",
-          "after": "        <search-box class=\"w-full\" />"
-        }
-      ]
-    },
-    {
-      "file": "src/pages/search/search-mobile-layout.ts",
-      "hunks": [
-        {
-          "before": "import { NgTemplateOutlet } from \"@angular/common\";\nimport { Component, inject, input, TemplateRef, viewChild } from \"@angular/core\";\nimport { SearchOverviewComponent } from \"@pages/assistant\";\nimport { PreviewComponent } from \"@shared/preview/preview\";\nimport { TranslocoPipe } from \"@jsverse/transloco\";\nimport { BreakpointObserverService } from \"@sinequa/galactik\";",
-          "after": "import { NgTemplateOutlet } from \"@angular/common\";\nimport { Component, inject, input, TemplateRef } from \"@angular/core\";\nimport { PreviewComponent } from \"@shared/preview/preview\";\nimport { TranslocoPipe } from \"@jsverse/transloco\";\nimport { BreakpointObserverService } from \"@sinequa/galactik\";"
-        },
-        {
-          "before": "\n@Component({\n  selector: \"app-search-mobile-layout\",\n  imports: [NgTemplateOutlet, SearchOverviewComponent, PreviewComponent, SearchActionsComponent, TranslocoPipe],\n  templateUrl: \"./search-mobile-layout.html\"\n})\nexport class SearchMobileLayoutComponent {",
-          "after": "\n@Component({\n  selector: \"app-search-mobile-layout\",\n  imports: [NgTemplateOutlet, PreviewComponent, SearchActionsComponent, TranslocoPipe],\n  templateUrl: \"./search-mobile-layout.html\"\n})\nexport class SearchMobileLayoutComponent {"
-        },
-        {
-          "before": "  headerSearchTemplate = input.required<TemplateRef<unknown>>();\n  categoriesZoneTemplate = input.required<TemplateRef<unknown>>();\n  resultsListTemplate = input.required<TemplateRef<unknown>>();\n\n  readonly overview = viewChild(SearchOverviewComponent);\n}",
-          "after": "  headerSearchTemplate = input.required<TemplateRef<unknown>>();\n  categoriesZoneTemplate = input.required<TemplateRef<unknown>>();\n  resultsListTemplate = input.required<TemplateRef<unknown>>();\n}"
-        }
-      ]
-    },
-    {
-      "file": "src/pages/search/search-mobile-layout.html",
-      "hunks": [
-        {
-          "before": "        [class]=\"cn('z-1 flex flex-col gap-1 bg-background')\"\n        [result]=\"state.result()\"\n        [selectedAll]=\"state.selectedAll()\"\n        [allowAI]=\"state.allowAI()\"\n        (selectAll)=\"state.selectAll()\" />\n    }\n",
-          "after": "        [class]=\"cn('z-1 flex flex-col gap-1 bg-background')\"\n        [result]=\"state.result()\"\n        [selectedAll]=\"state.selectedAll()\"\n        (selectAll)=\"state.selectAll()\" />\n    }\n"
-        },
-        {
-          "before": "         infinite-scroll sentinel once `hasNextPage()` is false) has nowhere left to scroll to and\n         its ring stays clipped at the bottom edge. This padding is that room, unconditionally. -->\n    <div class=\"relative min-h-0 flex-1 scrollbar-thin overflow-y-auto px-1 pb-3\">\n      <!-- always instantiated: the component gates itself on `allowAI` and hides itself when the\n           switch is off, so toggling never tears the chat session down. No `block` class here —\n           its :host owns `display`, which the collapse transition animates as a discrete\n           property. -->\n      <app-search-overview class=\"mt-2 w-full\" />\n      <ng-container *ngTemplateOutlet=\"resultsListTemplate()\" />\n    </div>\n  </div>",
-          "after": "         infinite-scroll sentinel once `hasNextPage()` is false) has nowhere left to scroll to and\n         its ring stays clipped at the bottom edge. This padding is that room, unconditionally. -->\n    <div class=\"relative min-h-0 flex-1 scrollbar-thin overflow-y-auto px-1 pb-3\">\n      <ng-container *ngTemplateOutlet=\"resultsListTemplate()\" />\n    </div>\n  </div>"
+          "before": "  resultsListTemplate = input.required<TemplateRef<unknown>>();\n\n  readonly overview = viewChild(SearchOverviewComponent);\n",
+          "after": "  resultsListTemplate = input.required<TemplateRef<unknown>>();\n"
         }
       ]
     },
@@ -256,8 +225,8 @@
       "file": "src/pages/search/search-layout-state.ts",
       "hunks": [
         {
-          "before": "  hasPreview!: Signal<boolean>;\n  result!: Signal<Result | undefined>;\n  selectedAll!: Signal<\"all\" | \"some\" | \"none\">;\n  allowAI!: Signal<boolean>;\n  toggleFilters!: () => void;\n  selectAll!: () => void;\n}",
-          "after": "  hasPreview!: Signal<boolean>;\n  result!: Signal<Result | undefined>;\n  selectedAll!: Signal<\"all\" | \"some\" | \"none\">;\n  toggleFilters!: () => void;\n  selectAll!: () => void;\n}"
+          "before": "  selectedAll!: Signal<\"all\" | \"some\" | \"none\">;\n  allowAI!: Signal<boolean>;\n",
+          "after": "  selectedAll!: Signal<\"all\" | \"some\" | \"none\">;\n"
         }
       ]
     },
@@ -294,8 +263,16 @@
       "file": "src/shared/cards/record/record-card.ts",
       "hunks": [
         {
-          "before": "  public readonly article = model<Article>({} as Article);\n  public readonly strategy = input<SelectionStrategy>();\n\n  // by default add to assistant is disabled\n  public readonly allowAI = input<boolean>(false);\n\n  destroyRef = inject(DestroyRef);\n  sanitize = inject(DomSanitizer);\n  selectionStore = inject(SelectionStore);",
-          "after": "  public readonly article = model<Article>({} as Article);\n  public readonly strategy = input<SelectionStrategy>();\n\n  destroyRef = inject(DestroyRef);\n  sanitize = inject(DomSanitizer);\n  selectionStore = inject(SelectionStore);"
+          "before": "  public readonly strategy = input<SelectionStrategy>();\n\n  // by default add to assistant is disabled\n  public readonly allowAI = input<boolean>(false);\n",
+          "after": "  public readonly strategy = input<SelectionStrategy>();\n"
+        },
+        {
+          "before": "import { cn } from \"cn\";\nimport { CardMenuComponent } from \"../card-menu\";\n",
+          "after": "import { cn } from \"cn\";\n"
+        },
+        {
+          "before": "    EyeIcon,\n    CardMenuComponent,\n    CheckboxComponent\n  ],",
+          "after": "    EyeIcon,\n    CheckboxComponent\n  ],"
         }
       ]
     },
@@ -303,8 +280,8 @@
       "file": "src/shared/cards/record/record-card.html",
       "hunks": [
         {
-          "before": "          </button>\n\n          <!-- card context-menu -->\n          <card-menu [tabIndex]=\"controlTabIndex()\" [(article)]=\"article\" [allowAI]=\"allowAI()\" />\n        </section>\n\n        <section class=\"flex items-center gap-(--spacing-2xs) text-(length:--size-sm)\">",
-          "after": "          </button>\n\n          <!-- card context-menu -->\n          <card-menu [tabIndex]=\"controlTabIndex()\" [(article)]=\"article\" />\n        </section>\n\n        <section class=\"flex items-center gap-(--spacing-2xs) text-(length:--size-sm)\">"
+          "before": "              <span class=\"sr-only\">{{ \"openPreview\" | transloco }}</span>\n            </button>\n\n            <!-- card context-menu -->\n            <card-menu [tabIndex]=\"controlTabIndex()\" [(article)]=\"article\" [allowAI]=\"allowAI()\" />\n          </section>",
+          "after": "              <span class=\"sr-only\">{{ \"openPreview\" | transloco }}</span>\n            </button>\n          </section>"
         }
       ]
     },
@@ -452,8 +429,8 @@
           "after": "    \"copyPreviewLink\": \"Copy preview link\",\n    \"linkCopiedToClipboard\": \"Link copied to clipboard\"\n  },\n  \"userMenu\": {\n    \"tryNewLayout\": \"Try the new UI\"\n  },"
         },
         {
-          "before": "    \"filters\": \"Filters\",\n    \"options\": \"Result options\",\n    \"results\": \"Results\",\n    \"overview\": \"AI overview\",\n    \"selection\": \"Selection actions\",\n    \"selectionHint\": \"Press F6 to reach the actions on the selection\",\n    \"filtersPanel\": \"Filters panel\"\n  },\n  \"shortcuts\": {",
-          "after": "    \"filters\": \"Filters\",\n    \"options\": \"Result options\",\n    \"results\": \"Results\",\n    \"selection\": \"Selection actions\",\n    \"selectionHint\": \"Press F6 to reach the actions on the selection\",\n    \"filtersPanel\": \"Filters panel\"\n  },\n  \"shortcuts\": {"
+          "before": "    \"results\": \"Results\",\n    \"overview\": \"AI overview\",\n    \"selection\": \"Selection actions\",",
+          "after": "    \"results\": \"Results\",\n    \"selection\": \"Selection actions\","
         }
       ]
     },
@@ -477,8 +454,8 @@
           "after": "    \"copyPreviewLink\": \"Copier le lien de la prévisualisation\",\n    \"linkCopiedToClipboard\": \"Lien copié dans le presse-papiers\"\n  },\n  \"userMenu\": {\n    \"tryNewLayout\": \"Essayer la nouvelle UI\"\n  },"
         },
         {
-          "before": "    \"filters\": \"Filtres\",\n    \"options\": \"Options des résultats\",\n    \"results\": \"Résultats\",\n    \"overview\": \"Résumé IA\",\n    \"selection\": \"Actions sur la sélection\",\n    \"selectionHint\": \"Appuyez sur F6 pour accéder aux actions sur la sélection\",\n    \"filtersPanel\": \"Panneau de filtres\"\n  },\n  \"shortcuts\": {",
-          "after": "    \"filters\": \"Filtres\",\n    \"options\": \"Options des résultats\",\n    \"results\": \"Résultats\",\n    \"selection\": \"Actions sur la sélection\",\n    \"selectionHint\": \"Appuyez sur F6 pour accéder aux actions sur la sélection\",\n    \"filtersPanel\": \"Panneau de filtres\"\n  },\n  \"shortcuts\": {"
+          "before": "    \"results\": \"Résultats\",\n    \"overview\": \"Résumé IA\",\n    \"selection\": \"Actions sur la sélection\",",
+          "after": "    \"results\": \"Résultats\",\n    \"selection\": \"Actions sur la sélection\","
         }
       ]
     },
@@ -498,8 +475,8 @@
           "after": "    \"copyPreviewLink\": \"Vorschau-Link kopieren\",\n    \"linkCopiedToClipboard\": \"Link in die Zwischenablage kopiert\"\n  },\n  \"userMenu\": {\n    \"tryNewLayout\": \"Die neue UI ausprobieren\"\n  },"
         },
         {
-          "before": "    \"filters\": \"Filter\",\n    \"options\": \"Ergebnisoptionen\",\n    \"results\": \"Ergebnisse\",\n    \"overview\": \"KI-Zusammenfassung\",\n    \"selection\": \"Aktionen für die Auswahl\",\n    \"selectionHint\": \"Drücken Sie F6, um zu den Aktionen für die Auswahl zu gelangen\",\n    \"filtersPanel\": \"Filterbereich\"\n  },\n  \"shortcuts\": {",
-          "after": "    \"filters\": \"Filter\",\n    \"options\": \"Ergebnisoptionen\",\n    \"results\": \"Ergebnisse\",\n    \"selection\": \"Aktionen für die Auswahl\",\n    \"selectionHint\": \"Drücken Sie F6, um zu den Aktionen für die Auswahl zu gelangen\",\n    \"filtersPanel\": \"Filterbereich\"\n  },\n  \"shortcuts\": {"
+          "before": "    \"results\": \"Ergebnisse\",\n    \"overview\": \"KI-Zusammenfassung\",\n    \"selection\": \"Aktionen für die Auswahl\",",
+          "after": "    \"results\": \"Ergebnisse\",\n    \"selection\": \"Aktionen für die Auswahl\","
         }
       ]
     },
