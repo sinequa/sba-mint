@@ -71,6 +71,7 @@ Thumbs.db
 /src/assets/i18n/*
 !/src/assets/i18n/*.json
 !/src/assets/i18n/article/
+!/src/assets/i18n/overrides/
 !/src/assets/i18n/preview/
 !/src/assets/i18n/user-menu/
 

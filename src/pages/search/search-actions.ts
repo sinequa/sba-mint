@@ -3,26 +3,28 @@ import { TranslocoPipe } from "@jsverse/transloco";
 import { Result } from "@sinequa/atomic";
 import {
   DidYouMeanComponent,
+  LocalizedNumberPipe,
   QueryParamsStore,
   QueryService,
   SelectionStore,
+  SearchFeedbackComponent,
   SortSelectorComponent,
   SortingChoice,
   SponsoredResultsComponent
 } from "@sinequa/atomic-angular";
-import { ButtonComponent, SquareCheckBigIcon, SquareIcon, SquareMinusIcon } from "@sinequa/galactik";
+import { ButtonComponent, CheckboxComponent } from "@sinequa/galactik";
 
 @Component({
   selector: "app-search-actions",
   imports: [
     TranslocoPipe,
+    LocalizedNumberPipe,
     ButtonComponent,
     DidYouMeanComponent,
     SponsoredResultsComponent,
-    SquareCheckBigIcon,
-    SquareMinusIcon,
-    SquareIcon,
-    SortSelectorComponent
+    SortSelectorComponent,
+    SearchFeedbackComponent,
+    CheckboxComponent
   ],
   template: `
     <!-- did you mean and sponsored links -->
@@ -31,7 +33,7 @@ import { ButtonComponent, SquareCheckBigIcon, SquareIcon, SquareMinusIcon } from
       <sponsored-results />
     </div>
 
-    <!-- sort selector and export button -->
+    <!-- results count, feedback, sort and selection -->
     @if (hasRowCount()) {
       <!-- role="group" and NOT role="toolbar".
            A toolbar would cut the zone from three tab stops to one, but it needs its roving focus to
@@ -51,36 +53,38 @@ import { ButtonComponent, SquareCheckBigIcon, SquareIcon, SquareMinusIcon } from
         role="group"
         tabindex="-1"
         [attr.aria-label]="'searchZones.options' | transloco"
-        class="flex items-center gap-1">
-          <!-- role="checkbox" with a tri-state aria-checked, and a STABLE name: the label used to be
-               the state ("Select all" / "Unselect all"), which would then say the same thing twice
-               once aria-checked carries it. The icon keeps showing the state on screen.
+        class="flex items-center gap-1 border-t border-(--stroke-neutral-white) px-3 pt-3">
+        <!-- Select mode, as in the prototype: a tri-state checkbox (galactik's, mixed while only some are ticked) that
+             ticks every document, and the count of what is ticked in place of the count of results. -->
+        @if (selectMode()) {
+          <Checkbox
+            [checked]="selectedAll() === 'all'"
+            [indeterminate]="selectedAll() === 'some'"
+            [aria-label]="'searches.selection.selectAll' | transloco"
+            (checkedChange)="selectAll.emit()" />
+        }
+        <p class="min-w-0 truncate text-(length:--size-sm) font-semibold text-(--font-primary-muted)" [attr.role]="selectMode() ? 'status' : null">
+          @if (selectMode()) {
+            {{ (selectedCount() === 1 ? "searchPage.selectedOne" : "searchPage.selectedOther") | transloco: { count: selectedCount() | localizedNumber } }}
+          } @else {
+            {{ (result()?.rowCount === 1 ? "searchPage.resultsOne" : "searchPage.resultsOther") | transloco: { count: (result()?.rowCount ?? 0) | localizedNumber } }}
+          }
+        </p>
 
-               min-w-0 is what lets the span below actually truncate: buttonVariants sets
-               whitespace-nowrap, so the button min-width: auto resolved to the whole label and the
-               truncate was inert. -->
-          <button
-            class="min-w-0"
-            role="checkbox"
-            [attr.aria-checked]="selectedAll() === 'all' ? 'true' : selectedAll() === 'some' ? 'mixed' : 'false'"
-            variant="tertiary"
-            (click)="selectAll.emit()">
-            @switch (selectedAll()) {
-              @case ("all") {
-                <SquareCheckBig />
-              }
-              @case ("some") {
-                <SquareMinusIcon />
-              }
-              @default {
-                <SquareIcon />
-              }
-            }
-            <span class="truncate">{{ "searches.selection.selectAll" | transloco }}</span>
+        <div class="ms-auto flex min-w-0 items-center gap-1">
+          <!-- Inline in the row: no close cross, the button is the page's and not a dismissible suggestion. -->
+          <feedback variant="secondary" size="sm" [dismissible]="false" [inert]="selectMode()" [class.opacity-50]="selectMode()" class="flex" [pages]="pages()" />
+
+          <!-- min-w-0 is what lets the sort label actually truncate: its host is a flex item whose inner label
+               already carries hidden min-w-10 truncate sm:inline, so it stops shrinking at 40px instead of
+               at its full width. -->
+          <sort-selector class="flex min-w-0 [&_button]:h-6 [&_button]:text-(length:--size-sm)" [result]="result()!" position="bottom-start" (onSort)="onSort($event)" />
+
+          <!-- "Select" starts the select mode, "Cancel" leaves it and empties the selection — the prototype's button. -->
+          <button class="min-w-0" variant="tertiary" size="sm" (click)="toggleSelectMode.emit()">
+            <span class="truncate">{{ (selectMode() ? "searchPage.cancel" : "searchPage.select") | transloco }}</span>
           </button>
-        <!-- min-w-0: the host is a flex item of this row, and its inner label already carries
-             hidden min-w-10 truncate sm:inline, so it stops shrinking at 40px instead of at its full width. -->
-        <sort-selector class="ms-auto min-w-0" [result]="result()!" position="bottom-start" (onSort)="onSort($event)" />
+        </div>
       </section>
     }
   `
@@ -91,9 +95,13 @@ export class SearchActionsComponent {
   protected readonly selectionStore = inject(SelectionStore);
 
   selectAll = output();
+  toggleSelectMode = output();
+  selectMode = input(false);
+  selectedCount = input(0);
   selectedAll = input.required<"all" | "some" | "none">();
 
   result = input.required<Result | undefined>();
+  pages = input<Result[] | undefined>();
   hasRowCount = computed(() => (this.result()?.rowCount || 0) > 0);
 
   onSort(sort: SortingChoice): void {

@@ -5,7 +5,10 @@ import { forkJoin, of } from "rxjs";
 import { catchError, map } from "rxjs/operators";
 import { deepmerge } from "../utils/deepmerge";
 
-const OVERRIDDEN_SCOPES: string[] = []; // Scopes for which you want to apply overrides
+// Scopes for which you want to apply overrides
+// - feedback: the results page names its feedback button "Feedback", as the lexiQ prototype does; the library
+//   calls it "Evaluate your search".
+const OVERRIDDEN_SCOPES: string[] = ["feedback"];
 
 @Injectable({ providedIn: "root" })
 export class TranslocoHttpLoaderOverrides implements TranslocoLoader {

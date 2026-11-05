@@ -20,6 +20,10 @@ node scripts/assistant/generate-patches.mjs <commit-where-the-assistant-was-wire
 npm run assistant:check
 ```
 
+A hunk can match and still be wrong: its `before` text may name a component that no longer exists (a removed layout, an
+import that moved), and `assistant:status` will not notice. So also build the enabled state, in a disposable worktree
+(`git worktree add --detach <dir> HEAD`, then `npm ci`, `npm run assistant:enable`, `npm run build`).
+
 To verify the round trip, run enable then disable on a clean tree: `git status` must be unchanged.
 
 ```bash

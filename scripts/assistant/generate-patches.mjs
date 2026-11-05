@@ -17,7 +17,7 @@
  *
  * ⚠️ Not enough any more on its own. Since the search field became the library's `<search-box>`, `search.ts` and
  * `search.html` no longer exist, and the "Ask AI" button is not a diff against an old commit but the
- * `ask-ai-button.ts` template plus hunks in `home.ts`, `search-all.{ts,html}` and `search-desktop-layout.{ts,html}`.
+ * `ask-ai-button.ts` template plus hunks in `home.ts`, `search-all.{ts,html}`, `search-page-layout.ts` and `record-card.{ts,html}`.
  * Those hunks were written by hand: regenerating from an old ref would drop them. After a run, put them back
  * (see git history of this file) or edit `patches.json` directly.
  */

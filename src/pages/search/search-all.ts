@@ -1,18 +1,33 @@
 import { NgComponentOutlet } from "@angular/common";
-import { Component, computed, DestroyRef, effect, Injector, inject, input, signal, TemplateRef, Type, untracked, viewChild } from "@angular/core";
+import {
+  afterNextRender,
+  Component,
+  computed,
+  DestroyRef,
+  effect,
+  ElementRef,
+  Injector,
+  inject,
+  input,
+  signal,
+  TemplateRef,
+  untracked,
+  viewChild
+} from "@angular/core";
 import { CardSkeleton } from "@shared/cards/record/skeleton";
 import { canRunQuery, fetchServerPage, notifyEmptySearchNotAllowed } from "@core/bootstrap/fetch-server-page";
 import { TranslocoPipe, TranslocoService } from "@jsverse/transloco";
 import { getState } from "@ngrx/signals";
-import { getComponentsForDocumentType } from "@core/registry/document-type-registry";
 import { Aggregation, Article, bisect, debug, isNotInputEvent, Query, QueryParams, Result as R, SpellingCorrectionMode } from "@sinequa/atomic";
 import {
   AggregationsStore,
   AppStore,
-  AsideFiltersComponent,
+  filterLeaves,
+  filterValues,
   focusWhenReady,
   InfinityScrollDirective,
   KeyboardShortcutsService,
+  LocalizedNumberPipe,
   NavbarTabsComponent,
   MultiSelectionToolbarComponent,
   NoResultComponent,
@@ -20,24 +35,21 @@ import {
   QueryParamsStore,
   QueryService,
   SearchBoxComponent,
-  SearchFeedbackComponent,
   SelectionService,
   SelectionStore,
   UserSettingsStore
 } from "@sinequa/atomic-angular";
-import { BreakpointObserverService, ButtonComponent, FrownIcon, RowFeedComponent, TooltipDirective, XMarkIcon } from "@sinequa/galactik";
+import { BreakpointObserverService, ButtonComponent, FrownIcon, RowFeedComponent } from "@sinequa/galactik";
 import { injectInfiniteQuery, QueryClient } from "@tanstack/angular-query-experimental";
 import { HeaderExtrasService } from "@core/services/header-extras.service";
-import { EXTRACT_SHORTCUT_LABEL_KEY, RECORD_CARD_SELECTOR, TOGGLE_EXTRACT_EVENT } from "@shared/cards/record/record-card";
-import { injectLargeScreenBreakpoint } from "@core/composables/inject-large-screen-breakpoint";
+import { EXTRACT_SHORTCUT_LABEL_KEY, RECORD_CARD_SELECTOR, RecordCard, TOGGLE_EXTRACT_EVENT } from "@shared/cards/record/record-card";
 import { injectPageZones } from "@core/composables/page-zones";
-import { injectTabletBreakpoint } from "@core/composables/inject-tablet-breakpoint";
 import { injectUrlQueryParamsSync } from "@core/composables/url-query-params-sync";
 import { cn } from "cn";
 import { PageZoneSkipLinksComponent } from "@shared/page-zone-skip-links";
-import { SearchDesktopLayoutComponent } from "./search-desktop-layout";
-import { SearchMobileLayoutComponent } from "./search-mobile-layout";
-import { SearchLayoutState } from "./search-layout-state";
+import { SearchPageLayoutComponent } from "./search-page-layout";
+import { FiltersMode, SearchLayoutState } from "./search-layout-state";
+import { COLUMN_GAP, FILTERS_WIDTH, LIST_MAX_WIDTH, LIST_MIN_WIDTH, PREVIEW_MIN_WIDTH } from "./search-layout-metrics";
 
 export type Result = R & { nextPage?: number; previousPage?: number };
 
@@ -82,28 +94,25 @@ const RESULT_ROW_SELECTORS = ["[role='gridcell'][tabindex='0']", "[role='gridcel
     NgComponentOutlet,
     InfinityScrollDirective,
     NoResultComponent,
-    SearchFeedbackComponent,
-    AsideFiltersComponent,
     NavbarTabsComponent,
     CardSkeleton,
-    SearchFeedbackComponent,
     SearchBoxComponent,
     ButtonComponent,
     RowFeedComponent,
     PageZoneSkipLinksComponent,
-    TooltipDirective,
-    XMarkIcon,
     FrownIcon,
     TranslocoPipe,
+    LocalizedNumberPipe,
     MultiSelectionToolbarComponent,
-    SearchMobileLayoutComponent,
-    SearchDesktopLayoutComponent
+    SearchPageLayoutComponent
   ],
   templateUrl: "./search-all.html",
   providers: [SearchLayoutState],
   styles: [
     `
       :host {
+        /* a custom element is inline by default: the width this page measures is that of a box */
+        display: block;
         /* to avoid z-index collisions */
         isolation: isolate;
         /* 3rem = 1rem (top + bottom md:m-(--spacing-2xs) margin on the sidebar-inset ancestor, app.html) + 2rem of other vertical chrome; 1rem made the page scroll when the preview is open */
@@ -113,11 +122,6 @@ const RESULT_ROW_SELECTORS = ["[role='gridcell'][tabindex='0']", "[role='gridcel
         margin-top: 1rem;
       }
 
-      feedback {
-        transition:
-          bottom 300ms ease-in-out,
-          transform 300ms ease-in-out;
-      }
     `
   ],
   host: {
@@ -162,8 +166,6 @@ export class SearchAllComponent {
   protected readonly p = input<number>(); // page number
 
   // all signals used in the component
-  // breakpoint mobile set in the service is 768, but we want to use the sheet previewer for tablets as well
-  isMobile = injectTabletBreakpoint().isTabletOrMobile;
 
   // Projected into the global fixed mobile header (<768px) via HeaderExtrasService — experimental,
   // rendered inline instead on the ipad range (768-1023px), where that header is itself hidden.
@@ -190,9 +192,6 @@ export class SearchAllComponent {
   // Keys of the last search recorded as a recent search, so we only record on a
   // genuine new search — not when the query re-fires (e.g. user override toggle). ES-32053.
   private lastRecordedKeys: string | undefined;
-
-  // Whether the feedback button is to hide
-  hideFeedback = signal(false);
 
   // all rows from all pages to display in the UI, computed from the query result
   allRows = computed(() => this.query.data()?.pages?.flatMap(page => page.records) ?? []);
@@ -274,6 +273,16 @@ export class SearchAllComponent {
   });
 
   /**
+   * Select mode, as in the prototype: the "Select" button turns the page into a picking surface — a
+   * checkbox on every card, a click on a card ticks it instead of opening the preview, and the filters
+   * are locked until "Cancel". Leaving it clears the selection.
+   */
+  readonly selectMode = signal(false);
+
+  /** Number of documents ticked, across every page loaded. */
+  protected readonly selectedCount = computed(() => this.selectionStore.multiSelectCount());
+
+  /**
    * Signal to track state of the selected all checkbox.
    */
   selectedAll = signal<"all" | "some" | "none">("none");
@@ -294,37 +303,76 @@ export class SearchAllComponent {
   readonly hasPreview = computed(() => this.selectionStore.id?.() !== undefined);
 
   /**
-   * Left filters drawer (mirrors the agent page saved-chats drawer): a floating, non-modal panel
-   * that slides in from the left. Collapsed by default; auto-closes when the pointer leaves it.
+   * Width of the page itself, not of the window: the application sidebar and its margins are already
+   * taken off, and they change (collapsed or not) without the window moving. That is the room the
+   * columns actually share, which is why the thresholds below read it.
    */
-  readonly filtersCollapsed = signal(true);
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
+  private readonly pageWidth = signal(0);
+
+  /** Below 768px: the phone layout (compact preview sheet, search box in the global header). */
+  protected readonly isPhone = this.breakpointService.isMobile;
 
   /**
-   * Whether any authorized filter is configured to appear in the left drawer
-   * (`position: 'left' | 'both'`). Gates both the toggle button and the drawer.
+   * Whether any authorized filter is configured to appear in the filters panel
+   * (`position: 'left' | 'both'`). Gates both the toggle button and the panel.
    */
   protected readonly hasAsideFilters = computed(() => {
     const asideFilters = this.appStore.filters().filter(f => f.position === "left" || f.position === "both");
     return this.appStore.getAuthorized(asideFilters).length > 0;
   });
 
-  // Screens wide enough for the left filters drawer to become a persistent in-flow column instead
-  // of a floating overlay (see inject-large-screen-breakpoint.ts for the threshold rationale).
-  protected readonly isLargeScreen = injectLargeScreenBreakpoint().isLargeScreen;
-  protected readonly filtersPersistent = computed(() => this.isLargeScreen() && this.hasAsideFilters());
+  /**
+   * The filters panel is wanted open. What that looks like — a column or a sheet — is derived from
+   * the width (see `filtersMode`); this is only the user's intent.
+   */
+  readonly filtersOpen = signal(false);
+
+  /**
+   * Whether the preview takes a column next to the results. Narrower than that, it opens in a sheet
+   * that covers the page, which is also what a phone gets.
+   */
+  protected readonly previewDocked = computed(
+    () => this.hasPreview() && !this.isPhone() && this.pageWidth() >= this.minWidthFor({ preview: true, filters: false })
+  );
+
+  /**
+   * Whether the filters panel can sit as a column, next to the results and — when it is open — the
+   * preview. Opening the preview takes the room the panel needs, so the panel closes.
+   */
+  protected readonly filtersDockable = computed(
+    () => !this.isPhone() && this.pageWidth() >= this.minWidthFor({ preview: this.previewDocked(), filters: true })
+  );
+
+  /**
+   * Whether the docked filters panel can sit in the empty margin left of the results instead of pushing
+   * them aside, as the prototype does on a wide screen.
+   *
+   * The results column is centered and stops at `LIST_MAX_WIDTH`, so on a wide page there is room on each
+   * side of it. If the left one holds the panel — its width and a gap to the results — the panel floats
+   * there and nothing moves. With a preview open the results are not centered any more (the preview takes
+   * the rest of the row), so there is no spare margin and the panel is a real column again.
+   */
+  protected readonly filtersFloating = computed(
+    () => this.filtersDockable() && !this.previewDocked() && (this.pageWidth() - LIST_MAX_WIDTH) / 2 >= FILTERS_WIDTH + COLUMN_GAP
+  );
+
+  protected readonly filtersMode = computed<FiltersMode>(() => {
+    if (!this.filtersOpen()) return "closed";
+    return this.filtersDockable() ? "docked" : "overlay";
+  });
+
+  /** Number of filters currently applied, for the "Clear all" button and the summary line. */
+  protected readonly appliedFiltersCount = computed(() => this.queryParamsStore.filters().flatMap(filterLeaves).flatMap(filterValues).length);
 
   /**
    * Whether the filters zone renders anything at all — gates both the zone and its skip link.
    *
-   * Above 1024px the zone always holds something: the bar leads with the quick filters pill, which is there
-   * whether or not the search returned aggregations. Below it the mobile branch renders no bar, and its zone holds
-   * the drawer toggle alone, so only the drawer counts there.
-   *
    * `canSearch()` comes first because the other test is configuration-driven: `hasAsideFilters()` is
    * true as soon as one filter is declared `position: left`, whether or not a search ever ran, and it
-   * would leave the drawer toggle alone on an otherwise empty page.
+   * would leave the toggle alone on an otherwise empty page.
    */
-  protected readonly hasFiltersZone = computed(() => this.canSearch() && (this.hasAsideFilters() || !this.isMobile()));
+  protected readonly hasFiltersZone = computed(() => this.canSearch() && this.hasAsideFilters());
 
   /**
    * Whether the result-categories zone renders anything — gates the zone, its skip link and the tab
@@ -410,18 +458,49 @@ export class SearchAllComponent {
   constructor(destroyRef: DestroyRef) {
     this.registerExtractShortcut();
 
+    // Track the page's own width: the columns share it, and it moves with the sidebar as well as the window.
+    const resizeObserver = new ResizeObserver(([entry]) => this.pageWidth.set(Math.round(entry.contentRect.width)));
+    resizeObserver.observe(this.host.nativeElement);
+    destroyRef.onDestroy(() => resizeObserver.disconnect());
+
+    // A docked filters panel that stops fitting closes rather than turning into an overlay by itself: the
+    // preview opening next to it, the window narrowing, a phone rotating. A layer would cover the
+    // results without anyone asking for it. A panel the user opens where only an overlay fits is a
+    // different case — it was never docked, so nothing closes it.
+    let wasDocked = false;
+    effect(() => {
+      const docked = this.filtersMode() === "docked";
+      const open = this.filtersOpen();
+      untracked(() => {
+        if (wasDocked && !docked && open) this.filtersOpen.set(false);
+        wasDocked = docked;
+      });
+    });
+
     // Publish the state the mobile/desktop layout children need — see search-layout-state.ts.
     // A plain, one-time handoff: none of these signals/methods change identity or logic here.
     Object.assign(this.layoutState, {
       canSearch: this.canSearch,
       hasAsideFilters: this.hasAsideFilters,
-      filtersPersistent: this.filtersPersistent,
       hasFiltersZone: this.hasFiltersZone,
+      filtersDockable: this.filtersDockable,
+      filtersFloating: this.filtersFloating,
+      filtersMode: this.filtersMode,
+      filtersOpen: this.filtersOpen,
       hasPreview: this.hasPreview,
+      previewDocked: this.previewDocked,
+      isPhone: this.isPhone,
       result: this.result,
+      pages: computed(() => this.query.data()?.pages),
       selectedAll: this.selectedAll,
+      selectMode: this.selectMode,
+      selectedCount: this.selectedCount,
+      toggleSelectMode: () => this.toggleSelectMode(),
+      appliedFiltersCount: this.appliedFiltersCount,
       toggleFilters: () => this.toggleFilters(),
-      selectAll: () => this.selectAll()
+      closeFilters: () => this.closeFilters(),
+      selectAll: () => this.selectAll(),
+      clearFilters: () => this.clearFilters()
     } satisfies Partial<SearchLayoutState>);
 
     // Synchronize URL query params ↔ QueryParamsStore (bidirectional)
@@ -434,12 +513,6 @@ export class SearchAllComponent {
       n: this.n,
       c: this.c,
       p: this.p
-    });
-
-    // Reset the feedback visibility on any store change
-    effect(() => {
-      getState(this.queryParamsStore);
-      this.hideFeedback.set(false);
     });
 
     // Project search-box into the global fixed mobile header (<768px).
@@ -601,7 +674,24 @@ export class SearchAllComponent {
    * below the focused element, so nothing would reach them from there.
    */
   protected openArticle(article: Article): void {
+    if (this.selectMode()) {
+      this.toggleSelected(article);
+      return;
+    }
     this.selectionService.setCurrentArticle(article);
+  }
+
+  /** Ticks or unticks one document: what Enter does on a row while selecting. */
+  private toggleSelected(article: Article): void {
+    article.$selected = !article.$selected;
+    if (article.$selected) this.selectionStore.addArticleToMultiSelection(article);
+    else this.selectionStore.removeArticleFromMultiSelection(article);
+  }
+
+  /** "Select" / "Cancel". Cancelling empties the selection and gives the filters back. */
+  toggleSelectMode(): void {
+    if (this.selectMode()) this.unselectAll();
+    this.selectMode.update(on => !on);
   }
 
   /**
@@ -618,60 +708,41 @@ export class SearchAllComponent {
     }
   }
 
-  onDrawerOpenedChange(opened: boolean): void {
-    // Your function logic here
-    debug(`Drawer opened state changed to: ${opened}`);
-  }
-
+  /** Opens or closes the filters panel; closing hands the focus back to what opened it. */
   toggleFilters(): void {
-    // Remember what opened the drawer, so closing it can hand the focus back instead of dropping it
-    // on the body. Only meaningful when opening, and only when the opener is a real control.
-    if (this.filtersCollapsed()) {
-      const active = document.activeElement as HTMLElement | null;
-      this.filtersOpener = active && active !== document.body ? active : null;
+    if (this.filtersOpen()) {
+      this.closeFilters();
+      return;
     }
-    this.filtersCollapsed.set(!this.filtersCollapsed());
+    // Remember what opened the panel, so closing it can hand the focus back instead of dropping it
+    // on the body. Only meaningful when opening, and only when the opener is a real control.
+    const active = document.activeElement as HTMLElement | null;
+    this.filtersOpener = active && active !== document.body ? active : null;
+    this.filtersOpen.set(true);
   }
 
-  /** What had the focus when the filters drawer was opened, to give it back on close. */
-  private filtersOpener: HTMLElement | null = null;
-
-  /**
-   * Closes the floating left filters drawer.
-   *
-   * `panel` is passed by the pointer path only: leaving the drawer with the mouse must NOT close it
-   * while the keyboard is inside it — otherwise a stray pointer movement makes the panel vanish from
-   * under someone who is tabbing through the facets, and takes their focus with it.
-   */
-  protected closeFilters(panel?: HTMLElement): void {
-    if (panel?.contains(document.activeElement)) return;
-    this.filtersCollapsed.set(true);
-    this.restoreFiltersFocus();
-  }
-
-  /**
-   * Keyboard counterpart of `mouseleave`: the focus genuinely leaving the drawer closes it.
-   *
-   * `relatedTarget` is where the focus is going, and the containment test is what makes this work —
-   * a plain `focusout` fires on every move between two controls inside the panel.
-   */
-  protected onDrawerFocusOut(event: FocusEvent, panel: HTMLElement): void {
-    if (panel.contains(event.relatedTarget as Node | null)) return;
-    this.filtersCollapsed.set(true);
-  }
-
-  /** Hands the focus back to whatever opened the drawer, if it is still in the document. */
-  private restoreFiltersFocus(): void {
+  closeFilters(): void {
+    if (!this.filtersOpen()) return;
+    this.filtersOpen.set(false);
     const opener = this.filtersOpener;
     this.filtersOpener = null;
-    if (opener?.isConnected) opener.focus({ preventScroll: true });
+    // Not synchronously: in overlay mode the opener sits under the `inert` results until the next render.
+    if (opener?.isConnected) afterNextRender(() => opener.focus({ preventScroll: true }), { injector: this.injector });
   }
 
-  getArticleType(docType?: string): Type<unknown> {
-    return getComponentsForDocumentType(docType).articleComponent;
+  /** What had the focus when the filters panel was opened, to give it back on close. */
+  private filtersOpener: HTMLElement | null = null;
+
+  clearFilters(): void {
+    this.queryParamsStore.clearFilters();
   }
 
-  onFeedbackClose() {
-    this.hideFeedback.set(true);
+  /** Width needed to show the results with the given side columns next to them. */
+  private minWidthFor({ preview, filters }: { preview: boolean; filters: boolean }): number {
+    const columns = [LIST_MIN_WIDTH, ...(filters ? [FILTERS_WIDTH] : []), ...(preview ? [PREVIEW_MIN_WIDTH] : [])];
+    return columns.reduce((sum, width) => sum + width, 0) + COLUMN_GAP * (columns.length - 1);
   }
+
+  /** One card for every document type, as in the prototype: the type-specific cards are no longer used here. */
+  protected readonly cardType = RecordCard;
 }
