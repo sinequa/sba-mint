@@ -15,6 +15,12 @@
  * open at 769px. These minima are what keeps that from happening.
  */
 export const LIST_MIN_WIDTH = 560;
+/**
+ * The least the results column needs when the filters panel is docked beside it and nothing else is. Lower than
+ * `LIST_MIN_WIDTH` on purpose: that one also has to leave room for the preview, whereas here the panel is the only
+ * side column, so the page stays docked on a small laptop or a tablet instead of covering everything with an overlay.
+ */
+export const LIST_MIN_WIDTH_WITH_FILTERS = 440;
 export const FILTERS_WIDTH = 312;
 export const PREVIEW_MIN_WIDTH = 400;
 export const COLUMN_GAP = 16;

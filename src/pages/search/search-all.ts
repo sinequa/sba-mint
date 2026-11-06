@@ -49,7 +49,7 @@ import { cn } from "cn";
 import { PageZoneSkipLinksComponent } from "@shared/page-zone-skip-links";
 import { SearchPageLayoutComponent } from "./search-page-layout";
 import { FiltersMode, SearchLayoutState } from "./search-layout-state";
-import { COLUMN_GAP, FILTERS_WIDTH, LIST_MAX_WIDTH, LIST_MIN_WIDTH, PREVIEW_MIN_WIDTH } from "./search-layout-metrics";
+import { COLUMN_GAP, FILTERS_WIDTH, LIST_MAX_WIDTH, LIST_MIN_WIDTH, LIST_MIN_WIDTH_WITH_FILTERS, PREVIEW_MIN_WIDTH } from "./search-layout-metrics";
 
 export type Result = R & { nextPage?: number; previousPage?: number };
 
@@ -739,7 +739,9 @@ export class SearchAllComponent {
 
   /** Width needed to show the results with the given side columns next to them. */
   private minWidthFor({ preview, filters }: { preview: boolean; filters: boolean }): number {
-    const columns = [LIST_MIN_WIDTH, ...(filters ? [FILTERS_WIDTH] : []), ...(preview ? [PREVIEW_MIN_WIDTH] : [])];
+    // The filters alone beside the results ask less of them than the preview does.
+    const listMin = filters && !preview ? LIST_MIN_WIDTH_WITH_FILTERS : LIST_MIN_WIDTH;
+    const columns = [listMin, ...(filters ? [FILTERS_WIDTH] : []), ...(preview ? [PREVIEW_MIN_WIDTH] : [])];
     return columns.reduce((sum, width) => sum + width, 0) + COLUMN_GAP * (columns.length - 1);
   }
 
