@@ -1,5 +1,17 @@
 # sinequa-mint
 
+## 11.15.0-10
+
+_Dernier build ES connu à la génération : es-11.15.0.1037 (indicatif, non garanti pour ce commit précis)._
+
+### Minor Changes
+
+- 9549a63: The document preview takes the lexiQ look: its actions no longer sit in a toolbar of icons above the document and a floating "…" button over it. The header now has the title — a link that opens the document, with the icon of its source — and, next to it, the bookmark, copy-the-link and expand buttons, and the close button. Under the title come the last update date and the location, always visible, and the authors, labels and type behind a "More details" toggle. Below the header, a bar holds the "Find text…" field — its results panel opens under it with the snippets, extracts and entities of the document, then its labels and similar documents — and, on the right, the converter, the highlights, the zoom buttons and the page navigation, which follows the page you are reading. The document sits on a grey desk like a white sheet, and the zoom buttons turn off when the zoom reaches its bounds. Expanded, the preview is two cards side by side: the document's, with its header and bar, and the results of the find field in a card of its own over the full height, in place of the old sidebar and its own search field; a toggle at the end of the bar shows or hides it, and Escape puts it away before it collapses the view. Growing into the expanded view, the document's card grows out of the panel and the results card slides in.
+
+### Patch Changes
+
+- 62ddc0e: Keep the search filters panel docked beside the results on narrower windows (down to about 850px with the sidebar collapsed) instead of covering the whole page with an overlay.
+
 ## 11.15.0-9
 
 _Dernier build ES connu à la génération : es-11.15.0.1036 (indicatif, non garanti pour ce commit précis)._
