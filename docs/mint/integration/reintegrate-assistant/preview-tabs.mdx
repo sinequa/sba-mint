@@ -1,6 +1,6 @@
 ---
 title: Manual step 10 - preview tabs
-description: Put the summary and discussion tabs of the preview, and the chat and summary panels of its expanded view, back.
+description: Put the summary and discussion tabs of the preview back.
 icon: PanelRight
 ---
 
@@ -8,14 +8,22 @@ icon: PanelRight
 
 ## Step 10: Preview tabs
 
-Three files in `src/shared/preview/`. `preview-tabs/preview-tabs.ts` is the preview panel (summary and
-discussion tabs); `preview-sidebar/preview-sidebar.ts` and `preview-sidebar/preview-sidebar.html` are the sidebar of the
-expanded view (chat and summary panels, next to the document). Do the three before building.
+One file in `src/shared/preview/`: `preview-tabs/preview-tabs.ts` is the preview panel (summary and discussion
+tabs).
 
-Both places follow the same rule: **the tab bar is only rendered when there is more than one tab**. Without the assistant
-there is a single tab, so there is no bar and the document gets its height back; adding the assistant's tabs is what
-makes the bar appear. That is why the `tabs` list below is turned into a `computed`, and the template condition into
-`tabs().length > 1`.
+The tab bar is only rendered when there is more than one tab. Without the assistant there is a single tab, so there is
+no bar and the document gets its height back; adding the assistant's tabs is what makes the bar appear. That is why the
+`tabs` list below is turned into a `computed`, and the template condition into `tabs().length > 1`.
+
+<Callout type="info" title="The expanded view has no assistant panels any more">
+
+The expanded view used to have a sidebar (`preview-sidebar/`) with chat and summary panels next to the document. It is
+gone: the results of the find field are now a card beside the document's, declared by `<preview-content>`
+(`findPanel="pinned"`) and laid out by `<preview-find-panel>` in `preview.html`, and nothing of the assistant is restored there. In the expanded view the assistant is only
+reachable by collapsing back to the panel, where the tabs below are. Putting the chat and the summary back into the
+pinned panel is a change of its own, not described here.
+
+</Callout>
 
 <Callout type="warn" title="Do the Providers step first">
 
@@ -227,234 +235,6 @@ export class PreviewTabsComponent {
 A tab is shown only when its slot resolves: the registry restored in [step 2](./setup.mdx#step-2-restore-the-files) returns
 `undefined` when the application configuration does not allow that assistant instance
 (`preview-summarize-assistant`, `preview-chatwithdoc-assistant`).
-
-### `src/shared/preview/preview-sidebar/preview-sidebar.ts` — the expanded view's sidebar
-
-The expanded view is the same preview, bigger, with this sidebar next to the document (find in the document, similar
-documents). It is a standalone component that takes the open `article` as an input. The assistants get back two extra panels in it.
-
-**1. Imports.** Three import statements change (`@angular/core`, `@sinequa/atomic` and `@sinequa/galactik`), one is extended
-(`@sinequa/atomic-angular`), and two are new (`getState`, `AssistantComponent`):
-
-```ts
-import { Component, DestroyRef, inject, input, output, signal } from "@angular/core"; // [!code --]
-import { Component, computed, DestroyRef, effect, inject, input, output, signal } from "@angular/core"; // [!code ++]
-import { TranslocoPipe } from "@jsverse/transloco";
-// [!code ++:1]
-import { getState } from "@ngrx/signals";
-import { Article } from "@sinequa/atomic"; // [!code --]
-import { Article, CCApp, Query } from "@sinequa/atomic"; // [!code ++]
-import { AdvancedSearchTabs, focusWhenReady } from "@sinequa/atomic-angular"; // [!code --]
-import { AdvancedSearchTabs, AppStore, focusWhenReady } from "@sinequa/atomic-angular"; // [!code ++]
-import { ButtonComponent, MagnifyingGlassIcon, PanelRightIcon, TabComponent, TabListComponent, TabsComponent, TooltipDirective } from "@sinequa/galactik"; // [!code --]
-import { ButtonComponent, CommentsIcon, MagnifyingGlassIcon, PanelRightIcon, SparklesIcon, TabComponent, TabListComponent, TabsComponent, TooltipDirective } from "@sinequa/galactik"; // [!code ++]
-// [!code ++:1]
-import { AssistantComponent } from "@pages/assistant";
-```
-
-Then the decorator's `imports`: `AssistantComponent` after `TranslocoPipe`, `CommentsIcon` and
-`SparklesIcon` after `PanelRightIcon`:
-
-```ts
-  imports: [
-    ButtonComponent,
-    TranslocoPipe,
-    // [!code ++:1]
-    AssistantComponent,
-    AdvancedSearchTabs,
-    PanelRightIcon,
-    // [!code ++:2]
-    CommentsIcon,
-    SparklesIcon,
-    MagnifyingGlassIcon,
-    TabsComponent,
-    TabListComponent,
-    TabComponent,
-    TooltipDirective
-  ],
-```
-
-**2. The class state.** The fixed `tabs` array and the `activeTab` of one value are replaced. Add the store, the
-query, the instance ids, the two `display…` signals, the `tabs` computed and a `constructor` (the class has none yet):
-
-```ts
-export class PreviewSidebarComponent {
-  private readonly destroyRef = inject(DestroyRef);
-
-  readonly article = input.required<Article>();
-  readonly selected = output<Article>();
-
-  /** The tabs on offer. Like `<preview-tabs>`, the bar is only rendered when there is a choice to make. */  // [!code --]
-  protected readonly tabs: "find"[] = ["find"];  // [!code --]
-  protected readonly activeTab = signal<"find">("find");  // [!code --]
-  protected readonly expanded = signal(true);  // [!code --]
-  // [!code ++:36]
-  private readonly appStore = inject(AppStore);
-  protected readonly appFeatures = this.appStore.general()?.features;
-
-  protected readonly activeTab = signal<"chat" | "summary" | "find">("chat");
-  protected readonly expanded = signal(true);
-
-  /** The query the assistants are scoped to: the open document, by id. `Query.name` is a required
-   * string; empty rather than `_query` when the application declares no default query, which is what
-   * `QueryParamsStore.getQuery()` itself falls back to. */
-  protected readonly documentQuery = computed<Query>(() => ({
-    name: this.appStore.getDefaultQuery()?.name || "",
-    text: this.article().title,
-    filters: { field: "id", value: this.article().id, operator: "eq" }
-  }));
-
-  protected readonly chatWithDocIntanceId = computed(() => {
-    const { usePrefixName = false } = this.appFeatures?.assistant || {};
-    if (usePrefixName) {
-      const { name } = getState(this.appStore) as CCApp;
-      return `${name}-preview-chatwithdoc-assistant`;
-    }
-    return "preview-chatwithdoc-assistant";
-  });
-
-  protected readonly summarizeInstanceId = computed(() => {
-    const { usePrefixName = false } = this.appFeatures?.assistant || {};
-    if (usePrefixName) {
-      const { name } = getState(this.appStore) as CCApp;
-      return `${name}-preview-summarize-assistant`;
-    }
-    return "preview-summarize-assistant";
-  });
-
-  protected readonly displaySummaryContent = computed(() => this.appStore.isAssistantAllowed(this.summarizeInstanceId()));
-  protected readonly displayChatWithDocContent = computed(() => this.appStore.isAssistantAllowed(this.chatWithDocIntanceId()));
-
-  /** The tabs on offer. Like `<preview-tabs>`, the bar is only rendered when there is a choice to make. */
-  protected readonly tabs = computed<("chat" | "summary" | "find")[]>(() => [
-    ...(this.displayChatWithDocContent() ? (["chat"] as const) : []),
-    ...(this.displaySummaryContent() ? (["summary"] as const) : []),
-    "find"
-  ]);
-
-  constructor() {
-    effect(() => {
-      if (this.activeTab() === "chat" && !this.displayChatWithDocContent()) {
-        this.activeTab.set(this.displaySummaryContent() ? "summary" : "find");
-      } else if (this.activeTab() === "summary" && !this.displaySummaryContent()) {
-        this.activeTab.set("find");
-      }
-    });
-  }
-```
-
-The `effect` is what keeps the sidebar usable when an assistant is not allowed: it falls back from `chat` to
-`summary`, then to `find`.
-
-**3. Two methods get their wider types back.** `onSelectedTabChange` and `openOn` accept the three tabs again. There is
-nothing to rebuild in `open()` any more: the sidebar is given the `article`, and `documentQuery` above scopes both
-assistants to it.
-
-```ts
-  protected onSelectedTabChange(value: string | undefined): void {
-    if (value === "find") this.activeTab.set(value);  // [!code --]
-    if (value === "chat" || value === "summary" || value === "find") this.activeTab.set(value);  // [!code ++]
-  }
-
-  protected openOn(tab: "find"): void {  // [!code --]
-  protected openOn(tab: "chat" | "summary" | "find"): void {  // [!code ++]
-    this.activeTab.set(tab);
-    this.expanded.set(true);
-  }
-```
-
-### `src/shared/preview/preview-sidebar/preview-sidebar.html` — the template
-
-Four places in the sidebar, which has two states (collapsed rail, expanded panel).
-
-**1. The collapsed rail** — in the rail, **before** the `find` button, add the two entries:
-
-```html
-<div class="flex w-full flex-col items-center gap-(--spacing-3xs) py-(--spacing-2xs)" [hidden]="expanded()">
-  <button variant="tertiary" … (click)="toggle()"> … </button>     <!-- unchanged -->
-  <!-- [!code ++:24] -->
-  @if (displayChatWithDocContent()) {
-    <button
-      variant="tertiary"
-      [iconOnly]="true"
-      size="md"
-      [class]="activeTab() === 'chat' ? 'bg-(--bg-primary-lighter)' : ''"
-      [attr.aria-current]="activeTab() === 'chat' ? 'true' : null"
-      [tooltip]="'previewDialog.chat' | transloco"
-      (click)="openOn('chat')">
-      <comments-icon class="size-(--icon-md)" />
-      <span class="sr-only">{{ "previewDialog.chat" | transloco }}</span>
-    </button>
-  }
-  @if (displaySummaryContent()) {
-    <button
-      variant="tertiary"
-      [iconOnly]="true"
-      size="md"
-      [class]="activeTab() === 'summary' ? 'bg-(--bg-primary-lighter)' : ''"
-      [attr.aria-current]="activeTab() === 'summary' ? 'true' : null"
-      [tooltip]="'previewDialog.summary' | transloco"
-      (click)="openOn('summary')">
-      <sparkles-icon class="size-(--icon-md)" />
-      <span class="sr-only">{{ "previewDialog.summary" | transloco }}</span>
-    </button>
-  }
-  <button variant="tertiary" … (click)="openOn('find')"> … </button>     <!-- unchanged -->
-</div>
-```
-
-**2. The tab bar condition** — the expanded panel only renders its tab list when there is more than one tab:
-
-```html
-    @if (tabs.length > 1) { <!-- [!code --] -->
-    @if (tabs().length > 1) { <!-- [!code ++] -->
-```
-
-**3. The expanded panel's tab list** — **before** the `find` tab:
-
-```html
-        <TabList class="w-full px-(--spacing-2xs)" variant="inner" [selectedTab]="activeTab()" (selectedTabChange)="onSelectedTabChange($event)">
-          <!-- [!code ++:12] -->
-          @if (displayChatWithDocContent()) {
-            <Tab variant="secondary" class="w-fit" value="chat" [tooltip]="'previewDialog.chat' | transloco">
-              <comments-icon />
-              <span>{{ "previewDialog.chat" | transloco }}</span>
-            </Tab>
-          }
-          @if (displaySummaryContent()) {
-            <Tab variant="secondary" class="w-fit" value="summary" [tooltip]="'previewDialog.summary' | transloco">
-              <sparkles-icon />
-              <span>{{ "previewDialog.summary" | transloco }}</span>
-            </Tab>
-          }
-          <Tab variant="secondary" class="w-fit" value="find" …> … </Tab>                   <!-- unchanged -->
-        </TabList>
-```
-
-**4. The two `<assistant>` elements** — in the `relative overflow-hidden` container, **before**
-`<advanced-search-tabs>`:
-
-```html
-  <div class="relative overflow-hidden">
-    <!-- [!code ++:6] -->
-    @if (displayChatWithDocContent()) {
-      <assistant [hidden]="activeTab() !== 'chat'" [instanceId]="chatWithDocIntanceId()" [query]="documentQuery()" [showAssistant]="true" />
-    }
-    @if (displaySummaryContent()) {
-      <assistant [hidden]="activeTab() !== 'summary'" [instanceId]="summarizeInstanceId()" [query]="documentQuery()" [showAssistant]="true" />
-    }
-    <advanced-search-tabs
-      [hidden]="activeTab() !== 'find'"
-      class="absolute h-full w-full"
-      [article]="article()"
-      (selected)="selected.emit($event)"
-      previewStrategy="emit" />
-  </div>
-```
-
-The rail and the panel are **siblings toggled with `[hidden]`**, and the `<assistant>` elements are shown and
-hidden with `[hidden]` too — never with an `@if` on the active tab. They must stay mounted, or the chat
-session dies every time the panel collapses or the tab changes.
 
 Previous: [Steps 8 and 9: Ask AI and result menu](./ask-ai-and-result-menu.mdx)
 Next: [Step 11: angular.json](./angular-json.mdx)

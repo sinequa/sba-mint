@@ -1,81 +1,206 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 1000" width="1200" height="1000">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1240 860" width="1240" height="860" role="img" aria-labelledby="t d">
+  <title id="t">The document preview, annotated</title>
+  <desc id="d">A wireframe of the preview panel: header, action bar, find results panel, document on its grey desk and the expanded view's pinned results panel, each numbered and keyed to the component that draws it.</desc>
   <defs>
     <style>
-      text { font-family: Consolas, 'SF Mono', Menlo, Monaco, monospace; fill: #222; }
+      text { font-family: "Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif; fill: #182021; }
+      .muted { fill: #596978; }
+      .lib   { fill: #E8F4FD; stroke: #1976D2; }
+      .mint  { fill: #FFF3D6; stroke: #B26A00; }
+      .badge-lib  { fill: #1976D2; }
+      .badge-mint { fill: #B26A00; }
+      .badge text { fill: #fff; font-weight: 700; font-size: 12px; text-anchor: middle; }
+      .btn { fill: #fff; stroke: #9aa7a8; stroke-width: 1.2; }
+      .ico { fill: none; stroke: #182021; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+      .line { fill: #d4d9de; }
+      .legend-title { font-size: 14px; font-weight: 700; }
+      .legend-text  { font-size: 12.5px; }
+      .tag { font-size: 10.5px; font-weight: 700; letter-spacing: .04em; }
     </style>
-    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
-      <path d="M0,0 L10,5 L0,10 z" fill="#555" />
-    </marker>
   </defs>
 
-  <rect x="0" y="0" width="1200" height="1000" fill="#ffffff" />
+  <rect width="1240" height="860" fill="#ffffff" />
 
-  <!-- ============ OUTER: preview panel ============ -->
-  <rect x="30" y="30" width="1140" height="910" rx="10" fill="none" stroke="#333" stroke-width="1.5" />
-  <text x="50" y="55" font-size="15" font-weight="bold">preview panel — preview.ts / preview.html</text>
+  <!-- ============================== THE PANEL ============================== -->
+  <rect x="30" y="30" width="660" height="800" rx="18" fill="#ffffff" stroke="#c9d1d6" stroke-width="1.5" />
 
-  <!-- ============ NAVBAR ============ -->
-  <rect x="50" y="75" width="1100" height="90" rx="8" fill="#FFF6DC" stroke="#B26A00" stroke-width="1.4" />
-  <text x="70" y="97" font-size="12" font-weight="bold" fill="#7A4A00">preview-navbar (Mint)</text>
-  <text x="70" y="120" font-size="12.5">back · open externally · expand · bookmark · copy link · toggle search</text>
-  <text x="70" y="142" font-size="11.5" fill="#555">'expand' opens → preview-dialog (modal — own find sidebar)</text>
+  <!-- 1 — header -->
+  <rect x="44" y="44" width="632" height="196" rx="12" class="lib" stroke-width="1.4" fill-opacity=".55" />
 
-  <line x1="600" y1="165" x2="600" y2="187" stroke="#555" stroke-width="1.3" marker-end="url(#arrow)" />
+  <!-- title row -->
+  <circle cx="72" cy="86" r="8" fill="#b7c3c7" />
+  <text x="90" y="92" font-size="16.5" font-weight="700" style="fill:#2C6F52">Cardiovascular Disease Mortality Report 2024</text>
+  <line x1="88" y1="98" x2="448" y2="98" stroke="#2C6F52" stroke-width="2" />
+  <path class="ico" d="M458 80 h10 v10 M468 80 l-11 11" style="stroke:#2C6F52" />
 
-  <!-- ============ HEADER ============ -->
-  <rect x="50" y="190" width="1100" height="240" rx="8" fill="#E8F4FD" stroke="#1976D2" stroke-width="1.4" />
-  <text x="70" y="212" font-size="12" font-weight="bold" fill="#0D47A1">preview-header (lib) — hidden below @min-lg</text>
-  <text x="70" y="234" font-size="12.5">▸ {{ article title }}                                              [chevron]</text>
+  <!-- actions -->
+  <g class="mint" stroke-width="1.2"><rect x="498" y="68" width="168" height="38" rx="19" fill-opacity=".8"/></g>
+  <circle cx="520" cy="87" r="12" class="btn" />
+  <path class="ico" d="M515 81 h10 v13 l-5 -3.5 l-5 3.5 z" />
+  <circle cx="560" cy="87" r="12" class="btn" />
+  <circle cx="553" cy="87" r="1.6" fill="#182021" /><circle cx="560" cy="87" r="1.6" fill="#182021" /><circle cx="567" cy="87" r="1.6" fill="#182021" />
+  <circle cx="600" cy="87" r="12" class="btn" />
+  <path class="ico" d="M595 82 l10 10 M605 82 l-10 10" />
+  <text x="582" y="124" font-size="10.5" class="muted" text-anchor="middle">bookmark · copy link · expand · close</text>
 
-  <rect x="70" y="248" width="1060" height="150" rx="6" fill="#FFFDF3" stroke="#B26A00" stroke-width="1.2" stroke-dasharray="6,4" />
-  <text x="85" y="266" font-size="11" font-style="italic" fill="#7A4A00">rows projected by preview.html — the lib owns only the shell</text>
-  <text x="95" y="286" font-size="12">location        → DocumentLocator (lib)</text>
-  <text x="95" y="303" font-size="12">lastUpdatedBy   → Metadata variant="secondary" metadata="authors" (lib)</text>
-  <text x="95" y="320" font-size="12">lastUpdatedOn   → {{ article.modified | translocoDate }}</text>
-  <text x="95" y="337" font-size="12">labels          → Metadata × 2 — public + private (lib)</text>
-  <text x="95" y="354" font-size="12">type            → Metadata metadata="docformat" (lib)</text>
+  <!-- summary rows -->
+  <rect x="64" y="140" width="13" height="13" rx="2" fill="none" stroke="#596978" stroke-width="1.4" />
+  <text x="86" y="152" font-size="12.5" font-weight="700" class="muted">Last updated on</text>
+  <text x="206" y="152" font-size="12.5" class="muted">12 Mar 2024</text>
 
-  <text x="70" y="412" font-size="10.5" font-style="italic" fill="#555">loading progress bar — Mint's own &lt;section&gt;, sibling of preview-header (not projected into it)</text>
-  <rect x="70" y="418" width="1060" height="8" fill="#FFE9B3" stroke="#B26A00" stroke-width="1" />
+  <rect x="64" y="164" width="13" height="13" rx="2" fill="none" stroke="#596978" stroke-width="1.4" />
+  <text x="86" y="176" font-size="12.5" font-weight="700" class="muted">Location</text>
+  <rect x="206" y="164" width="16" height="16" rx="4" fill="#dfe6e3" />
+  <text x="230" y="176" font-size="12.5" class="muted">WHO  ›  …  ›  Data</text>
 
-  <line x1="600" y1="430" x2="600" y2="452" stroke="#555" stroke-width="1.3" marker-end="url(#arrow)" />
+  <!-- more details -->
+  <path class="ico" d="M66 202 l5 4 l-5 4" style="stroke:#596978" />
+  <text x="80" y="210" font-size="12" class="muted">More details</text>
+  <text x="170" y="210" font-size="11" class="muted" font-style="italic">authors · labels · type</text>
 
-  <!-- ============ TABS ============ -->
-  <rect x="50" y="455" width="1100" height="345" rx="8" fill="#FFF6DC" stroke="#B26A00" stroke-width="1.4" />
-  <text x="70" y="477" font-size="12" font-weight="bold" fill="#7A4A00">preview-tabs (Mint)</text>
-  <text x="70" y="500" font-size="12.5">[ Preview ]   · · · · · · · · · · · · · · · · · · · · · · · ·   converter-select (lib)</text>
+  <!-- loading bar -->
+  <rect x="44" y="230" width="632" height="6" rx="3" fill="#FFE9B3" stroke="#B26A00" stroke-width=".8" />
 
-  <!-- tab panel: preview -->
-  <rect x="70" y="512" width="1060" height="270" rx="6" fill="#FAFAFA" stroke="#888" stroke-width="1.2" />
-  <text x="85" y="532" font-size="11" font-weight="bold" fill="#333">tab panel: "preview"</text>
+  <!-- 7 — action bar -->
+  <rect x="44" y="254" width="632" height="62" rx="12" class="lib" stroke-width="1.4" fill-opacity=".55" />
+  <rect x="60" y="266" width="220" height="36" rx="18" fill="#fff" stroke="#8da6a0" stroke-width="1.3" />
+  <circle cx="82" cy="284" r="6" fill="none" stroke="#596978" stroke-width="1.6" /><path class="ico" d="M86.5 288.5 l5 5" style="stroke:#596978" />
+  <text x="100" y="289" font-size="13" class="muted">Find text…</text>
 
-  <rect x="85" y="542" width="1030" height="100" rx="6" fill="#E8F4FD" stroke="#1976D2" stroke-width="1.2" />
-  <text x="100" y="560" font-size="11" font-weight="bold" fill="#0D47A1">preview-content (lib)</text>
-  <text x="110" y="580" font-size="11.5">preview-navigator (lib) — page nav  «  ‹ page / total ›  »</text>
-  <text x="110" y="598" font-size="11.5">preview-actions (lib) — zoom fit / in / out</text>
-  <text x="110" y="616" font-size="11.5">  + slot="extra-actions" → Mint's AI-description toggle</text>
+  <!-- right group -->
+  <rect x="304" y="270" width="64" height="28" rx="8" fill="#fff" stroke="#9aa7a8" stroke-width="1.1" />
+  <text x="318" y="289" font-size="12">Auto</text><path class="ico" d="M352 282 l4 4 l4 -4" stroke-width="1.4" />
+  <circle cx="392" cy="284" r="15" class="btn" /><path class="ico" d="M385 291 l8 -9 l4 4 l-8 8 z" stroke-width="1.4" />
+  <g>
+    <circle cx="430" cy="284" r="15" fill="#fff" stroke="#B26A00" stroke-width="1.3" stroke-dasharray="3,2" />
+    <path class="ico" d="M430 276 l1.8 5 l5 1.8 l-5 1.8 l-1.8 5 l-1.8 -5 l-5 -1.8 l5 -1.8 z" stroke-width="1.3" />
+  </g>
+  <circle cx="470" cy="284" r="15" class="btn" /><path class="ico" d="M464 284 h12" />
+  <circle cx="506" cy="284" r="15" class="btn" /><path class="ico" d="M500 284 h12 M506 278 v12" />
+  <circle cx="542" cy="284" r="15" class="btn" /><path class="ico" d="M536 279 h4 M536 279 v4 M548 279 h-4 M548 279 v4 M536 289 h4 M536 289 v-4 M548 289 h-4 M548 289 v-4" stroke-width="1.3" />
+  <line x1="566" y1="270" x2="566" y2="298" stroke="#c9d1d6" stroke-width="1.5" />
+  <circle cx="588" cy="284" r="15" class="btn" /><path class="ico" d="M582 287 l6 -5 l6 5" />
+  <circle cx="620" cy="284" r="15" class="btn" /><path class="ico" d="M614 281 l6 5 l6 -5" />
+  <rect x="640" y="272" width="26" height="24" rx="6" fill="#fff" stroke="#445556" stroke-width="1.3" />
+  <text x="653" y="288" font-size="10" text-anchor="middle">1/10</text>
 
-  <rect x="85" y="655" width="1030" height="110" rx="6" fill="#F0F8FF" stroke="#5B9BD5" stroke-width="1.2" />
-  <text x="100" y="674" font-size="11" font-weight="bold" fill="#0D47A1">rendered document</text>
-  <text x="110" y="694" font-size="11.5">iframe — converted document</text>
-  <text x="110" y="712" font-size="11.5">— or MarkdownPipe (lib) fallback —</text>
-  <text x="110" y="730" font-size="11.5">+ article-highlights (lib) overlay</text>
+  <!-- find results panel (popover) -->
+  <g>
+    <rect x="62" y="318" width="250" height="150" rx="16" fill="#fff" stroke="#B26A00" stroke-width="1.4" stroke-dasharray="6,4" style="filter: drop-shadow(0 6px 10px rgba(24,32,33,.18))" />
+    <rect x="62" y="318" width="250" height="150" rx="16" class="lib" fill-opacity=".5" />
+    <text x="82" y="346" font-size="12.5" font-weight="700">Snippet</text><line x1="78" y1="354" x2="132" y2="354" stroke="#445556" stroke-width="2" />
+    <text x="152" y="346" font-size="12.5" class="muted">Extracts</text>
+    <text x="214" y="346" font-size="12.5" class="muted">Entities</text>
+    <line x1="74" y1="356" x2="300" y2="356" stroke="#d1e1dd" />
+    <text x="187" y="400" font-size="12" class="muted" text-anchor="middle">Type to search in this document</text>
+    <text x="187" y="444" font-size="10.5" class="muted" text-anchor="middle" font-style="italic">+ Labels, Similar when the document has them</text>
+  </g>
 
-  <line x1="600" y1="800" x2="600" y2="822" stroke="#555" stroke-width="1.3" marker-end="url(#arrow)" />
+  <!-- 9 — the desk -->
+  <rect x="44" y="482" width="632" height="334" rx="12" fill="#E2E5E9" stroke="#1976D2" stroke-width="1.4" />
+  <rect x="84" y="508" width="552" height="308" rx="5" fill="#ffffff" stroke="#b9c3c8" />
+  <rect x="124" y="540" width="330" height="14" rx="3" fill="#182021" opacity=".85" />
+  <rect x="124" y="566" width="250" height="14" rx="3" fill="#182021" opacity=".85" />
+  <rect x="124" y="606" width="470" height="8" rx="3" class="line" />
+  <rect x="124" y="626" width="450" height="8" rx="3" class="line" />
+  <rect x="124" y="646" width="470" height="8" rx="3" class="line" />
+  <rect x="124" y="666" width="300" height="8" rx="3" fill="#FFE58A" />
+  <rect x="426" y="666" width="120" height="8" rx="3" class="line" />
+  <rect x="124" y="696" width="470" height="8" rx="3" class="line" />
+  <rect x="124" y="716" width="410" height="8" rx="3" class="line" />
+  <rect x="124" y="736" width="470" height="8" rx="3" class="line" />
+  <text x="360" y="800" font-size="11" class="muted" text-anchor="middle">the document is the white sheet on the grey desk · iframe, or Markdown</text>
 
-  <!-- ============ FLOATING ============ -->
-  <rect x="50" y="825" width="1100" height="90" rx="8" fill="#FAFAFA" stroke="#888" stroke-width="1.2" stroke-dasharray="6,4" />
-  <text x="70" y="847" font-size="11" font-weight="bold" fill="#333">floating panel — slides in from the right when "toggle search" is on</text>
-  <rect x="70" y="860" width="260" height="34" rx="6" fill="#E8F4FD" stroke="#1976D2" stroke-width="1.2" />
-  <text x="85" y="881" font-size="11.5">advanced-search (lib)</text>
+  <!-- ============================== BADGES ============================== -->
+  <g class="badge">
+    <circle cx="44" cy="44" r="11" class="badge-lib" /><text x="44" y="48.5">1</text>
+    <circle cx="72" cy="70" r="11" class="badge-lib" /><text x="72" y="74.5">2</text>
+    <circle cx="90" cy="60" r="11" class="badge-lib" /><text x="90" y="64.5">3</text>
+    <circle cx="498" cy="58" r="11" class="badge-mint" /><text x="498" y="62.5">4</text>
+    <circle cx="48" cy="134" r="11" class="badge-mint" /><text x="48" y="138.5">5</text>
+    <circle cx="48" cy="198" r="11" class="badge-lib" /><text x="48" y="202.5">6</text>
+    <circle cx="44" cy="254" r="11" class="badge-lib" /><text x="44" y="258.5">7</text>
+    <circle cx="62" cy="318" r="11" class="badge-lib" /><text x="62" y="322.5">8</text>
+    <circle cx="304" cy="262" r="11" class="badge-lib" /><text x="304" y="266.5">9</text>
+    <circle cx="430" cy="262" r="11" class="badge-mint" /><text x="430" y="266.5" font-size="11">10</text>
+    <circle cx="44" cy="482" r="11" class="badge-lib" /><text x="44" y="486.5" font-size="11">11</text>
+  </g>
 
-  <!-- ============ LEGEND ============ -->
-  <rect x="50" y="955" width="18" height="18" rx="3" fill="#E8F4FD" stroke="#1976D2" stroke-width="1.2" />
-  <text x="75" y="969" font-size="11">lib components — @sinequa/atomic-angular</text>
+  <!-- ============================== EXPANDED VIEW ============================== -->
+  <rect x="706" y="30" width="0" height="0" />
 
-  <rect x="430" y="955" width="18" height="18" rx="3" fill="#FFF6DC" stroke="#B26A00" stroke-width="1.2" />
-  <text x="455" y="969" font-size="11">Mint components — this repo</text>
+  <!-- ============================== LEGEND ============================== -->
+  <text x="720" y="48" class="legend-title">What draws what</text>
 
-  <rect x="720" y="955" width="18" height="18" rx="3" fill="#FAFAFA" stroke="#888" stroke-width="1.2" stroke-dasharray="4,3" />
-  <text x="745" y="969" font-size="11">dashed border = conditional / optional</text>
+  <g class="legend-text">
+    <g transform="translate(720,64)">
+      <circle cx="11" cy="11" r="11" class="badge-lib" /><text x="11" y="15.5" style="fill:#fff;font-weight:700;font-size:12px" text-anchor="middle">1</text>
+      <text x="32" y="10" font-weight="700">preview-header</text><text x="150" y="10" class="tag" style="fill:#1976D2">LIB</text>
+      <text x="32" y="28" class="muted">the layout: title row, summary lines, "More details"</text>
+    </g>
+    <g transform="translate(720,108)">
+      <circle cx="11" cy="11" r="11" class="badge-lib" /><text x="11" y="15.5" style="fill:#fff;font-weight:700;font-size:12px" text-anchor="middle">2</text>
+      <text x="32" y="10" font-weight="700">Source  →  slot="icon"</text><text x="190" y="10" class="tag" style="fill:#1976D2">LIB</text>
+      <text x="32" y="28" class="muted">the same icon as the result card</text>
+    </g>
+    <g transform="translate(720,152)">
+      <circle cx="11" cy="11" r="11" class="badge-lib" /><text x="11" y="15.5" style="fill:#fff;font-weight:700;font-size:12px" text-anchor="middle">3</text>
+      <text x="32" y="10" font-weight="700">the title, a link</text><text x="150" y="10" class="tag" style="fill:#1976D2">LIB</text><text x="182" y="10" class="tag" style="fill:#B26A00">+ MINT</text>
+      <text x="32" y="28" class="muted">(titleClick) → PreviewService.openExternal audits it</text>
+    </g>
+    <g transform="translate(720,196)">
+      <circle cx="11" cy="11" r="11" class="badge-mint" /><text x="11" y="15.5" style="fill:#fff;font-weight:700;font-size:12px" text-anchor="middle">4</text>
+      <text x="32" y="10" font-weight="700">slot="actions"</text><text x="140" y="10" class="tag" style="fill:#B26A00">MINT</text>
+      <text x="32" y="28" class="muted">overflow-actions (lib): bookmark, copy link, expand — a fourth would go in "…" — and close</text>
+    </g>
+    <g transform="translate(720,240)">
+      <circle cx="11" cy="11" r="11" class="badge-mint" /><text x="11" y="15.5" style="fill:#fff;font-weight:700;font-size:12px" text-anchor="middle">5</text>
+      <text x="32" y="10" font-weight="700">&lt;tr slot="summary"&gt;</text><text x="165" y="10" class="tag" style="fill:#B26A00">MINT</text>
+      <text x="32" y="28" class="muted">last update · location (DocumentLocator, lib)</text>
+    </g>
+    <g transform="translate(720,284)">
+      <circle cx="11" cy="11" r="11" class="badge-lib" /><text x="11" y="15.5" style="fill:#fff;font-weight:700;font-size:12px" text-anchor="middle">6</text>
+      <text x="32" y="10" font-weight="700">"More details"</text><text x="140" y="10" class="tag" style="fill:#1976D2">LIB</text><text x="172" y="10" class="tag" style="fill:#B26A00">+ MINT ROWS</text>
+      <text x="32" y="28" class="muted">authors · labels · type — absent when there is none</text>
+    </g>
+    <g transform="translate(720,328)">
+      <circle cx="11" cy="11" r="11" class="badge-lib" /><text x="11" y="15.5" style="fill:#fff;font-weight:700;font-size:12px" text-anchor="middle">7</text>
+      <text x="32" y="10" font-weight="700">preview-actions</text><text x="150" y="10" class="tag" style="fill:#1976D2">LIB</text>
+      <text x="32" y="28" class="muted">the bar; stays mounted while a search reloads the preview</text>
+    </g>
+    <g transform="translate(720,372)">
+      <circle cx="11" cy="11" r="11" class="badge-lib" /><text x="11" y="15.5" style="fill:#fff;font-weight:700;font-size:12px" text-anchor="middle">8</text>
+      <text x="32" y="10" font-weight="700">find field + results panel</text><text x="206" y="10" class="tag" style="fill:#1976D2">LIB</text>
+      <text x="32" y="28" class="muted">a manual popover (advanced-search-tabs); submits to SelectionStore.queryText</text>
+    </g>
+    <g transform="translate(720,416)">
+      <circle cx="11" cy="11" r="11" class="badge-lib" /><text x="11" y="15.5" style="fill:#fff;font-weight:700;font-size:12px" text-anchor="middle">9</text>
+      <text x="32" y="10" font-weight="700">converter · highlights · zoom · pages</text><text x="250" y="10" class="tag" style="fill:#1976D2">LIB</text>
+      <text x="32" y="28" class="muted">the pages disappear on a single page; the group wraps under the field</text>
+    </g>
+    <g transform="translate(720,460)">
+      <circle cx="11" cy="11" r="11" class="badge-mint" /><text x="11" y="15.5" style="fill:#fff;font-weight:700;font-size:11px" text-anchor="middle">10</text>
+      <text x="32" y="10" font-weight="700">slot="extra-actions"</text><text x="165" y="10" class="tag" style="fill:#B26A00">MINT</text>
+      <text x="32" y="28" class="muted">the AI-description toggle — only when the document has one (dashed)</text>
+    </g>
+    <g transform="translate(720,504)">
+      <circle cx="11" cy="11" r="11" class="badge-lib" /><text x="11" y="15.5" style="fill:#fff;font-weight:700;font-size:11px" text-anchor="middle">11</text>
+      <text x="32" y="10" font-weight="700">preview-content</text><text x="148" y="10" class="tag" style="fill:#1976D2">LIB</text>
+      <text x="32" y="28" class="muted">the desk and the document: iframe driven by preview.js, or Markdown</text>
+    </g>
+  </g>
+
+  <!-- expanded view note -->
+  <rect x="716" y="566" width="500" height="106" rx="12" class="mint" stroke-width="1.3" stroke-dasharray="6,4" fill-opacity=".7" />
+  <text x="734" y="592" class="legend-title" style="font-size:13px">Expanded view — findPanel="pinned" (lib)</text>
+  <text x="734" y="614" class="legend-text">The results of the find field (8) leave their popover for a card beside the</text>
+  <text x="734" y="632" class="legend-text">document's, over the full height (&lt;preview-find-panel&gt;); a toggle ends the bar.</text>
+  <text x="734" y="650" class="legend-text muted">The same iframe stays where it is: nothing is re-parented, so nothing reloads.</text>
+
+  <!-- legend of colours -->
+  <g transform="translate(720,700)">
+    <rect x="0" y="0" width="22" height="22" rx="4" class="lib" /><text x="32" y="16" class="legend-text">lib — @sinequa/atomic-angular</text>
+    <rect x="0" y="34" width="22" height="22" rx="4" class="mint" /><text x="32" y="50" class="legend-text">Mint — this repository</text>
+    <rect x="0" y="68" width="22" height="22" rx="4" fill="#fff" stroke="#B26A00" stroke-dasharray="4,3" /><text x="32" y="84" class="legend-text">dashed — conditional or optional</text>
+  </g>
 </svg>

@@ -33,6 +33,9 @@
    only way in, so they are declared rather than applied as classes. Has to sit after the two token
    sheets above, whose variables it reads. */
 @import "./styles/tokens/sonner-tokens.css";
+/* The preview growing into its expanded view and back: the View Transition's own pseudo-elements, which only a
+   global sheet can reach. */
+@import "./styles/preview-transition.css";
 /* Utilities shipped by the agent library itself: backdrop-glass, shadow-menu(-dark),
    animate-thinking-dot (its thinking dots), pmenu-scrollbar, plus two .sheet-portal rules. */
 @import "../node_modules/@sinequa/agent/css/utilities.css";

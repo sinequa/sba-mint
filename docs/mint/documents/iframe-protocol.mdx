@@ -73,13 +73,19 @@ frameset — never to `top`.
 | `ready` | — | the library, and Mint |
 | `page-info` | `{ total, current }` | the library |
 | `get-html-results` / `…-webworker` | extracts | the library |
-| `current-page` | a page element id | **Mint only** — the library ignores it |
+| `zoom-changed` | `{ factor, min, max }` | the library — it disables the zoom buttons at the bounds |
+| `current-page` | a page element id (`sq-page-start-N`) | the library (the page indicator follows the scroll) and Mint (back to the last page when the conversion changes) |
 | `description-visible` | `true` | **Mint only** |
 | `scroll` | `{ x, y }` | nothing in these repositories |
 | `selected-position` | a vertical position | nothing in these repositories |
 | `text-selection` | `{ selectedText, position }` | nothing in these repositories |
 | `highlight-hover` | `{ id, position }` | **nothing here — declared external** |
 | `get-text-results` / `get-positions-results` | text / positions | nothing in these repositories |
+
+`zoom-changed` is sent when the document loads, on `ready`, and each time the scale changes — a button, the
+wheel, a fit — with the bounds the zoom moves within, so the host never has to copy them. It is not sent when
+a step changes nothing (a click on a bound). An iframe that predates it simply never sends it, and the host then
+leaves both zoom buttons enabled.
 
 <Callout type="warn" title="`highlight-hover` has consumers outside this repository">
 
