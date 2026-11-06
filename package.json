@@ -71,8 +71,8 @@
     "@ngrx/store": "^22.0.0",
     "@sinequa/agent": "^4.0.4",
     "@sinequa/atomic": "^2.14.0",
-    "@sinequa/atomic-angular": "^2.12.0",
-    "@sinequa/galactik": "^2.9.0",
+    "@sinequa/atomic-angular": "^2.13.0",
+    "@sinequa/galactik": "^2.10.0",
     "@sinequa/ui": "^2.0.0-next.25",
     "@tailwindcss/postcss": "^4.1.3",
     "@tanstack/angular-query-experimental": "^5.40.0",
@@ -103,7 +103,7 @@
     "brace-expansion": ">=5.0.9 <6",
     "@jsverse/transloco": "$@jsverse/transloco",
     "@jsverse/transloco-scoped-libs": {
-      "glob": "^13.0.6",
+      "glob": "^14.0.2",
       "chokidar": "^4.0.3"
     },
     "tinypool": "^2.2.0",

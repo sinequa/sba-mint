@@ -8,5 +8,18 @@
   "highlights": "Hervorhebungen",
   "searchInDocument": "Im Dokument suchen",
   "toggleAIDescription": "KI-Beschreibung anzeigen / KI-Beschreibung ausblenden",
-  "previewUnavailable": "Vorschau für diese Datei ist leider nicht verfügbar."
+  "previewUnavailable": "Vorschau für diese Datei ist leider nicht verfügbar.",
+  "findText": "Text suchen…",
+  "pageNavigation": "Seitennavigation",
+  "firstPage": "Erste Seite",
+  "previousPage": "Vorherige Seite",
+  "nextPage": "Nächste Seite",
+  "lastPage": "Letzte Seite",
+  "goToPage": "Zur Seite gehen",
+  "pageOf": "Seite {current} von {total}",
+  "clearFind": "Suche löschen",
+  "submitFind": "Suchen",
+  "moreDetails": "Weitere Details",
+  "findResults": "Suchergebnisse",
+  "loading": "Dokument wird geladen …"
 }

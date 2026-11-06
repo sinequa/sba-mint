@@ -8,5 +8,18 @@
   "highlights": "Surlignages",
   "searchInDocument": "Rechercher dans le document",
   "toggleAIDescription": "Afficher la description de l'IA / Cacher la description de l'IA",
-  "previewUnavailable": "Désolé, la prévisualisation n'est pas disponible pour ce fichier."
+  "previewUnavailable": "Désolé, la prévisualisation n'est pas disponible pour ce fichier.",
+  "findText": "Rechercher dans le texte…",
+  "pageNavigation": "Navigation entre les pages",
+  "firstPage": "Première page",
+  "previousPage": "Page précédente",
+  "nextPage": "Page suivante",
+  "lastPage": "Dernière page",
+  "goToPage": "Aller à la page",
+  "pageOf": "Page {current} sur {total}",
+  "clearFind": "Effacer la recherche",
+  "submitFind": "Rechercher",
+  "moreDetails": "Plus de détails",
+  "findResults": "Résultats de la recherche",
+  "loading": "Chargement du document…"
 }

@@ -32,6 +32,15 @@ document.addEventListener("DOMContentLoaded", function () {
   // roughly the same amount as one click of the existing +/- buttons (0.2).
   var WHEEL_ZOOM_SENSITIVITY = 0.0015;
 
+  // ---- host-visible zoom ----
+  // The scale lives in this document, out of the host's reach, so `zoom-changed` is how the host
+  // learns where the zoom stands and when its + / - buttons have nothing left to do. The bounds
+  // travel with the factor instead of being copied into the host, where they would drift.
+  var ZOOM_MIN = 0.2;
+  var ZOOM_MAX = 3;
+  var ZOOM_STEP = 0.2;
+  var reportedZoom = null;
+
   // ---- mouse pan state ----
   // Middle-click drag, never the left button: the previewed content is real, selectable
   // text (citations, entity highlights), so a left-drag pan would fight text selection.
@@ -97,6 +106,9 @@ document.addEventListener("DOMContentLoaded", function () {
       whenFontsReady(() => {
         setSvgBackgroundPositionAndSize();
         returnMessage("ready");
+
+        var readyBody = getPreviewBody();
+        if (readyBody) reportZoom(appliedZoomFactor(readyBody), true);
 
         // retrieve the current page from the hash or use the default page
         const total = window.lastPage;
@@ -390,13 +402,13 @@ document.addEventListener("DOMContentLoaded", function () {
       // ---- zoom ----
       case "zoom-in": {
         let factor = currentZoomFactor(getPreviewBody());
-        zoom(Math.min(3, factor + 0.2));
+        zoom(Math.min(ZOOM_MAX, factor + ZOOM_STEP));
         break;
       }
 
       case "zoom-out": {
         let factor = currentZoomFactor(getPreviewBody());
-        zoom(Math.max(0.2, factor - 0.2));
+        zoom(Math.max(ZOOM_MIN, factor - ZOOM_STEP));
         break;
       }
 
@@ -476,6 +488,7 @@ document.addEventListener("DOMContentLoaded", function () {
     currentFactor = value;
     body.style.transform = "scale(" + value + ")";
     restoreViewportAnchor(body, anchor, value / previous);
+    reportZoom(value);
 
     if (commitNow) {
       commitZoomLayout();
@@ -483,6 +496,20 @@ document.addEventListener("DOMContentLoaded", function () {
     }
     if (zoomSettleHandle !== null) clearTimeout(zoomSettleHandle);
     zoomSettleHandle = setTimeout(commitZoomLayout, ZOOM_SETTLE_MS);
+  }
+
+  /**
+   * Tells the host the scale now applied, and the bounds it moves within.
+   *
+   * Sent only when the (rounded) factor changed, so a wheel burst or a click on a bound that
+   * changes nothing does not flood the host. `force` re-sends the current value, for `ready`: a
+   * host that attached after the first zoom-fit still has to learn where the zoom stands.
+   */
+  function reportZoom(value, force) {
+    var factor = Math.round(value * 1000) / 1000;
+    if (!force && factor === reportedZoom) return;
+    reportedZoom = factor;
+    returnMessage("zoom-changed", { factor: factor, min: ZOOM_MIN, max: ZOOM_MAX });
   }
 
   /**
@@ -785,7 +812,7 @@ document.addEventListener("DOMContentLoaded", function () {
     var body = getPreviewBody();
     if (!body) return;
     var factor = currentZoomFactor(body);
-    var next = Math.min(3, Math.max(0.2, factor + factor * delta));
+    var next = Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, factor + factor * delta));
     zoom(next, false, point);
   }
 

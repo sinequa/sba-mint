@@ -49,8 +49,6 @@ const FILES = [
   "src/shared/cards/record/record-card.ts",
   "src/shared/cards/record/record-card.html",
   "src/shared/cards/slide/slide-card.html",
-  "src/shared/preview/preview-sidebar/preview-sidebar.ts",
-  "src/shared/preview/preview-sidebar/preview-sidebar.html",
   "src/shared/preview/preview-tabs/preview-tabs.ts",
   "angular.json",
   "transloco.config.ts",

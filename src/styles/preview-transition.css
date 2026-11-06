@@ -1,0 +1,97 @@
+/*
+ * The preview growing from its panel (or sheet) into the expanded view, and back — see `morphSurface`
+ * (src/shared/preview/preview-transition.ts), which names the surface `preview-surface` for the length of the
+ * transition.
+ *
+ * What the browser does by default is the problem. It takes a picture of the surface before and another after,
+ * stretches both to the size of the moving box, and cross-fades them: the 587px panel is blown up to the width of
+ * the screen, its title and its text huge and distorted, laid over the new layout.
+ *
+ * What this does instead:
+ * - the box itself (the group) grows with the easing the lexiQ panels use, and paints the surface's own
+ *   background and corners, clipped, so that the room it opens onto is a surface and not a hole onto the page;
+ * - the two pictures are not scaled any more: each stays at its natural size in the top-left corner of the box,
+ *   which crops it instead of distorting it;
+ * - the old one leaves quickly and the new one arrives a moment later, so the two never sit on top of each other
+ *   for long;
+ * - the page behind does not cross-fade (two layouts ghosting through each other): the dimming of the backdrop is
+ *   what the eye follows.
+ *
+ * Under `prefers-reduced-motion`, `morphSurface` does not start the transition at all.
+ */
+::view-transition-group(preview-surface) {
+  animation-duration: 380ms;
+  animation-timing-function: cubic-bezier(0.32, 0.72, 0, 1);
+  background: var(--layer-page-layer, var(--bg-neutral-white));
+  border-radius: var(--radius-lg, 16px);
+  overflow: clip;
+}
+
+::view-transition-image-pair(preview-surface) {
+  isolation: auto;
+}
+
+::view-transition-old(preview-surface),
+::view-transition-new(preview-surface) {
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: none;
+  object-position: left top;
+  mix-blend-mode: normal;
+}
+
+::view-transition-old(preview-surface) {
+  animation: preview-transition-out 140ms ease-out both;
+}
+
+::view-transition-new(preview-surface) {
+  animation: preview-transition-in 240ms ease-out 100ms both;
+}
+
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
+/*
+ * The results card (`<preview-find-panel>`, named `preview-find` by the lib) is not what morphs: it was not there, or is
+ * not there any more. It slides in from its edge once the document's card has mostly grown, and leaves the other way.
+ */
+::view-transition-group(preview-find) {
+  animation-duration: 0s;
+}
+
+::view-transition-new(preview-find) {
+  animation: preview-find-in 260ms cubic-bezier(0.32, 0.72, 0, 1) 140ms both;
+}
+
+::view-transition-old(preview-find) {
+  animation: preview-find-out 140ms ease-in both;
+}
+
+@keyframes preview-find-in {
+  from {
+    opacity: 0;
+    transform: translateX(24px);
+  }
+}
+
+@keyframes preview-find-out {
+  to {
+    opacity: 0;
+    transform: translateX(24px);
+  }
+}
+
+@keyframes preview-transition-out {
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes preview-transition-in {
+  from {
+    opacity: 0;
+  }
+}

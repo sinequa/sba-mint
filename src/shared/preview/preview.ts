@@ -25,17 +25,29 @@ import {
   CConverter,
   DocumentLocatorComponent,
   MetadataComponent,
+  OverflowActionsComponent,
   PreviewContentComponent,
+  PreviewFindPanelComponent,
   PreviewHeaderComponent,
   PreviewService,
   QueryParamsStore,
   SelectionService,
   SelectionStore,
+  SourceComponent,
   TranslocoDateImpurePipe
 } from "@sinequa/atomic-angular";
-import { BreakpointObserverService, DialogTitleComponent, SheetBodyComponent, SheetComponent, SheetHeaderComponent } from "@sinequa/galactik";
-import { PreviewNavbarComponent, PreviewNavbarConfig } from "./preview-navbar/preview-navbar";
-import { PreviewSidebarComponent } from "./preview-sidebar/preview-sidebar";
+import {
+  ButtonComponent,
+  BreakpointObserverService,
+  CalendarDayIcon,
+  DialogTitleComponent,
+  FolderIcon,
+  SheetBodyComponent,
+  SheetComponent,
+  SheetHeaderComponent,
+  TooltipDirective,
+  XMarkIcon
+} from "@sinequa/galactik";
 import { PreviewTabsComponent } from "./preview-tabs/preview-tabs";
 import { morphSurface } from "./preview-transition";
 
@@ -46,6 +58,12 @@ type Article = A & {
 /** Where the preview is drawn: inline in the page, or in a modal side sheet. */
 export type PreviewMode = "panel" | "sheet";
 
+/** What the header of the preview offers. */
+export type PreviewNavbarConfig = {
+  /** `false` makes the title plain text instead of a link that opens the document. */
+  showOpenButton?: boolean;
+};
+
 /**
  * Preview component
  *
@@ -54,12 +72,13 @@ export type PreviewMode = "panel" | "sheet";
  * <preview></preview>
  * <preview mode="sheet" [compact]="isMobile()"></preview>
  * ```
- * This component displays the preview of the selected article along with its navigation bar and tabs.
+ * This component displays the preview of the selected article along with its header (the title, its actions and
+ * its metadata) and tabs.
  *
  * `expanded` is a third state of the same container, never a second preview: one `<preview-content>`,
  * one iframe, one document fetch (a large document is not downloaded twice just to be shown bigger).
  * The surface that holds them changes shape in place — a panel is promoted to the top layer with the
- * Popover API, a sheet is restyled — and gains the find sidebar. Nothing is ever re-parented, which
+ * Popover API, a sheet is restyled — and the results of the find field are pinned beside the document. Nothing is ever re-parented, which
  * would reload the iframe.
  *
  * `mode` picks the container, and nothing else changes:
@@ -75,10 +94,9 @@ export type PreviewMode = "panel" | "sheet";
   providers: [provideTranslocoScope({ scope: "preview" })],
   imports: [
     NgTemplateOutlet,
-    PreviewNavbarComponent,
-    PreviewSidebarComponent,
     PreviewTabsComponent,
     PreviewHeaderComponent,
+    PreviewFindPanelComponent,
     PreviewContentComponent,
     SheetComponent,
     SheetHeaderComponent,
@@ -87,7 +105,14 @@ export type PreviewMode = "panel" | "sheet";
     TranslocoPipe,
     TranslocoDateImpurePipe,
     DocumentLocatorComponent,
-    MetadataComponent
+    MetadataComponent,
+    SourceComponent,
+    ButtonComponent,
+    TooltipDirective,
+    OverflowActionsComponent,
+    XMarkIcon,
+    CalendarDayIcon,
+    FolderIcon
   ],
   templateUrl: "./preview.html",
   host: {
@@ -142,9 +167,9 @@ export class PreviewComponent {
   readonly showTabs = input(true);
   /** `false` hides the search-in-document pill (and its popover) entirely. */
   readonly showAdvancedSearch = input(true);
-  /** `PreviewNavbarConfig` overrides for `<preview-navbar>` (open/expand buttons). */
+  /** Header overrides (`showOpenButton`). Named after the navbar the header replaced. */
   readonly navbarConfig = input<PreviewNavbarConfig>({});
-  /** `true` for a narrower host — tighter header padding, and the metadata row shows from `@min-md` instead of `@min-lg`. */
+  /** `true` for a narrower host — tighter header padding. */
   readonly compactHeader = input(false);
   /** `false` stops the previewed document from hijacking the browser tab title (e.g. /chat, which keeps its own title). */
   readonly setPageTitle = input(true);
@@ -205,15 +230,37 @@ export class PreviewComponent {
   /** Names the panel — the open document, or the generic preview title when untitled. */
   protected readonly regionLabel = computed(() => this.selectionStore.article?.()?.title || this.previewTitle());
 
-  /** Header section classes: tighter padding and an earlier breakpoint for narrower hosts. */
+  /**
+   * The header's wrapper. `relative` anchors the loading bar at its foot. The bar of actions below it has its own
+   * top padding, so the header ends with just enough bottom padding to keep the two apart.
+   */
   protected readonly headerClasses = computed(() =>
-    this.compactHeader()
-      ? "relative hidden border-b border-(--stroke-neutral-disabled) py-(--spacing-3xs) pe-(--spacing-3xs) ps-(--spacing-xl) @min-md:block"
-      : "relative hidden border-b border-(--stroke-neutral-disabled) px-(--spacing-xl) py-(--spacing-md) @min-lg:block"
+    this.compactHeader() ? "relative px-(--spacing-xs) pt-(--spacing-xs) pb-(--spacing-3xs)" : "relative px-(--spacing-md) pt-(--spacing-md) pb-(--spacing-3xs)"
+  );
+
+  /** The title of the header: the document's, or the generic preview title while there is no article yet. */
+  protected readonly title = computed(() => this.article()?.title || this.regionLabel());
+
+  /** Only an http(s) link is something the document can be opened on: `window.open` on anything else is a trap. */
+  protected readonly isExternalLinkValid = computed(() => {
+    const url = this.article()?.url1;
+    if (!url) return false;
+    try {
+      const { protocol } = new URL(url);
+      return protocol === "http:" || protocol === "https:";
+    } catch {
+      return false;
+    }
+  });
+
+  /** Where the title links to: the document itself, unless the host turned that off or the link is not valid. */
+  protected readonly externalHref = computed(() =>
+    this.navbarConfig().showOpenButton !== false && this.isExternalLinkValid() ? this.article()!.url1 : undefined
   );
 
   protected readonly hasLabels = computed(() => {
     const article = this.article();
+    if (!article) return false;
     const publicLabels = article[this.labels.public];
     const privateLabels = article[this.labels.private];
     return (publicLabels && publicLabels.length > 0) || (privateLabels && privateLabels.length > 0);
@@ -226,7 +273,7 @@ export class PreviewComponent {
   /** The expand button only makes sense where there is a bigger container to grow into. */
   protected readonly canExpand = computed(() => !(this.isSheet() && this.isFull()));
 
-  /** The preview is shown big, with its find sidebar. */
+  /** The preview is shown big, with the results of its find field pinned beside the document. */
   protected readonly expanded = signal(false);
 
   /**
@@ -243,7 +290,8 @@ export class PreviewComponent {
    * both sets of classes reach the element. The important flag is what settles the cascade.
    */
   protected readonly sheetClass = computed(() => {
-    if (this.expanded()) return "inset-4! h-[calc(100dvh-2rem)]! w-[calc(100vw-2rem)]! max-w-none! rounded-(--radius-lg)! border!";
+    // The box is only the room the two cards sit in (see `columnClass`): no background, border or shadow of its own.
+    if (this.expanded()) return "inset-4! h-[calc(100dvh-2rem)]! w-[calc(100vw-2rem)]! max-w-none! border-0! bg-transparent! p-0! shadow-none!";
     return this.isFull() ? "" : "w-[75%] max-w-dvw";
   });
 
@@ -257,13 +305,32 @@ export class PreviewComponent {
    * `display:none` and the popover stays in the page, ready to be promoted by `showPopover()`.
    */
   protected readonly surfaceClass = computed(() => {
-    if (this.isSheet()) return "relative flex max-w-[inherit]";
+    if (this.isSheet()) return this.expanded() ? "relative flex max-w-[inherit] gap-(--spacing-md)" : "relative flex max-w-[inherit]";
+    // Expanded, the surface is only the room for two cards side by side: the document's (`columnClass`) and the results'.
     return this.expanded()
-      ? "fixed inset-4 m-0 flex h-[calc(100dvh-2rem)] w-[calc(100vw-2rem)] max-w-none overflow-hidden rounded-(--radius-lg) border border-(--stroke-neutral-disabled) bg-(--layer-page-layer) p-0 text-(--layer-page-font) shadow-(--shadow-3) backdrop:bg-black/40"
+      ? "fixed inset-4 m-0 flex h-[calc(100dvh-2rem)] w-[calc(100vw-2rem)] max-w-none gap-(--spacing-md) border-0 bg-transparent p-0 text-(--layer-page-font) backdrop:bg-black/40"
       : "relative m-0 flex h-auto w-auto max-w-[inherit] overflow-visible border-0 bg-transparent p-0 text-inherit [inset:auto]";
   });
 
+  /**
+   * The document's column: header, action bar and iframe. Expanded, it is a card — the one that grows out of the panel,
+   * see `morphSurface` — with the results of the find field in a card of its own beside it.
+   */
+  protected readonly columnClass = computed(() =>
+    this.expanded()
+      ? "relative flex max-w-[inherit] min-w-0 flex-1 flex-col overflow-hidden rounded-(--radius-lg) border border-(--stroke-neutral-disabled) bg-(--layer-page-layer) text-(--layer-page-font) shadow-(--shadow-3)"
+      : "relative flex max-w-[inherit] min-w-0 flex-1 flex-col"
+  );
+
+  /**
+   * Where the results of the find field show. Docked, in a popover under the field; expanded, there is room to pin
+   * them in a card beside the document (`<preview-find-panel>`): the same iframe, never reloaded.
+   */
+  protected readonly findPanel = computed<"popover" | "pinned">(() => (this.expanded() ? "pinned" : "popover"));
+
   protected readonly surface = viewChild<ElementRef<HTMLElement>>("surface");
+  /** The document's column: what the view transition morphs between the panel (or sheet) and the expanded card. */
+  private readonly column = viewChild<ElementRef<HTMLElement>>("column");
 
   private readonly sheet = viewChild<SheetComponent>("sheet");
   private readonly appRef = inject(ApplicationRef);
@@ -275,8 +342,7 @@ export class PreviewComponent {
   protected toggleExpanded(): void {
     if (!this.canExpand()) return;
     const next = !this.expanded();
-    const element = this.isSheet() ? this.host.nativeElement.querySelector("dialog") : (this.surface()?.nativeElement ?? null);
-    void morphSurface(element as HTMLElement | null, () => this.setExpanded(next));
+    void morphSurface(this.column()?.nativeElement ?? null, () => this.setExpanded(next));
   }
 
   private setExpanded(expanded: boolean): void {
@@ -333,11 +399,6 @@ export class PreviewComponent {
     this.toggleExpanded();
   }
 
-  /** A document picked in the sidebar becomes *the* selection: the single preview shows it. */
-  protected onSidebarSelected(article: A): void {
-    this.selectionService.setCurrentArticle(article as never);
-  }
-
   /**
    * Apply filter from the metadata click
    * @param field field to filter on
@@ -364,15 +425,26 @@ export class PreviewComponent {
   private sheetOpener: HTMLElement | null = null;
 
   /**
-   * The close button of the navbar. In a sheet it closes the dialog (and `closeEnd` then drops the
-   * selection and tells the host), in a panel the host is told right away.
+   * The close button of the header. Drops the selection first — and the `id` of the URL with it, which would
+   * otherwise bring the preview back when the user navigates back to the page — then, in a sheet, closes the
+   * dialog (and `closeEnd` then tells the host); in a panel the host is told right away.
    */
-  protected onNavbarClose(): void {
+  protected onCloseClicked(): void {
+    this.queryParamsStore.patch({ id: undefined });
+    this.selectionStore.clear();
+
     this.unlockBackground();
     this.expanded.set(false);
     const sheet = this.sheet();
     if (this.isSheet() && sheet) sheet.close();
     else this.onClose.emit();
+  }
+
+  /** The title opens the document in a new tab, through the service, which audits the click. */
+  protected onTitleClick(event: MouseEvent): void {
+    event.preventDefault();
+    const article = this.article();
+    if (article) this.previewservice.openExternal(article as A);
   }
 
   /**

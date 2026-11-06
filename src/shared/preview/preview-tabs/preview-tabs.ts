@@ -47,7 +47,7 @@ export type PreviewTab = "preview";
           <!-- tab contents -->
           <!-- Preview Tab Content -->
           <TabPanel value="preview" class="absolute inset-0 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-(--stroke-focus)">
-            <preview-content class="h-full" [showSearchActions]="showAdvancedSearch()" (onConversionSelect)="onConversionChange($event)" />
+            <preview-content class="h-full" [showSearchActions]="showAdvancedSearch()" [findPanel]="findPanel()" (onConversionSelect)="onConversionChange($event)" />
           </TabPanel>
         </div>
       </Tabs>
@@ -55,7 +55,7 @@ export type PreviewTab = "preview";
       <!-- One tab: no tab list, no tabpanel (a tabpanel with no tab to label it is an orphan role).
            preview-content is the same element, in the same place in the tree as before. -->
       <div class="@container relative h-full min-h-0 overflow-auto rounded-b-(--radius-lg) px-0.5">
-        <preview-content class="h-full" [showSearchActions]="showAdvancedSearch()" (onConversionSelect)="onConversionChange($event)" />
+        <preview-content class="h-full" [showSearchActions]="showAdvancedSearch()" [findPanel]="findPanel()" (onConversionSelect)="onConversionChange($event)" />
       </div>
     }
   `
@@ -74,6 +74,10 @@ export class PreviewTabsComponent {
   /** `false` hides `<preview-content>`'s search-in-document trigger/popover for the "preview" tab —
    *  see `PreviewComponent.showAdvancedSearch`, which this mirrors. */
   readonly showAdvancedSearch = input(true);
+
+  /** Where `<preview-content>` shows the results of its find field: under the field (`"popover"`), or beside the
+   *  document (`"pinned"`, the expanded preview) — see `PreviewComponent`. */
+  readonly findPanel = input<"popover" | "pinned">("popover");
 
   readonly article = signal<Article | undefined>(undefined);
 
