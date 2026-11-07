@@ -20,10 +20,7 @@
       <span class="label">{{ "userMenu.settings" | transloco }}</span>
       <!-- Décoratif pour un lecteur d'écran : le raccourci est déjà annoncé par aria-keyshortcuts. -->
       <KbdGroup class="ms-auto" aria-hidden="true">
-        @for (key of settingsShortcutKeys; track $index; let first = $first) {
-          @if (!first) {
-            <span aria-hidden="true" class="text-(length:--size-xs)">+</span>
-          }
+        @for (key of settingsShortcutKeys; track $index) {
           <kbd size="xs">{{ key }}</kbd>
         }
       </KbdGroup>
