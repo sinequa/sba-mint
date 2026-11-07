@@ -1,5 +1,14 @@
 # sinequa-mint
 
+## 11.15.0-12
+
+_Dernier build ES connu à la génération : es-11.15.0.1038 (indicatif, non garanti pour ce commit précis)._
+
+### Patch Changes
+
+- d3a3acf: Fix the focus ring of the first search result being clipped at its top edge.
+- 9ce7799: Show the "Settings" shortcut in the user menu as adjacent keys, without the "+" separator.
+
 ## 11.15.0-11
 
 _Dernier build ES connu à la génération : es-11.15.0.1038 (indicatif, non garanti pour ce commit précis)._
