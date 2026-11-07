@@ -117,8 +117,11 @@ import { FILTERS_WIDTH, LIST_MAX_WIDTH } from "./search-layout-metrics";
            pb-3: matches row-feed's own scroll-my-3 (0.75rem). That scroll-margin only shapes WHERE
            the browser scrolls a focused row to, it cannot manufacture scrollable range that isn't there
            — so without real trailing space the very last row has nowhere left to scroll to and its ring
-           stays clipped at the bottom edge. -->
-      <div class="relative -mx-1 mt-4 min-h-0 flex-1 scrollbar-thin overflow-y-auto px-1 pb-3">
+           stays clipped at the bottom edge.
+
+           pt-1 (with mt-3 instead of mt-4, so the list does not move): same reason at the top — at scrollTop 0
+           the first row's ring sat flush against the scroller's edge and its top border was clipped. -->
+      <div class="relative -mx-1 mt-3 min-h-0 flex-1 scrollbar-thin overflow-y-auto px-1 pt-1 pb-3">
         <ng-container *ngTemplateOutlet="resultsListTemplate()" />
       </div>
     </div>
