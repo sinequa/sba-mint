@@ -1,5 +1,19 @@
 # sinequa-mint
 
+## 11.15.0-11
+
+_Dernier build ES connu à la génération : es-11.15.0.1038 (indicatif, non garanti pour ce commit précis)._
+
+### Minor Changes
+
+- 492111b: The document preview zooms with a two-finger pinch on a touch screen (a tablet or a phone), anchored on the point between the fingers and within the same bounds as the + / - buttons, which follow it. One finger still scrolls and selects text as before, and the browser's own pinch and double-tap zoom of the page no longer fight the preview (`touch-action: pan-x pan-y`).
+- 30224d7: Mint takes the touch navigation of `@sinequa/atomic-angular` 2.14.0 and `@sinequa/galactik` 2.11.0: on a tablet or a phone the focus rings and the hints that only a keyboard can use are out of sight until a keyboard is used (`provideInputModality()`), and two quick taps on a button are two presses instead of a zoom of the page (`touch-action: manipulation`). The libraries bring the rest: swipe to delete in the history, the alerts and the quick filters, sizes made for a finger, and a button that puts the on-screen keyboard away on a landscape tablet.
+
+### Patch Changes
+
+- 6250d20: Open the search filters panel as a floating panel of its usual width over a dimmed page, instead of a layer covering the whole results area, when there is no room for it as a column on a desktop or tablet screen. Clicking the dimmed area closes it.
+- 6250d20: Keep the "Location" breadcrumb of the document preview within the preview header when the preview is narrow, instead of running past its right edge.
+
 ## 11.15.0-10
 
 _Dernier build ES connu à la génération : es-11.15.0.1037 (indicatif, non garanti pour ce commit précis)._
