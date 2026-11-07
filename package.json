@@ -1,7 +1,7 @@
 {
   "name": "sinequa-mint",
   "version": "11.15.0",
-  "buildVersion": "11.15.0-10",
+  "buildVersion": "11.15.0-11",
   "scripts": {
     "build": "ng build",
     "build:spfx": "npm run spfx:enable && ng build --configuration spfx-production",
