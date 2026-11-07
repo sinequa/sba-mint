@@ -32,6 +32,14 @@ document.addEventListener("DOMContentLoaded", function () {
   // roughly the same amount as one click of the existing +/- buttons (0.2).
   var WHEEL_ZOOM_SENSITIVITY = 0.0015;
 
+  // ---- pinch zoom state ----
+  // Two fingers on a touch screen. `pinch` is the gesture in progress (the distance between the
+  // fingers and the factor when it began); the factor follows the ratio of the distances. Like the
+  // wheel, the moves are coalesced into one zoom() per frame.
+  var pinch = null;
+  var pinchHandle = null;
+  var pinchTarget = null;
+
   // ---- host-visible zoom ----
   // The scale lives in this document, out of the host's reach, so `zoom-changed` is how the host
   // learns where the zoom stands and when its + / - buttons have nothing left to do. The bounds
@@ -545,6 +553,8 @@ document.addEventListener("DOMContentLoaded", function () {
       top: scroller.scrollTop,
       centreX: centreX,
       centreY: centreY,
+      // The anchor is a point the reader chose, not the middle of the viewport.
+      centred: !!point,
       element: element && element !== body ? element : null
     };
   }
@@ -554,8 +564,11 @@ document.addEventListener("DOMContentLoaded", function () {
     if (!anchor || !isFinite(ratio) || ratio <= 0 || ratio === 1) return;
     // At the very top there is no reading position to preserve, and anchoring the centre
     // would push the document down instead. This also keeps a freshly opened preview at
-    // the top, since zoomFit() goes through here too.
-    if (!anchor.left && !anchor.top) return;
+    // the top, since zoomFit() goes through here too. A point given by the reader (the
+    // cursor of a wheel zoom, the fingers of a pinch) is the opposite: it is where they are
+    // looking, top of the document or not, and the zoom must grow from it, not from the
+    // top-left corner.
+    if (!anchor.centred && !anchor.left && !anchor.top) return;
     anchor.view.scrollTo({
       left: (anchor.left + anchor.centreX) * ratio - anchor.centreX,
       top: (anchor.top + anchor.centreY) * ratio - anchor.centreY,
@@ -781,6 +794,68 @@ document.addEventListener("DOMContentLoaded", function () {
     if (contentDocument !== document) document.addEventListener("wheel", onWheel, { passive: false });
     contentDocument.addEventListener("mousedown", onPanStart);
     if (contentDocument !== document) document.addEventListener("mousedown", onPanStart);
+
+    // Two-finger pinch zoom. `touchmove` must be non-passive to be able to cancel the browser's
+    // own pinch of the page; one finger is never touched, so scrolling and selecting text stay
+    // native.
+    ["touchstart", "touchend", "touchcancel"].forEach(function (type) {
+      contentDocument.addEventListener(type, onPinchTouch, { passive: true });
+      if (contentDocument !== document) document.addEventListener(type, onPinchTouch, { passive: true });
+    });
+    contentDocument.addEventListener("touchmove", onPinchMove, { passive: false });
+    if (contentDocument !== document) document.addEventListener("touchmove", onPinchMove, { passive: false });
+  }
+
+  // ----------------------
+  // Pinch zoom
+  // ----------------------
+
+  function touchDistance(touches) {
+    return Math.hypot(touches[0].clientX - touches[1].clientX, touches[0].clientY - touches[1].clientY);
+  }
+
+  /**
+   * Starts a pinch when a second finger lands, ends it when one lifts. A third finger, or a single
+   * one, is no pinch: the gesture is dropped and the browser keeps what is left of the touch.
+   */
+  function onPinchTouch(event) {
+    if (event.type === "touchstart" && event.touches.length === 2) {
+      var body = getPreviewBody();
+      var distance = touchDistance(event.touches);
+      // Two fingers on top of each other measure nothing to scale from.
+      if (!body || distance < 1) return;
+      pinch = { startDistance: distance, startFactor: currentZoomFactor(body) };
+      return;
+    }
+    pinch = null;
+  }
+
+  /**
+   * While two fingers are down, scales by the ratio of their distance to the one they started at,
+   * anchored on the point between them so the document does not slide out from under the fingers.
+   * Bounded like the wheel and the + / - buttons, and reported to the host through zoom().
+   */
+  function onPinchMove(event) {
+    if (!pinch || event.touches.length !== 2) return;
+    // Cancels the browser's own pinch of the page, and the scroll the fingers would start.
+    event.preventDefault();
+    var next = pinch.startFactor * (touchDistance(event.touches) / pinch.startDistance);
+    pinchTarget = {
+      factor: Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, next)),
+      point: {
+        x: (event.touches[0].clientX + event.touches[1].clientX) / 2,
+        y: (event.touches[0].clientY + event.touches[1].clientY) / 2
+      }
+    };
+    if (pinchHandle !== null) return;
+    pinchHandle = requestAnimationFrame(flushPinchZoom);
+  }
+
+  function flushPinchZoom() {
+    pinchHandle = null;
+    var target = pinchTarget;
+    pinchTarget = null;
+    if (target) zoom(target.factor, false, target.point);
   }
 
   // ----------------------
