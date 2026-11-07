@@ -70,6 +70,9 @@
 }
 
 html {
+  /* No double-tap zoom on a touch screen: two quick taps on a button (the next occurrence, a zoom step) are two presses, not a zoom of
+     the page. Pinch and scroll are untouched. */
+  touch-action: manipulation;
   /* Prevent horizontal overflow */
   overflow-x: hidden;
   /* Keep space for scrollbar to prevent layout shift when toggling overflow */

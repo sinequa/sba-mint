@@ -20,7 +20,7 @@ import {
   provideSessionExpiry,
   ROUTE_COMPONENTS
 } from "@sinequa/atomic-angular";
-import { provideCallable } from "@sinequa/galactik";
+import { provideCallable, provideInputModality } from "@sinequa/galactik";
 import { provideTanStackQuery, QueryClient } from "@tanstack/angular-query-experimental";
 import { PREVIEW_HIGHLIGHTS } from "../core/highlight.config";
 import { SearchLayoutComponent, SearchAllComponent } from "@pages/search";
@@ -66,6 +66,9 @@ export const appConfig: ApplicationConfig = {
     // installs its single keydown listener in its constructor, so without this the shortcuts of the
     // first page would only start working once something else happened to inject it.
     provideKeyboardShortcuts(),
+    // Tells how the page is driven (mouse, finger, keyboard): on a touch screen the focus rings and the hints that only a
+    // keyboard can use (the keyboard shortcuts entry of the settings, "↑ ↓ to navigate" lines) stay out of sight.
+    provideInputModality(),
 
     // Renders every notification of the application as a toast, through `sonner-a11y`. It has to be
     // eager: it is the listener the `notify` helpers of `@sinequa/atomic` dispatch to, including the
