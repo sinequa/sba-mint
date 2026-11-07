@@ -45,6 +45,49 @@
     }
   }
 
+  /* Wider than a phone, that same overlay is a floating panel of the docked width over a scrim: it fades in with a few
+     pixels of slide, the way the docked panel appears over the margin of a wide page, and the scrim fades with it. */
+  --animate-search-filters-float-in: search-filters-float-in 200ms cubic-bezier(0.32, 0.72, 0, 1);
+  --animate-search-filters-float-out: search-filters-float-out 150ms ease-in forwards;
+  @keyframes search-filters-float-in {
+    from {
+      opacity: 0;
+      transform: translateX(-0.5rem);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+  @keyframes search-filters-float-out {
+    from {
+      opacity: 1;
+      transform: none;
+    }
+    to {
+      opacity: 0;
+      transform: translateX(-0.5rem);
+    }
+  }
+  --animate-search-scrim-in: search-scrim-in 200ms ease-out;
+  --animate-search-scrim-out: search-scrim-out 150ms ease-in forwards;
+  @keyframes search-scrim-in {
+    from {
+      opacity: 0;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+  @keyframes search-scrim-out {
+    from {
+      opacity: 1;
+    }
+    to {
+      opacity: 0;
+    }
+  }
+
   --animate-search-preview-in: search-preview-in 250ms ease-out;
   --animate-search-preview-out: search-preview-out 200ms ease-in forwards;
   @keyframes search-preview-in {

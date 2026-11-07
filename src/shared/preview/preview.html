@@ -99,7 +99,11 @@
                     ><folder-icon class="size-(--icon-sm)" aria-hidden="true" />{{ "location" | transloco }}</span
                   >
                 </th>
-                <td class="flex items-center gap-(--spacing-2xs) overflow-hidden">
+                <!-- A table cell, not a flex box, so the max-w-0 trick applies: the cell takes what the label column
+                     leaves instead of the width of the full breadcrumb, which pushed the table past the header and
+                     kept the breadcrumb from folding its segments. Wide, the summary lines are flex rows (see
+                     preview-header) and the cell is a flex item: there it must not be capped. -->
+                <td class="w-full max-w-0 overflow-hidden @min-[40rem]:w-auto @min-[40rem]:max-w-none">
                   <DocumentLocator [article]="article()" aggregation="Sources" />
                 </td>
               </tr>
