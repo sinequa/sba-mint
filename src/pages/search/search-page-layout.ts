@@ -131,19 +131,32 @@ import { FILTERS_WIDTH, LIST_MAX_WIDTH } from "./search-layout-metrics";
       </div>
     }
   </div>
-  <!-- Where the filters panel has no room for a column, it opens over the results, inside the page area: a layer
-       that slides in from the left (350ms, the curve of the prototype's panels), not a dialog over the whole window,
-       so the sidebar and its panels stay where they are. The results underneath are inert while it is open.
-       Escape and the panel's own close button close it, and the focus goes back to what opened it. -->
+  <!-- Where the filters panel has no room for a column, it opens over the results, inside the page area, not as a
+       dialog over the whole window, so the sidebar and its panels stay where they are. The results underneath are
+       inert while it is open. Escape and the panel's own close button close it, and the focus goes back to what
+       opened it.
+
+       On a phone it is a full layer sliding in from the left. Anywhere wider it keeps the docked panel's own width
+       and floats at the left edge, over a scrim that dims the results and closes the panel when clicked: stretched
+       across a desktop page, its six short rows were lost in an empty card. The scrim is a mouse convenience only,
+       hidden from assistive technologies, which have Escape and the close button. -->
   @if (state.hasAsideFilters() && state.filtersMode() === "overlay") {
+    @if (!state.isPhone()) {
+      <div
+        aria-hidden="true"
+        class="absolute inset-0 z-20 rounded-[inherit] bg-(--scrim-base) md:-bottom-8"
+        animate.enter="animate-search-scrim-in motion-reduce:[animation-duration:1ms]"
+        animate.leave="animate-search-scrim-out motion-reduce:[animation-duration:1ms]"
+        (click)="state.closeFilters()"></div>
+    }
     <div
       #filtersOverlay
       id="search-filters-panel"
       role="dialog"
       [attr.aria-label]="'searchZones.filtersPanel' | transloco"
-      class="absolute inset-x-0 top-0 bottom-0 z-20 overflow-hidden rounded-[inherit] bg-(--layer-page-layer) md:-bottom-8"
-      animate.enter="animate-search-filters-overlay-in motion-reduce:[animation-duration:1ms]"
-      animate.leave="animate-search-filters-overlay-out motion-reduce:[animation-duration:1ms]"
+      [class]="overlayClass()"
+      [animate.enter]="overlayEnter()"
+      [animate.leave]="overlayLeave()"
       (keydown.escape)="state.closeFilters()">
       <div
         class="m-4 h-[calc(100%-2rem)] rounded-(--radius-2xl) border border-(--stroke-neutral-white) bg-(--bg-neutral-white) p-(--spacing-lg) shadow-(--shadow-2)">
@@ -212,6 +225,24 @@ export class SearchPageLayoutComponent {
       preview && this.state.filtersMode() === "docked" && "ml-[-0.5rem]"
     );
   });
+
+  /**
+   * The filters panel where it has no room for a column (see the template): a full layer on a phone, a floating panel
+   * of the docked width anywhere wider, with a quick fade and a few pixels of slide, like the docked panel when it
+   * floats over the margin of a wide page. `max-w-full`: the page area can be narrower than the panel on a tablet
+   * with the sidebar open. `md:-bottom-8`: down to the bottom of the scrim, like the phone layer.
+   */
+  protected readonly overlayClass = computed(() =>
+    this.state.isPhone()
+      ? "absolute inset-x-0 top-0 bottom-0 z-20 overflow-hidden rounded-[inherit] bg-(--layer-page-layer) md:-bottom-8"
+      : "absolute inset-y-0 left-0 z-20 w-(--filters-width) max-w-full md:-bottom-8"
+  );
+  protected readonly overlayEnter = computed(() =>
+    cn("motion-reduce:[animation-duration:1ms]", this.state.isPhone() ? "animate-search-filters-overlay-in" : "animate-search-filters-float-in")
+  );
+  protected readonly overlayLeave = computed(() =>
+    cn("motion-reduce:[animation-duration:1ms]", this.state.isPhone() ? "animate-search-filters-overlay-out" : "animate-search-filters-float-out")
+  );
 
   private readonly filtersAside = viewChild<ElementRef<HTMLElement>>("filtersAside");
   private readonly injector = inject(Injector);
