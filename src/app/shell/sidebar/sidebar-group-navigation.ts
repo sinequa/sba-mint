@@ -11,7 +11,6 @@ import {
   SidebarGroupLabelDirective,
   SidebarItemDirective,
   SidebarItemLabelDirective,
-  TagComponent,
   TooltipDirective
 } from "@sinequa/galactik";
 import { KeyboardShortcutsService, QueryParamsStore } from "@sinequa/atomic-angular";
@@ -56,18 +55,19 @@ import { HistoryPanelService } from "../history-panel/history-panel.service";
         <span class="ms-auto text-xs opacity-70 group-data-[collapsed=true]:hidden" aria-hidden="true">{{ combos.history }}</span>
       </button>
 
-      <!-- Not available yet: disabled is the sidebar item's own input, which makes it inert (aria-disabled)
-           and takes it out of the tab order; the tag says why it does nothing. -->
-      @let workspaces = "workspaces" | transloco;
-      <button
-        type="button"
+      <!-- Collections stand in for the workspaces (not available yet) until those replace them. -->
+      @let collections = "collections" | transloco;
+      <a
         sidebarItem
-        disabled
-        [tooltip]="isCollapsed() ? workspaces : ''" tooltipPosition="right">
+        [tooltip]="isCollapsed() ? collections : ''" tooltipPosition="right"
+        routerLink="/collections"
+        [attr.aria-keyshortcuts]="combos.collections"
+        routerLinkActive
+        [ariaCurrentWhenActive]="'page'">
         <FolderIcon aria-hidden="true" />
-        <span sidebarItemLabel>{{ workspaces }}</span>
-        <Tag size="xs" scheme="grey" class="ms-auto group-data-[collapsed=true]:hidden">{{ "comingSoon" | transloco }}</Tag>
-      </button>
+        <span sidebarItemLabel>{{ collections }}</span>
+        <span class="ms-auto text-xs opacity-70 group-data-[collapsed=true]:hidden" aria-hidden="true">{{ combos.collections }}</span>
+      </a>
 
       <ng-content />
     </div>
@@ -83,8 +83,7 @@ import { HistoryPanelService } from "../history-panel/history-panel.service";
     TranslocoPipe,
     PlusIcon,
     HistoryIcon,
-    FolderIcon,
-    TagComponent
+    FolderIcon
   ],
   host: {
     class: "contents"
@@ -143,10 +142,8 @@ export class SidebarGroupNavigationComponent {
     //
     // Only the unconditional entries are registered here. Alt+A (the agent) depends on the application's
     // configuration, so it is registered by the group that owns that configuration — `sidebar-group-agent`
-    // — which keeps the availability test in one place. Workspaces is not available at all yet: its
-    // combination is reserved in `navigation-shortcuts.ts` but nothing is registered, so the help dialog
-    // does not list a shortcut that does nothing. The letters all come from `navigation-shortcuts.ts`, so
-    // the whole family is still allocated in a single file.
+    // — which keeps the availability test in one place. The letters all come from `navigation-shortcuts.ts`,
+    // so the whole family is allocated in a single file.
     const destroyRef = inject(DestroyRef);
     this.shortcuts.register(
       {
@@ -162,6 +159,15 @@ export class SidebarGroupNavigationComponent {
     );
     this.shortcuts.register(
       { combo: NAV_SHORTCUTS.history, labelKey: "history", categoryKey: "shortcuts.navigation", run: () => this.historyPanel.toggle() },
+      { destroyRef }
+    );
+    this.shortcuts.register(
+      {
+        combo: NAV_SHORTCUTS.collections,
+        labelKey: "collections",
+        categoryKey: "shortcuts.navigation",
+        run: () => void this.router.navigateByUrl("/collections")
+      },
       { destroyRef }
     );
   }

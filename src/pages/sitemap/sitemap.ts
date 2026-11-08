@@ -86,7 +86,8 @@ export class SitemapComponent {
   protected readonly tree = computed<SitemapNode[]>(() => {
     const nodes: SitemapNode[] = [
       { labelKey: "home", path: "/", children: [] },
-      { labelKey: "search", path: "/search", children: [] }
+      { labelKey: "search", path: "/search", children: [] },
+      { labelKey: "collections", path: "/collections", children: [] }
     ];
     if (this.appStore.isAgentAllowed(AGENT_INSTANCE_ID_VALUE)) nodes.push({ labelKey: "agent", path: "/chat/new", children: [] });
     if (this.principal.isAdministrator() || this.principal.isDelegatedAdmin()) {

@@ -90,6 +90,7 @@
   "newSearch": "New search",
   "workspaces": "Workspaces",
   "comingSoon": "Coming soon",
+  "collections": "Collections",
   "newChat": "New chat",
   "searchChats": "Search chats",
   "seeMore": "See all",
@@ -114,6 +115,7 @@
   "help": "Help",
   "administration": "Administration",
   "pageTitle": {
+    "collections": "Collections",
     "sitemap": "Site map",
     "home": "Home",
     "search": "Search",
@@ -186,7 +188,9 @@
     "cancel": "Cancel",
     "select": "Select",
     "unselect": "Clear selection",
-    "appliedFilters": "Applied filters"
+    "appliedFilters": "Applied filters",
+    "collection": "Collection",
+    "removeCollection": "Remove collection filter"
   },
   "shortcuts": {
     "title": "Keyboard shortcuts",

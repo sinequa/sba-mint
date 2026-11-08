@@ -3,7 +3,7 @@ import { afterNextRender, Component, computed, effect, ElementRef, inject, Injec
 import { PreviewComponent } from "@shared/preview/preview";
 import { TranslocoPipe } from "@jsverse/transloco";
 import { AppliedFiltersComponent, FiltersPanelComponent } from "@sinequa/atomic-angular";
-import { ButtonComponent } from "@sinequa/galactik";
+import { ButtonComponent, TagComponent, XMarkIcon } from "@sinequa/galactik";
 import { SearchActionsComponent } from "./search-actions";
 import { injectSearchLayoutState } from "./search-layout-state";
 import { cn } from "cn";
@@ -11,7 +11,17 @@ import { FILTERS_WIDTH, LIST_MAX_WIDTH } from "./search-layout-metrics";
 
 @Component({
   selector: "app-search-page-layout",
-  imports: [NgTemplateOutlet, PreviewComponent, SearchActionsComponent, FiltersPanelComponent, AppliedFiltersComponent, ButtonComponent, TranslocoPipe],
+  imports: [
+    NgTemplateOutlet,
+    PreviewComponent,
+    SearchActionsComponent,
+    FiltersPanelComponent,
+    AppliedFiltersComponent,
+    ButtonComponent,
+    TagComponent,
+    XMarkIcon,
+    TranslocoPipe
+  ],
   template: `
 <div
   class="relative flex h-(--search-content-height) gap-2 max-md:h-[calc(100dvh-var(--mobile-header-height))]"
@@ -70,16 +80,20 @@ import { FILTERS_WIDTH, LIST_MAX_WIDTH } from "./search-layout-metrics";
           class="flex flex-col gap-2"
           [attr.aria-label]="'searchZones.filters' | transloco">
           <div class="flex items-center justify-between gap-2">
-            <button
-              variant="secondary"
-              size="sm"
-              aria-haspopup="dialog"
-              [attr.aria-expanded]="state.filtersOpen()"
-              aria-controls="search-filters-panel"
-              [disabled]="state.selectMode()"
-              (click)="state.toggleFilters()">
-              {{ "searchPage.selectFilters" | transloco }}
-            </button>
+            @if (state.hasAsideFilters()) {
+              <button
+                variant="secondary"
+                size="sm"
+                aria-haspopup="dialog"
+                [attr.aria-expanded]="state.filtersOpen()"
+                aria-controls="search-filters-panel"
+                [disabled]="state.selectMode()"
+                (click)="state.toggleFilters()">
+                {{ "searchPage.selectFilters" | transloco }}
+              </button>
+            } @else {
+              <span></span>
+            }
             <button variant="tertiary" size="sm" [disabled]="state.selectMode() || state.appliedFiltersCount() === 0" (click)="state.clearFilters()">
               {{ "searchPage.clearAll" | transloco: { count: state.appliedFiltersCount() } }}
             </button>
@@ -87,6 +101,19 @@ import { FILTERS_WIDTH, LIST_MAX_WIDTH } from "./search-layout-metrics";
 
           <!-- The chips come from the library, without its own clear-all button: the one above is the page's. -->
           @if (state.appliedFiltersCount() > 0) {
+            <!-- The collection the search is scoped to: a filter like the others, so a chip like the others. -->
+            @if (state.basket(); as basket) {
+              <div class="flex flex-wrap items-center gap-1.5">
+                <tag scheme="grey" size="sm" class="max-w-full items-center gap-1">
+                  <span>{{ "searchPage.collection" | transloco }}:</span>
+                  <span class="truncate">{{ basket }}</span>
+                  @let removeLabel = ("searchPage.removeCollection" | transloco) + ": " + basket;
+                  <button variant="none" size="xs" [iconOnly]="true" class="shrink-0" [attr.aria-label]="removeLabel" [title]="removeLabel" (click)="state.clearBasket()">
+                    <x-mark-icon class="size-3" />
+                  </button>
+                </tag>
+              </div>
+            }
             <applied-filters class="block text-(length:--size-sm)" [showClearAll]="false" [attr.aria-label]="'searchPage.appliedFilters' | transloco" />
           } @else {
             <p class="flex min-h-[41px] items-center text-(length:--size-sm) text-(--font-neutral-muted)">{{ "searchPage.noActiveFilters" | transloco }}</p>

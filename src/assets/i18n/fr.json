@@ -90,6 +90,7 @@
   "newSearch": "Nouvelle recherche",
   "workspaces": "Espaces de travail",
   "comingSoon": "Bientôt",
+  "collections": "Collections",
   "newChat": "Nouveau chat",
   "searchChats": "Rechercher un chat",
   "seeMore": "Voir plus",
@@ -114,6 +115,7 @@
   "help": "Aide",
   "administration": "Administration",
   "pageTitle": {
+    "collections": "Collections",
     "sitemap": "Plan du site",
     "home": "Accueil",
     "search": "Recherche",
@@ -186,7 +188,9 @@
     "cancel": "Annuler",
     "select": "Sélectionner",
     "unselect": "Effacer la sélection",
-    "appliedFilters": "Filtres appliqués"
+    "appliedFilters": "Filtres appliqués",
+    "collection": "Collection",
+    "removeCollection": "Retirer le filtre de collection"
   },
   "shortcuts": {
     "title": "Raccourcis clavier",

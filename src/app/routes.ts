@@ -24,7 +24,14 @@ export const routes: ExtendedRoutes = [
   { path: "auth/:mode", component: AuthPageComponent },
   // The home page is the root of the application. An unknown URL (the former `#/home` included) ends up here through the
   // catch-all at the bottom of the table.
-  { path: "", component: HomeComponent, pathMatch: "full", canActivate: [AuthGuard()], resolve: { queryName: queryNameResolver }, data: { display: "pageTitle.home" } },
+  {
+    path: "",
+    component: HomeComponent,
+    pathMatch: "full",
+    canActivate: [AuthGuard()],
+    resolve: { queryName: queryNameResolver },
+    data: { display: "pageTitle.home" }
+  },
   {
     // Lazy: this is the only way `@sinequa/agent` enters the application (kept out of the initial bundle).
     path: "chat",
@@ -44,6 +51,13 @@ export const routes: ExtendedRoutes = [
         resolve: { queryName: queryNameResolver }
       }
     ]
+  },
+  {
+    // Collections stand in for the workspaces until those are available.
+    path: "collections",
+    loadComponent: () => import("@pages/collections").then(m => m.CollectionsPageComponent),
+    canActivate: [AuthGuard()],
+    data: { display: "pageTitle.collections" }
   },
   {
     // RGAA 12.1's second navigation system. It mirrors the sidebar, not the router: see sitemap.ts.

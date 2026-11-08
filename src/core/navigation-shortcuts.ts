@@ -19,8 +19,8 @@ export const NAV_SHORTCUTS = {
   newSearch: "Alt+N",
   /** History — opens the history panel beside the sidebar, always available. */
   history: "Alt+S",
-  /** Workspaces — not available yet: the entry is shown disabled and nothing is registered. */
-  workspaces: "Alt+C",
+  /** Collections (`/collections`) — stands in for the workspaces, which are not available yet. */
+  collections: "Alt+C",
   /** Agents (`/chat/new`) — registered only where the agent is configured. */
   agent: "Alt+A"
 } as const;
