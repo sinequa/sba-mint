@@ -420,6 +420,11 @@ export class SearchAllComponent {
     this.zones.focus("search-zone-results");
   }
 
+  /** Filed in a collection, as in lexiQ: the selection is done with, so is the selection mode. */
+  onAddedToCollection(): void {
+    if (this.selectMode()) this.toggleSelectMode();
+  }
+
   /**
    * Declares Shift+T — unfold the extract of the focused result card — once, for the whole page.
    *
