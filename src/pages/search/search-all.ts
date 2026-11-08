@@ -363,7 +363,16 @@ export class SearchAllComponent {
   });
 
   /** Number of filters currently applied, for the "Clear all" button and the summary line. */
-  protected readonly appliedFiltersCount = computed(() => this.queryParamsStore.filters().flatMap(filterLeaves).flatMap(filterValues).length);
+  protected readonly appliedFiltersCount = computed(
+    () => this.queryParamsStore.filters().flatMap(filterLeaves).flatMap(filterValues).length + (this.basket() ? 1 : 0)
+  );
+
+  /** The collection (basket) the search is scoped to: shown as a removable chip, as it filters the results like any other filter. */
+  protected readonly basket = computed(() => getState(this.queryParamsStore).basket || undefined);
+
+  protected clearBasket(): void {
+    this.queryParamsStore.clearBasket();
+  }
 
   /**
    * Whether the filters zone renders anything at all — gates both the zone and its skip link.
@@ -372,7 +381,7 @@ export class SearchAllComponent {
    * true as soon as one filter is declared `position: left`, whether or not a search ever ran, and it
    * would leave the toggle alone on an otherwise empty page.
    */
-  protected readonly hasFiltersZone = computed(() => this.canSearch() && this.hasAsideFilters());
+  protected readonly hasFiltersZone = computed(() => this.canSearch() && (this.hasAsideFilters() || !!this.basket()));
 
   /**
    * Whether the result-categories zone renders anything — gates the zone, its skip link and the tab
@@ -497,6 +506,8 @@ export class SearchAllComponent {
       selectedCount: this.selectedCount,
       toggleSelectMode: () => this.toggleSelectMode(),
       appliedFiltersCount: this.appliedFiltersCount,
+      basket: this.basket,
+      clearBasket: () => this.clearBasket(),
       toggleFilters: () => this.toggleFilters(),
       closeFilters: () => this.closeFilters(),
       selectAll: () => this.selectAll(),

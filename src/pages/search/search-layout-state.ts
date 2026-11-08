@@ -46,6 +46,9 @@ export class SearchLayoutState {
   selectedCount!: Signal<number>;
   /** Number of filters currently applied. */
   appliedFiltersCount!: Signal<number>;
+  /** The collection (basket) the search is scoped to, if any. */
+  basket!: Signal<string | undefined>;
+  clearBasket!: () => void;
   toggleFilters!: () => void;
   closeFilters!: () => void;
   selectAll!: () => void;

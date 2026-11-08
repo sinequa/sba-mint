@@ -90,6 +90,7 @@
   "newSearch": "Neue Suche",
   "workspaces": "Arbeitsbereiche",
   "comingSoon": "Demnächst",
+  "collections": "Sammlungen",
   "newChat": "Neuer Chat",
   "searchChats": "Chats durchsuchen",
   "seeMore": "Alle anzeigen",
@@ -114,6 +115,7 @@
   "help": "Hilfe",
   "administration": "Verwaltung",
   "pageTitle": {
+    "collections": "Sammlungen",
     "sitemap": "Sitemap",
     "home": "Startseite",
     "search": "Suche",
@@ -167,7 +169,9 @@
     "cancel": "Abbrechen",
     "select": "Auswählen",
     "unselect": "Auswahl aufheben",
-    "appliedFilters": "Angewendete Filter"
+    "appliedFilters": "Angewendete Filter",
+    "collection": "Sammlung",
+    "removeCollection": "Sammlungsfilter entfernen"
   },
   "shortcuts": {
     "title": "Tastenkombinationen",
