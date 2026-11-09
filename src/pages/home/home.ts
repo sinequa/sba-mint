@@ -14,7 +14,8 @@ import {
   PrincipalStore,
   QuickFiltersComponent,
   SelectionStore,
-  signIn
+  signIn,
+  UserProfileService
 } from "@sinequa/atomic-angular";
 import { injectPageZones } from "@core/composables/page-zones";
 import { injectTabletBreakpoint } from "@core/composables/inject-tablet-breakpoint";
@@ -26,7 +27,7 @@ import { injectTabletBreakpoint } from "@core/composables/inject-tablet-breakpoi
          (so it is at the very middle of the page, whatever the height of what is above and under it), and the filters hang
          from the top of the third. Everything else is placed from the field. -->
     <page-zone-skip-links class="contents" [zones]="zones.available()" (jump)="zones.focus($event.id, $event.event)" />
-    <header class="row-start-1 flex flex-col justify-end pb-(--spacing-2xl)">
+    <header class="row-start-1 flex flex-col justify-end px-(--spacing-lg) pb-(--spacing-2xl)">
       <!-- The page exposed no heading when the logo alone carried it: navigating by headings, a screen reader user's
            first reflex, returned nothing. The greeting below is not a heading, the title is. -->
       @if (pageTitle(); as title) {
@@ -34,19 +35,23 @@ import { injectTabletBreakpoint } from "@core/composables/inject-tablet-breakpoi
       }
       <div class="mx-auto flex items-center justify-center">
         <!-- The greeting rises from below, as if it came out from behind the search field (which is painted above it). -->
-        <p
-          class="animate-greeting-entrance text-(length:--home-greeting-size) leading-tight font-medium text-(--font-primary-hovered) motion-reduce:animate-none">
-          @if (firstName(); as name) {
-            {{ "homeGreeting" | transloco }}
-            <!-- In forced-colors mode a transparent text over a background-clip is invisible: the system colour takes over. -->
-            <span
-              class="animate-greeting-gradient bg-[linear-gradient(93deg,var(--home-greeting-from),var(--home-greeting-to))] bg-size-[300%_100%] bg-clip-text text-transparent will-change-[background-position] motion-reduce:animate-none forced-colors:bg-none forced-colors:text-[CanvasText]"
-              >{{ name }}.</span
-            >
-          } @else {
-            {{ "homeGreetingAnonymous" | transloco }}
-          }
-        </p>
+        <!-- Not rendered while the name is still being resolved (undefined), so the entrance animation plays once on the
+             final text and "Welcome." is never flashed before the name. -->
+        @if (displayName() !== undefined) {
+          <p
+            class="animate-greeting-entrance text-center text-balance wrap-anywhere text-(length:--home-greeting-size) leading-tight font-medium text-(--font-primary-hovered) motion-reduce:animate-none">
+            @if (displayName(); as name) {
+              {{ "homeGreeting" | transloco }}
+              <!-- In forced-colors mode a transparent text over a background-clip is invisible: the system colour takes over. -->
+              <span
+                class="animate-greeting-gradient bg-[linear-gradient(93deg,var(--home-greeting-from),var(--home-greeting-to))] bg-size-[300%_100%] bg-clip-text text-transparent will-change-[background-position] motion-reduce:animate-none forced-colors:bg-none forced-colors:text-[CanvasText]"
+                >{{ name }}.</span
+              >
+            } @else {
+              {{ "homeGreetingAnonymous" | transloco }}
+            }
+          </p>
+        }
       </div>
     </header>
       <!-- Native search landmark, so a screen reader can jump straight to the query field
@@ -104,8 +109,25 @@ export class HomeComponent {
   // `protected`: also serves as the visually hidden <h1> in the template.
   protected readonly pageTitle = toSignal(this.transloco.selectTranslate("pageTitle.home"));
 
-  /** The first word of the user's full name, which the greeting speaks to. Empty until the principal is loaded. */
-  protected readonly firstName = computed(() => this.principal.fullName?.()?.trim().split(/\s+/)[0] ?? "");
+  /** The profile of the signed-in user, shared with the sidebar and the profile form: one request for the whole application. */
+  private readonly currentUserProfile = inject(UserProfileService);
+
+  /**
+   * The name the greeting speaks to, in order of preference: the full name of the user profile, then the
+   * principal's (full name, then name), then the id without its `domain|` prefix (often the e-mail address).
+   * `undefined` while the principal or the profile is still loading (the greeting is then not rendered, so it does not
+   * flash "Welcome." or a fallback name before the right one); `""` when there is no name at all ("Welcome.").
+   * A profile that fails to load, like a principal that does, simply gives way to the next source.
+   */
+  protected readonly displayName = computed(() => {
+    const principalState = this.principal.state?.();
+    if (principalState !== "loaded" && principalState !== "error") return undefined;
+    if (this.currentUserProfile.pending()) return undefined;
+
+    const profileName = this.currentUserProfile.profile()?.data?.fullName?.trim();
+    const userId = this.principal.userId?.() ?? "";
+    return profileName || this.principal.fullName?.()?.trim() || this.principal.name?.()?.trim() || userId.slice(userId.indexOf("|") + 1).trim();
+  });
 
   /** The search popup (suggestions and saved searches) is open: it replaces the filters under the field. */
   protected readonly searchOpen = signal(false);
