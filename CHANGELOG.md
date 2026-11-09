@@ -1,5 +1,25 @@
 # sinequa-mint
 
+## 11.15.0-13
+
+_Dernier build ES connu à la génération : es-11.15.0.1038 (indicatif, non garanti pour ce commit précis)._
+
+### Minor Changes
+
+- c5cda01: Collections: the page uses the whole height of the window, so the preview of a document of a collection takes it too, and it no longer caps its own width (the collections manager centers its lists and leaves the whole width to the preview). The bookmark button of the result cards and of the preview header now files documents in the collections instead of the bookmarks, and closing the preview removes its `id` from the URL.
+- 455789a: Add a Collections page, reachable from the sidebar (Alt+C), to manage your collections: create, open, delete and apply them to your search filters.
+
+  Show the collection a search is scoped to as a removable chip in the filters zone of the results page, and count it in "Clear all".
+
+- 0b4a69d: Restyle the search page's selection actions to match the new interface: "Add to collection" and "Export" are now separate buttons at the bottom right of the results, and "Add to collection" opens a panel anchored to the button instead of a dialog. One click files the selected documents, a new collection can be named in place, and once the documents are filed the panel closes and the selection mode ends.
+- 8353038: Show the user's full name in the welcome message of the home page. The name comes from the user profile, then from the principal, then from the user id, instead of falling back to a bare "Welcome." when the principal has no full name.
+
+### Patch Changes
+
+- 758782c: Center the filters bar under the search box on the home page. The pills were shifted to the left by about 20 px, the bar now follows the window width when it grows back instead of staying collapsed into "More", and filters fade in when they come back into view.
+- 946865e: Close the document preview when starting a new search, instead of leaving it open on top of the empty home page.
+- 9b1345a: Show the keyboard shortcuts of the sidebar navigation entries (New search, History, Collections) in a tooltip instead of next to the labels.
+
 ## 11.15.0-12
 
 _Dernier build ES connu à la génération : es-11.15.0.1038 (indicatif, non garanti pour ce commit précis)._
