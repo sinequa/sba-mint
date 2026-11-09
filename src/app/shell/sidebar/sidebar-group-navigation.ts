@@ -12,7 +12,7 @@ import {
   SidebarItemLabelDirective,
   TooltipDirective
 } from "@sinequa/galactik";
-import { KeyboardShortcutsService, QueryParamsStore } from "@sinequa/atomic-angular";
+import { KeyboardShortcutsService, QueryParamsStore, SelectionService } from "@sinequa/atomic-angular";
 import { filter, take } from "rxjs";
 import { NAV_SHORTCUTS } from "@core/navigation-shortcuts";
 import { HistoryPanelService } from "../history-panel/history-panel.service";
@@ -91,6 +91,7 @@ export class SidebarGroupNavigationComponent {
   private readonly router = inject(Router);
   private readonly shortcuts = inject(KeyboardShortcutsService);
   private readonly queryParamsStore = inject(QueryParamsStore);
+  private readonly selectionService = inject(SelectionService);
   private readonly destroyRef = inject(DestroyRef);
 
   /** The navigation family, for the `aria-keyshortcuts` and the tooltip of the entries above. */
@@ -98,7 +99,7 @@ export class SidebarGroupNavigationComponent {
 
   /**
    * "New search": the user starts over, so what they were searching is dropped — the text and the filters (and the basket), with
-   * the page, the tab and the sort that went with them. The link navigates to the home page by itself; the store is emptied once
+   * the page, the tab and the sort that went with them — and the open preview, if any. The link navigates to the home page by itself; the store is emptied once
    * that page is shown, not before: the results page reacts to the store, and an empty query sent while it is still on screen
    * would raise the "empty search" notice. The field and the pills of the home page follow the store. Already on the home page,
    * there is nothing to wait for.
@@ -122,7 +123,10 @@ export class SidebarGroupNavigationComponent {
   }
 
   private clearSearch(): void {
-    this.queryParamsStore.patch({ text: "", filters: [], basket: undefined, page: undefined, tab: "", sort: "" }, undefined, { syncUrl: false });
+    this.queryParamsStore.patch({ text: "", filters: [], basket: undefined, page: undefined, tab: "", sort: "", id: "" }, undefined, { syncUrl: false });
+    // Same pair as the close button of the preview: the selection survives the navigation otherwise, and the preview of the home
+    // page (which follows it) would stay open — or come back — on top of the empty search. It also takes `id` out of the URL.
+    this.selectionService.clearCurrentArticle();
   }
 
   constructor() {
