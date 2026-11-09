@@ -77,7 +77,7 @@
               [innerHTML]="title() || '...'"></a>
 
             @if (showBookmark()) {
-              <bookmark-button [tabIndex]="controlTabIndex()" [article]="article()" />
+              <bookmark-button target="collections" [tabIndex]="controlTabIndex()" [article]="article()" />
             }
           </span>
 
