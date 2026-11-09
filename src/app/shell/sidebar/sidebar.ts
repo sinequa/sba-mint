@@ -1,11 +1,11 @@
-import { Component, computed, DestroyRef, effect, inject, linkedSignal, signal, untracked, viewChild } from "@angular/core";
+import { Component, computed, DestroyRef, effect, inject, untracked, viewChild } from "@angular/core";
 import { toSignal } from "@angular/core/rxjs-interop";
 import { NavigationEnd, Router, RouterLink, RouterLinkActive } from "@angular/router";
 import { AgentSidebarSlotComponent, SidebarGroupAgentComponent } from "@pages/agent";
 import { SidebarGroupNavigationComponent } from "./sidebar-group-navigation";
 import { SidebarUserMenuComponent } from "./sidebar-user-menu";
 import { provideTranslocoScope, TranslocoPipe } from "@jsverse/transloco";
-import { AppStore, KeyboardShortcutsService, PrincipalStore, UserProfileService } from "@sinequa/atomic-angular";
+import { KeyboardShortcutsService, PrincipalStore, UserProfileService } from "@sinequa/atomic-angular";
 import {
   AvatarComponent,
   AvatarFallbackComponent,
@@ -134,7 +134,6 @@ import { injectSidebarCollapsed } from "@core/composables/inject-sidebar-collaps
   providers: [provideTranslocoScope("bookmarks", "searches", "collections", "alerts", "sort-selector", "article", "filters")]
 })
 export class MainSidebarComponent {
-  private readonly userProfileService = inject(UserProfileService);
   private readonly shortcuts = inject(KeyboardShortcutsService);
   private readonly navigationEnd = toSignal(inject(Router).events.pipe(filter(e => e instanceof NavigationEnd)));
 
@@ -179,7 +178,6 @@ export class MainSidebarComponent {
   }
 
   readonly principal = inject(PrincipalStore);
-  readonly appStore = inject(AppStore);
 
   readonly isAdminOrDelegatedAdmin = computed(() => this.principal.isAdministrator() || this.principal.isDelegatedAdmin());
 
@@ -188,14 +186,7 @@ export class MainSidebarComponent {
   readonly email = computed(() => this.principal.email());
   readonly fullname = computed(() => (this.principal.fullName() ? this.principal.fullName() : this.principal.name()));
 
-  readonly enabledUserProfile = computed(() => this.appStore.general()?.features?.userProfile?.enabled);
-  protected userProfileResource = this.userProfileService.getUserProfile(!this.enabledUserProfile() ? signal(undefined) : this.principal.userId);
-  readonly userProfile = linkedSignal(() => {
-    if (this.userProfileResource.hasValue()) {
-      return this.userProfileResource.value();
-    }
-    return undefined;
-  });
+  readonly userProfile = inject(UserProfileService).profile;
   readonly profilePhoto = computed(() => this.userProfile()?.data.profilePhoto || "");
   readonly initials = computed(() => {
     const fullName = this.userProfile()?.data?.fullName;
