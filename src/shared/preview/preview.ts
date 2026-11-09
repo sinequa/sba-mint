@@ -430,8 +430,10 @@ export class PreviewComponent {
    * dialog (and `closeEnd` then tells the host); in a panel the host is told right away.
    */
   protected onCloseClicked(): void {
-    this.queryParamsStore.patch({ id: undefined });
-    this.selectionStore.clear();
+    // `patch()` does not write `id` in the URL (it only knows q, f, p, s, t, b, n), so it could not take it out: the
+    // selection service does, with the selection. The store is told without a navigation, which would race with it.
+    this.queryParamsStore.patch({ id: "" }, undefined, { syncUrl: false });
+    this.selectionService.clearCurrentArticle();
 
     this.unlockBackground();
     this.expanded.set(false);

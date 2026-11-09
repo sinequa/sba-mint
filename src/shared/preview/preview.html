@@ -70,7 +70,12 @@
             <ng-container slot="actions">
               <!-- Bookmark, copy the link and expand, aligned: what <overflow-actions> brings by itself. A fourth action
                    would go into its "…" menu. The expand button only exists where there is room to grow into. -->
-              <overflow-actions [article]="article()" [canExpand]="!!article() && canExpand()" [expanded]="expanded()" (expandToggle)="toggleExpanded()" />
+              <overflow-actions
+                bookmarkTarget="collections"
+                [article]="article()"
+                [canExpand]="!!article() && canExpand()"
+                [expanded]="expanded()"
+                (expandToggle)="toggleExpanded()" />
 
               <!-- "Close", not "back": it drops the selection and closes the panel (or the sheet), it does not
                    navigate anywhere. -->

@@ -11,8 +11,13 @@ import { ApplicationService, CollectionsManager } from "@sinequa/atomic-angular"
   selector: "app-collections-page",
   imports: [CollectionsManager],
   providers: [provideTranslocoScope("collections")],
+  // `main` is a column flex with a `min-height`, not a height: a `h-full` inside it has nothing to resolve against and
+  // falls back to the content. The host takes the room `main` leaves it, and the page is laid out inside it
+  // (absolutely, so that a long list cannot grow `main` instead of scrolling in the manager). No width cap here: the
+  // manager centers and caps its lists itself, and leaves the detail the whole width for its preview.
+  host: { class: "relative block flex-1" },
   template: `
-    <div class="mx-auto flex h-full max-w-5xl flex-col px-(--spacing-md) py-(--spacing-xl)">
+    <div class="absolute inset-0 flex flex-col px-(--spacing-md) py-(--spacing-xl)">
       @if (pageTitle(); as title) {
         <h1 class="sr-only">{{ title }}</h1>
       }
