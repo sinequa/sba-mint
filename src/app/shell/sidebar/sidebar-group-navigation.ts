@@ -1,4 +1,4 @@
-import { Component, computed, DestroyRef, inject } from "@angular/core";
+import { Component, DestroyRef, inject } from "@angular/core";
 import { takeUntilDestroyed } from "@angular/core/rxjs-interop";
 import { NavigationCancel, NavigationEnd, NavigationError, NavigationSkipped, Router, RouterLink, RouterLinkActive } from "@angular/router";
 import { TranslocoPipe } from "@jsverse/transloco";
@@ -6,7 +6,6 @@ import {
   FolderIcon,
   HistoryIcon,
   PlusIcon,
-  SIDEBAR_REF,
   SidebarGroupDirective,
   SidebarGroupLabelDirective,
   SidebarItemDirective,
@@ -27,7 +26,7 @@ import { HistoryPanelService } from "../history-panel/history-panel.service";
       @let newSearch = "newSearch" | transloco;
       <a
         sidebarItem
-        [tooltip]="isCollapsed() ? newSearch : ''" tooltipPosition="right"
+        [tooltip]="newSearch + ' (' + combos.newSearch + ')'" tooltipPosition="right"
         routerLink="/"
         routerLinkActive
         [routerLinkActiveOptions]="{ exact: true }"
@@ -36,7 +35,6 @@ import { HistoryPanelService } from "../history-panel/history-panel.service";
         [attr.aria-keyshortcuts]="combos.newSearch">
         <PlusIcon aria-hidden="true" />
         <span sidebarItemLabel>{{ newSearch }}</span>
-        <span class="ms-auto text-xs opacity-70 group-data-[collapsed=true]:hidden" aria-hidden="true">{{ combos.newSearch }}</span>
       </a>
 
       <!-- An ACTION, not a destination: it opens the panel beside the sidebar, so it is a button that
@@ -45,28 +43,26 @@ import { HistoryPanelService } from "../history-panel/history-panel.service";
       <button
         type="button"
         sidebarItem
-        [tooltip]="isCollapsed() ? history : ''" tooltipPosition="right"
+        [tooltip]="history + ' (' + combos.history + ')'" tooltipPosition="right"
         [attr.aria-expanded]="historyPanel.open()"
         [attr.aria-keyshortcuts]="combos.history"
         class="aria-expanded:bg-(--sidebar-accent)"
         (click)="historyPanel.toggle()">
         <HistoryIcon aria-hidden="true" />
         <span sidebarItemLabel>{{ history }}</span>
-        <span class="ms-auto text-xs opacity-70 group-data-[collapsed=true]:hidden" aria-hidden="true">{{ combos.history }}</span>
       </button>
 
       <!-- Collections stand in for the workspaces (not available yet) until those replace them. -->
       @let collections = "collections" | transloco;
       <a
         sidebarItem
-        [tooltip]="isCollapsed() ? collections : ''" tooltipPosition="right"
+        [tooltip]="collections + ' (' + combos.collections + ')'" tooltipPosition="right"
         routerLink="/collections"
         [attr.aria-keyshortcuts]="combos.collections"
         routerLinkActive
         [ariaCurrentWhenActive]="'page'">
         <FolderIcon aria-hidden="true" />
         <span sidebarItemLabel>{{ collections }}</span>
-        <span class="ms-auto text-xs opacity-70 group-data-[collapsed=true]:hidden" aria-hidden="true">{{ combos.collections }}</span>
       </a>
 
       <ng-content />
@@ -90,9 +86,6 @@ import { HistoryPanelService } from "../history-panel/history-panel.service";
   }
 })
 export class SidebarGroupNavigationComponent {
-  private readonly sidebar = inject(SIDEBAR_REF, { optional: true });
-  protected readonly isCollapsed = computed(() => this.sidebar?.collapsed() ?? false);
-
   protected readonly historyPanel = inject(HistoryPanelService);
 
   private readonly router = inject(Router);
@@ -100,7 +93,7 @@ export class SidebarGroupNavigationComponent {
   private readonly queryParamsStore = inject(QueryParamsStore);
   private readonly destroyRef = inject(DestroyRef);
 
-  /** The navigation family, for the `aria-keyshortcuts` and the visible hint of the entries above. */
+  /** The navigation family, for the `aria-keyshortcuts` and the tooltip of the entries above. */
   protected readonly combos = NAV_SHORTCUTS;
 
   /**
