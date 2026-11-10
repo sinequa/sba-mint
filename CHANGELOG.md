@@ -1,5 +1,13 @@
 # sinequa-mint
 
+## 11.15.0-14
+
+_Dernier build ES connu à la génération : es-11.15.0.1039 (indicatif, non garanti pour ce commit précis)._
+
+### Patch Changes
+
+- c2a58a4: Fix the Rename and Delete confirmation prompts not showing when opened from the "Search chats" dialog.
+
 ## 11.15.0-13
 
 _Dernier build ES connu à la génération : es-11.15.0.1038 (indicatif, non garanti pour ce commit précis)._
