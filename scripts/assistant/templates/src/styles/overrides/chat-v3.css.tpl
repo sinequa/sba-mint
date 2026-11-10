@@ -323,6 +323,35 @@ input.form-check-input {
       background-color: transparent !important;
     }
   }
+
+  /* The debug table (sq-debug-message / sq-debug-message-details) hardcodes light row backgrounds
+     (#fff / #f2f8fe / #f08080) and #ccc borders in its encapsulated styles, but inherits the text
+     colour: in dark mode the light font token lands on a white row. Re-point rows, borders and text
+     at semantic tokens. `.dark sq-debug-message .x` (0,2,1) beats the library's `.x[_ngcontent-…]`
+     (0,2,0), so no !important is needed. Light mode is unchanged. */
+  sq-debug-message {
+    color: var(--font-primary-base);
+
+    .table-root,
+    .table-row,
+    .list-name,
+    .kv-key,
+    .kv-value {
+      border-color: var(--stroke-neutral-base);
+    }
+
+    .row-even {
+      background-color: var(--bg-neutral-white);
+    }
+
+    .row-odd {
+      background-color: var(--bg-neutral-base);
+    }
+
+    .row-error {
+      background-color: color-mix(in srgb, #f08080 35%, var(--bg-neutral-white));
+    }
+  }
 }
 
 pre[class*="language-"] {
