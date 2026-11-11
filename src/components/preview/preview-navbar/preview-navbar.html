@@ -31,7 +31,7 @@
   }
 
   @if (canBookmark()) {
-    <bookmark-button [attr.title]="'bookmark.bookmarkDocument' | transloco" [article]="article()!" />
+    <bookmark-button [attr.title]="'bookmarks.bookmarkDocument' | transloco" [article]="article()!" />
   }
 
   @if (isExternalLinkValid()) {
