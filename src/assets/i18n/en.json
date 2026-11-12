@@ -115,6 +115,7 @@
   "help": "Help",
   "administration": "Administration",
   "pageTitle": {
+    "workspaces": "Workspaces",
     "collections": "Collections",
     "sitemap": "Site map",
     "home": "Home",

@@ -87,7 +87,8 @@ export class SitemapComponent {
     const nodes: SitemapNode[] = [
       { labelKey: "home", path: "/", children: [] },
       { labelKey: "search", path: "/search", children: [] },
-      { labelKey: "collections", path: "/collections", children: [] }
+      { labelKey: "collections", path: "/collections", children: [] },
+      { labelKey: "workspaces", path: "/workspaces", children: [] }
     ];
     if (this.appStore.isAgentAllowed(AGENT_INSTANCE_ID_VALUE)) nodes.push({ labelKey: "agent", path: "/chat/new", children: [] });
     if (this.principal.isAdministrator() || this.principal.isDelegatedAdmin()) {
