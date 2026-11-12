@@ -1,5 +1,18 @@
 # sinequa-mint
 
+## 11.15.0-15
+
+_Dernier build ES connu à la génération : es-11.15.0.1042 (indicatif, non garanti pour ce commit précis)._
+
+### Minor Changes
+
+- ffc02a1: Add the Agent Builder: when the license makes the Agent store available (`features.isAvailable.agentStore` in `GET /api/v2/version`), an "Agent Builder" entry appears in the sidebar (shortcut `Alt+B`) and in the site map, and opens the list, chat and edit views of `@sinequa/agent-builder` at `/agents`. Without the capability, or when the request fails, nothing related to the Agent Builder is shown. The Agent Builder reads the `agent_builder` customization JSON of the application.
+- 8cbb5ee: Add a "Workspaces" entry (Alt+W) to the sidebar that opens the document workspaces page, and show the keyboard shortcut of the "Agents" entry in its tooltip like the other entries.
+
+### Patch Changes
+
+- 51c952d: Fix the "Help" and "Administration" links, and the "back" button of the error pages, going to the root of the host instead of the path Sinequa is served under (e.g. `/sinequa` on Argonos).
+
 ## 11.15.0-14
 
 _Dernier build ES connu à la génération : es-11.15.0.1039 (indicatif, non garanti pour ce commit précis)._
