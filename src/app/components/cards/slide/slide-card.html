@@ -46,9 +46,7 @@
               class="truncate text-base font-bold empty:hidden {{ !!article().url1 ? 'hover:underline' : '' }}"
               [innerHTML]="title() || '...'"></a>
 
-            @if (showBookmark()) {
-              <bookmark-button [article]="article()" />
-            }
+            <bookmark-button size="sm" class="invisible group-hover/article:visible [@media(hover:none)]:visible" [article]="article()" />
           </span>
 
           <!-- card context-menu -->

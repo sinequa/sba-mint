@@ -90,7 +90,6 @@ export class RecordCard {
   queryParamStore = inject(QueryParamsStore);
   previewService = inject(PreviewService);
 
-  showBookmark = signal(false);
   isLineClamped = signal<boolean>(true);
 
   selected = computed(() => this.article()?.id === getState(this.selectionStore).id);
