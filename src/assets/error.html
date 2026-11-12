@@ -89,7 +89,7 @@
       <h1 class="title">Oops! Something went wrong</h1>
       <p class="message">We apologize for the inconvenience.</p>
       <div class="button-container">
-        <a href="/" class="button">
+        <a href="../" class="button">
           <svg
             xmlns="http://www.w3.org/2000/svg"
             width="24"
@@ -110,17 +110,17 @@
       <pre class="error-digest" id="error"></pre>
     </div>
     <script>
-      const error = localStorage.getItem('errorMessage');
+      const error = localStorage.getItem("errorMessage");
 
       try {
         const { errorCodeText, errorMessage, status } = JSON.parse(error);
-        document.getElementById('error').textContent = `Status: ${status} \r\n${errorCodeText}: ${errorMessage}`;
+        document.getElementById("error").textContent = `Status: ${status} \r\n${errorCodeText}: ${errorMessage}`;
       } catch (e) {
-        console.error('Error removing item from localStorage', e);
+        console.error("Error removing item from localStorage", e);
       } finally {
         // remove previous credentials from localStorage and sessionStorage
-        localStorage.removeItem('sinequa-credentials');
-        sessionStorage.removeItem('sinequa-credentials');
+        localStorage.removeItem("sinequa-credentials");
+        sessionStorage.removeItem("sinequa-credentials");
       }
     </script>
   </body>
