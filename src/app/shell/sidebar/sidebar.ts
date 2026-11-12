@@ -2,6 +2,7 @@ import { Component, computed, DestroyRef, effect, inject, untracked, viewChild }
 import { toSignal } from "@angular/core/rxjs-interop";
 import { NavigationEnd, Router, RouterLink, RouterLinkActive } from "@angular/router";
 import { AgentSidebarSlotComponent, SidebarGroupAgentComponent } from "@pages/agent";
+import { SidebarGroupAgentBuilderComponent } from "@pages/agent-builder";
 import { SidebarGroupNavigationComponent } from "./sidebar-group-navigation";
 import { SidebarUserMenuComponent } from "./sidebar-user-menu";
 import { provideTranslocoScope, TranslocoPipe } from "@jsverse/transloco";
@@ -41,6 +42,7 @@ import { injectSidebarCollapsed } from "@core/composables/inject-sidebar-collaps
     AvatarFallbackComponent,
     SidebarGroupNavigationComponent,
     SidebarGroupAgentComponent,
+    SidebarGroupAgentBuilderComponent,
     AgentSidebarSlotComponent,
     AvatarImageComponent,
     UserIcon,
@@ -95,6 +97,8 @@ import { injectSidebarCollapsed } from "@core/composables/inject-sidebar-collaps
         <app-sidebar-group-navigation>
           <!-- agents and worksets menu -->
           <app-sidebar-group-agent />
+          <!-- Agent Builder: only where the license makes the Agent store available. -->
+          <app-sidebar-group-agent-builder />
         </app-sidebar-group-navigation>
 
         <!-- Agent saved-chats history: its own scroll region below the fixed navigation

@@ -3,7 +3,7 @@ import { Component, computed, effect, inject } from "@angular/core";
 import { toSignal } from "@angular/core/rxjs-interop";
 import { RouterLink, RouterLinkActive } from "@angular/router";
 import { provideTranslocoScope, TranslocoPipe, TranslocoService } from "@jsverse/transloco";
-import { AppStore, ApplicationService, PrincipalStore } from "@sinequa/atomic-angular";
+import { AppStore, ApplicationService, LicenseCapabilitiesService, PrincipalStore } from "@sinequa/atomic-angular";
 import { LinkComponent } from "@sinequa/galactik";
 import { AGENT_INSTANCE_ID_VALUE } from "@pages/agent/agent.constants";
 import { adminUrl, helpUrl } from "@core/utils/external-links";
@@ -75,6 +75,7 @@ export class SitemapComponent {
   private readonly applicationService = inject(ApplicationService);
   private readonly appStore = inject(AppStore);
   private readonly principal = inject(PrincipalStore);
+  private readonly license = inject(LicenseCapabilitiesService);
 
   // selectTranslate, not the signal helper: it waits for the async bundle, so the title never flashes
   // its raw key, and it re-emits when the language changes.
@@ -91,6 +92,7 @@ export class SitemapComponent {
       { labelKey: "workspaces", path: "/workspaces", children: [] }
     ];
     if (this.appStore.isAgentAllowed(AGENT_INSTANCE_ID_VALUE)) nodes.push({ labelKey: "agent", path: "/chat/new", children: [] });
+    if (this.license.agentStoreAvailable()) nodes.push({ labelKey: "agentBuilder", path: "/agents", children: [] });
     if (this.principal.isAdministrator() || this.principal.isDelegatedAdmin()) {
       nodes.push({ labelKey: "administration", path: adminUrl(), external: true, children: [] });
     }
