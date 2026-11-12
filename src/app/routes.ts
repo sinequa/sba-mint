@@ -60,6 +60,12 @@ export const routes: ExtendedRoutes = [
     data: { display: "pageTitle.collections" }
   },
   {
+    path: "workspaces",
+    loadComponent: () => import("@pages/workspaces").then(m => m.WorkspacesPageComponent),
+    canActivate: [AuthGuard()],
+    data: { display: "pageTitle.workspaces" }
+  },
+  {
     // RGAA 12.1's second navigation system. It mirrors the sidebar, not the router: see sitemap.ts.
     path: "sitemap",
     loadComponent: () => import("@pages/sitemap").then(m => m.SitemapComponent),

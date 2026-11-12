@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, effect, inject } from "@a
 import { Router, RouterLink, RouterLinkActive } from "@angular/router";
 import { TranslocoPipe } from "@jsverse/transloco";
 import { AppStore, KeyboardShortcutsService } from "@sinequa/atomic-angular";
-import { RobotIcon, SIDEBAR_REF, SidebarItemDirective, SidebarItemLabelDirective, TooltipDirective } from "@sinequa/galactik";
+import { RobotIcon, SidebarItemDirective, SidebarItemLabelDirective, TooltipDirective } from "@sinequa/galactik";
 import { injectCurrentUrl } from "../../core/utils/routing";
 import { NAV_SHORTCUTS } from "@core/navigation-shortcuts";
 import { AgentSidebarSlotComponent } from "./agent-sidebar-slot";
@@ -27,14 +27,13 @@ import { AGENT_INSTANCE_ID_VALUE } from "./agent.constants";
          (Pas de backtick dans ce commentaire : le gabarit est une chaîne à gabarit.) -->
     <a
       sidebarItem
-      [tooltip]="isCollapsed() ? agent : ''" tooltipPosition="right"
+      [tooltip]="agent + ' (' + combo + ')'" tooltipPosition="right"
       routerLink="/chat/new"
       routerLinkActive
       [ariaCurrentWhenActive]="'page'"
       [attr.aria-keyshortcuts]="combo">
       <RobotIcon aria-hidden="true" />
       <span sidebarItemLabel>{{ agent }}</span>
-      <span class="ms-auto text-xs opacity-70 group-data-[collapsed=true]:hidden" aria-hidden="true">{{ combo }}</span>
     </a>
 
     <!-- Sub-entries, only while on the agent route (mirrors the Search widgets pattern).
@@ -64,8 +63,6 @@ export class SidebarGroupAgentComponent {
   private readonly shortcuts = inject(KeyboardShortcutsService);
 
   private readonly currentUrl = injectCurrentUrl();
-  private readonly sidebar = inject(SIDEBAR_REF, { optional: true });
-  protected readonly isCollapsed = computed(() => this.sidebar?.collapsed() ?? false);
 
   protected readonly allowAgent = computed(() => !!this.appStore.isAgentAllowed(AGENT_INSTANCE_ID_VALUE));
 

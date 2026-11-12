@@ -3,6 +3,7 @@ import { takeUntilDestroyed } from "@angular/core/rxjs-interop";
 import { NavigationCancel, NavigationEnd, NavigationError, NavigationSkipped, Router, RouterLink, RouterLinkActive } from "@angular/router";
 import { TranslocoPipe } from "@jsverse/transloco";
 import {
+  FilesIcon,
   FolderIcon,
   HistoryIcon,
   PlusIcon,
@@ -65,6 +66,18 @@ import { HistoryPanelService } from "../history-panel/history-panel.service";
         <span sidebarItemLabel>{{ collections }}</span>
       </a>
 
+      @let workspaces = "workspaces" | transloco;
+      <a
+        sidebarItem
+        [tooltip]="workspaces + ' (' + combos.workspaces + ')'" tooltipPosition="right"
+        routerLink="/workspaces"
+        [attr.aria-keyshortcuts]="combos.workspaces"
+        routerLinkActive
+        [ariaCurrentWhenActive]="'page'">
+        <FilesIcon aria-hidden="true" />
+        <span sidebarItemLabel>{{ workspaces }}</span>
+      </a>
+
       <ng-content />
     </div>
   `,
@@ -79,7 +92,8 @@ import { HistoryPanelService } from "../history-panel/history-panel.service";
     TranslocoPipe,
     PlusIcon,
     HistoryIcon,
-    FolderIcon
+    FolderIcon,
+    FilesIcon
   ],
   host: {
     class: "contents"
@@ -164,6 +178,15 @@ export class SidebarGroupNavigationComponent {
         labelKey: "collections",
         categoryKey: "shortcuts.navigation",
         run: () => void this.router.navigateByUrl("/collections")
+      },
+      { destroyRef }
+    );
+    this.shortcuts.register(
+      {
+        combo: NAV_SHORTCUTS.workspaces,
+        labelKey: "workspaces",
+        categoryKey: "shortcuts.navigation",
+        run: () => void this.router.navigateByUrl("/workspaces")
       },
       { destroyRef }
     );
