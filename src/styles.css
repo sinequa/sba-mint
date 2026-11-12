@@ -62,6 +62,7 @@
 @source "../node_modules/@sinequa/galactik";
 @source "../node_modules/@sinequa/atomic-angular";
 @source "../node_modules/@sinequa/agent";
+@source "../node_modules/@sinequa/agent-builder";
 
 *,
 *::before,

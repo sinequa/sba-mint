@@ -12,6 +12,10 @@ const config: TranslocoGlobalConfig = {
     {
       src: "@sinequa/agent",
       dist: ["src/assets/i18n"]
+    },
+    {
+      src: "@sinequa/agent-builder",
+      dist: ["src/assets/i18n"]
     }
   ]
 };

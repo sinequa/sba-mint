@@ -1,6 +1,6 @@
 import { Data, Route } from "@angular/router";
 
-import { AuthGuard, AuthPageComponent, ErrorComponent, queryNameResolver } from "@sinequa/atomic-angular";
+import { AgentStoreGuard, AuthGuard, AuthPageComponent, ErrorComponent, queryNameResolver } from "@sinequa/atomic-angular";
 import { HomeComponent } from "@pages/home";
 import { SearchLayoutComponent, SearchAllComponent } from "@pages/search";
 
@@ -38,6 +38,15 @@ export const routes: ExtendedRoutes = [
     canActivate: [AuthGuard()],
     loadChildren: () => import("@pages/agent/agent.routes"),
     data: { display: "pageTitle.agent" }
+  },
+  {
+    // Agent Builder. Matches only when the license makes the Agent store available
+    // (`features.isAvailable.agentStore`); otherwise the router falls through to the catch-all below. Lazy, like
+    // the chat: `@sinequa/agent-builder` stays out of the initial bundle.
+    path: "agents",
+    canMatch: [AgentStoreGuard()],
+    canActivate: [AuthGuard()],
+    loadChildren: () => import("@pages/agent-builder/agent-builder.routes")
   },
   {
     path: "search",

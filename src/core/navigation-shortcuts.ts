@@ -3,7 +3,7 @@
  *
  * `Alt+<letter>` is the family where a combination means the same destination on every page — that is
  * what makes one worth memorising. The letter is the initial of the entry (New search, hiStory, workspaCes,
- * Workspaces, Agents), and it is shown beside the entry in the sidebar. Page zones deliberately do NOT claim this family:
+ * Workspaces, Agents, agent Builder), and it is shown beside the entry in the sidebar. Page zones deliberately do NOT claim this family:
  * they cycle with F6, so no letter is reserved per page and no meaning drifts from one route to the next (see
  * `core/composables/page-zones.ts`).
  *
@@ -24,5 +24,7 @@ export const NAV_SHORTCUTS = {
   /** Workspaces (`/workspaces`) — the document workspaces page, always available. */
   workspaces: "Alt+W",
   /** Agents (`/chat/new`) — registered only where the agent is configured. */
-  agent: "Alt+A"
+  agent: "Alt+A",
+  /** Agent Builder (`/agents`) — registered only where the license makes the Agent store available. */
+  agentBuilder: "Alt+B"
 } as const;

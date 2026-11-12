@@ -1,8 +1,11 @@
-import { EnvironmentProviders, inject, makeEnvironmentProviders, provideEnvironmentInitializer } from "@angular/core";
+import { EnvironmentProviders, inject, Injector, makeEnvironmentProviders, provideEnvironmentInitializer } from "@angular/core";
+import { createCustomElement } from "@angular/elements";
 import {
   AGENT_INSTANCE_ID,
   AGENT_JSON_NAME,
+  AGENT_RENDERER_PLUGINS,
   AgentsStore,
+  DEFAULT_RENDERER_PLUGINS,
   LoggerService,
   provideDefaultAffordance,
   provideDefaultAgentToolbarActions,
@@ -10,7 +13,6 @@ import {
   provideDefaultEmptyComponent,
   provideDefaultErrorComponent,
   provideDefaultInputFilters,
-  provideDefaultRendererPlugins,
   provideShikiHighlighterConfig,
   provideDefaultToolCardPlugins,
   provideDefaultUserToolbarActions,
@@ -71,6 +73,33 @@ const SHIKI_CONFIG = {
   }
 };
 
+/**
+ * The library's `provideDefaultRendererPlugins()`, made safe to provide more than once.
+ *
+ * The library defines its custom elements (`code-block`, `table-wrapper`, ...) in a factory, and the
+ * registry is global to the page. `provideAgent()` is on both `/chat` and `/agents`, each building its
+ * own injector, so visiting both would define each element twice and throw NotSupportedError. An
+ * element already defined (by the first route visited) is kept as is, along with its injector: both
+ * routes provide the very same services, so it renders the same.
+ */
+function provideDefaultRendererPluginsOnce(): EnvironmentProviders {
+  return makeEnvironmentProviders([
+    {
+      provide: AGENT_RENDERER_PLUGINS,
+      deps: [Injector],
+      useFactory: (injector: Injector) => {
+        for (const [name, plugin] of Object.entries(DEFAULT_RENDERER_PLUGINS)) {
+          const component = (plugin as { component?: Parameters<typeof createCustomElement>[0] }).component;
+          if (component && !customElements.get(name)) {
+            customElements.define(name, createCustomElement(component, { injector }));
+          }
+        }
+        return DEFAULT_RENDERER_PLUGINS;
+      }
+    }
+  ]);
+}
+
 export function provideAgent(): EnvironmentProviders {
   return makeEnvironmentProviders([
     { provide: AGENT_JSON_NAME, useValue: "agents" },
@@ -90,7 +119,7 @@ export function provideAgent(): EnvironmentProviders {
 
     provideEnvironmentInitializer(() => inject(RendererService)),
     // Provide default agent renderer plugins (code-block, links, references, ...)
-    provideDefaultRendererPlugins(),
+    provideDefaultRendererPluginsOnce(),
 
     // Shiki highlighter configuration: the library's default one, plus a few more languages
     provideShikiHighlighterConfig(SHIKI_CONFIG),

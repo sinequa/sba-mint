@@ -2,7 +2,7 @@ import { registerLocaleData } from "@angular/common";
 import { provideHttpClient, withInterceptors } from "@angular/common/http";
 import localeDe from "@angular/common/locales/de";
 import localeFr from "@angular/common/locales/fr";
-import { ApplicationConfig, LOCALE_ID, provideAppInitializer, provideZonelessChangeDetection } from "@angular/core";
+import { ApplicationConfig, inject, LOCALE_ID, provideAppInitializer, provideZonelessChangeDetection } from "@angular/core";
 import { provideRouter, RouteReuseStrategy, withComponentInputBinding, withHashLocation } from "@angular/router";
 import { CustomReuseStrategy } from "@core/bootstrap/custom-reuse-strategy";
 import { appInterceptors } from "@core/http/http-interceptors";
@@ -15,6 +15,7 @@ import {
   COMPONENTS_FOR_DOCUMENT_TYPE,
   FILTERS_BREAKPOINT,
   HIGHLIGHTS,
+  LicenseCapabilitiesService,
   PREVIEW_CONFIG,
   provideKeyboardShortcuts,
   provideSessionExpiry,
@@ -90,7 +91,16 @@ export const appConfig: ApplicationConfig = {
     //  - `backendUrl` is set before any service/store is constructed (no `/undefined/api/v1/...`).
     // Note: we must NOT eagerly `inject(ApplicationService)` in this factory — that would construct
     // it (and its dependent stores) before detection sets `backendUrl`.
-    provideAppInitializer(() => bootstrapApp({ createRoutes: true })),
+    //
+    // The license capabilities (`GET /api/v2/version`) are read right AFTER it, in the same initializer: initializers
+    // run concurrently, and the request needs the `backendUrl` and the sign-in that `bootstrapApp` sets up. The route
+    // guard and the sidebar entry of the Agent Builder read the result as already loaded. `load()` never rejects, so
+    // a failing request leaves the Agent Builder hidden instead of stopping Mint from starting.
+    provideAppInitializer(async () => {
+      const license = inject(LicenseCapabilitiesService); // before the first `await`: the injection context ends there
+      await bootstrapApp({ createRoutes: true });
+      await license.load();
+    }),
 
     // the agent's providers live on the lazy `/chat` route (pages/agent/agent.routes.ts)
 
