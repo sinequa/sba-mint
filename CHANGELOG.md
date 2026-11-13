@@ -1,5 +1,17 @@
 # sinequa-mint
 
+## 11.14.0-7
+
+_Dernier build ES connu à la génération : es-11.14.0.2196 (indicatif, non garanti pour ce commit précis)._
+
+### Patch Changes
+
+- e0393db: Fix the bookmark button tooltip in the document preview showing the raw `bookmark.bookmarkDocument` key instead of its translation.
+- 6be3911: Fix unreadable chat titles in the "Search chats" dialog in dark mode.
+- 6be3911: Fix the Rename and Delete confirmation prompts not showing when opened from the "Search chats" dialog.
+- 28d8722: Fix the "Chats" sidebar link disappearing for good after overriding a user (or reverting the override) from the Chats page.
+- 03bea46: Show the bookmark button on hover for slide (PowerPoint) result cards, like other document types.
+
 ## 11.14.0-6
 
 _Dernier build ES connu à la génération : es-11.14.0.2193 (indicatif, non garanti pour ce commit précis)._
