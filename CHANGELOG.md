@@ -1,5 +1,15 @@
 # sinequa-mint
 
+## 11.15.0-16
+
+_Dernier build ES connu à la génération : es-11.15.0.1043 (indicatif, non garanti pour ce commit précis)._
+
+### Patch Changes
+
+- b9f245c: Fix the Assistant integration kit (`npm run assistant:enable`), which could no longer restore the Assistant because its patches no longer matched the sources.
+- 6b8c922: Fix the "Chats" sidebar link (Assistant kit) disappearing for good after overriding a user (or reverting the override) from the Chats page.
+- 89443b5: Show the bookmark button on hover for slide (PowerPoint) result cards, like other document types.
+
 ## 11.15.0-15
 
 _Dernier build ES connu à la génération : es-11.15.0.1042 (indicatif, non garanti pour ce commit précis)._
