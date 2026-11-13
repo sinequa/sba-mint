@@ -4,6 +4,7 @@ import { TranslocoPipe } from "@jsverse/transloco";
 import { AppStore, KeyboardShortcutsService } from "@sinequa/atomic-angular";
 import { CommentIcon, SIDEBAR_REF, SidebarItemDirective, SidebarItemLabelDirective } from "@sinequa/galactik";
 import { NAV_SHORTCUTS } from "@core/navigation-shortcuts";
+import { injectCurrentUrl } from "@core/utils/routing";
 
 @Component({
   selector: "app-sidebar-group-assistant",
@@ -49,9 +50,13 @@ export class SidebarGroupAssistantComponent {
    */
   protected readonly assistantAllowed = computed(() => !!this.appStore.isAssistantAllowed(this.instanceId()));
 
-  protected readonly allowAI = computed(() => {
-    return !this.router.url.startsWith("/assistant") && this.assistantAllowed();
-  });
+  /** Signal of the current URL: `router.url` is a plain getter and would not re-trigger the `computed`. */
+  private readonly currentUrl = injectCurrentUrl();
+
+  // Both operands are signals, and `assistantAllowed()` is read first. With the non-reactive `router.url`
+  // read first, the `&&` short-circuited when the computed was re-evaluated on /assistant (user override):
+  // it then lost its only signal dependency and stayed false for good, so "Chats" never came back.
+  protected readonly allowAI = computed(() => this.assistantAllowed() && !this.currentUrl()?.startsWith("/assistant"));
 
   constructor() {
     // Registered from an effect rather than once in the constructor: `ShortcutDefinition` has no
