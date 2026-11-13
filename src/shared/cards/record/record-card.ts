@@ -114,7 +114,6 @@ export class RecordCard {
   // Read to know whether the page this card is on advertises the extract shortcut at all.
   private readonly shortcuts = inject(KeyboardShortcutsService);
 
-  showBookmark = signal(false);
   isLineClamped = signal<boolean>(true);
 
   /**
