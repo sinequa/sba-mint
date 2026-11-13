@@ -76,8 +76,14 @@
               class="text-(length:--size-lg) font-bold break-words empty:hidden {{ !!article().url1 ? 'hover:underline' : '' }}"
               [innerHTML]="title() || '...'"></a>
 
-            @if (showBookmark()) {
-              <bookmark-button target="collections" [tabIndex]="controlTabIndex()" [article]="article()" />
+            <!-- Same as record-card: revealed on hover, and on focus-within so it stays reachable by keyboard. -->
+            @if (!selectMode()) {
+              <bookmark-button
+                size="sm"
+                target="collections"
+                [tabIndex]="controlTabIndex()"
+                class="invisible group-focus-within/article:visible group-hover/article:visible [@media(hover:none)]:visible"
+                [article]="article()" />
             }
           </span>
 
