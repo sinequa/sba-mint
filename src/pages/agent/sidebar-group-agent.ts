@@ -1,12 +1,12 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject } from "@angular/core";
 import { Router, RouterLink, RouterLinkActive } from "@angular/router";
 import { TranslocoPipe } from "@jsverse/transloco";
-import { AppStore, KeyboardShortcutsService } from "@sinequa/atomic-angular";
+import { KeyboardShortcutsService } from "@sinequa/atomic-angular";
 import { RobotIcon, SidebarItemDirective, SidebarItemLabelDirective, TooltipDirective } from "@sinequa/galactik";
 import { injectCurrentUrl } from "../../core/utils/routing";
+import { AppModeService } from "@core/app-mode.service";
 import { NAV_SHORTCUTS } from "@core/navigation-shortcuts";
 import { AgentSidebarSlotComponent } from "./agent-sidebar-slot";
-import { AGENT_INSTANCE_ID_VALUE } from "./agent.constants";
 
 /**
  * The agent's entry of the global navigation. It must NOT import `@sinequa/agent`: the library is
@@ -58,13 +58,13 @@ import { AGENT_INSTANCE_ID_VALUE } from "./agent.constants";
   }
 })
 export class SidebarGroupAgentComponent {
-  private readonly appStore = inject(AppStore);
+  private readonly appMode = inject(AppModeService);
   private readonly router = inject(Router);
   private readonly shortcuts = inject(KeyboardShortcutsService);
 
   private readonly currentUrl = injectCurrentUrl();
 
-  protected readonly allowAgent = computed(() => !!this.appStore.isAgentAllowed(AGENT_INSTANCE_ID_VALUE));
+  protected readonly allowAgent = this.appMode.chatEnabled;
 
   /** Its place in the application's global navigation family — see `navigation-shortcuts.ts`. */
   protected readonly combo = NAV_SHORTCUTS.agent;

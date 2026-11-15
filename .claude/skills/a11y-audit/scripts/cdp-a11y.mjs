@@ -70,15 +70,17 @@ export class CDP {
   #nextId = 1;
   #pending = new Map();
 
-  static async attach(port, targetUrl) {
-    const target = await CDP.#findTarget(port, targetUrl);
+  static async attach(port, targetUrl, targetId) {
+    const target = await CDP.#findTarget(port, targetUrl, targetId);
     const client = new CDP();
     await client.#connect(target.webSocketDebuggerUrl);
     return client;
   }
 
-  static async #findTarget(port, targetUrl) {
+  static async #findTarget(port, targetUrl, targetId) {
     const targets = await fetch(`http://127.0.0.1:${port}/json/list`).then(r => r.json());
+    const wanted = targetId && targets.find(t => t.id === targetId);
+    if (wanted) return wanted;
     const pages = targets.filter(t => t.type === "page" && !t.url.startsWith("devtools://"));
     if (!pages.length) throw new Error("no page target exposed on the CDP port");
     const host = new URL(targetUrl).host;

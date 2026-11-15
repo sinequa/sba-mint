@@ -1,8 +1,9 @@
 import { ChangeDetectionStrategy, Component, effect, inject } from "@angular/core";
 import { Router, RouterLink, RouterLinkActive } from "@angular/router";
 import { TranslocoPipe } from "@jsverse/transloco";
-import { KeyboardShortcutsService, LicenseCapabilitiesService } from "@sinequa/atomic-angular";
+import { KeyboardShortcutsService } from "@sinequa/atomic-angular";
 import { SidebarItemDirective, SidebarItemLabelDirective, SparklesIcon, TooltipDirective } from "@sinequa/galactik";
+import { AppModeService } from "@core/app-mode.service";
 import { NAV_SHORTCUTS } from "@core/navigation-shortcuts";
 
 /**
@@ -40,7 +41,7 @@ export class SidebarGroupAgentBuilderComponent {
   private readonly router = inject(Router);
   private readonly shortcuts = inject(KeyboardShortcutsService);
 
-  protected readonly available = inject(LicenseCapabilitiesService).agentStoreAvailable;
+  protected readonly available = inject(AppModeService).agentBuilderEnabled;
 
   /** Its place in the application's global navigation family — see `navigation-shortcuts.ts`. */
   protected readonly combo = NAV_SHORTCUTS.agentBuilder;

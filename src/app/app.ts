@@ -9,6 +9,7 @@ import { filter } from "rxjs";
 import { HeaderExtrasService } from "@core/services/header-extras.service";
 import { SETTINGS_SHORTCUT_COMBOS } from "@core/utils/settings-shortcut";
 import { injectCurrentUrl } from "../core/utils/routing";
+import { AppModeService } from "@core/app-mode.service";
 import { HistoryPanelService } from "./shell/history-panel/history-panel.service";
 import { MainSidebarComponent } from "./shell/sidebar/sidebar";
 
@@ -37,6 +38,7 @@ export class AppComponent {
   private readonly shortcuts = inject(KeyboardShortcutsService);
   protected readonly headerExtras = inject(HeaderExtrasService);
   protected readonly historyPanel = inject(HistoryPanelService);
+  protected readonly appMode = inject(AppModeService);
   private readonly breakpointObserver = inject(BreakpointObserverService);
 
   /**

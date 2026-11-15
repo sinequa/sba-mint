@@ -1,0 +1,60 @@
+import { computed, inject, Service } from "@angular/core";
+import { CanMatchFn, Router } from "@angular/router";
+import { AppStore, LicenseCapabilitiesService } from "@sinequa/atomic-angular";
+import { AGENT_INSTANCE_ID_VALUE } from "@pages/agent/agent.constants";
+
+export type AppMode = "agent" | "search";
+
+/**
+ * Which part of Mint is available (ES-33873).
+ *
+ * By default the two modes are exclusive: the search (search, new search, history, collections) is available if and only
+ * if the chat is not.
+ *
+ * - "agent" mode: an agent is configured in the "agents" custom json AND the license allows it
+ *   (`features.isAvailable.agentStore`). Chat + workspaces; no search, history nor collections.
+ * - "search" mode (anything else): search, history and collections; no chat nor workspaces.
+ * - `general.features` overrides the automatic rule, whatever the license and the other custom jsons say: `allowSearch`,
+ *   `allowAgent`, `allowWorkspaces` and `allowAgentBuilder` show (`true`) or hide (`false`) their resource.
+ *   Search and chat can therefore be shown together (`allowSearch` + `allowAgent`). The Agent Builder follows the
+ *   license when its flag is absent.
+ * - Whatever the flags say, the search is shown when the chat is not: the application always has a home page.
+ *
+ * Everything reads signals loaded at startup (`bootstrapApp` + `LicenseCapabilitiesService.load()`).
+ */
+@Service()
+export class AppModeService {
+  private readonly appStore = inject(AppStore);
+  private readonly license = inject(LicenseCapabilitiesService);
+
+  /** `general.features` of the custom json (admin); `allowSearch`, `allowAgent`, `allowWorkspaces` and `allowAgentBuilder` are typed by atomic-angular. */
+  private readonly flags = computed(() => this.appStore.general()?.features ?? {});
+
+  readonly mode = computed<AppMode>(() => (this.appStore.isAgentAllowed(AGENT_INSTANCE_ID_VALUE) && this.license.agentStoreAvailable() ? "agent" : "search"));
+
+  /** A flag set explicitly wins over the automatic rule (`true` shows, `false` hides); absent, the rule applies. */
+  private resolve(flag: boolean | undefined, automatic: boolean): boolean {
+    return typeof flag === "boolean" ? flag : automatic;
+  }
+
+  readonly chatEnabled = computed(() => this.resolve(this.flags().allowAgent, this.mode() === "agent"));
+  readonly workspacesEnabled = computed(() => this.resolve(this.flags().allowWorkspaces, this.mode() === "agent"));
+  /** Search, new search, history and collections. */
+  readonly searchEnabled = computed(() => this.resolve(this.flags().allowSearch, !this.chatEnabled()) || !this.chatEnabled());
+  readonly agentBuilderEnabled = computed(() => this.resolve(this.flags().allowAgentBuilder, this.license.agentStoreAvailable()));
+}
+
+const guard =
+  (enabled: (mode: AppModeService) => boolean, redirectTo?: string): CanMatchFn =>
+  () => {
+    const mode = inject(AppModeService);
+    if (enabled(mode)) return true;
+    return redirectTo ? inject(Router).parseUrl(redirectTo) : false;
+  };
+
+export const SearchModeGuard = () => guard(m => m.searchEnabled());
+export const ChatModeGuard = () => guard(m => m.chatEnabled());
+export const WorkspacesModeGuard = () => guard(m => m.workspacesEnabled());
+export const AgentBuilderGuard = () => guard(m => m.agentBuilderEnabled());
+/** The home page: where the search is not available, "/" leads to the chat. */
+export const HomeModeGuard = () => guard(m => m.searchEnabled(), "/chat");

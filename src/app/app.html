@@ -21,7 +21,9 @@
          aside instead of covering it. The History entry of the sidebar opens it. It has the same vertical margins as
          the inset below, so the two are the same height and their edges line up. Its colours come from the
          --history-panel-* tokens (app-defaults.css): it belongs to the sidebar, not to the page. -->
-    <history-panel [(open)]="historyPanel.open" (searchSelected)="onHistorySearch()" class="md:my-(--spacing-2xs)" />
+    @if (appMode.searchEnabled()) {
+      <history-panel [(open)]="historyPanel.open" (searchSelected)="onHistorySearch()" class="md:my-(--spacing-2xs)" />
+    }
   }
 
   <!-- `overflow-clip`, not `overflow-hidden`: both clip identically, but `hidden` is a *scrollable*
