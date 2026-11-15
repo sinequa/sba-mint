@@ -1,5 +1,17 @@
 # sinequa-mint
 
+## 11.15.0-17
+
+_Dernier build ES connu à la génération : es-11.15.0.1043 (indicatif, non garanti pour ce commit précis)._
+
+### Minor Changes
+
+- bfc85c9: ES-33873: Mint now starts in either "agent" or "search" mode. With an agent configured in the "agents" custom json and a license that allows it, only the chat and workspaces are available ("/" leads to the chat); otherwise only the search, history and collections are. The `allowSearch`, `allowAgent`, `allowWorkspaces` and `allowAgentBuilder` features of the "general" custom json override the rule (`true` shows, `false` hides).
+
+### Patch Changes
+
+- ae0c579: The greeting of the home page is now the `<welcome-message>` component of `@sinequa/atomic-angular` (2.18), so that the search home page and the agent share one implementation. It looks the same: the name still comes from the user profile, then the principal, in an animated gradient that follows `--home-greeting-size`, `--home-greeting-from` and `--home-greeting-to`. The texts come from the library (en, fr, de) and the `homeGreeting` and `homeGreetingAnonymous` keys are removed from the application translations.
+
 ## 11.15.0-16
 
 _Dernier build ES connu à la génération : es-11.15.0.1043 (indicatif, non garanti pour ce commit précis)._
