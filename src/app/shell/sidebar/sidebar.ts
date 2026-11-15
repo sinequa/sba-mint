@@ -3,6 +3,7 @@ import { toSignal } from "@angular/core/rxjs-interop";
 import { NavigationEnd, Router, RouterLink, RouterLinkActive } from "@angular/router";
 import { AgentSidebarSlotComponent, SidebarGroupAgentComponent } from "@pages/agent";
 import { SidebarGroupAgentBuilderComponent } from "@pages/agent-builder";
+import { SidebarGroupWorkspacesComponent } from "@pages/workspaces/sidebar-group-workspaces";
 import { SidebarGroupNavigationComponent } from "./sidebar-group-navigation";
 import { SidebarUserMenuComponent } from "./sidebar-user-menu";
 import { provideTranslocoScope, TranslocoPipe } from "@jsverse/transloco";
@@ -42,6 +43,7 @@ import { injectSidebarCollapsed } from "@core/composables/inject-sidebar-collaps
     AvatarFallbackComponent,
     SidebarGroupNavigationComponent,
     SidebarGroupAgentComponent,
+    SidebarGroupWorkspacesComponent,
     SidebarGroupAgentBuilderComponent,
     AgentSidebarSlotComponent,
     AvatarImageComponent,
@@ -97,6 +99,8 @@ import { injectSidebarCollapsed } from "@core/composables/inject-sidebar-collaps
         <app-sidebar-group-navigation>
           <!-- agents and worksets menu -->
           <app-sidebar-group-agent />
+          <!-- Workspaces: just before the Agent Builder. -->
+          <app-sidebar-group-workspaces />
           <!-- Agent Builder: only where the license makes the Agent store available. -->
           <app-sidebar-group-agent-builder />
         </app-sidebar-group-navigation>

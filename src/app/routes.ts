@@ -1,8 +1,9 @@
 import { Data, Route } from "@angular/router";
 
-import { AgentStoreGuard, AuthGuard, AuthPageComponent, ErrorComponent, queryNameResolver } from "@sinequa/atomic-angular";
+import { AuthGuard, AuthPageComponent, ErrorComponent, queryNameResolver } from "@sinequa/atomic-angular";
 import { HomeComponent } from "@pages/home";
 import { SearchLayoutComponent, SearchAllComponent } from "@pages/search";
+import { AgentBuilderGuard, ChatModeGuard, HomeModeGuard, SearchModeGuard, WorkspacesModeGuard } from "@core/app-mode.service";
 
 // Extended types to add custom properties to routes
 type ExtendedData = Data & {
@@ -28,6 +29,8 @@ export const routes: ExtendedRoutes = [
     path: "",
     component: HomeComponent,
     pathMatch: "full",
+    // Agent mode (ES-33873): the search is not available, "/" leads to the chat.
+    canMatch: [HomeModeGuard()],
     canActivate: [AuthGuard()],
     resolve: { queryName: queryNameResolver },
     data: { display: "pageTitle.home" }
@@ -35,21 +38,23 @@ export const routes: ExtendedRoutes = [
   {
     // Lazy: this is the only way `@sinequa/agent` enters the application (kept out of the initial bundle).
     path: "chat",
+    canMatch: [ChatModeGuard()],
     canActivate: [AuthGuard()],
     loadChildren: () => import("@pages/agent/agent.routes"),
     data: { display: "pageTitle.agent" }
   },
   {
     // Agent Builder. Matches only when the license makes the Agent store available
-    // (`features.isAvailable.agentStore`); otherwise the router falls through to the catch-all below. Lazy, like
+    // (`features.isAvailable.agentStore`) or the `allowAgentBuilder` feature flag is set; otherwise the router falls through to the catch-all below. Lazy, like
     // the chat: `@sinequa/agent-builder` stays out of the initial bundle.
     path: "agents",
-    canMatch: [AgentStoreGuard()],
+    canMatch: [AgentBuilderGuard()],
     canActivate: [AuthGuard()],
     loadChildren: () => import("@pages/agent-builder/agent-builder.routes")
   },
   {
     path: "search",
+    canMatch: [SearchModeGuard()],
     component: SearchLayoutComponent,
     canActivate: [AuthGuard()],
     data: { display: "pageTitle.search" },
@@ -64,12 +69,14 @@ export const routes: ExtendedRoutes = [
   {
     // Collections stand in for the workspaces until those are available.
     path: "collections",
+    canMatch: [SearchModeGuard()],
     loadComponent: () => import("@pages/collections").then(m => m.CollectionsPageComponent),
     canActivate: [AuthGuard()],
     data: { display: "pageTitle.collections" }
   },
   {
     path: "workspaces",
+    canMatch: [WorkspacesModeGuard()],
     loadComponent: () => import("@pages/workspaces").then(m => m.WorkspacesPageComponent),
     canActivate: [AuthGuard()],
     data: { display: "pageTitle.workspaces" }

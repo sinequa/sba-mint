@@ -3,7 +3,7 @@ import { Routes } from "@angular/router";
 import { AgentLayoutComponent } from "@pages/agent/agent.layout";
 import { provideAgent } from "@pages/agent/agent.providers";
 import { provideAgentBuilderEnabled } from "@sinequa/agent-builder";
-import { LicenseCapabilitiesService } from "@sinequa/atomic-angular";
+import { AppModeService } from "@core/app-mode.service";
 
 /**
  * Lazy-loaded with `/agents` (see `app/routes.ts`): `@sinequa/agent-builder` (and with it
@@ -14,14 +14,14 @@ import { LicenseCapabilitiesService } from "@sinequa/atomic-angular";
  * connection events as toasts, and with the same agent providers as the chat.
  *
  * `provideAgentBuilderEnabled` repeats the license check that already gates this route
- * (`AgentStoreGuard()`): the library's own guards then answer the same thing whatever way they are reached.
+ * (`AgentBuilderGuard()`): the library's own guards then answer the same thing whatever way they are reached.
  * It only reads a signal loaded at startup, as the library requires.
  */
 export default [
   {
     path: "",
     component: AgentLayoutComponent,
-    providers: [provideAgent(), provideAgentBuilderEnabled(() => inject(LicenseCapabilitiesService).agentStoreAvailable())],
+    providers: [provideAgent(), provideAgentBuilderEnabled(() => inject(AppModeService).agentBuilderEnabled())],
     loadChildren: () => import("@sinequa/agent-builder").then(m => m.agentBuilderRoutes)
   }
 ] satisfies Routes;

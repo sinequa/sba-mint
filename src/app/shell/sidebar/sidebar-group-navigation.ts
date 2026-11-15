@@ -1,9 +1,8 @@
-import { Component, DestroyRef, inject } from "@angular/core";
+import { Component, DestroyRef, effect, inject } from "@angular/core";
 import { takeUntilDestroyed } from "@angular/core/rxjs-interop";
 import { NavigationCancel, NavigationEnd, NavigationError, NavigationSkipped, Router, RouterLink, RouterLinkActive } from "@angular/router";
 import { TranslocoPipe } from "@jsverse/transloco";
 import {
-  FilesIcon,
   FolderIcon,
   HistoryIcon,
   PlusIcon,
@@ -15,6 +14,7 @@ import {
 } from "@sinequa/galactik";
 import { KeyboardShortcutsService, QueryParamsStore, SelectionService } from "@sinequa/atomic-angular";
 import { filter, take } from "rxjs";
+import { AppModeService } from "@core/app-mode.service";
 import { NAV_SHORTCUTS } from "@core/navigation-shortcuts";
 import { HistoryPanelService } from "../history-panel/history-panel.service";
 
@@ -24,59 +24,49 @@ import { HistoryPanelService } from "../history-panel/history-panel.service";
     <div sidebarGroup class="shrink-0 px-3 py-3">
       <span sidebarGroupLabel>{{ "navigationGroup" | transloco }}</span>
 
-      @let newSearch = "newSearch" | transloco;
-      <a
-        sidebarItem
-        [tooltip]="newSearch + ' (' + combos.newSearch + ')'" tooltipPosition="right"
-        routerLink="/"
-        routerLinkActive
-        [routerLinkActiveOptions]="{ exact: true }"
-        [ariaCurrentWhenActive]="'page'"
-        (click)="startNewSearch()"
-        [attr.aria-keyshortcuts]="combos.newSearch">
-        <PlusIcon aria-hidden="true" />
-        <span sidebarItemLabel>{{ newSearch }}</span>
-      </a>
+      @if (appMode.searchEnabled()) {
+        @let newSearch = "newSearch" | transloco;
+        <a
+          sidebarItem
+          [tooltip]="newSearch + ' (' + combos.newSearch + ')'" tooltipPosition="right"
+          routerLink="/"
+          routerLinkActive
+          [routerLinkActiveOptions]="{ exact: true }"
+          [ariaCurrentWhenActive]="'page'"
+          (click)="startNewSearch()"
+          [attr.aria-keyshortcuts]="combos.newSearch">
+          <PlusIcon aria-hidden="true" />
+          <span sidebarItemLabel>{{ newSearch }}</span>
+        </a>
 
-      <!-- An ACTION, not a destination: it opens the panel beside the sidebar, so it is a button that
-           reports whether that panel is open. -->
-      @let history = "history" | transloco;
-      <button
-        type="button"
-        sidebarItem
-        [tooltip]="history + ' (' + combos.history + ')'" tooltipPosition="right"
-        [attr.aria-expanded]="historyPanel.open()"
-        [attr.aria-keyshortcuts]="combos.history"
-        class="aria-expanded:bg-(--sidebar-accent)"
-        (click)="historyPanel.toggle()">
-        <HistoryIcon aria-hidden="true" />
-        <span sidebarItemLabel>{{ history }}</span>
-      </button>
+        <!-- An ACTION, not a destination: it opens the panel beside the sidebar, so it is a button that
+             reports whether that panel is open. -->
+        @let history = "history" | transloco;
+        <button
+          type="button"
+          sidebarItem
+          [tooltip]="history + ' (' + combos.history + ')'" tooltipPosition="right"
+          [attr.aria-expanded]="historyPanel.open()"
+          [attr.aria-keyshortcuts]="combos.history"
+          class="aria-expanded:bg-(--sidebar-accent)"
+          (click)="historyPanel.toggle()">
+          <HistoryIcon aria-hidden="true" />
+          <span sidebarItemLabel>{{ history }}</span>
+        </button>
 
-      <!-- Collections stand in for the workspaces (not available yet) until those replace them. -->
-      @let collections = "collections" | transloco;
-      <a
-        sidebarItem
-        [tooltip]="collections + ' (' + combos.collections + ')'" tooltipPosition="right"
-        routerLink="/collections"
-        [attr.aria-keyshortcuts]="combos.collections"
-        routerLinkActive
-        [ariaCurrentWhenActive]="'page'">
-        <FolderIcon aria-hidden="true" />
-        <span sidebarItemLabel>{{ collections }}</span>
-      </a>
-
-      @let workspaces = "workspaces" | transloco;
-      <a
-        sidebarItem
-        [tooltip]="workspaces + ' (' + combos.workspaces + ')'" tooltipPosition="right"
-        routerLink="/workspaces"
-        [attr.aria-keyshortcuts]="combos.workspaces"
-        routerLinkActive
-        [ariaCurrentWhenActive]="'page'">
-        <FilesIcon aria-hidden="true" />
-        <span sidebarItemLabel>{{ workspaces }}</span>
-      </a>
+        <!-- Collections stand in for the workspaces (not available yet) until those replace them. -->
+        @let collections = "collections" | transloco;
+        <a
+          sidebarItem
+          [tooltip]="collections + ' (' + combos.collections + ')'" tooltipPosition="right"
+          routerLink="/collections"
+          [attr.aria-keyshortcuts]="combos.collections"
+          routerLinkActive
+          [ariaCurrentWhenActive]="'page'">
+          <FolderIcon aria-hidden="true" />
+          <span sidebarItemLabel>{{ collections }}</span>
+        </a>
+      }
 
       <ng-content />
     </div>
@@ -92,14 +82,14 @@ import { HistoryPanelService } from "../history-panel/history-panel.service";
     TranslocoPipe,
     PlusIcon,
     HistoryIcon,
-    FolderIcon,
-    FilesIcon
+    FolderIcon
   ],
   host: {
     class: "contents"
   }
 })
 export class SidebarGroupNavigationComponent {
+  protected readonly appMode = inject(AppModeService);
   protected readonly historyPanel = inject(HistoryPanelService);
 
   private readonly router = inject(Router);
@@ -155,40 +145,35 @@ export class SidebarGroupNavigationComponent {
     // configuration, so it is registered by the group that owns that configuration — `sidebar-group-agent`
     // — which keeps the availability test in one place. The letters all come from `navigation-shortcuts.ts`,
     // so the whole family is allocated in a single file.
-    const destroyRef = inject(DestroyRef);
-    this.shortcuts.register(
-      {
-        combo: NAV_SHORTCUTS.newSearch,
-        labelKey: "newSearch",
-        categoryKey: "shortcuts.navigation",
-        run: () => {
-          this.startNewSearch();
-          void this.router.navigateByUrl("/");
-        }
-      },
-      { destroyRef }
-    );
-    this.shortcuts.register(
-      { combo: NAV_SHORTCUTS.history, labelKey: "history", categoryKey: "shortcuts.navigation", run: () => this.historyPanel.toggle() },
-      { destroyRef }
-    );
-    this.shortcuts.register(
-      {
-        combo: NAV_SHORTCUTS.collections,
-        labelKey: "collections",
-        categoryKey: "shortcuts.navigation",
-        run: () => void this.router.navigateByUrl("/collections")
-      },
-      { destroyRef }
-    );
-    this.shortcuts.register(
-      {
-        combo: NAV_SHORTCUTS.workspaces,
-        labelKey: "workspaces",
-        categoryKey: "shortcuts.navigation",
-        run: () => void this.router.navigateByUrl("/workspaces")
-      },
-      { destroyRef }
-    );
+    // Each one exists only where its entry does (ES-33873): the help dialog lists what is registered.
+    this.registerWhen(() => this.appMode.searchEnabled(), {
+      combo: NAV_SHORTCUTS.newSearch,
+      labelKey: "newSearch",
+      categoryKey: "shortcuts.navigation",
+      run: () => {
+        this.startNewSearch();
+        void this.router.navigateByUrl("/");
+      }
+    });
+    this.registerWhen(() => this.appMode.searchEnabled(), {
+      combo: NAV_SHORTCUTS.history,
+      labelKey: "history",
+      categoryKey: "shortcuts.navigation",
+      run: () => this.historyPanel.toggle()
+    });
+    this.registerWhen(() => this.appMode.searchEnabled(), {
+      combo: NAV_SHORTCUTS.collections,
+      labelKey: "collections",
+      categoryKey: "shortcuts.navigation",
+      run: () => void this.router.navigateByUrl("/collections")
+    });
+  }
+
+  private registerWhen(enabled: () => boolean, definition: Parameters<KeyboardShortcutsService["register"]>[0]): void {
+    effect(onCleanup => {
+      if (!enabled()) return;
+      const handle = this.shortcuts.register(definition);
+      onCleanup(() => handle.unregister());
+    });
   }
 }

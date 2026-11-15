@@ -3,9 +3,9 @@ import { Component, computed, effect, inject } from "@angular/core";
 import { toSignal } from "@angular/core/rxjs-interop";
 import { RouterLink, RouterLinkActive } from "@angular/router";
 import { provideTranslocoScope, TranslocoPipe, TranslocoService } from "@jsverse/transloco";
-import { AppStore, ApplicationService, LicenseCapabilitiesService, PrincipalStore } from "@sinequa/atomic-angular";
+import { ApplicationService, PrincipalStore } from "@sinequa/atomic-angular";
 import { LinkComponent } from "@sinequa/galactik";
-import { AGENT_INSTANCE_ID_VALUE } from "@pages/agent/agent.constants";
+import { AppModeService } from "@core/app-mode.service";
 import { adminUrl, helpUrl } from "@core/utils/external-links";
 
 /** A node of the plan: a link to a view of the application, which may group the views that hang off it. */
@@ -73,9 +73,8 @@ type SitemapNode = {
 export class SitemapComponent {
   private readonly transloco = inject(TranslocoService);
   private readonly applicationService = inject(ApplicationService);
-  private readonly appStore = inject(AppStore);
   private readonly principal = inject(PrincipalStore);
-  private readonly license = inject(LicenseCapabilitiesService);
+  private readonly appMode = inject(AppModeService);
 
   // selectTranslate, not the signal helper: it waits for the async bundle, so the title never flashes
   // its raw key, and it re-emits when the language changes.
@@ -85,14 +84,17 @@ export class SitemapComponent {
   private readonly activeLang = toSignal(this.transloco.langChanges$, { initialValue: this.transloco.getActiveLang() });
 
   protected readonly tree = computed<SitemapNode[]>(() => {
-    const nodes: SitemapNode[] = [
-      { labelKey: "home", path: "/", children: [] },
-      { labelKey: "search", path: "/search", children: [] },
-      { labelKey: "collections", path: "/collections", children: [] },
-      { labelKey: "workspaces", path: "/workspaces", children: [] }
-    ];
-    if (this.appStore.isAgentAllowed(AGENT_INSTANCE_ID_VALUE)) nodes.push({ labelKey: "agent", path: "/chat/new", children: [] });
-    if (this.license.agentStoreAvailable()) nodes.push({ labelKey: "agentBuilder", path: "/agents", children: [] });
+    const nodes: SitemapNode[] = [];
+    if (this.appMode.searchEnabled()) {
+      nodes.push(
+        { labelKey: "home", path: "/", children: [] },
+        { labelKey: "search", path: "/search", children: [] },
+        { labelKey: "collections", path: "/collections", children: [] }
+      );
+    }
+    if (this.appMode.workspacesEnabled()) nodes.push({ labelKey: "workspaces", path: "/workspaces", children: [] });
+    if (this.appMode.chatEnabled()) nodes.push({ labelKey: "agent", path: "/chat/new", children: [] });
+    if (this.appMode.agentBuilderEnabled()) nodes.push({ labelKey: "agentBuilder", path: "/agents", children: [] });
     if (this.principal.isAdministrator() || this.principal.isDelegatedAdmin()) {
       nodes.push({ labelKey: "administration", path: adminUrl(), external: true, children: [] });
     }
