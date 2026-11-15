@@ -1,4 +1,4 @@
-import { afterNextRender, Component, computed, effect, Injector, inject, runInInjectionContext, signal } from "@angular/core";
+import { afterNextRender, Component, effect, Injector, inject, runInInjectionContext, signal } from "@angular/core";
 import { toSignal } from "@angular/core/rxjs-interop";
 import { PreviewComponent } from "@shared/preview/preview";
 import { PageZoneSkipLinksComponent } from "@shared/page-zone-skip-links";
@@ -11,11 +11,10 @@ import {
   ApplicationService,
   AppStore,
   FiltersBarComponent,
-  PrincipalStore,
   QuickFiltersComponent,
   SelectionStore,
   signIn,
-  UserProfileService
+  WelcomeMessageComponent
 } from "@sinequa/atomic-angular";
 import { injectPageZones } from "@core/composables/page-zones";
 import { injectTabletBreakpoint } from "@core/composables/inject-tablet-breakpoint";
@@ -33,26 +32,10 @@ import { injectTabletBreakpoint } from "@core/composables/inject-tablet-breakpoi
       @if (pageTitle(); as title) {
         <h1 class="sr-only">{{ title }}</h1>
       }
-      <div class="mx-auto flex items-center justify-center">
-        <!-- The greeting rises from below, as if it came out from behind the search field (which is painted above it). -->
-        <!-- Not rendered while the name is still being resolved (undefined), so the entrance animation plays once on the
-             final text and "Welcome." is never flashed before the name. -->
-        @if (displayName() !== undefined) {
-          <p
-            class="animate-greeting-entrance text-center text-balance wrap-anywhere text-(length:--home-greeting-size) leading-tight font-medium text-(--font-primary-hovered) motion-reduce:animate-none">
-            @if (displayName(); as name) {
-              {{ "homeGreeting" | transloco }}
-              <!-- In forced-colors mode a transparent text over a background-clip is invisible: the system colour takes over. -->
-              <span
-                class="animate-greeting-gradient bg-[linear-gradient(93deg,var(--home-greeting-from),var(--home-greeting-to))] bg-size-[300%_100%] bg-clip-text text-transparent will-change-[background-position] motion-reduce:animate-none forced-colors:bg-none forced-colors:text-[CanvasText]"
-                >{{ name }}.</span
-              >
-            } @else {
-              {{ "homeGreetingAnonymous" | transloco }}
-            }
-          </p>
-        }
-      </div>
+      <!-- The greeting rises from below, as if it came out from behind the search field (which is painted above it).
+           The component speaks to the signed-in user and renders nothing while the name is still being resolved, so the
+           entrance plays once on the final text. -->
+      <welcome-message class="mx-auto" />
     </header>
       <!-- Native search landmark, so a screen reader can jump straight to the query field
            instead of walking the page. Carried by the page rather than by
@@ -86,7 +69,15 @@ import { injectTabletBreakpoint } from "@core/composables/inject-tablet-breakpoi
          and its "expand" button opening a desktop dialog is too cramped there (ES-30542). -->
     <preview class="contents" mode="sheet" [compact]="tabletBreakpoint.isTabletOrMobile()" />
   `,
-  imports: [SearchBoxComponent, PreviewComponent, FiltersBarComponent, QuickFiltersComponent, PageZoneSkipLinksComponent, TranslocoPipe],
+  imports: [
+    SearchBoxComponent,
+    PreviewComponent,
+    FiltersBarComponent,
+    QuickFiltersComponent,
+    PageZoneSkipLinksComponent,
+    TranslocoPipe,
+    WelcomeMessageComponent
+  ],
   host: {
     // A grid that fills the height of the page (main is a column): its middle row, the search field, is at the middle of it.
     // The rows give way to what they hold, so a short window scrolls instead of clipping.
@@ -101,33 +92,12 @@ export class HomeComponent {
   readonly applicationService = inject(ApplicationService);
   readonly aggregationStore = inject(AggregationsStore);
   readonly selectionStore = inject(SelectionStore);
-  private readonly principal = inject(PrincipalStore);
   private readonly transloco = inject(TranslocoService);
   // Translated tab title via the service's selectTranslate — NOT the translateSignal helper, which
   // auto-injects any active provideTranslocoScope and would resolve the key in the wrong namespace.
   // selectTranslate waits for the async file (no raw-key flash) and re-emits on language change.
   // `protected`: also serves as the visually hidden <h1> in the template.
   protected readonly pageTitle = toSignal(this.transloco.selectTranslate("pageTitle.home"));
-
-  /** The profile of the signed-in user, shared with the sidebar and the profile form: one request for the whole application. */
-  private readonly currentUserProfile = inject(UserProfileService);
-
-  /**
-   * The name the greeting speaks to, in order of preference: the full name of the user profile, then the
-   * principal's (full name, then name), then the id without its `domain|` prefix (often the e-mail address).
-   * `undefined` while the principal or the profile is still loading (the greeting is then not rendered, so it does not
-   * flash "Welcome." or a fallback name before the right one); `""` when there is no name at all ("Welcome.").
-   * A profile that fails to load, like a principal that does, simply gives way to the next source.
-   */
-  protected readonly displayName = computed(() => {
-    const principalState = this.principal.state?.();
-    if (principalState !== "loaded" && principalState !== "error") return undefined;
-    if (this.currentUserProfile.pending()) return undefined;
-
-    const profileName = this.currentUserProfile.profile()?.data?.fullName?.trim();
-    const userId = this.principal.userId?.() ?? "";
-    return profileName || this.principal.fullName?.()?.trim() || this.principal.name?.()?.trim() || userId.slice(userId.indexOf("|") + 1).trim();
-  });
 
   /** The search popup (suggestions and saved searches) is open: it replaces the filters under the field. */
   protected readonly searchOpen = signal(false);

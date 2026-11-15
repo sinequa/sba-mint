@@ -192,8 +192,6 @@
     "nextZone": "Nächster Seitenbereich",
     "previousZone": "Vorheriger Seitenbereich"
   },
-  "homeGreeting": "Hallo,",
-  "homeGreetingAnonymous": "Willkommen.",
   "homeZones": {
     "query": "Suchanfrage",
     "filters": "Filter"

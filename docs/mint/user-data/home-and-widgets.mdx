@@ -29,9 +29,9 @@ from the pills.
 <TypeTable
   type={{
     "The greeting": {
-      type: "Hi, <first name>.",
+      type: "<welcome-message>",
       description:
-        "The first word of the user's full name, painted with a gradient that slides while the page is open (not under reduced motion, and a plain colour in forced-colors mode). It rises into place from below the search field when the page opens (not under reduced motion). Until the name is known, or when there is none, it reads \"Welcome.\"."
+        "The library's greeting, \"Hi, <name>.\", where the name is the full name of the user profile, then of the principal, then the user id without its domain prefix. The name is painted with a gradient that slides while the page is open (not under reduced motion, and a plain colour in forced-colors mode). It rises into place from below the search field when the page opens (not under reduced motion). Nothing is shown until the name is known, and a user with no name at all reads \"Welcome.\"."
     },
     "The search field": {
       type: "<search-box size=\"hero\" popup=\"inline\">",

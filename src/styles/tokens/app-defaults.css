@@ -141,10 +141,14 @@
   --logo-alt-text: "Sinequa logo";
 
   /* Home page greeting. The name in it is painted with a gradient between the two colours below, which slides while
-   * the page is open. */
+   * the page is open. The greeting is the <welcome-message> component of atomic-angular, which reads --welcome-message-*:
+   * these stay the knobs to turn (they are documented), and feed it. */
   --home-greeting-size: 2rem;
   --home-greeting-from: #1b97bf;
   --home-greeting-to: #8a3bff;
+  --welcome-message-size: var(--home-greeting-size);
+  --welcome-message-from: var(--home-greeting-from);
+  --welcome-message-to: var(--home-greeting-to);
 }
 
 /* Dark theme — the class is toggled on <html> in app.ts.
