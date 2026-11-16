@@ -3,7 +3,7 @@ import { Data, Route } from "@angular/router";
 import { AuthGuard, AuthPageComponent, ErrorComponent, queryNameResolver } from "@sinequa/atomic-angular";
 import { HomeComponent } from "@pages/home";
 import { SearchLayoutComponent, SearchAllComponent } from "@pages/search";
-import { AgentBuilderGuard, ChatModeGuard, HomeModeGuard, SearchModeGuard, WorkspacesModeGuard } from "@core/app-mode.service";
+import { AgentBuilderGuard, ChatModeGuard, HomeModeGuard, SearchHomeAliasGuard, SearchModeGuard, WorkspacesModeGuard } from "@core/app-mode.service";
 
 // Extended types to add custom properties to routes
 type ExtendedData = Data & {
@@ -31,6 +31,15 @@ export const routes: ExtendedRoutes = [
     pathMatch: "full",
     // Agent mode (ES-33873): the search is not available, "/" leads to the chat.
     canMatch: [HomeModeGuard()],
+    canActivate: [AuthGuard()],
+    resolve: { queryName: queryNameResolver },
+    data: { display: "pageTitle.home" }
+  },
+  {
+    // `agentHome`: "/" opens the chat, so the search home page moves here. Elsewhere this path falls through to "/".
+    path: "home",
+    component: HomeComponent,
+    canMatch: [SearchHomeAliasGuard()],
     canActivate: [AuthGuard()],
     resolve: { queryName: queryNameResolver },
     data: { display: "pageTitle.home" }

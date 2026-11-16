@@ -41,6 +41,40 @@ especially misleading, because the gate that looks like its reader takes a simil
 
 </Callout>
 
+## Search and agent modes
+
+Mint shows the search, the agent (chat), or both. Without any flag the rule is automatic: if an agent is
+configured in the `agents` JSON **and** the licence allows it (`features.isAvailable.agentStore`), Mint
+runs in *agent* mode (chat and workspaces; no search, history or collections). Otherwise it runs in
+*search* mode (search, history and collections; no chat or workspaces).
+
+Five keys of `general.features` override that rule. A flag set to `true` or `false` wins over the licence
+and the other JSONs; an absent flag leaves the automatic rule in charge.
+
+| Flag | Effect | When absent |
+| --- | --- | --- |
+| `allowSearch` | Shows (`true`) or hides (`false`) the search, new search, history and collections | shown when the chat is not |
+| `allowAgent` | Shows or hides the agent (chat) | shown in agent mode |
+| `allowWorkspaces` | Shows or hides the workspaces | shown in agent mode |
+| `allowAgentBuilder` | Shows or hides the Agent Builder | follows the licence |
+| `agentHome` | When both the search and the agent are shown, `/` opens the agent instead of the search | `/` opens the search |
+
+What `/` displays for a few `general.features` values:
+
+| `general.features` | `/` | Search home page |
+| --- | --- | --- |
+| `{ "allowSearch": true, "allowAgent": true }` | search | `/` |
+| `{ "allowSearch": true, "allowAgent": true, "agentHome": true }` | agent (`/chat`) | `/home` |
+| `{ "allowSearch": false, "allowAgent": true }` | agent (`/chat`) | none |
+| `{ "allowAgent": false, "agentHome": true }` | search | `/` |
+
+Two guard rails keep the application from ending up with no home page: the search is always shown when the
+chat is not, and `agentHome` is ignored while the agent is unavailable. With `agentHome`, the "New search"
+entry of the sidebar and its shortcut lead to `/home`.
+
+The source of truth is `AppModeService` (`src/core/app-mode.service.ts`); the routes only ask it through
+guards.
+
 ## Where the files live
 
 All six customisation files resolve the same way — a side file of that name first, then the key of the

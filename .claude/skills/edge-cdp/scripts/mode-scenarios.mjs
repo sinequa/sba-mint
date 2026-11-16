@@ -64,7 +64,7 @@ console.log("✔ connecté, début des scénarios\n");
 
 // ---- interception
 let scenario = null;
-const FLAGS = ["allowSearch", "allowAgent", "allowWorkspaces", "allowAgentBuilder"];
+const FLAGS = ["allowSearch", "allowAgent", "allowWorkspaces", "allowAgentBuilder", "agentHome"];
 const transform = (url, text) => {
   let j; try { j = JSON.parse(text); } catch { return text; }
   if (/\/api\/v2\/version/.test(url)) {
@@ -112,7 +112,8 @@ page.on(async m => {
 await page.send("Fetch.enable", { patterns: [{ urlPattern: "*/api/v1/app*", requestStage: "Response" }, { urlPattern: "*/api/v2/version*", requestStage: "Response" }] });
 
 // ---- scénarios : [nom, {licensed, agent, flags}, attendu {search, chat, workspaces, builder}]
-const S = (name, licensed, agent, flags, expect) => ({ name, scenario: { licensed, agent, flags }, expect });
+// `homeOnChat` : "/" doit mener au chat alors que la recherche est aussi affichée (agentHome).
+const S = (name, licensed, agent, flags, expect, homeOnChat = false) => ({ name, scenario: { licensed, agent, flags }, expect, homeOnChat });
 const SC = [
   S("auto: agent configuré + licence", true, true, {}, { search: 0, chat: 1, workspaces: 1, builder: 1 }),
   S("auto: licence sans config agent", true, false, {}, { search: 1, chat: 0, workspaces: 0, builder: 1 }),
@@ -130,13 +131,16 @@ const SC = [
   S("search auto + allowSearch:false (repli accueil)", false, false, { allowSearch: false }, { search: 1, chat: 0, workspaces: 0, builder: 0 }),
   S("allowAgentBuilder:true sans licence", false, false, { allowAgentBuilder: true }, { search: 1, chat: 0, workspaces: 0, builder: 1 }),
   S("allowAgentBuilder:false avec licence", true, false, { allowAgentBuilder: false }, { search: 1, chat: 0, workspaces: 0, builder: 0 }),
-  S("tous flags false (cas de l'utilisateur)", true, true, { allowSearch: false, allowAgent: false, allowWorkspaces: false, allowAgentBuilder: false }, { search: 1, chat: 0, workspaces: 0, builder: 0 })
+  S("tous flags false (cas de l'utilisateur)", true, true, { allowSearch: false, allowAgent: false, allowWorkspaces: false, allowAgentBuilder: false }, { search: 1, chat: 0, workspaces: 0, builder: 0 }),
+  S("allowSearch+allowAgent+agentHome ('/' = chat)", false, false, { allowSearch: true, allowAgent: true, agentHome: true }, { search: 1, chat: 1, workspaces: 0, builder: 0 }, true),
+  S("agent auto + allowSearch+agentHome ('/' = chat)", true, true, { allowSearch: true, agentHome: true }, { search: 1, chat: 1, workspaces: 1, builder: 1 }, true),
+  S("agentHome sans agent (ignoré, '/' = search)", false, false, { agentHome: true }, { search: 1, chat: 0, workspaces: 0, builder: 0 })
 ];
 
 const ROUTES = { search: "/search", collections: "/collections", chat: "/chat", workspaces: "/workspaces", agents: "/agents" };
 let failed = 0;
 const only = argv;
-for (const { name, scenario: sc, expect } of SC.filter(x => !only.length || only.some(o => x.name.includes(o)))) {
+for (const { name, scenario: sc, expect, homeOnChat } of SC.filter(x => !only.length || only.some(o => x.name.includes(o)))) {
   scenario = sc;
   await page.send("Page.navigate", { url: "about:blank" });
   await sleep(500);
@@ -159,13 +163,13 @@ for (const { name, scenario: sc, expect } of SC.filter(x => !only.length || only
   const expReach = { search: expect.search, collections: expect.search, chat: expect.chat, workspaces: expect.workspaces, agents: expect.builder };
   const okSidebar = JSON.stringify(got) === JSON.stringify(expect);
   const okRoutes = JSON.stringify(reach) === JSON.stringify(expReach);
-  const homeOk = (expect.search ? home === "#/" : home.startsWith("#/chat"));
+  const homeOk = (expect.search && !homeOnChat ? home === "#/" : home.startsWith("#/chat"));
   const ok = okSidebar && okRoutes && homeOk;
   if (!ok) failed++;
   console.log(`${ok ? "✔" : "✘"} ${name}`);
   console.log(`   sidebar ${JSON.stringify(got)}${okSidebar ? "" : "  ATTENDU " + JSON.stringify(expect)}`);
   console.log(`   routes  ${JSON.stringify(reach)}${okRoutes ? "" : "  ATTENDU " + JSON.stringify(expReach)}`);
-  console.log(`   accueil ${home}${homeOk ? "" : "  (attendu " + (expect.search ? "#/" : "#/chat…") + ")"}`);
+  console.log(`   accueil ${home}${homeOk ? "" : "  (attendu " + (expect.search && !homeOnChat ? "#/" : "#/chat…") + ")"}`);
 }
 scenario = null;
 await page.send("Fetch.disable").catch(() => {});
