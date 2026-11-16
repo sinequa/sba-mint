@@ -29,7 +29,7 @@ import { HistoryPanelService } from "../history-panel/history-panel.service";
         <a
           sidebarItem
           [tooltip]="newSearch + ' (' + combos.newSearch + ')'" tooltipPosition="right"
-          routerLink="/"
+          [routerLink]="appMode.searchHomeUrl()"
           routerLinkActive
           [routerLinkActiveOptions]="{ exact: true }"
           [ariaCurrentWhenActive]="'page'"
@@ -109,7 +109,7 @@ export class SidebarGroupNavigationComponent {
    * there is nothing to wait for.
    */
   protected startNewSearch(): void {
-    if (this.router.url.split("?")[0] === "/") {
+    if (this.router.url.split("?")[0] === this.appMode.searchHomeUrl()) {
       this.clearSearch();
       return;
     }
@@ -152,7 +152,7 @@ export class SidebarGroupNavigationComponent {
       categoryKey: "shortcuts.navigation",
       run: () => {
         this.startNewSearch();
-        void this.router.navigateByUrl("/");
+        void this.router.navigateByUrl(this.appMode.searchHomeUrl());
       }
     });
     this.registerWhen(() => this.appMode.searchEnabled(), {

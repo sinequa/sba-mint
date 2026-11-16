@@ -18,6 +18,8 @@ export type AppMode = "agent" | "search";
  *   `allowAgent`, `allowWorkspaces` and `allowAgentBuilder` show (`true`) or hide (`false`) their resource.
  *   Search and chat can therefore be shown together (`allowSearch` + `allowAgent`). The Agent Builder follows the
  *   license when its flag is absent.
+ * - `allowAgent` + `allowSearch` + `agentHome` (`true`): both are shown but "/" opens the chat; the search home page then
+ *   lives at "/home" (`searchHomeUrl`). `agentHome` is ignored while the chat is not available.
  * - Whatever the flags say, the search is shown when the chat is not: the application always has a home page.
  *
  * Everything reads signals loaded at startup (`bootstrapApp` + `LicenseCapabilitiesService.load()`).
@@ -42,6 +44,11 @@ export class AppModeService {
   /** Search, new search, history and collections. */
   readonly searchEnabled = computed(() => this.resolve(this.flags().allowSearch, !this.chatEnabled()) || !this.chatEnabled());
   readonly agentBuilderEnabled = computed(() => this.resolve(this.flags().allowAgentBuilder, this.license.agentStoreAvailable()));
+
+  /** "/" leads to the chat: the search is not available, or both are and `agentHome` picks the chat. */
+  readonly homeOnChat = computed(() => this.chatEnabled() && (!this.searchEnabled() || this.flags()["agentHome"] === true));
+  /** Where the search home page (the search field and its widgets) lives: "/", or "/home" once "/" is taken by the chat. */
+  readonly searchHomeUrl = computed(() => (this.homeOnChat() ? "/home" : "/"));
 }
 
 const guard =
@@ -56,5 +63,7 @@ export const SearchModeGuard = () => guard(m => m.searchEnabled());
 export const ChatModeGuard = () => guard(m => m.chatEnabled());
 export const WorkspacesModeGuard = () => guard(m => m.workspacesEnabled());
 export const AgentBuilderGuard = () => guard(m => m.agentBuilderEnabled());
-/** The home page: where the search is not available, "/" leads to the chat. */
-export const HomeModeGuard = () => guard(m => m.searchEnabled(), "/chat");
+/** The home page: where "/" belongs to the chat (no search, or `agentHome`), it leads there. */
+export const HomeModeGuard = () => guard(m => !m.homeOnChat(), "/chat");
+/** "/home": the search home page, only while "/" is taken by the chat (`agentHome`); otherwise "/" is the home page. */
+export const SearchHomeAliasGuard = () => guard(m => m.homeOnChat() && m.searchEnabled(), "/");

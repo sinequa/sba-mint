@@ -68,7 +68,7 @@ stderr. Code de sortie 1 si la page n'est jamais prête.
 
 ## Exemples
 
-Lire les `features` (`allowAgent`, `allowWorkspaces`, `allowAgentBuilder`…) du custom JSON « general » (réponse `/api/v1/app`) :
+Lire les `features` (`allowAgent`, `allowWorkspaces`, `allowAgentBuilder`, `agentHome`…) du custom JSON « general » (réponse `/api/v1/app`) :
 
 ```bash
 node .claude/skills/edge-cdp/scripts/edge-cdp.mjs --capture "api/v1/app" --custom-json general
@@ -101,15 +101,15 @@ Réutiliser un Edge déjà authentifié (autre session CDP) sans rien recharger 
 
 ## Rejouer les combinaisons de modes (ES-33873)
 
-`scripts/mode-scenarios.mjs` vérifie, dans un vrai Edge, les modes « agent » / « search » de Mint : 17 scénarios
+`scripts/mode-scenarios.mjs` vérifie, dans un vrai Edge, les modes « agent » / « search » de Mint : 20 scénarios
 qui croisent la config agent (custom json « agents »), la licence (`agentStore`) et les flags de
-`general.features` (`allowSearch`, `allowAgent`, `allowWorkspaces`, `allowAgentBuilder`). Les réponses
+`general.features` (`allowSearch`, `allowAgent`, `allowWorkspaces`, `allowAgentBuilder`, `agentHome`). Les réponses
 `/api/v1/app` et `/api/v2/version` sont réécrites **localement** (domaine CDP `Fetch`) : le custom json de l'admin
 et le backend ne sont jamais modifiés. Pour chaque scénario, le script compare l'attendu à la sidebar, à l'accès
 direct aux routes (`/search`, `/collections`, `/chat`, `/workspaces`, `/agents`) et à la page d'accueil.
 
 ```bash
-node .claude/skills/edge-cdp/scripts/mode-scenarios.mjs                  # les 17 scénarios
+node .claude/skills/edge-cdp/scripts/mode-scenarios.mjs                  # les 20 scénarios
 node .claude/skills/edge-cdp/scripts/mode-scenarios.mjs "allowSearch"    # filtre par nom
 node .claude/skills/edge-cdp/scripts/mode-scenarios.mjs --port 9225      # port CDP (9225 par défaut)
 ```
