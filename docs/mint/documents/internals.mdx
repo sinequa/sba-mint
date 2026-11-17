@@ -143,6 +143,22 @@ was never affected — which is why the bug looks intermittent.
 
 </Accordion>
 
+<Accordion title="A 3D preview opens with its toolbar and a blank model area">
+
+The 3DtoHTML (HOOPS) viewer is an application, not a stream of text, and the off-screen skipping rule of
+`preview.css` broke it (ES-34461). `content-visibility: auto` applies layout and paint containment **even
+on screen**, which makes every matched container the containing block of its absolutely positioned
+descendants.
+
+HOOPS nests `#content` (relative, full height) > `#viewerContainer` (static, absolute children only, so
+0 px tall) > an absolute canvas container at 100 %. Contained, the canvas container resolves against
+`#viewerContainer` instead of `#content`, and the WebGL canvas comes out 0 px tall — on every opening.
+
+Documents containing a `<canvas>` are therefore excluded from the rule, next to those with `sq-page-start`
+anchors. `:has()` is live, so the exclusion holds even though the viewer creates its canvas from script.
+
+</Accordion>
+
 <Accordion title="A heavy document freezes the whole application, not just the panel">
 
 Expected, and structural. The iframe is same-origin and un-sandboxed by design, so it shares the
