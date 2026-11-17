@@ -275,9 +275,14 @@ export class SearchAllComponent {
   /**
    * Select mode, as in the prototype: the "Select" button turns the page into a picking surface — a
    * checkbox on every card, a click on a card ticks it instead of opening the preview, and the filters
-   * are locked until "Cancel". Leaving it clears the selection.
+   * are locked until "Unselect all". Leaving it clears the selection.
+   *
+   * It starts on when a selection is already held: the selection lives in the app-wide `SelectionStore`
+   * and survives a tab switch, but this component is recreated by one — starting at `false` left the
+   * floating actions up over rows with no checkbox, and no way to see or clear what was selected
+   * (ES-34525).
    */
-  readonly selectMode = signal(false);
+  readonly selectMode = signal(this.selectionStore.multiSelectCount() > 0);
 
   /** Number of documents ticked, across every page loaded. */
   protected readonly selectedCount = computed(() => this.selectionStore.multiSelectCount());
@@ -704,7 +709,7 @@ export class SearchAllComponent {
     else this.selectionStore.removeArticleFromMultiSelection(article);
   }
 
-  /** "Select" / "Cancel". Cancelling empties the selection and gives the filters back. */
+  /** "Select" / "Unselect all". Unselecting empties the selection and gives the filters back. */
   toggleSelectMode(): void {
     if (this.selectMode()) this.unselectAll();
     this.selectMode.update(on => !on);

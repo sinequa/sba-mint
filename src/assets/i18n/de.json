@@ -168,7 +168,7 @@
     "selectFilters": "Filter auswählen",
     "noActiveFilters": "Derzeit keine Filter aktiv",
     "clearAll": "Alle löschen ({{count}})",
-    "cancel": "Abbrechen",
+    "unselectAll": "Alle abwählen",
     "select": "Auswählen",
     "unselect": "Auswahl aufheben",
     "appliedFilters": "Angewendete Filter",
