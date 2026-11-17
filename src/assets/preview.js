@@ -424,6 +424,17 @@ document.addEventListener("DOMContentLoaded", function () {
         zoomFit();
         break;
 
+      // Which of these ids have an element in this document: the host counts from the preview endpoint's metadata, and
+      // asks before offering to step through occurrences that are not marked here.
+      case "check-highlights": {
+        var found = {};
+        (data.ids || []).forEach(function (checkedId) {
+          found[checkedId] = getElementsById(checkedId).length > 0;
+        });
+        returnMessage("highlights-check", { found: found });
+        break;
+      }
+
       case "toggle-description":
         setDescriptionDisplay(!!data.show);
         break;
@@ -1118,6 +1129,9 @@ document.addEventListener("DOMContentLoaded", function () {
     // frames would otherwise be drawn twice and the scroll aimed at a stale position.
     commitZoomLayout();
     var elements = Array.from(getElementsById(id));
+    // The host counts occurrences from the preview endpoint's metadata, not from this document: tell it whether there is
+    // anything here to land on, instead of leaving it to guess from a navigation that silently did nothing.
+    returnMessage("select-result", { id: id, found: elements.length > 0 });
     if (!elements.length) return;
 
     // Before anything is measured or scrolled to: a fragment inside a skipped subtree has no
