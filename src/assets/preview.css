@@ -134,9 +134,20 @@ body.bd > div:not(.ph, .phe, #sq-passage-layer) {
    the scroll by measuring those anchors, and an anchor whose container the browser has only
    estimated cannot be found in the viewport -- the indicator then stops following at all.
    Those documents are paginated by definition, so they are also the ones with least to gain:
-   their sheets are laid out one per page and already skip through `.stl_`. */
-body:not(.bd):not(:has([id^="sq-page-start"])) > div:not(#sq-passage-layer),
-body:not(.bd):not(:has([id^="sq-page-start"])) > div:not(#sq-passage-layer) > div {
+   their sheets are laid out one per page and already skip through `.stl_`.
+
+   A document drawing into a <canvas> is excluded too: that is an application (the 3DtoHTML
+   HOOPS viewer), not a stream of text, so there is nothing off screen to skip -- and the rule
+   breaks it outright (ES-34461). `content-visibility: auto` always applies layout and paint
+   containment, even on screen, which makes each container the containing block of its
+   absolutely positioned descendants. HOOPS nests `#content` (relative, full height) >
+   `#viewerContainer` (static, only absolute children, hence 0px tall) > an absolute canvas
+   container sized at 100%: contained, it resolved against `#viewerContainer` instead of
+   `#content`, and the WebGL canvas came out 0px tall -- toolbar shown, model area blank, on
+   every opening. `:has()` is live, so the exclusion holds even though the viewer creates its
+   canvas from script. */
+body:not(.bd):not(:has([id^="sq-page-start"], canvas)) > div:not(#sq-passage-layer),
+body:not(.bd):not(:has([id^="sq-page-start"], canvas)) > div:not(#sq-passage-layer) > div {
   content-visibility: auto;
   contain-intrinsic-height: auto 1200px;
 }
