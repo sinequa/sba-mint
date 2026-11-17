@@ -1,5 +1,17 @@
 # sinequa-mint
 
+## 11.15.0-18
+
+_Dernier build ES connu à la génération : es-11.15.0.1045 (indicatif, non garanti pour ce commit précis)._
+
+### Minor Changes
+
+- 0fc6b44: Add the `general.features.agentHome` feature flag: when both the search and the agent are available, the root page opens the agent instead of the search. The search home page then moves to `/home`.
+
+### Patch Changes
+
+- f878b90: Show the History and Collections entries of the sidebar only inside the Search section, like the Agent entry does.
+
 ## 11.15.0-17
 
 _Dernier build ES connu à la génération : es-11.15.0.1043 (indicatif, non garanti pour ce commit précis)._
