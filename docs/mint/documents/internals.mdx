@@ -45,7 +45,7 @@ Four facts about the document inside the iframe, each of which invalidates a sta
     "Page navigation is a global": {
       type: "the converter's own script",
       description:
-        "preview.js calls pg, SetPage, Go, GoN, GoP, GoF and GoL, and reads window.lastPage and window.defPage. None are defined in the file — they are implicit globals from the converter's page navigator, which preview.css hides while driving it by function call."
+        "preview.js calls pg, SetPage, Go, GoN, GoP, GoF and GoL, and reads window.lastPage and window.defPage. None are defined in the file — they are implicit globals from the converter's page navigator, which preview.css hides while driving it by function call. A continuous preview has no navigator: the calls are guarded by typeof, and goto-page falls back to scrolling to the sq-page-start-N anchor."
     }
   }}
 />

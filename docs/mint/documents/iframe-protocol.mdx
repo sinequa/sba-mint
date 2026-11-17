@@ -57,7 +57,7 @@ with `targetOrigin: "*"`, with no pinning, and silently does nothing if no ifram
 | `unselect` | — | the selection is cleared |
 | `zoom-in` / `zoom-out` / `zoom-fit` | — | the zoom controls |
 | `toggle-description` | `{ show }` | the description toggle |
-| `goto-page` / `next-page` / `prev-page` / `first-page` / `last-page` | `{ page }` or — | the page navigator |
+| `goto-page` / `next-page` / `prev-page` / `first-page` / `last-page` | `{ page }` or — | the page navigator (a continuous preview has none: `goto-page` scrolls to `sq-page-start-N`, the others do nothing) |
 | `get-text` / `get-positions` | `{ ids }` / `{ highlight }` | **never — no sender exists** |
 
 Mint itself sends `select` twice: once for a snippet, with the passage highlighter on, and once for a
