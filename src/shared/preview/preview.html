@@ -85,10 +85,10 @@
               </button>
             </ng-container>
 
-            <!-- Always visible, under the title. A row that has nothing to show is not there: an @if around a
-                 single <tr> is projected by that root element, so it keeps its slot. -->
+            <!-- Every row is behind "More details": collapsed, only that toggle shows under the title. A row that has
+                 nothing to show is not there. -->
             @if (article() && article().modified) {
-              <tr slot="summary">
+              <tr>
                 <th>
                   <span class="inline-flex items-center gap-(--spacing-3xs)"
                     ><calendar-day-icon class="size-(--icon-sm)" aria-hidden="true" />{{ "lastUpdatedOn" | transloco }}</span
@@ -98,7 +98,7 @@
               </tr>
             }
             @if (article()) {
-              <tr slot="summary">
+              <tr>
                 <th>
                   <span class="inline-flex items-center gap-(--spacing-3xs)"
                     ><folder-icon class="size-(--icon-sm)" aria-hidden="true" />{{ "location" | transloco }}</span
@@ -106,21 +106,18 @@
                 </th>
                 <!-- A table cell, not a flex box, so the max-w-0 trick applies: the cell takes what the label column
                      leaves instead of the width of the full breadcrumb, which pushed the table past the header and
-                     kept the breadcrumb from folding its segments. Wide, the summary lines are flex rows (see
-                     preview-header) and the cell is a flex item: there it must not be capped. -->
-                <td class="w-full max-w-0 overflow-hidden @min-[40rem]:w-auto @min-[40rem]:max-w-none">
+                     kept the breadcrumb from folding its segments. -->
+                <td class="w-full max-w-0 overflow-hidden">
                   <DocumentLocator [article]="article()" aggregation="Sources" />
                 </td>
               </tr>
             }
 
-            <!-- Behind "More details". -->
             @if (article() && (article().authors || []).length > 0) {
               <tr>
                 <th>{{ "lastUpdatedBy" | transloco }}</th>
-                <td class="flex flex-wrap gap-(--spacing-2xs)">
-                  <Metadata variant="secondary" [article]="article()!" metadata="authors" />
-                </td>
+                <!-- Plain text: the names are not boxed in tags. -->
+                <td>{{ article()!.authors.join(", ") }}</td>
               </tr>
             }
             @if (article() && hasLabels()) {
