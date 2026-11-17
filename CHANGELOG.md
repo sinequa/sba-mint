@@ -1,5 +1,14 @@
 # sinequa-mint
 
+## 11.14.0-8
+
+_Dernier build ES connu à la génération : es-11.14.0.2197 (indicatif, non garanti pour ce commit précis)._
+
+### Patch Changes
+
+- 40f8dda: Center the assistant "Available updates" dialog and stop its buttons from overlapping.
+- e727de8: Fix 3D (3DtoHTML / HOOPS) document previews staying blank: the off-screen skipping rule of the preview stylesheet no longer applies to previews that draw into a canvas, so the 3D model renders as soon as the preview opens.
+
 ## 11.14.0-7
 
 _Dernier build ES connu à la génération : es-11.14.0.2196 (indicatif, non garanti pour ce commit précis)._
