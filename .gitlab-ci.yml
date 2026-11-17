@@ -22,6 +22,9 @@
 #
 # Same conventions as sba-atomic-js and sba-atomic-angular, whose pipelines pass.
 #
+# Jobs live in .gitlab/ci/ (one file per concern); this file keeps stages, defaults,
+# templates and the includes.
+#
 # Changesets (changelog only — see CONTRIBUTING-changesets.md):
 #   changeset-check   (validate stage, every MR targeting develop)
 #   changeset-release (release stage, on push to develop)
@@ -45,6 +48,7 @@ stages:
   - validate
   - build
   - release
+  - approval
 
 # MR events, plus a push/web pipeline on develop and release/* (needed for
 # changeset-release — see above; release/11.15.0 shares this instance with develop
@@ -56,10 +60,6 @@ workflow:
   rules:
     - if: $CI_PIPELINE_SOURCE == "merge_request_event"
     - if: $CI_COMMIT_BRANCH =~ /^(develop|release\/.*)$/ && $CI_PIPELINE_SOURCE =~ /^(push|web)$/
-
-include:
-  # GitHub mirror of develop and release/* - see the file's header.
-  - local: .gitlab/ci/sync-github.yml
 
 default:
   # node:22 (Debian) ships git and curl — no package install needed, which
@@ -93,409 +93,30 @@ default:
     paths:
       - .npm/
 
-# ─── jira-check ──────────────────────────────────────────────────────────────
-# Ensures every MR title contains a Jira ticket + #done, or #noJiraCheck.
-# Talks to nothing external: no `.egress` needed.
-jira-check:
-  stage: validate
-  # No node/npm needed (grep/echo only) — swaps the docker tag from `default:` for shell
-  # (no container per MR pipeline). `sinequa` is required: a bare `shell` tag can land on the old runner (runner_system_failure, pipeline 677380).
-  tags: [sinequa, shell]
-  rules:
-    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
-  script:
+
+# Docker cleanup at the end of a job, pulled in with `!reference [.docker_cleanup, after_script]`
+# (YAML anchors don't cross `include:` files).
+.docker_cleanup:
+  after_script:
     - |
-      title="$CI_MERGE_REQUEST_TITLE"
-      echo "Checking MR title: $title"
-      if echo "$title" | grep -qiE '[A-Za-z]{2,6}-[0-9]+ +#done'; then
-        echo "Title contains a Jira ticket with '#done' — OK"
-        exit 0
-      elif echo "$title" | grep -q '#noJiraCheck'; then
-        echo "Check disabled by #noJiraCheck — OK"
-        exit 0
+      if ! command -v docker >/dev/null 2>&1; then
+        echo "Docker CLI not available in this job image, skipping Docker cleanup."
       else
-        echo "ERROR: Title does not contain a Jira ticket with '#done'."
-        echo "       Add '#noJiraCheck' to bypass this check (docs/CI MRs only)."
-        exit 1
+        echo "Docker cleanup in progress..."
+        docker container prune -f
+        docker image prune -a -f
+        docker volume prune -f
+        docker network prune -f
+        echo "Cleanup complete."
       fi
 
-# ─── changeset-check ─────────────────────────────────────────────────────────
-# Verifies that at least one .changeset/*.md file was added in this MR.
-# Bypass: add '#skip-changeset' to the MR title, then re-run the MR pipeline
-# ("Run pipeline") — GitLab evaluates `rules` at pipeline creation, so editing
-# the title does not by itself re-trigger anything and a job retry reuses the
-# frozen title. The "version packages" MR is excluded by source branch: it
-# legitimately carries no changeset (they were just consumed).
-# Independent instance from the one on release/11.14.0 — shared between develop
-# and release/11.15.0 (same content, same Angular/galactik stack since the
-# rupture — see CONTRIBUTING-changesets.md §F).
-# Talks to gitlab.chapsvision.in only: no `.egress` needed.
-changeset-check:
-  stage: validate
-  # No node/npm needed (git/grep only) — swaps the docker tag from `default:` for shell
-  # (no container per MR pipeline). `sinequa` is required: a bare `shell` tag can land on the old runner (runner_system_failure, pipeline 677380).
-  tags: [sinequa, shell]
-  rules:
-    - if: >-
-        $CI_PIPELINE_SOURCE == "merge_request_event" &&
-        $CI_MERGE_REQUEST_TARGET_BRANCH_NAME =~ /^(develop|release\/11\.15\.0)$/ &&
-        $CI_MERGE_REQUEST_TITLE !~ /#skip-changeset/ &&
-        $CI_MERGE_REQUEST_SOURCE_BRANCH_NAME !~ /^changeset-release\//
-  variables:
-    # Full history: the three-dot diff below needs the merge-base.
-    GIT_DEPTH: "0"
-  before_script:
-    - git config --global --add safe.directory "$CI_PROJECT_DIR"
-  script:
-    - |
-      set -eu
-      BRANCH="$CI_MERGE_REQUEST_TARGET_BRANCH_NAME"
-
-      # Explicit refspec: the runner's fetch config does not guarantee that
-      # refs/remotes/origin/$BRANCH exists.
-      git fetch --no-tags origin "+refs/heads/$BRANCH:refs/remotes/origin/$BRANCH"
-
-      # Kept separate from the grep below: a failing `git diff` must abort the
-      # job, not be mistaken for "no changeset".
-      CHANGED=$(git diff --name-only --diff-filter=A "origin/$BRANCH...HEAD" -- '.changeset/*.md')
-      ADDED=$(printf '%s\n' "$CHANGED" | grep -v 'README.md' || true)
-
-      if [ -z "$ADDED" ]; then
-        echo "ERROR: No changeset found in this MR."
-        echo "       Run 'npx changeset' to create one, or add '#skip-changeset' to the MR title (docs/CI only)."
-        exit 1
-      fi
-      echo "Changeset(s) found:"
-      echo "$ADDED"
-
-# ─── eol-check ───────────────────────────────────────────────────────────────
-# Blocks an MR if it introduces CRLF in a file whose extension .gitattributes
-# marks eol=lf. Needed because oxfmt/prettier (already configured lf) only run
-# via the local pre-commit hook, bypassed by a merge done from the GitLab UI,
-# a `git commit --no-verify`, or a checkout where `husky install` never ran.
-# See ES-33695.
-# Talks to nothing external: no `.egress` needed.
-eol-check:
-  stage: validate
-  # No node/npm needed (git/grep only) — swaps the docker tag from `default:` for shell
-  # (no container per MR pipeline). `sinequa` is required: a bare `shell` tag can land on the old runner (runner_system_failure, pipeline 677380).
-  tags: [sinequa, shell]
-  rules:
-    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
-  variables:
-    # Full history: the three-dot diff below needs the merge-base.
-    GIT_DEPTH: "0"
-  before_script:
-    - git config --global --add safe.directory "$CI_PROJECT_DIR"
-  script:
-    - |
-      set -eu
-      BRANCH="$CI_MERGE_REQUEST_TARGET_BRANCH_NAME"
-      # Same extension list as .gitattributes' eol=lf rules.
-      PATTERNS='*.ts *.js *.css *.scss *.json *.html *.md *.mdx'
-
-      git fetch --no-tags origin "+refs/heads/$BRANCH:refs/remotes/origin/$BRANCH"
-
-      CHANGED=$(git diff --diff-filter=ACMR --name-only "origin/$BRANCH...HEAD" -- $PATTERNS)
-
-      if [ -n "$CHANGED" ]; then
-        # git reads the blob directly from the object database, unlike a piped
-        # `grep`/`awk` over `git cat-file` (verified to silently swallow `\r`
-        # through Windows/MSYS text-mode pipes) — use it, not an external pipe.
-        BAD=$(git grep -I -l -e $'\r' HEAD -- $CHANGED || true)
-        if [ -n "$BAD" ]; then
-          echo "ERROR: this MR introduces CRLF line endings in file(s) marked"
-          echo "       eol=lf in .gitattributes:"
-          echo "$BAD"
-          echo ""
-          echo "Fix: run 'npx oxfmt <file>' (.ts/.js/.css/.scss/.json) or"
-          echo "     'npx prettier --config .prettierrc --write <file>' (.html/.md),"
-          echo "     then commit again."
-          echo ""
-          echo "This usually means the change bypassed the local pre-commit hook —"
-          echo "a merge commit made via the GitLab web UI, 'git commit --no-verify',"
-          echo "or a checkout where 'npm install' never ran 'husky install'. See ES-33695."
-          exit 1
-        fi
-      fi
-      echo "No CRLF regressions in files changed by this MR — OK."
-
-      echo ""
-      echo "--- informational only, does not fail the pipeline ---"
-      LEGACY=$(git grep -I -l -e $'\r' --cached -- $PATTERNS || true)
-      LEGACY_COUNT=$(printf '%s\n' "$LEGACY" | sed '/^$/d' | wc -l)
-      echo "$LEGACY_COUNT pre-existing file(s) elsewhere in the repo still contain CRLF"
-      echo "(outside this MR's diff — left untouched per the 'no bulk reformat' convention)."
-
-# ─── assistant-kit-check ─────────────────────────────────────────────────────
-# The Assistant was removed from Mint but can be restored with
-# `npm run assistant:enable`, which swaps text blocks recorded in scripts/assistant/patches.json.
-# This job fails when a file touched by the kit was edited so that one of those blocks can no
-# longer be found — the kit then has to be regenerated (scripts/assistant/generate-patches.mjs).
-# Plain Node, no `npm ci`, nothing external: no `.egress` needed.
-assistant-kit-check:
-  stage: validate
-  # Warning only: this guards a deprecated opt-in feature and must not block unrelated MRs.
-  allow_failure: true
-  rules:
-    - if: $CI_PIPELINE_SOURCE == "merge_request_event" &&
-          $CI_MERGE_REQUEST_TARGET_BRANCH_NAME =~ /^(release\/.*|dev\/.*|develop)$/
-  script:
-    - node scripts/assistant-mode.mjs check
-
-# ─── build ───────────────────────────────────────────────────────────────────
-# Equivalent: .github/workflows/pull-request.yml
-# `npm ci` runs the postinstall, which pulls @sinequa/agent from npm.sinequa.com —
-# reachable through the proxy above.
-#
-# Runs on the `sinequa` docker runners again (the former runners had 1.9GB RAM and OOM-killed or
-# hung this build — it had been made manual on 2026-09-03). The memory diagnostics in `script:`
-# are kept to check that the new runners are big enough; if the job turns flaky again, put back
-# `when: manual` on the rule and `allow_failure: true` on the job.
-build:
-  extends: .npm
-  stage: build
-  rules:
-    - if: $CI_PIPELINE_SOURCE == "merge_request_event" &&
-          $CI_MERGE_REQUEST_TARGET_BRANCH_NAME =~ /^(release\/.*|dev\/.*|develop)$/
-  variables:
-    CI: "true"
-  cache:
-    # Two independent caches, both spelled out here rather than split between this job and the
-    # `.npm` template: `extends` REPLACES a hash-typed `cache:` with an array-typed one instead of
-    # merging them, so the npm entry has to be repeated alongside the new Angular one.
-    - key:
-        files:
-          - package-lock.json
-      paths:
-        - .npm/
-    # Angular's own persistent build cache (`.angular/cache/`, on by default, gitignored) was never
-    # cached by CI before this — every job started from a stone-cold cache. Keyed by branch rather
-    # than the lockfile, so it carries over between pushes on the same MR. Pure compilation cache,
-    # never a source of truth: a stale or corrupted entry can only slow a build down, never break
-    # it silently.
-    - key: "angular-cache-$CI_COMMIT_REF_SLUG"
-      paths:
-        - .angular/cache/
-  script:
-    # Two independent attempts to cap the build's resource usage from inside this job were tried
-    # and abandoned, both for the same reason: NODE_OPTIONS=--max-old-space-size (3072, then a
-    # measured 1024 — see this job's git history) and, separately, NG_BUILD_MAX_WORKERS=1 (capping
-    # Angular's own esbuild worker pool instead of one process's heap) EACH reliably turned a fast
-    # (~1-2min) OOM-kill into a multi-minute-to-77-minute hang instead ("stuck at Building..." with
-    # no further output) — different mechanisms, same failure mode. That rules out "which knob" as
-    # the fix: this runner (1.9GB RAM, no cgroup limit, already under memory pressure before the
-    # build even starts — see the diagnostics below) is simply too small for this build, and no
-    # in-job tuning has changed that outcome. `retry:` above is the practical mitigation until
-    # either the runner gets more memory (escalate to the runner's owner, cited in this file's
-    # header) or the separate shiki chunk-bloat fix (github.sinequa.com/Product/assistant#1958)
-    # lowers the actual memory the build needs. Do not re-attempt another resource-limiting env var
-    # here without new evidence — the pattern has repeated across two unrelated mechanisms.
-    #
-    # Diagnostics: informational only, never fail the job.
-    - echo "--- container memory diagnostics ---"
-    - free -h || true
-    - echo "cgroup v2 memory.max:"; cat /sys/fs/cgroup/memory.max 2>/dev/null || echo "n/a"
-    - echo "Node's own os.totalmem():"; node -p "os.totalmem()"
-    - npm ci
-    - npm run build
-
-# ─── changeset-release ───────────────────────────────────────────────────────
-# On push to develop or release/11.15.0: if changesets are pending, consumes
-# them into CHANGELOG.md and opens/updates a "version packages" MR
-# (branch changeset-release/<branch> → <branch>).
-#
-# Mint is an application, not a published lib — the version is not ours to set
-# (`package.json.version` is frozen, owned by product). `changeset version` is
-# still run normally (its internal semver engine needs a valid version to bump
-# from), but the bump is immediately discarded/restored: only CHANGELOG.md and
-# the `.changeset/*.md` removals are kept.
-#
-# `package.json.buildVersion` (X.Y.Z-N, a valid semver prerelease identifier) is
-# this repo's own release counter, entirely separate from `version` — never
-# hand-edited, incremented by this job only. Its X.Y.Z prefix always mirrors the
-# frozen `version`; if product bumps `version` by hand, the next run here resets
-# N to 0. It becomes the CHANGELOG.md section heading, replacing the throwaway
-# semver `changeset version` computed.
-#
-# Independent instance from the one on release/11.14.0 — shared script/rule
-# between develop and release/11.15.0, each still getting its own
-# changeset-release/<branch> MR and its own CHANGELOG.md / buildVersion counter
-# (they only share the GITLAB_TOKEN CI/CD variable, see this file's header, and
-# reconcile through the usual forward merges — CONTRIBUTING-changesets.md §F).
-changeset-release:
-  extends: .npm
-  stage: release
-  rules:
-    - if: $CI_COMMIT_BRANCH =~ /^(develop|release\/11\.15\.0)$/ && $CI_PIPELINE_SOURCE == "push"
-  # Serialises concurrent runs: two close pushes to develop would otherwise
-  # race on the same force-pushed branch.
-  resource_group: changeset-release-$CI_COMMIT_REF_SLUG
-  interruptible: false
-  variables:
-    GIT_DEPTH: "0"
-  before_script:
-    - git config --global --add safe.directory "$CI_PROJECT_DIR"
-    - git config --global user.email "gitlab-ci-bot@users.noreply.gitlab.com"
-    - git config --global user.name "gitlab-ci-bot"
-    # Depending on the runner version, the job's credentials come either from
-    # the remote URL or from this header — which would win over the token in
-    # the push URL below. Exit code 5 when absent, hence the `|| true`.
-    - git config --unset-all "http.${CI_SERVER_URL}.extraheader" || true
-  script:
-    - |
-      set -eu
-
-      # Usable token? Checked for real (presence AND rights), because a wrong
-      # scope or a variable that is not exposed on this ref would otherwise
-      # surface as an unreadable git or curl failure further down.
-      token_usable() {
-        [ -n "${GITLAB_TOKEN:-}" ] || return 1
-        code=$(curl -s -o /dev/null -w '%{http_code}' \
-          --header "PRIVATE-TOKEN: $GITLAB_TOKEN" \
-          "$CI_API_V4_URL/projects/$CI_PROJECT_ID")
-        [ "$code" = "200" ]
-      }
-
-      token_report() {
-        if [ -z "${GITLAB_TOKEN:-}" ]; then
-          echo "GITLAB_TOKEN is empty or not exposed on this ref."
-          echo "  CI_COMMIT_REF_PROTECTED=${CI_COMMIT_REF_PROTECTED:-unknown} — a 'protected'"
-          echo "  variable is only visible on a protected ref."
-        else
-          echo "GITLAB_TOKEN is set but the API rejected it (see HTTP code above):"
-          echo "  missing 'api' scope, insufficient role, or expired token."
-        fi
-        echo "  Required: project/group access token, scopes api + write_repository, role >= Developer."
-      }
-
-      # 1. Any pending changesets? Skip if none. This is also what stops the
-      #    loop after the release MR itself is merged.
-      if [ -z "$(ls .changeset/*.md 2>/dev/null | grep -v 'README.md' || true)" ]; then
-        echo "No pending changesets — skipping release MR."
-        if token_usable; then
-          echo "GITLAB_TOKEN check: OK — a future run will be able to push."
-        else
-          echo "WARNING: GITLAB_TOKEN check failed — the next run WITH changesets will fail."
-          token_report
-        fi
-        exit 0
-      fi
-
-      # 2. From here the token is mandatory.
-      if ! token_usable; then
-        echo "ERROR: cannot open the release MR."
-        token_report
-        exit 1
-      fi
-
-      # 3. Install deps and figure out the next buildVersion counter.
-      npm ci
-      git checkout -B "changeset-release/${CI_COMMIT_BRANCH}"
-
-      ORIGINAL_VERSION=$(node -p "require('./package.json').version")
-      CURRENT_BUILD_VERSION=$(node -p "require('./package.json').buildVersion || ''")
-
-      # Reset to -0 if the prefix no longer matches the frozen version — e.g.
-      # product bumped `version` by hand since the last run.
-      case "$CURRENT_BUILD_VERSION" in
-        "$ORIGINAL_VERSION"-*)
-          LAST_N="${CURRENT_BUILD_VERSION##*-}"
-          NEXT_N=$((LAST_N + 1))
-          ;;
-        *)
-          NEXT_N=0
-          ;;
-      esac
-      NEW_BUILD_VERSION="${ORIGINAL_VERSION}-${NEXT_N}"
-
-      # 4. Apply version bumps (into a throwaway semver value — see header note).
-      npm run changeset:version
-
-      # 5. Nothing changed after versioning? (e.g. empty changesets)
-      if [ -z "$(git status --porcelain)" ]; then
-        echo "No changes after 'changeset version' — nothing to commit."
-        exit 0
-      fi
-
-      # 6. Restore the frozen `version` and stamp the real `buildVersion`.
-      #    Regex-replace, not a JSON round-trip: leaves every other field's
-      #    formatting untouched.
-      node -e "
-        const fs = require('fs');
-        let content = fs.readFileSync('package.json', 'utf8');
-        content = content.replace(/(\"version\": \")[^\"]*(\")/, '\$1${ORIGINAL_VERSION}\$2');
-        content = content.replace(/(\"buildVersion\": \")[^\"]*(\")/, '\$1${NEW_BUILD_VERSION}\$2');
-        fs.writeFileSync('package.json', content);
-      "
-
-      # 7. Retitle the section 'changeset version' just wrote (the first
-      #    '## ...' heading — changesets prepends newest at the top) with the
-      #    real buildVersion, and append an informational (non-authoritative)
-      #    reference to the latest external ES build tag, if any.
-      ES_TAG=$(git describe --tags --match "es-${ORIGINAL_VERSION}.*" --abbrev=0 2>/dev/null || true)
-      NEW_BUILD_VERSION="$NEW_BUILD_VERSION" ES_TAG="$ES_TAG" node -e "
-        const fs = require('fs');
-        const newVersion = process.env.NEW_BUILD_VERSION;
-        const esTag = process.env.ES_TAG;
-        let content = fs.readFileSync('CHANGELOG.md', 'utf8');
-        content = content.replace(/^## .*/m, () => {
-          let heading = '## ' + newVersion;
-          if (esTag) {
-            heading += '\n\n_Dernier build ES connu à la génération : ' + esTag + ' (indicatif, non garanti pour ce commit précis)._';
-          }
-          return heading;
-        });
-        fs.writeFileSync('CHANGELOG.md', content);
-      "
-
-      # 8. Commit + force-push (throwaway branch, resynced on every run).
-      #    Pushed through an explicit URL so the token is not written into
-      #    .git/config for the whole job.
-      git add -A package.json CHANGELOG.md .changeset
-      git commit -m "chore: version packages (build ${NEW_BUILD_VERSION})"
-      git push --force "https://oauth2:${GITLAB_TOKEN}@${CI_SERVER_HOST}/${CI_PROJECT_PATH}.git" \
-        "HEAD:refs/heads/changeset-release/${CI_COMMIT_BRANCH}"
-
-      # 9. Open MR if none is already open; the force-push updates an existing one.
-      #    The title includes #noJiraCheck (chore MR, no Jira ticket). No
-      #    #skip-changeset needed: changeset-check excludes this source branch.
-      MR_API="$CI_API_V4_URL/projects/$CI_PROJECT_ID/merge_requests"
-      ENCODED_SOURCE=$(printf '%s' "changeset-release/${CI_COMMIT_BRANCH}" | sed 's#/#%2F#g')
-      ENCODED_TARGET=$(printf '%s' "${CI_COMMIT_BRANCH}" | sed 's#/#%2F#g')
-      HTTP=$(curl -s -o /tmp/mrs.json -w '%{http_code}' \
-        --header "PRIVATE-TOKEN: $GITLAB_TOKEN" \
-        "$MR_API?state=opened&source_branch=${ENCODED_SOURCE}&target_branch=${ENCODED_TARGET}")
-
-      # Checked explicitly: an API error body would otherwise look like
-      # "no open MR" and send us straight to the creation call.
-      if [ "$HTTP" != "200" ]; then
-        echo "ERROR: GitLab API returned HTTP $HTTP when listing merge requests."
-        cat /tmp/mrs.json
-        exit 1
-      fi
-
-      if grep -q '"iid"' /tmp/mrs.json; then
-        echo "Release MR already open — updated via branch push."
-        exit 0
-      fi
-
-      HTTP=$(curl -s -o /tmp/mr-create.json -w '%{http_code}' -X POST \
-        --header "PRIVATE-TOKEN: $GITLAB_TOKEN" \
-        --header "Content-Type: application/json" \
-        "$MR_API" \
-        --data "{
-          \"source_branch\": \"changeset-release/${CI_COMMIT_BRANCH}\",
-          \"target_branch\": \"${CI_COMMIT_BRANCH}\",
-          \"title\": \"chore: version packages #noJiraCheck\",
-          \"description\": \"MR generated automatically by Changesets.\n\nConsumes pending changesets into CHANGELOG.md (build ${NEW_BUILD_VERSION}). package.json version stays frozen — see CONTRIBUTING-changesets.md.\"
-        }")
-
-      case "$HTTP" in
-        20*) echo "Release MR created." ;;
-        *)
-          echo "ERROR: GitLab API returned HTTP $HTTP when creating the merge request."
-          cat /tmp/mr-create.json
-          exit 1
-          ;;
-      esac
+include:
+  # One file per concern, in .gitlab/ci/.
+  - local: .gitlab/ci/jira.yml
+  - local: .gitlab/ci/eol.yml
+  - local: .gitlab/ci/changesets.yml
+  - local: .gitlab/ci/build.yml
+  - local: .gitlab/ci/forward-merge.yml
+  - local: .gitlab/ci/approval.yml
+  # GitHub mirror of develop and release/* - see the file's header.
+  - local: .gitlab/ci/sync-github.yml
