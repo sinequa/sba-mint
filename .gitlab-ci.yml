@@ -1,63 +1,45 @@
 stages:
   - validate
   - build
+  - approval
 
+# Every job must carry the `sinequa` tag, plus `docker` or `shell`: an untagged job lands on
+# the instance runners (2 GB of RAM). This covers any job with no `tags:` of its own; a job
+# that sets `tags:` replaces it entirely, so it must list `sinequa` itself.
 default:
   tags: [docker, sinequa]
 
-include:
-  # GitHub mirror of develop and release/* - see the file's header.
-  - local: .gitlab/ci/sync-github.yml
+# ─── templates ───────────────────────────────────────────────────────────────
+# `rules:` are deliberately NOT factored: `extends` replaces list keys instead of merging them.
 
-jira-check:
-  stage: validate
-  rules:
-    - if: $CI_PIPELINE_SOURCE == 'merge_request_event'
-  script:
-    - |
-      shopt -s nocasematch
-      echo "Check the content of the Merge Request title"
-      title="$CI_MERGE_REQUEST_TITLE"
-      echo "Content is: $title"
-      if [[ $title =~ ([A-Za-z]{2,6}-[0-9]+[[:space:]]+#[Dd][oO][nN][eE]) ]]; then
-        echo -e "\033[0;32mThe Merge Request Title contains a Jira ticket with a '#done'"
-        exit 0
-      elif [[ $title =~ (#noJiraCheck) ]]; then
-        echo -e "\033[0;32mCheck is disabled by #noJiraCheck"
-        exit 0
-      else
-        echo -e "\033[1;91mThe Merge Request Title does NOT contain a Jira ticket with a '#done'"
-        echo -e "\033[1;91mYou can disable this check by adding #noJiraCheck in the Merge Request Title"
-        exit 1
-      fi
-
-build:
-  stage: build
-  image: node:20
-  rules:
-    - if: >-
-        $CI_PIPELINE_SOURCE == 'merge_request_event' &&
-        ($CI_MERGE_REQUEST_TARGET_BRANCH_NAME =~ /^release\/.*/ ||
-         $CI_MERGE_REQUEST_TARGET_BRANCH_NAME == "develop")
+# Access to anything outside the internal network.
+.egress:
   variables:
-    CI: "true"
-    # No direct internet access from the runners: npm (and the postinstall)
-    # reach npm.sinequa.com through the Squid proxy.
     http_proxy: "http://vip-squid.infra.cloud.prod.dwadm.in:3128"
     https_proxy: "http://vip-squid.infra.cloud.prod.dwadm.in:3128"
     no_proxy: "localhost,127.0.0.1,chapsvision.in,.chapsvision.in"
-  before_script:
-    # .npmrc ships the placeholder __SINEQUA_NPM_TOKEN__ with always-auth=true:
-    # npm.sinequa.com would answer 401 to it. Inject the real token when the
-    # SINEQUA_NPM_TOKEN CI/CD variable exists, otherwise drop the auth lines
-    # and install anonymously.
+
+# Docker cleanup at the end of a job, pulled in with `!reference [.docker_cleanup, after_script]`
+# (YAML anchors don't cross `include:` files).
+.docker_cleanup:
+  after_script:
     - |
-      if [ -n "${SINEQUA_NPM_TOKEN:-}" ]; then
-        sed -i "s|__SINEQUA_NPM_TOKEN__|${SINEQUA_NPM_TOKEN}|" .npmrc
+      if ! command -v docker >/dev/null 2>&1; then
+        echo "Docker CLI not available in this job image, skipping Docker cleanup."
       else
-        sed -i '/_authToken=__SINEQUA_NPM_TOKEN__/d;/^always-auth=/d' .npmrc
+        echo "Docker cleanup in progress..."
+        docker container prune -f
+        docker image prune -a -f
+        docker volume prune -f
+        docker network prune -f
+        echo "Cleanup complete."
       fi
-    - npm config get registry
-  script:
-    - npm ci
-    - npm run build --if-present
+
+include:
+  # One file per concern, in .gitlab/ci/.
+  - local: .gitlab/ci/jira.yml
+  - local: .gitlab/ci/build.yml
+  - local: .gitlab/ci/forward-merge.yml
+  - local: .gitlab/ci/approval.yml
+  # GitHub mirror of develop and release/* - see the file's header.
+  - local: .gitlab/ci/sync-github.yml
