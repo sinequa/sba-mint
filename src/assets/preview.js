@@ -413,25 +413,35 @@ document.addEventListener("DOMContentLoaded", function () {
         {
           if (!data || !data.page) return;
           pg = data.page;
-          SetPage(pg);
-          Go();
+          // SetPage/Go only exist in a paginated preview. A continuous one marks each page with an
+          // sq-page-start-N element (1-based) instead, which may live in a nested frame's document.
+          if (typeof SetPage === "function") {
+            SetPage(pg);
+            Go();
+          } else {
+            var previewBody = getPreviewBody();
+            var pageDocument = previewBody ? previewBody.ownerDocument : document;
+            var pageStart = pageDocument.getElementById("sq-page-start-" + pg);
+            if (pageStart) pageStart.scrollIntoView({ block: "start" });
+          }
         }
         break;
 
+      // A continuous preview has no page navigator: these are then no-ops instead of a ReferenceError.
       case "next-page":
-        GoN();
+        if (typeof GoN === "function") GoN();
         break;
 
       case "prev-page":
-        GoP();
+        if (typeof GoP === "function") GoP();
         break;
 
       case "first-page":
-        GoF();
+        if (typeof GoF === "function") GoF();
         break;
 
       case "last-page":
-        GoL();
+        if (typeof GoL === "function") GoL();
         break;
 
       default:
