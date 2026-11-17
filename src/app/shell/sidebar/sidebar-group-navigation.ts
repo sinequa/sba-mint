@@ -103,10 +103,10 @@ export class SidebarGroupNavigationComponent {
   private readonly destroyRef = inject(DestroyRef);
   private readonly currentUrl = injectCurrentUrl();
 
-  /** True on the routes of the Search section (home, results, collections): gates the sub-entries. */
+  /** True on the routes of the Search section (home, results, collections): gates the sub-entries. The search home is "/", or "/home" once "/" is taken by the chat. */
   protected readonly isSearchRoute = computed(() => {
-    const path = (this.currentUrl() ?? "").split(/[?#]/)[0];
-    return path === "/" || path === "" || path.startsWith("/search") || path.startsWith("/collections");
+    const path = (this.currentUrl() ?? "").split(/[?#]/)[0] || "/";
+    return path === this.appMode.searchHomeUrl() || path.startsWith("/search") || path.startsWith("/collections");
   });
 
   /** The navigation family, for the `aria-keyshortcuts` and the tooltip of the entries above. */
