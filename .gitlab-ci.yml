@@ -20,12 +20,16 @@
 #      Everything external must go through the Squid proxy — registry.npmjs.org,
 #      and npm.sinequa.com which the postinstall pulls @sinequa/assistant from.
 #
+# Jobs live in .gitlab/ci/ (one file per concern); this file keeps stages, defaults,
+# templates and the includes.
+#
 # Same conventions as sba-atomic-js and sba-atomic-angular, whose pipelines pass.
 ###############################################################################
 
 stages:
   - validate
   - build
+  - approval
 
 # jira-check and build are MR-only, so a push does not create a duplicate
 # pipeline next to an open MR. The only push/web pipelines allowed are those on
@@ -35,21 +39,18 @@ workflow:
     - if: $CI_PIPELINE_SOURCE == "merge_request_event"
     - if: $CI_COMMIT_BRANCH =~ /^(develop|release\/.*)$/ && $CI_PIPELINE_SOURCE =~ /^(push|web)$/
 
-include:
-  # GitHub mirror of develop and release/* - see the file's header.
-  - local: .gitlab/ci/sync-github.yml
-
+# Every job must carry the `sinequa` tag, plus `docker` or `shell`: an untagged job lands on
+# the instance runners (2 GB of RAM). A job that sets `tags:` replaces this entirely, so it
+# must list `sinequa` itself.
 default:
-  # node:22 (Debian) ships git and curl — no package install needed, which
+  # node:22 (Debian) ships git and curl - no package install needed, which
   # matters because the Alpine repositories are unreachable from here.
   image: node:22
-  # Mandatory: an untagged job can land on a shell runner that ignores `image:`.
   tags: [sinequa, docker]
   interruptible: true
 
 # ─── templates ───────────────────────────────────────────────────────────────
-# `rules:` are deliberately NOT factored: `extends` replaces list keys instead
-# of merging them, and each job's conditions differ.
+# `rules:` are deliberately NOT factored: `extends` replaces list keys instead of merging them.
 
 # Access to anything outside the internal network.
 .egress:
@@ -71,44 +72,27 @@ default:
     paths:
       - .npm/
 
-# ─── jira-check ──────────────────────────────────────────────────────────────
-# Ensures every MR title contains a Jira ticket + #done, or #noJiraCheck.
-# Talks to nothing external: no `.egress` needed.
-jira-check:
-  stage: validate
-  # No node/npm needed (grep/echo only) — swaps the docker tag from `default:` for shell
-  # (no container per MR pipeline). `sinequa` is required: a bare `shell` tag can land on the old runner (runner_system_failure, pipeline 677380).
-  tags: [sinequa, shell]
-  rules:
-    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
-  script:
+# Docker cleanup at the end of a job, pulled in with `!reference [.docker_cleanup, after_script]`
+# (YAML anchors don't cross `include:` files).
+.docker_cleanup:
+  after_script:
     - |
-      title="$CI_MERGE_REQUEST_TITLE"
-      echo "Checking MR title: $title"
-      if echo "$title" | grep -qiE '[A-Za-z]{2,6}-[0-9]+ +#done'; then
-        echo "Title contains a Jira ticket with '#done' — OK"
-        exit 0
-      elif echo "$title" | grep -q '#noJiraCheck'; then
-        echo "Check disabled by #noJiraCheck — OK"
-        exit 0
+      if ! command -v docker >/dev/null 2>&1; then
+        echo "Docker CLI not available in this job image, skipping Docker cleanup."
       else
-        echo "ERROR: Title does not contain a Jira ticket with '#done'."
-        echo "       Add '#noJiraCheck' to bypass this check (docs/CI MRs only)."
-        exit 1
+        echo "Docker cleanup in progress..."
+        docker container prune -f
+        docker image prune -a -f
+        docker volume prune -f
+        docker network prune -f
+        echo "Cleanup complete."
       fi
 
-# ─── build ───────────────────────────────────────────────────────────────────
-# Equivalent: .github/workflows/pull-request.yml
-# `npm ci` runs the postinstall, which pulls @sinequa/assistant (and @sinequa/agent
-# on 11.14.0) from npm.sinequa.com — reachable through the proxy above.
-build:
-  extends: .npm
-  stage: build
-  rules:
-    - if: $CI_PIPELINE_SOURCE == "merge_request_event" &&
-          $CI_MERGE_REQUEST_TARGET_BRANCH_NAME =~ /^(release\/.*|dev\/.*|develop)$/
-  variables:
-    CI: "true"
-  script:
-    - npm ci
-    - npm run build
+include:
+  # One file per concern, in .gitlab/ci/.
+  - local: .gitlab/ci/jira.yml
+  - local: .gitlab/ci/build.yml
+  - local: .gitlab/ci/forward-merge.yml
+  - local: .gitlab/ci/approval.yml
+  # GitHub mirror of develop and release/* - see the file's header.
+  - local: .gitlab/ci/sync-github.yml
