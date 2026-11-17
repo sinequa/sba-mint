@@ -46,8 +46,8 @@
           "after": "import { PageZoneSkipLinksComponent } from \"@shared/page-zone-skip-links\";"
         },
         {
-          "before": "  imports: [SearchBoxComponent, AskAiButtonComponent, PreviewComponent, FiltersBarComponent, QuickFiltersComponent, PageZoneSkipLinksComponent, TranslocoPipe],",
-          "after": "  imports: [SearchBoxComponent, PreviewComponent, FiltersBarComponent, QuickFiltersComponent, PageZoneSkipLinksComponent, TranslocoPipe],"
+          "before": "  imports: [\n    SearchBoxComponent,\n    AskAiButtonComponent,\n    PreviewComponent,",
+          "after": "  imports: [\n    SearchBoxComponent,\n    PreviewComponent,"
         },
         {
           "before": "        <search-box #box size=\"hero\" popup=\"inline\" (expandedChange)=\"searchOpen.set($event)\">\n          <ask-ai-button slot=\"trailing\" hero [text]=\"box.searchInputText()\" />\n        </search-box>",
@@ -59,8 +59,8 @@
       "file": "src/app/shell/sidebar/sidebar.ts",
       "hunks": [
         {
-          "before": "import { SidebarGroupAgentBuilderComponent } from \"@pages/agent-builder\";\nimport { SidebarGroupAssistantComponent } from \"@pages/assistant/sidebar-group-assistant\";\nimport { SidebarGroupNavigationComponent } from \"./sidebar-group-navigation\";",
-          "after": "import { SidebarGroupAgentBuilderComponent } from \"@pages/agent-builder\";\nimport { SidebarGroupNavigationComponent } from \"./sidebar-group-navigation\";"
+          "before": "import { SidebarGroupAgentBuilderComponent } from \"@pages/agent-builder\";\nimport { SidebarGroupAssistantComponent } from \"@pages/assistant/sidebar-group-assistant\";\nimport { SidebarGroupWorkspacesComponent } from \"@pages/workspaces/sidebar-group-workspaces\";",
+          "after": "import { SidebarGroupAgentBuilderComponent } from \"@pages/agent-builder\";\nimport { SidebarGroupWorkspacesComponent } from \"@pages/workspaces/sidebar-group-workspaces\";"
         },
         {
           "before": "    AgentSidebarSlotComponent,\n    SidebarGroupAssistantComponent,\n    AvatarImageComponent,",
