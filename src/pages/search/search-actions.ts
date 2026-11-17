@@ -80,9 +80,9 @@ import { ButtonComponent, CheckboxComponent } from "@sinequa/galactik";
                at its full width. -->
           <sort-selector class="flex min-w-0 [&_button]:h-6 [&_button]:text-(length:--size-sm)" [result]="result()!" position="bottom-start" (onSort)="onSort($event)" />
 
-          <!-- "Select" starts the select mode, "Cancel" leaves it and empties the selection — the prototype's button. -->
+          <!-- "Select" starts the select mode, "Unselect all" leaves it and empties the selection — the prototype's button. -->
           <button class="min-w-0" variant="tertiary" size="sm" (click)="toggleSelectMode.emit()">
-            <span class="truncate">{{ (selectMode() ? "searchPage.cancel" : "searchPage.select") | transloco }}</span>
+            <span class="truncate">{{ (selectMode() ? "searchPage.unselectAll" : "searchPage.select") | transloco }}</span>
           </button>
         </div>
       </section>
