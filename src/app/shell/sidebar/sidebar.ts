@@ -60,7 +60,7 @@ import { injectSidebarCollapsed } from "@core/composables/inject-sidebar-collaps
       <div sidebarHeader class="px-3 pt-6">
         <div class="flex items-center justify-between group-data-[collapsed=true]:justify-center">
           <img
-            class="h-8 w-32 object-contain object-left group-data-[collapsed=true]:hidden content-(--logo-sidebar)"
+            class="h-8 w-32 pl-2 object-contain object-left group-data-[collapsed=true]:hidden content-(--logo-sidebar)"
             [alt]="logoAlt()"
             [attr.aria-label]="logoAlt()" />
           <div class="logo-collapse-container relative hidden size-8 items-center justify-center group-data-[collapsed=true]:flex">
