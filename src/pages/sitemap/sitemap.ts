@@ -56,9 +56,9 @@ type SitemapNode = {
                  new-window announcement (text after the label, then the icon) and target/rel. The
                  underline is kept: this is an index, read as a list of links. -->
             @if (node.external) {
-              <a link class="underline" [href]="node.path" [openWindow]="true" [openWindowLabel]="'opensInNewWindow' | transloco">{{ node.labelKey | transloco }}</a>
+              <a link size="md" class="underline" [href]="node.path" [openWindow]="true" [openWindowLabel]="'opensInNewWindow' | transloco">{{ node.labelKey | transloco }}</a>
             } @else {
-              <a link class="underline" [routerLink]="node.path" routerLinkActive [routerLinkActiveOptions]="{ exact: true }" ariaCurrentWhenActive="page">{{ node.labelKey | transloco }}</a>
+              <a link size="md" class="underline" [routerLink]="node.path" routerLinkActive [routerLinkActiveOptions]="{ exact: true }" ariaCurrentWhenActive="page">{{ node.labelKey | transloco }}</a>
             }
 
             @if (node.children.length) {

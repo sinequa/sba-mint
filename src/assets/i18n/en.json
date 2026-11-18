@@ -128,7 +128,6 @@
   "logoAlt": "Logo",
   "logoAltNamed": "Logo {name}",
   "navigation": "Main navigation",
-  "navigationGroup": "Navigation",
   "selectDocument": "Select {{title}}",
   "msg#sort": {
     "date": "Date",
