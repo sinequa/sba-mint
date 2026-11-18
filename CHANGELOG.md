@@ -1,5 +1,26 @@
 # sinequa-mint
 
+## 11.15.0-19
+
+_Dernier build ES connu à la génération : es-11.15.0.1047 (indicatif, non garanti pour ce commit précis)._
+
+### Patch Changes
+
+- de85fb0: Remove the redundant "Navigation" heading from the top of the sidebar.
+- ee78b76: Replace the default Sinequa logo with the new "Sinequa by Argonos" logo in the sidebar.
+- 3a5211c: Fix the document preview opening on page 1 when an image reference from the agent answer is clicked: the preview now scrolls to the page of the image, even when the document has no page navigator.
+- e4d84d4: Fix the search field not being focused after clicking its clear button (or pressing Enter or Space on it): the field now keeps the focus, so typing can resume right away, and pressing Enter on the clear button no longer opens the saved-search popover.
+- f6ca01f: Update the `@sinequa/atomic-angular` and `@sinequa/galactik` libraries to their latest versions (2.20.0 and 2.13.0).
+- 933e581: Style the "New collection" button of the empty Collections page as a secondary button, so it no longer competes with the primary "New collection" button of the page header when there is no collection yet.
+- 29be6b2: Hide the previous/next arrows of the preview highlights when the displayed version of the document has no marker for them, and explain why in a tooltip, instead of leaving the arrows silently inactive.
+- 0ecfd3b: Fix 3D (3DtoHTML / HOOPS) document previews staying blank: the off-screen skipping rule of the preview stylesheet no longer applies to previews that draw into a canvas, so the 3D model renders as soon as the preview opens.
+- f6ca01f: Announce the "Press Del to delete" hint to screen readers when a quick filter has the focus in the Filters panel: the rows of the Quick Filters list are now exposed as list options, with their description.
+- de85fb0: Increase the size of the links on the site map page (`/sitemap`) to `md`, so they are easier to read and to click.
+- 3db7502: Show the History and Collections sidebar entries on the search home page even before a search is run, including when the search home lives at "/home".
+- a87de06: Keep the select mode when switching result tabs: the documents already selected stay ticked, and the "Add to collection" and "Export" actions no longer appear over results that show no selection. The button that leaves the select mode is now labelled "Unselect all" instead of "Cancel".
+- 0fe3ebf: Fix the date filter options overlapping in the filters bar popover: the custom range fields no longer cover "Before this year", and the list scrolls when the popover is short.
+- 29be6b2: Show all the document metadata (last update, location, authors, labels, type) behind "More details" in the preview, and display the authors as plain text instead of tags.
+
 ## 11.15.0-18
 
 _Dernier build ES connu à la génération : es-11.15.0.1045 (indicatif, non garanti pour ce commit précis)._
