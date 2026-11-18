@@ -128,7 +128,6 @@
   "logoAlt": "Logo",
   "logoAltNamed": "{name}-Logo",
   "navigation": "Hauptnavigation",
-  "navigationGroup": "Navigation",
   "selectDocument": "{{title}} auswählen",
   "previewDialog": {
     "expand": "Expandieren",

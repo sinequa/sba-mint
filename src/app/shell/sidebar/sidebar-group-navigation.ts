@@ -2,16 +2,7 @@ import { Component, computed, DestroyRef, effect, inject, untracked } from "@ang
 import { takeUntilDestroyed } from "@angular/core/rxjs-interop";
 import { NavigationCancel, NavigationEnd, NavigationError, NavigationSkipped, Router, RouterLink, RouterLinkActive } from "@angular/router";
 import { TranslocoPipe } from "@jsverse/transloco";
-import {
-  FolderIcon,
-  HistoryIcon,
-  PlusIcon,
-  SidebarGroupDirective,
-  SidebarGroupLabelDirective,
-  SidebarItemDirective,
-  SidebarItemLabelDirective,
-  TooltipDirective
-} from "@sinequa/galactik";
+import { FolderIcon, HistoryIcon, PlusIcon, SidebarGroupDirective, SidebarItemDirective, SidebarItemLabelDirective, TooltipDirective } from "@sinequa/galactik";
 import { KeyboardShortcutsService, QueryParamsStore, SelectionService } from "@sinequa/atomic-angular";
 import { filter, take } from "rxjs";
 import { AppModeService } from "@core/app-mode.service";
@@ -23,8 +14,6 @@ import { HistoryPanelService } from "../history-panel/history-panel.service";
   selector: "app-sidebar-group-navigation",
   template: `
     <div sidebarGroup class="shrink-0 px-3 py-3">
-      <span sidebarGroupLabel>{{ "navigationGroup" | transloco }}</span>
-
       @if (appMode.searchEnabled()) {
         @let newSearch = "newSearch" | transloco;
         <a
@@ -77,7 +66,6 @@ import { HistoryPanelService } from "../history-panel/history-panel.service";
   `,
   imports: [
     SidebarGroupDirective,
-    SidebarGroupLabelDirective,
     SidebarItemDirective,
     SidebarItemLabelDirective,
     TooltipDirective,
