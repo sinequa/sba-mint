@@ -1,0 +1,15 @@
+# npm build of merge requests targeting release/*, dev/* or develop (stage: build).
+# Equivalent: .github/workflows/pull-request.yml
+# `npm ci` runs the postinstall, which pulls @sinequa/assistant (and @sinequa/agent
+# on 11.14.0) from npm.sinequa.com - reachable through the proxy (.egress, via .npm).
+build:
+  extends: .npm
+  stage: build
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event" &&
+          $CI_MERGE_REQUEST_TARGET_BRANCH_NAME =~ /^(release\/.*|dev\/.*|develop)$/
+  variables:
+    CI: "true"
+  script:
+    - npm ci
+    - npm run build
