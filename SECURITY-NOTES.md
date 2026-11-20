@@ -62,6 +62,20 @@ on this tree.
 The documentation site runs on Fumadocs and React Router. It has its own lockfile and reports
 `found 0 vulnerabilities` for both its production and its development dependency trees.
 
+### `picomatch` — CVE-2026-112366 (ES-34607, ES-34606): no upstream fix
+
+Dependency-Track flags `picomatch` (ReDoS via single-branch repeated extglobs such as `+(*)`)
+"through 4.0.7". 4.0.7 is the latest 4.x release, so **no patched version exists** and
+`npm audit` does not report it. Both trees resolve `picomatch@4.0.7`; the finding stays open
+until upstream ships a fix. The package only runs at build time on globs we control, so the flaw
+is not reachable with untrusted input. Bump it as soon as a release newer than 4.0.7 appears.
+
+### Audit findings fixed in the lockfile
+
+`npm audit fix` (no `--force`) cleared 7 high findings that had crept back in: `brace-expansion`,
+`compression`, `fast-uri`, `serve`, `source-map-js`, `vite` and `zod`. `fumadocs-*` itself was
+never flagged.
+
 `docusaurus/` and its separate lockfile are gone, which resolves
 [GHSA-mh99-v99m-4gvg](https://github.com/advisories/GHSA-mh99-v99m-4gvg) (CVE-2026-14257),
 high severity, 20 alerts — all one root cause reaching us through the `@docusaurus/*`
