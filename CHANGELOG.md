@@ -1,5 +1,20 @@
 # sinequa-mint
 
+## 11.15.0-20
+
+_Dernier build ES connu à la génération : es-11.15.0.1050 (indicatif, non garanti pour ce commit précis)._
+
+### Minor Changes
+
+- c6b92cc: On the agent pages, the settings dialog now offers only Account, Personalisation and Appearance.
+- 4a06e37: Add Japanese (`ja`) as a supported interface language, alongside English, French and German.
+- c6b92cc: The Appearance panel of the settings offers a "Results width" choice (default or wider, on a desktop screen): the search results can grow to 1000px instead of 700px, and the choice is remembered in the browser. On the agent pages the Appearance panel is now the standard one, with the theme and the language, and the chat width picker is added under them.
+
+### Patch Changes
+
+- 85194ee: Remove the parent "Agent" entry from the sidebar navigation; the "New chat" and "Search chats" entries remain.
+- d546b2e: Rename the bookmark icon tooltip on records to "Add to collection", as it opens the collection picker.
+
 ## 11.15.0-19
 
 _Dernier build ES connu à la génération : es-11.15.0.1047 (indicatif, non garanti pour ce commit précis)._
