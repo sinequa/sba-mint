@@ -220,6 +220,13 @@ a {
   pointer-events: none;
 }
 
+/* ...except the links to a place in the document itself, such as a Word table of contents
+   (`#_Toc...`): they never leave the preview, and preview.js follows them without letting the
+   browser's fragment navigation scroll the host application (ES-31920). */
+a[href^="#"]:not([href="#"]) {
+  pointer-events: auto;
+}
+
 /*  hide multi-modal description */
 :root {
   --desc-display: none;
