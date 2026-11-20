@@ -179,6 +179,12 @@
     "filtersPanel": "Panneau de filtres"
   },
   "searchPage": {
+    "width": {
+      "title": "Largeur des résultats",
+      "description": "Jusqu'où les résultats de recherche peuvent s'étendre sur un grand écran.",
+      "default": "Par défaut",
+      "wider": "Plus large"
+    },
     "resultsOne": "{{count}} résultat",
     "resultsOther": "{{count}} résultats",
     "selectedOne": "{{count}} document sélectionné",

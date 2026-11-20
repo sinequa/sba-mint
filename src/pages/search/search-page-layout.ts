@@ -7,7 +7,8 @@ import { ButtonComponent, TagComponent, XMarkIcon } from "@sinequa/galactik";
 import { SearchActionsComponent } from "./search-actions";
 import { injectSearchLayoutState } from "./search-layout-state";
 import { cn } from "cn";
-import { FILTERS_WIDTH, LIST_MAX_WIDTH } from "./search-layout-metrics";
+import { FILTERS_WIDTH } from "./search-layout-metrics";
+import { SearchWidth } from "./search-width";
 
 @Component({
   selector: "app-search-page-layout",
@@ -26,7 +27,7 @@ import { FILTERS_WIDTH, LIST_MAX_WIDTH } from "./search-layout-metrics";
 <div
   class="relative flex h-(--search-content-height) gap-2 max-md:h-[calc(100dvh-var(--mobile-header-height))]"
   [style.--filters-width.px]="filtersWidth"
-  [style.--list-max-width.px]="listMaxWidth">
+  [style.--list-max-width.px]="listMaxWidth()">
   <!-- Filters column. Present wherever it fits (see filtersDockable) and animated by its width, 0 to
        the panel's, so it slides in and out instead of popping. Closed, it is inert and out of the
        accessibility tree: a zero-width box still holds focusable controls. Where it does not fit,
@@ -216,7 +217,7 @@ export class SearchPageLayoutComponent {
   private readonly filtersOverlay = viewChild<ElementRef<HTMLElement>>("filtersOverlay");
   /** Published as CSS variables on the root, so the markup reads the same widths as search-all.ts and never repeats them. */
   protected readonly filtersWidth = FILTERS_WIDTH;
-  protected readonly listMaxWidth = LIST_MAX_WIDTH;
+  protected readonly listMaxWidth = inject(SearchWidth).listMaxWidth;
 
   /**
    * The filters column opens and closes by its width, with the curve and timing of the prototype panel: width on a

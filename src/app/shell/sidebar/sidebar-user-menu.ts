@@ -3,7 +3,7 @@ import { Router } from "@angular/router";
 import { provideTranslocoScope, TranslocoPipe, TranslocoService } from "@jsverse/transloco";
 import { error } from "@sinequa/atomic";
 import { AGENT_INSTANCE_ID_VALUE } from "@pages/agent/agent.constants";
-import { injectAtomicClient, AppStore, KeyboardShortcutsService, PrincipalStore, Settings, toDisplayParts, UserSettingsStore } from "@sinequa/atomic-angular";
+import { injectAtomicClient, AppStore, KeyboardShortcutsService, PrincipalStore, toDisplayParts, UserSettingsStore } from "@sinequa/atomic-angular";
 import {
   ArrowRightFromBracketIcon,
   ArrowUpRightFromSquareIcon,
@@ -25,6 +25,7 @@ import {
 import { injectTabletBreakpoint } from "@core/composables/inject-tablet-breakpoint";
 import { injectCurrentUrl } from "@core/utils/routing";
 import { adminUrl, helpUrl } from "@core/utils/external-links";
+import { openSettings } from "@core/utils/open-settings";
 import { isApplePlatform, SETTINGS_SHORTCUT_COMBOS } from "@core/utils/settings-shortcut";
 
 @Component({
@@ -104,7 +105,7 @@ export class SidebarUserMenuComponent {
         this.debug.update(value => !value);
         break;
       case "settings":
-        Settings.call({ panel: "account" }, { injector: this.injector });
+        void openSettings(this.injector);
         break;
       case "administration":
         window.open(adminUrl(), "_blank", "noopener");

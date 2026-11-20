@@ -49,7 +49,8 @@ import { cn } from "cn";
 import { PageZoneSkipLinksComponent } from "@shared/page-zone-skip-links";
 import { SearchPageLayoutComponent } from "./search-page-layout";
 import { FiltersMode, SearchLayoutState } from "./search-layout-state";
-import { COLUMN_GAP, FILTERS_WIDTH, LIST_MAX_WIDTH, LIST_MIN_WIDTH, LIST_MIN_WIDTH_WITH_FILTERS, PREVIEW_MIN_WIDTH } from "./search-layout-metrics";
+import { SearchWidth } from "./search-width";
+import { COLUMN_GAP, FILTERS_WIDTH, LIST_MIN_WIDTH, LIST_MIN_WIDTH_WITH_FILTERS, PREVIEW_MIN_WIDTH } from "./search-layout-metrics";
 
 export type Result = R & { nextPage?: number; previousPage?: number };
 
@@ -153,6 +154,7 @@ export class SearchAllComponent {
   private readonly shortcuts = inject(KeyboardShortcutsService);
   // Bridges the mobile/desktop layout children to this component's state — see search-layout-state.ts.
   private readonly layoutState = inject(SearchLayoutState);
+  private readonly searchWidth = inject(SearchWidth);
 
   // input url bindings
   protected readonly q = input<string>(); // text
@@ -353,13 +355,13 @@ export class SearchAllComponent {
    * Whether the docked filters panel can sit in the empty margin left of the results instead of pushing
    * them aside, as the prototype does on a wide screen.
    *
-   * The results column is centered and stops at `LIST_MAX_WIDTH`, so on a wide page there is room on each
+   * The results column is centered and stops at `SearchWidth.listMaxWidth` (700px, or wider if the user picked it), so on a wide page there is room on each
    * side of it. If the left one holds the panel — its width and a gap to the results — the panel floats
    * there and nothing moves. With a preview open the results are not centered any more (the preview takes
    * the rest of the row), so there is no spare margin and the panel is a real column again.
    */
   protected readonly filtersFloating = computed(
-    () => this.filtersDockable() && !this.previewDocked() && (this.pageWidth() - LIST_MAX_WIDTH) / 2 >= FILTERS_WIDTH + COLUMN_GAP
+    () => this.filtersDockable() && !this.previewDocked() && (this.pageWidth() - this.searchWidth.listMaxWidth()) / 2 >= FILTERS_WIDTH + COLUMN_GAP
   );
 
   protected readonly filtersMode = computed<FiltersMode>(() => {
