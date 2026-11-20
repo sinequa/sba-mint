@@ -1,15 +1,13 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject } from "@angular/core";
-import { Router, RouterLink, RouterLinkActive } from "@angular/router";
-import { TranslocoPipe } from "@jsverse/transloco";
+import { Router } from "@angular/router";
 import { KeyboardShortcutsService } from "@sinequa/atomic-angular";
-import { RobotIcon, SidebarItemDirective, SidebarItemLabelDirective, TooltipDirective } from "@sinequa/galactik";
 import { injectCurrentUrl } from "../../core/utils/routing";
 import { AppModeService } from "@core/app-mode.service";
 import { NAV_SHORTCUTS } from "@core/navigation-shortcuts";
 import { AgentSidebarSlotComponent } from "./agent-sidebar-slot";
 
 /**
- * The agent's entry of the global navigation. It must NOT import `@sinequa/agent`: the library is
+ * The agent's group of the global navigation (sub-entries only, no parent entry). It must NOT import `@sinequa/agent`: the library is
  * lazy-loaded with the `/chat` route, and this component is part of the initial bundle. The
  * sub-entries (new chat, chat search) therefore live in `SidebarGroupAgentActionsComponent`,
  * mounted through `<app-agent-sidebar-slot>` once the route is up.
@@ -19,40 +17,15 @@ import { AgentSidebarSlotComponent } from "./agent-sidebar-slot";
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
   @if (allowAgent()) {
-    @let agent = 'agents' | transloco;
-    <!-- Agent parent entry (mirrors the Search parent entry). -->
-    <!-- La valeur traduite, et non la chaîne « agent » écrite en dur : c'était le nom de la CLÉ qui
-         était exposé, jamais traduit. Il passait sous le radar des sondes parce que le paquet
-         français contient « Agent » — l'orthographe est la même, la faute pas moins.
-         (Pas de backtick dans ce commentaire : le gabarit est une chaîne à gabarit.) -->
-    <a
-      sidebarItem
-      [tooltip]="agent + ' (' + combo + ')'" tooltipPosition="right"
-      routerLink="/chat/new"
-      routerLinkActive
-      [ariaCurrentWhenActive]="'page'"
-      [attr.aria-keyshortcuts]="combo">
-      <RobotIcon aria-hidden="true" />
-      <span sidebarItemLabel>{{ agent }}</span>
-    </a>
-
-    <!-- Sub-entries, only while on the agent route (mirrors the Search widgets pattern).
-         The saved-chats history is rendered separately so it gets its own scroll region (like the demo). -->
+    <!-- No parent "Agent" entry any more: only the sub-entries (new chat, chat search…) remain, shown
+         while on the agent route. The saved-chats history is rendered separately so it gets its own
+         scroll region (like the demo). -->
     @if (isAgentRoute()) {
       <app-agent-sidebar-slot kind="actions" />
     }
   }
   `,
-  imports: [
-    TooltipDirective,
-    SidebarItemDirective,
-    SidebarItemLabelDirective,
-    RouterLink,
-    RouterLinkActive,
-    TranslocoPipe,
-    RobotIcon,
-    AgentSidebarSlotComponent
-  ],
+  imports: [AgentSidebarSlotComponent],
   host: {
     class: "contents"
   }
