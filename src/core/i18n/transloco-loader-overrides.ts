@@ -8,7 +8,8 @@ import { deepmerge } from "../utils/deepmerge";
 // Scopes for which you want to apply overrides
 // - feedback: the results page names its feedback button "Feedback", as the lexiQ prototype does; the library
 //   calls it "Evaluate your search".
-const OVERRIDDEN_SCOPES: string[] = ["feedback"];
+// - bookmarks: the bookmark button on records opens the collection picker, so its tooltip says "Add to collection".
+const OVERRIDDEN_SCOPES: string[] = ["feedback", "bookmarks"];
 
 @Injectable({ providedIn: "root" })
 export class TranslocoHttpLoaderOverrides implements TranslocoLoader {
