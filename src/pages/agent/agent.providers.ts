@@ -1,4 +1,4 @@
-import { EnvironmentProviders, inject, Injector, makeEnvironmentProviders, provideEnvironmentInitializer } from "@angular/core";
+import { EnvironmentInjector, EnvironmentProviders, inject, Injector, makeEnvironmentProviders, provideEnvironmentInitializer } from "@angular/core";
 import { createCustomElement } from "@angular/elements";
 import {
   AGENT_INSTANCE_ID,
@@ -22,6 +22,7 @@ import {
   ShikiHighlighterService
 } from "@sinequa/agent";
 import { AGENT_INSTANCE_ID_VALUE } from "./agent.constants";
+import { AgentRouteInjector } from "./agent-route-injector";
 
 /**
  * The library's `provideDefaultShikiHighlighterConfig()` (languages, GitHub themes, base colors
@@ -100,8 +101,27 @@ function provideDefaultRendererPluginsOnce(): EnvironmentProviders {
   ]);
 }
 
-export function provideAgent(): EnvironmentProviders {
+export interface ProvideAgentOptions {
+  /**
+   * Hands the injector built from these providers to the sidebar (`AgentRouteInjector`), which hosts the agent entries with it: they must
+   * share the services of the chat page. Only for the `/chat` route. Published when the injector is created, which the router does when it
+   * preloads the route, and never taken back: the injector of a route outlives the visit.
+   */
+  shareWithShell?: boolean;
+}
+
+export function provideAgent(options: ProvideAgentOptions = {}): EnvironmentProviders {
   return makeEnvironmentProviders([
+    ...(options.shareWithShell
+      ? [
+          provideEnvironmentInitializer(() => {
+            // The sidebar reads the configuration of the instance (is the list of saved chats shown?) before the chat page has registered it:
+            // register it now. Idempotent, so the page registering it again later changes nothing.
+            inject(AgentsStore).registerAgent(AGENT_INSTANCE_ID_VALUE, inject(AGENT_JSON_NAME));
+            inject(AgentRouteInjector).injector.set(inject(EnvironmentInjector));
+          })
+        ]
+      : []),
     { provide: AGENT_JSON_NAME, useValue: "agents" },
     { provide: AGENT_INSTANCE_ID, useValue: AGENT_INSTANCE_ID_VALUE },
     LoggerService,

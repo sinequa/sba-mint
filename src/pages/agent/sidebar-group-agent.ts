@@ -1,7 +1,6 @@
-import { ChangeDetectionStrategy, Component, computed, effect, inject } from "@angular/core";
+import { ChangeDetectionStrategy, Component, effect, inject } from "@angular/core";
 import { Router } from "@angular/router";
 import { KeyboardShortcutsService } from "@sinequa/atomic-angular";
-import { injectCurrentUrl } from "../../core/utils/routing";
 import { AppModeService } from "@core/app-mode.service";
 import { NAV_SHORTCUTS } from "@core/navigation-shortcuts";
 import { AgentSidebarSlotComponent } from "./agent-sidebar-slot";
@@ -17,12 +16,9 @@ import { AgentSidebarSlotComponent } from "./agent-sidebar-slot";
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
   @if (allowAgent()) {
-    <!-- No parent "Agent" entry any more: only the sub-entries (new chat, chat search…) remain, shown
-         while on the agent route. The saved-chats history is rendered separately so it gets its own
-         scroll region (like the demo). -->
-    @if (isAgentRoute()) {
-      <app-agent-sidebar-slot kind="actions" />
-    }
+    <!-- No parent "Agent" entry any more: only the sub-entries (new chat, chat search…) remain, on every
+         route. The saved-chats history is rendered separately so it gets its own scroll region (like the demo). -->
+    <app-agent-sidebar-slot kind="actions" />
   }
   `,
   imports: [AgentSidebarSlotComponent],
@@ -35,15 +31,10 @@ export class SidebarGroupAgentComponent {
   private readonly router = inject(Router);
   private readonly shortcuts = inject(KeyboardShortcutsService);
 
-  private readonly currentUrl = injectCurrentUrl();
-
   protected readonly allowAgent = this.appMode.chatEnabled;
 
   /** Its place in the application's global navigation family — see `navigation-shortcuts.ts`. */
   protected readonly combo = NAV_SHORTCUTS.agent;
-
-  /** True while on the agent feature (route prefix `/chat`) — gates the sub-entries. */
-  readonly isAgentRoute = computed(() => this.currentUrl()?.startsWith("/chat") ?? false);
 
   constructor() {
     // Alt+A goes to `/chat/new`, the destination of the entry above — not to `/chat`, which only

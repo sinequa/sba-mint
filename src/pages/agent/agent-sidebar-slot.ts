@@ -1,12 +1,11 @@
 import { NgComponentOutlet } from "@angular/common";
-import { ChangeDetectionStrategy, Component, computed, effect, inject, input, signal, Type } from "@angular/core";
+import { ChangeDetectionStrategy, Component, effect, inject, input, signal, Type } from "@angular/core";
 import { error } from "@sinequa/atomic";
-import { injectCurrentUrl } from "../../core/utils/routing";
 import { AgentRouteInjector } from "./agent-route-injector";
 
 /**
  * Where the sidebar shows the agent's own entries. Library-free on purpose: the component itself is
- * imported on the first visit to `/chat`, and created with the injector of that route so that it
+ * imported once the chat route is up (preloaded while the browser is idle, or visited), and created with the injector of that route so that it
  * finds the agent providers (`AGENT_INSTANCE_ID`, `SavedChatsService`, ...).
  */
 @Component({
@@ -25,14 +24,13 @@ import { AgentRouteInjector } from "./agent-route-injector";
 export class AgentSidebarSlotComponent {
   readonly kind = input.required<"actions" | "history">();
 
-  private readonly currentUrl = injectCurrentUrl();
   protected readonly injector = inject(AgentRouteInjector).injector;
   protected readonly component = signal<Type<unknown> | null>(null);
-  private readonly onAgentRoute = computed(() => this.currentUrl()?.startsWith("/chat") ?? false);
 
   constructor() {
+    // As soon as the injector of the chat route exists (the router builds it when it preloads the route, or at the first visit).
     effect(() => {
-      if (!this.onAgentRoute() || this.component()) return;
+      if (!this.injector() || this.component()) return;
       const load =
         this.kind() === "actions"
           ? import("./sidebar-group-agent-actions").then(m => m.SidebarGroupAgentActionsComponent)

@@ -19,7 +19,7 @@ import { injectCurrentUrl } from "../../core/utils/routing";
   selector: "app-sidebar-group-agent-history",
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    @if (isAgentRoute() && showSavedChats()) {
+    @if (showSavedChats()) {
       <div sidebarGroup class="min-h-0 flex-1 overflow-y-auto px-3 pb-3 group-data-[collapsed=true]:hidden">
         <SavedChat
           class="empty:hidden shrink-0"
@@ -40,9 +40,6 @@ export class SidebarGroupAgentHistoryComponent {
   protected readonly instanceId = inject(AGENT_INSTANCE_ID);
 
   private readonly currentUrl = injectCurrentUrl();
-
-  /** True while on the agent feature (route prefix `/chat`). */
-  protected readonly isAgentRoute = computed(() => this.currentUrl()?.startsWith("/chat") ?? false);
 
   /** Per-instance UI visibility flag for the saved-chats history (backend-driven), as in the demo. */
   protected readonly showSavedChats = computed(() => this.agentsStore.isSavedChatsVisible(this.instanceId));

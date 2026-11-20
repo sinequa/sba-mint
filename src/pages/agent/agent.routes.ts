@@ -10,7 +10,7 @@ export default [
   {
     path: "",
     component: AgentLayoutComponent,
-    providers: [provideAgent()],
+    providers: [provideAgent({ shareWithShell: true })],
     children: [
       {
         path: "new",
