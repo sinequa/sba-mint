@@ -7,7 +7,7 @@ export function provideTranslocoProviders(): EnvironmentProviders {
   return makeEnvironmentProviders([
     provideTransloco({
       config: {
-        availableLangs: ["en", "fr", "de"],
+        availableLangs: ["en", "fr", "de", "ja"],
         defaultLang: "en",
         // Remove this option if your application doesn't support changing language in runtime.
         reRenderOnLangChange: true,

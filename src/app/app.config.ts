@@ -2,6 +2,7 @@ import { registerLocaleData } from "@angular/common";
 import { provideHttpClient, withInterceptors } from "@angular/common/http";
 import localeDe from "@angular/common/locales/de";
 import localeFr from "@angular/common/locales/fr";
+import localeJa from "@angular/common/locales/ja";
 import { ApplicationConfig, inject, LOCALE_ID, provideAppInitializer, provideZonelessChangeDetection } from "@angular/core";
 import { provideRouter, RouteReuseStrategy, withComponentInputBinding, withHashLocation } from "@angular/router";
 import { CustomReuseStrategy } from "@core/bootstrap/custom-reuse-strategy";
@@ -29,6 +30,7 @@ import { routes } from "./routes";
 
 registerLocaleData(localeFr);
 registerLocaleData(localeDe);
+registerLocaleData(localeJa);
 
 export const appConfig: ApplicationConfig = {
   providers: [
