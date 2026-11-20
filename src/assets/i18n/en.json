@@ -179,6 +179,12 @@
     "filtersPanel": "Filters panel"
   },
   "searchPage": {
+    "width": {
+      "title": "Results width",
+      "description": "How wide the search results may grow on a large screen.",
+      "default": "Default",
+      "wider": "Wider"
+    },
     "resultsOne": "{{count}} result",
     "resultsOther": "{{count}} results",
     "selectedOne": "{{count}} document selected",

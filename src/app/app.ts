@@ -7,6 +7,7 @@ import { ApplicationStore, FeatureFlags, HistoryPanelComponent, KeyboardShortcut
 import { BreakpointObserverService, PanelLeftIcon, SidebarInsetDirective, SidebarTriggerDirective, TooltipDirective } from "@sinequa/galactik";
 import { filter } from "rxjs";
 import { HeaderExtrasService } from "@core/services/header-extras.service";
+import { openSettings } from "@core/utils/open-settings";
 import { SETTINGS_SHORTCUT_COMBOS } from "@core/utils/settings-shortcut";
 import { injectCurrentUrl } from "../core/utils/routing";
 import { AppModeService } from "@core/app-mode.service";
@@ -194,7 +195,7 @@ export class AppComponent {
         combo: SETTINGS_SHORTCUT_COMBOS,
         labelKey: "shortcuts.settings",
         categoryKey: "shortcuts.title",
-        run: () => void Settings.call({ panel: "account" })
+        run: () => void openSettings(this.injector)
       },
       { destroyRef: this.destroyRef }
     );

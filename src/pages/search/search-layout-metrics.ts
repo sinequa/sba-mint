@@ -26,3 +26,5 @@ export const PREVIEW_MIN_WIDTH = 400;
 export const COLUMN_GAP = 16;
 /** The results column never grows past this: what the page has beyond it is empty margin. */
 export const LIST_MAX_WIDTH = 700;
+/** The same, for a user who picked the wider results in the settings (see `SearchWidth`). */
+export const LIST_MAX_WIDTH_WIDE = 1000;

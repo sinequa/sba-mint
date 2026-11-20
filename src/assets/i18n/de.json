@@ -160,6 +160,12 @@
     "filtersPanel": "Filterbereich"
   },
   "searchPage": {
+    "width": {
+      "title": "Breite der Ergebnisse",
+      "description": "Wie breit die Suchergebnisse auf einem großen Bildschirm werden dürfen.",
+      "default": "Standard",
+      "wider": "Breiter"
+    },
     "resultsOne": "{{count}} Ergebnis",
     "resultsOther": "{{count}} Ergebnisse",
     "selectedOne": "{{count}} Dokument ausgewählt",
