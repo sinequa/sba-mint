@@ -24,11 +24,15 @@
      technologies are told about. `aria-selected` — what galactik's list rows use — is unavailable
      here, being valid on a handful of roles only, which is also why it moved to the link in the
      first place. The hover is repeated on the selected state so that pointing at the open document
-     does not lighten it back. -->
+     does not lighten it back.
+
+     The title link darkens on that background: galactik's Link is `--font-secondary-base-alt`, 4.43:1 on
+     `--bg-primary-light` in the light theme (6:1 on white), where `--font-secondary-base` is 7.7:1. The Link only
+     reacts to `aria-current="page"`, and this one is `"true"`. -->
 <div
   [class]="
     cn(
-      'group/article group flex cursor-default items-center gap-(--spacing-2xs) rounded-(--radius-md) p-(--spacing-xs) text-(--font-primary-base) transition-[background-color] duration-100 ease-out hover:bg-(--bg-primary-lighter) active:bg-(--bg-primary-light) has-[a[aria-current]]:bg-(--bg-primary-light) has-[a[aria-current]]:hover:bg-(--bg-primary-light)',
+      'group/article group flex cursor-default items-center gap-(--spacing-2xs) rounded-(--radius-md) p-(--spacing-xs) text-(--font-primary-base) transition-[background-color] duration-100 ease-out hover:bg-(--bg-primary-lighter) active:bg-(--bg-primary-light) has-[a[aria-current]]:bg-(--bg-primary-light) has-[a[aria-current]]:hover:bg-(--bg-primary-light) has-[a[aria-current]]:[&_a[link]]:text-(--font-secondary-base)',
       selectMode() && checked() && 'bg-(--bg-primary-lightest)'
     )
   "
