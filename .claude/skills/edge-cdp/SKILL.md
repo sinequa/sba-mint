@@ -101,7 +101,7 @@ Réutiliser un Edge déjà authentifié (autre session CDP) sans rien recharger 
 
 ## Rejouer les combinaisons de modes (ES-33873)
 
-`scripts/mode-scenarios.mjs` vérifie, dans un vrai Edge, les modes « agent » / « search » de Mint : 20 scénarios
+`scripts/mode-scenarios.mjs` vérifie, dans un vrai Edge, les modes « agent » / « search » de Mint : 24 scénarios
 qui croisent la config agent (custom json « agents »), la licence (`agentStore`) et les flags de
 `general.features` (`allowSearch`, `allowAgent`, `allowWorkspaces`, `allowAgentBuilder`, `agentHome`). Les réponses
 `/api/v1/app` et `/api/v2/version` sont réécrites **localement** (domaine CDP `Fetch`) : le custom json de l'admin
@@ -109,7 +109,7 @@ et le backend ne sont jamais modifiés. Pour chaque scénario, le script compare
 direct aux routes (`/search`, `/collections`, `/chat`, `/workspaces`, `/agents`) et à la page d'accueil.
 
 ```bash
-node .claude/skills/edge-cdp/scripts/mode-scenarios.mjs                  # les 20 scénarios
+node .claude/skills/edge-cdp/scripts/mode-scenarios.mjs                  # les 24 scénarios
 node .claude/skills/edge-cdp/scripts/mode-scenarios.mjs "allowSearch"    # filtre par nom
 node .claude/skills/edge-cdp/scripts/mode-scenarios.mjs --port 9225      # port CDP (9225 par défaut)
 ```

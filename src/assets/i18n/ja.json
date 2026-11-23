@@ -88,6 +88,7 @@
   "agent": "エージェント",
   "agents": "エージェント",
   "agentBuilder": "エージェントビルダー",
+  "agentUnavailable": "このページは一時的に利用できません。",
   "newSearch": "新しい検索",
   "workspaces": "ワークスペース",
   "comingSoon": "近日公開",

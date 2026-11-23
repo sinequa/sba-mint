@@ -5,6 +5,9 @@ import { AGENT_INSTANCE_ID_VALUE } from "@pages/agent/agent.constants";
 
 export type AppMode = "agent" | "search";
 
+/** Instance of the "agent_builder" custom json whose `defaultAgent` must be valid for the Agent Builder to show (ES-33910). */
+const AGENT_BUILDER_TESTER_INSTANCE = "agentBuilderTesterInstance";
+
 /**
  * Which part of Mint is available (ES-33873).
  *
@@ -17,7 +20,7 @@ export type AppMode = "agent" | "search";
  * - `general.features` overrides the automatic rule, whatever the license and the other custom jsons say: `allowSearch`,
  *   `allowAgent`, `allowWorkspaces` and `allowAgentBuilder` show (`true`) or hide (`false`) their resource.
  *   Search and chat can therefore be shown together (`allowSearch` + `allowAgent`). The Agent Builder follows the
- *   license when its flag is absent.
+ *   license (and a valid `defaultAgent` in the "agent_builder" json) when its flag is absent.
  * - `allowAgent` + `allowSearch` + `agentHome` (`true`): both are shown but "/" opens the chat; the search home page then
  *   lives at "/home" (`searchHomeUrl`). `agentHome` is ignored while the chat is not available.
  * - Whatever the flags say, the search is shown when the chat is not: the application always has a home page.
@@ -43,7 +46,10 @@ export class AppModeService {
   readonly workspacesEnabled = computed(() => this.resolve(this.flags().allowWorkspaces, this.mode() === "agent"));
   /** Search, new search, history and collections. */
   readonly searchEnabled = computed(() => this.resolve(this.flags().allowSearch, !this.chatEnabled()) || !this.chatEnabled());
-  readonly agentBuilderEnabled = computed(() => this.resolve(this.flags().allowAgentBuilder, this.license.agentStoreAvailable()));
+  /** Automatically: the license allows the Agent store AND the "agent_builder" json has a usable `defaultAgent` for the tester instance. */
+  readonly agentBuilderEnabled = computed(() =>
+    this.resolve(this.flags().allowAgentBuilder, this.license.agentStoreAvailable() && this.appStore.isAgentBuilderAllowed(AGENT_BUILDER_TESTER_INSTANCE))
+  );
 
   /** "/" leads to the chat: the search is not available, or both are and `agentHome` picks the chat. */
   readonly homeOnChat = computed(() => this.chatEnabled() && (!this.searchEnabled() || this.flags()["agentHome"] === true));
