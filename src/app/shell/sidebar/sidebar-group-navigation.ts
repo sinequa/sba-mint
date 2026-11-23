@@ -1,4 +1,4 @@
-import { Component, computed, DestroyRef, effect, inject, untracked } from "@angular/core";
+import { Component, DestroyRef, effect, inject } from "@angular/core";
 import { takeUntilDestroyed } from "@angular/core/rxjs-interop";
 import { NavigationCancel, NavigationEnd, NavigationError, NavigationSkipped, Router, RouterLink, RouterLinkActive } from "@angular/router";
 import { TranslocoPipe } from "@jsverse/transloco";
@@ -7,7 +7,6 @@ import { KeyboardShortcutsService, QueryParamsStore, SelectionService } from "@s
 import { filter, take } from "rxjs";
 import { AppModeService } from "@core/app-mode.service";
 import { NAV_SHORTCUTS } from "@core/navigation-shortcuts";
-import { injectCurrentUrl } from "@core/utils/routing";
 import { HistoryPanelService } from "../history-panel/history-panel.service";
 
 @Component({
@@ -29,36 +28,34 @@ import { HistoryPanelService } from "../history-panel/history-panel.service";
           <span sidebarItemLabel>{{ newSearch }}</span>
         </a>
 
-        <!-- History and Collections only unfold inside the Search section (same pattern as the Agent entry). -->
-        @if (isSearchRoute()) {
-          <!-- An ACTION, not a destination: it opens the panel beside the sidebar, so it is a button that
-               reports whether that panel is open. -->
-          @let history = "history" | transloco;
-          <button
-            type="button"
-            sidebarItem
-            [tooltip]="history + ' (' + combos.history + ')'" tooltipPosition="right"
-            [attr.aria-expanded]="historyPanel.open()"
-            [attr.aria-keyshortcuts]="combos.history"
-            class="aria-expanded:bg-(--sidebar-accent)"
-            (click)="historyPanel.toggle()">
-            <HistoryIcon aria-hidden="true" />
-            <span sidebarItemLabel>{{ history }}</span>
-          </button>
+        <!-- History and Collections follow the search mode, on every route (not only inside the Search section). -->
+        <!-- An ACTION, not a destination: it opens the panel beside the sidebar, so it is a button that
+             reports whether that panel is open. -->
+        @let history = "history" | transloco;
+        <button
+          type="button"
+          sidebarItem
+          [tooltip]="history + ' (' + combos.history + ')'" tooltipPosition="right"
+          [attr.aria-expanded]="historyPanel.open()"
+          [attr.aria-keyshortcuts]="combos.history"
+          class="aria-expanded:bg-(--sidebar-accent)"
+          (click)="historyPanel.toggle()">
+          <HistoryIcon aria-hidden="true" />
+          <span sidebarItemLabel>{{ history }}</span>
+        </button>
 
-          <!-- Collections stand in for the workspaces (not available yet) until those replace them. -->
-          @let collections = "collections" | transloco;
-          <a
-            sidebarItem
-            [tooltip]="collections + ' (' + combos.collections + ')'" tooltipPosition="right"
-            routerLink="/collections"
-            [attr.aria-keyshortcuts]="combos.collections"
-            routerLinkActive
-            [ariaCurrentWhenActive]="'page'">
-            <FolderIcon aria-hidden="true" />
-            <span sidebarItemLabel>{{ collections }}</span>
-          </a>
-        }
+        <!-- Collections stand in for the workspaces (not available yet) until those replace them. -->
+        @let collections = "collections" | transloco;
+        <a
+          sidebarItem
+          [tooltip]="collections + ' (' + combos.collections + ')'" tooltipPosition="right"
+          routerLink="/collections"
+          [attr.aria-keyshortcuts]="combos.collections"
+          routerLinkActive
+          [ariaCurrentWhenActive]="'page'">
+          <FolderIcon aria-hidden="true" />
+          <span sidebarItemLabel>{{ collections }}</span>
+        </a>
       }
 
       <ng-content />
@@ -89,14 +86,6 @@ export class SidebarGroupNavigationComponent {
   private readonly queryParamsStore = inject(QueryParamsStore);
   private readonly selectionService = inject(SelectionService);
   private readonly destroyRef = inject(DestroyRef);
-  private readonly currentUrl = injectCurrentUrl();
-
-  /** True on the routes of the Search section (home, results, collections): gates the sub-entries. The search home is "/", or "/home" once "/" is taken by the chat. */
-  protected readonly isSearchRoute = computed(() => {
-    const path = (this.currentUrl() ?? "").split(/[?#]/)[0] || "/";
-    return path === this.appMode.searchHomeUrl() || path.startsWith("/search") || path.startsWith("/collections");
-  });
-
   /** The navigation family, for the `aria-keyshortcuts` and the tooltip of the entries above. */
   protected readonly combos = NAV_SHORTCUTS;
 
@@ -133,11 +122,6 @@ export class SidebarGroupNavigationComponent {
   }
 
   constructor() {
-    // The History entry disappears when leaving the section: do not leave its panel open without its button.
-    effect(() => {
-      if (!this.isSearchRoute()) untracked(() => this.historyPanel.close());
-    });
-
     // `Alt+<letter>` is the application's GLOBAL navigation family: the same combination means the same
     // action on every page, which is what makes a shortcut worth memorising. Page zones cycle with F6
     // instead, precisely so they do not claim it.

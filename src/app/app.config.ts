@@ -4,11 +4,12 @@ import localeDe from "@angular/common/locales/de";
 import localeFr from "@angular/common/locales/fr";
 import localeJa from "@angular/common/locales/ja";
 import { ApplicationConfig, inject, LOCALE_ID, provideAppInitializer, provideZonelessChangeDetection } from "@angular/core";
-import { provideRouter, RouteReuseStrategy, withComponentInputBinding, withHashLocation } from "@angular/router";
+import { provideRouter, RouteReuseStrategy, withComponentInputBinding, withHashLocation, withPreloading } from "@angular/router";
 import { CustomReuseStrategy } from "@core/bootstrap/custom-reuse-strategy";
 import { appInterceptors } from "@core/http/http-interceptors";
 import { provideToasts } from "@core/providers/toast.providers";
 import { provideTranslocoProviders } from "@core/i18n/transloco-providers";
+import { PreloadOnIdleStrategy } from "@core/preload-on-idle";
 import { getComponentsForDocumentType } from "@core/registry/document-type-registry";
 import {
   bootstrapApp,
@@ -35,7 +36,7 @@ registerLocaleData(localeJa);
 export const appConfig: ApplicationConfig = {
   providers: [
     provideZonelessChangeDetection(),
-    provideRouter(routes, withHashLocation(), withComponentInputBinding()),
+    provideRouter(routes, withHashLocation(), withComponentInputBinding(), withPreloading(PreloadOnIdleStrategy)),
     // Two channels reach the backend, and each carries its own authentication.
     //  - `@sinequa/atomic`'s client: adds CSRF, bearer and impersonation headers itself.
     //  - Angular's HttpClient: used by `@sinequa/agent`, which builds its

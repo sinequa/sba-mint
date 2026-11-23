@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, effect, EnvironmentInjector, inject } from "@angular/core";
+import { ChangeDetectionStrategy, Component, DestroyRef, effect, inject } from "@angular/core";
 import { takeUntilDestroyed } from "@angular/core/rxjs-interop";
 import { RouterModule } from "@angular/router";
 import { TranslocoService } from "@jsverse/transloco";
@@ -6,7 +6,6 @@ import { AgentReconnectingDetail, AgentsStore, NotificationsService, SIGNALR_RET
 import { notify } from "@sinequa/atomic";
 import { ApplicationService, UserSettingsStore } from "@sinequa/atomic-angular";
 import { injectTabletBreakpoint } from "@core/composables/inject-tablet-breakpoint";
-import { AgentRouteInjector } from "./agent-route-injector";
 import { disableAgentTheme, enableAgentTheme } from "./agent-theme";
 
 @Component({
@@ -32,11 +31,6 @@ export class AgentLayoutComponent {
   private readonly isTabletOrMobile = injectTabletBreakpoint().isTabletOrMobile;
 
   constructor() {
-    // Lets the sidebar (outside of this route) host agent components with this route's injector.
-    const routeInjector = inject(AgentRouteInjector);
-    routeInjector.injector.set(inject(EnvironmentInjector));
-    this.destroyRef.onDestroy(() => routeInjector.injector.set(null));
-
     // Follows the persisted debug preference (toggled from the user menu, which can't reach the
     // library: it is lazy). ES-33420: debug mode isn't usable on touch viewports (iPad/mobile) —
     // force it off in the runtime store regardless of the preference, without overwriting that

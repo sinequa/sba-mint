@@ -3,7 +3,16 @@ import { Data, Route } from "@angular/router";
 import { AuthGuard, AuthPageComponent, ErrorComponent, queryNameResolver } from "@sinequa/atomic-angular";
 import { HomeComponent } from "@pages/home";
 import { SearchLayoutComponent, SearchAllComponent } from "@pages/search";
-import { AgentBuilderGuard, ChatModeGuard, HomeModeGuard, SearchHomeAliasGuard, SearchModeGuard, WorkspacesModeGuard } from "@core/app-mode.service";
+import {
+  AgentBuilderGuard,
+  type AppModeService,
+  ChatModeGuard,
+  HomeModeGuard,
+  SearchHomeAliasGuard,
+  SearchModeGuard,
+  WorkspacesModeGuard
+} from "@core/app-mode.service";
+import { PRELOAD_ON_IDLE, type PreloadOnIdle } from "@core/preload-on-idle";
 
 // Extended types to add custom properties to routes
 type ExtendedData = Data & {
@@ -50,7 +59,8 @@ export const routes: ExtendedRoutes = [
     canMatch: [ChatModeGuard()],
     canActivate: [AuthGuard()],
     loadChildren: () => import("@pages/agent/agent.routes"),
-    data: { display: "pageTitle.agent" }
+    // The sidebar offers the agent entries on every route: preload the chat while the browser is idle, where it is available.
+    data: { display: "pageTitle.agent", [PRELOAD_ON_IDLE]: ((mode: AppModeService) => mode.chatEnabled()) satisfies PreloadOnIdle }
   },
   {
     // Agent Builder. Matches only when the license makes the Agent store available
