@@ -68,6 +68,18 @@ const QUICK_FILTERS_OPEN = "quick-filters [popover]:popover-open";
 /** A facet of the bar. The Quick Filters pill is projected into the same bar and is NOT one: `filterbutton` is. */
 const FACET_BUTTON = "filters-bar filterbutton button";
 
+/**
+ * /search, filters: the `filters-bar` is gone from the page. The « Select Filters » button of the `filters` zone opens
+ * `#search-filters-panel` (an `<aside>`, inert while closed, or a `role="dialog"` overlay on narrower layouts), which holds the
+ * All / Quick Filter toggle and one `<summary>` per facet.
+ */
+const SELECT_FILTERS = "[data-page-zone='filters'] button[aria-controls='search-filters-panel']";
+const FILTERS_PANEL_OPEN = "#search-filters-panel:not([inert])";
+/** « Select » / « Unselect all » of the `options` zone: the only tertiary button there (Feedback and sort are not). */
+const SELECT_MODE_BUTTON = "[data-page-zone='options'] button[variant='tertiary']";
+/** The card's dedicated preview button (a card is a link, a menu and two buttons: its own click is not the affordance). */
+const CARD_PREVIEW_BUTTON = "record-card button:has(eye-icon)";
+
 export const STATES = {
   // The home page is the root route (`#/`): the page « Accueil » of the external grid.
   "/": {
@@ -143,26 +155,26 @@ export const STATES = {
     // The same popup as on the home page, drawn as a card under the field instead of flat.
     "autocomplete-open": [click(SEARCH_FIELD), type(SEARCH_FIELD, "sin"), waitFor(SEARCH_POPUP_LIST, 6000)],
     "search-tabs-saved": [click(SEARCH_FIELD), waitFor(SEARCH_TAB_SAVED, 4000), click(SEARCH_TAB_SAVED), waitFor(SEARCH_TAB_SAVED_SELECTED, 4000), waitMs(400)],
-    // The Quick Filters pill leads the filters bar, ahead of the facets (desktop layout only: the mobile one has no bar).
-    "quick-filters-open": [click(QUICK_FILTERS_PILL), waitFor(QUICK_FILTERS_OPEN, 4000), waitMs(500)],
     "history-open": [click(SIDEBAR_HISTORY), waitFor(HISTORY_PANEL_OPEN, 4000), waitMs(600)],
-    // The left drawer only exists when the query declares `position: 'left' | 'both'` facets; the
-    // opening button is the only one carrying a <filter-icon>.
-    "filters-drawer": [click(".main-column button:has(filter-icon)"), waitFor("aside-filters", 5000), waitMs(400)],
-    // A drawer that only closes on `mouseleave` (search-all.html) has no keyboard equivalent:
-    // tabbing away must not leave a half-open panel swallowing the focus.
-    "filters-drawer-tab-away": [click(".main-column button:has(filter-icon)"), waitMs(600), key("Tab"), waitMs(400)],
-    // FACET_BUTTON and not the broader `button[popovertarget]`: the first button of the bar is now the Quick Filters pill.
-    "facets-open": [click(FACET_BUTTON), waitFor("[popover]:popover-open, [role='listbox']", 5000), waitMs(400)],
+    // The filters panel (see SELECT_FILTERS). The old left drawer, `filters-bar` and Quick Filters pill are gone from this page.
+    "filters-panel-open": [click(SELECT_FILTERS), waitFor(FILTERS_PANEL_OPEN, 5000), waitMs(600)],
+    // Tabbing away from an open panel must not leave it half-open and swallowing the focus.
+    "filters-panel-tab-away": [click(SELECT_FILTERS), waitFor(FILTERS_PANEL_OPEN, 5000), waitMs(400), key("Tab"), waitMs(400)],
+    // The first facet of the panel: a native <details>/<summary>.
+    "facets-open": [click(SELECT_FILTERS), waitFor(FILTERS_PANEL_OPEN, 5000), click("#search-filters-panel summary"), waitMs(500)],
+    // The panel's All / Quick Filter view toggle, one button after the other.
+    "filters-quick-view": [click(SELECT_FILTERS), waitFor(FILTERS_PANEL_OPEN, 5000), clickEach("#search-filters-panel [role='toolbar'] [role='button']", 600)],
     "sort-open": [click("sort-selector button[selectTrigger], sort-selector button"), waitMs(600)],
-    // Clicking a card both selects it and opens the preview column (selectArticle directive, on the
-    // card's host element).
-    "preview-open": [click("record-card"), waitFor("preview", 8000), waitMs(600)],
-    "preview-tabs": [click("record-card"), waitFor("preview", 8000), clickEach("preview [role='tab'], preview tab", 700)],
-    // Multi-selection is toggled by the card's checkbox, visually hidden but a real control.
-    "result-multiselected": [click("record-card input[type='checkbox']"), waitMs(600)],
+    // A card's own click opens the preview too; the dedicated button is the keyboard and screen-reader affordance.
+    "preview-open": [click(CARD_PREVIEW_BUTTON), waitFor("preview", 8000), waitMs(600)],
+    "preview-tabs": [click(CARD_PREVIEW_BUTTON), waitFor("preview", 8000), clickEach("preview [role='tab'], preview tab", 700)],
+    // « Select » starts the select mode (a tri-state « select all » appears, a status line counts the ticked cards, the
+    // Feedback widget goes inert); the selection toolbar (zone `selection`) appears with the first ticked card.
+    "select-mode": [click(SELECT_MODE_BUTTON), waitMs(600)],
+    "result-multiselected": [click(SELECT_MODE_BUTTON), waitMs(500), click("article checkbox input[type='checkbox']"), waitMs(600)],
+    // Each card carries its own « Add to collection » button (a bookmark-button).
+    "add-to-collection": [click("record-card bookmark-button button"), waitMs(700)],
     tabs: [clickEach("navbar-tabs [role='tab'], navbar-tabs tab", 700)],
-    "overview-on": [click("app-search-actions switch button, app-search-actions switch"), waitMs(900)],
 
     // Zone navigation. F6 cycles the page regions (the convention); only the search field has
     // combinations of its own, `Alt+<digit>` being reserved for the global navigation. Each state
@@ -182,7 +194,7 @@ export const STATES = {
     // Wraps, as a cycle should: Shift+F6 from outside any zone enters by the LAST one.
     "zone-cycle-backwards": [
       keyWith("F6", SHIFT),
-      evalJs("document.activeElement?.closest('[data-page-zone]')?.dataset.pageZone", "apres Shift+F6 (attendu: results)")
+      evalJs("document.activeElement?.closest('[data-page-zone]')?.dataset.pageZone", "apres Shift+F6 (attendu: results, ou selection si la barre de selection est affichee)")
     ],
     // The search field has its own combinations, and Ctrl+K is the one that holds on every layout.
     "search-shortcut": [
@@ -195,7 +207,7 @@ export const STATES = {
     // The skip-link bar is the first thing Tab reaches, and its buttons are sr-only until focused.
     "zone-skip-links": [evalJs("document.querySelector('[aria-label] button[aria-keyshortcuts]')?.focus(), 1", "focus du 1er lien d'evitement")],
     // The shortcut help dialog, opened by its own shortcut.
-    "shortcuts-help": [keyWith("Digit0", ALT), waitFor("dialog[open]", 4000), waitMs(400)],
+    "shortcuts-help": [keyWith("Digit0", ALT), waitFor("dialog[open], [role='dialog']", 4000), waitMs(400)],
     // The global navigation family: Alt+N is New search, the home page (route /), from any page.
     "global-nav-shortcut": [keyWith("KeyN", ALT), waitMs(900), evalJs("location.hash", "apres Alt+N (attendu: #/)")],
     // A query with no result: no link may point at a zone that is not rendered.
@@ -244,6 +256,14 @@ export const AUDIT_HASHES = {
 };
 
 export const auditHashForRoute = route => AUDIT_HASHES[route] ?? route;
+
+/**
+ * `agentHome` (`general.features`): "/" opens the chat and the search home page moves to "/home" (`AppModeService.searchHomeUrl`).
+ * Auditing "/" on such a backend lands on /chat/new, where the search field never exists and the harness waits forever.
+ * "/home" is the same page, so it shares the states and the ready selector of "/".
+ */
+STATES["/home"] = STATES["/"];
+READY_SELECTORS["/home"] = READY_SELECTORS["/"];
 
 export function readySelectorForRoute(pathname) {
   const exact = READY_SELECTORS[pathname];
