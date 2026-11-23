@@ -88,6 +88,7 @@
   "agent": "Agent",
   "agents": "Agents",
   "agentBuilder": "Agent Builder",
+  "agentUnavailable": "Cette page est momentanément indisponible.",
   "newSearch": "Nouvelle recherche",
   "workspaces": "Espaces de travail",
   "comingSoon": "Bientôt",

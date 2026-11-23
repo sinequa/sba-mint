@@ -92,6 +92,16 @@ const transform = (url, text) => {
         c[key] = isStr ? JSON.stringify(d) : d;
       }
     }
+    if (full) {
+      // JSON « agent_builder » (ES-33910) : valide par défaut ; `builderJson` = null (absent) ou un defaultAgent précis.
+      const sample = j.customJSONs[0]; const bKey = sample && "Data" in sample && !("data" in sample) ? "Data" : "data";
+      const bStr = typeof sample?.[bKey] === "string";
+      j.customJSONs = j.customJSONs.filter(c => c.name !== "agent_builder");
+      if (scenario.builderJson !== null) {
+        const b = { agentBuilderTesterInstance: { defaultAgent: scenario.builderJson ?? "test-agent" } };
+        j.customJSONs.push({ name: "agent_builder", [bKey]: bStr ? JSON.stringify(b) : b });
+      }
+    }
     if (full && scenario.agent && !j.customJSONs.some(c => c.name === "agents")) j.customJSONs.push({ name: "agents", data: { chatSearchInstance: { defaultAgent: "test-agent" } } });
     return JSON.stringify(j);
   }
@@ -113,7 +123,8 @@ await page.send("Fetch.enable", { patterns: [{ urlPattern: "*/api/v1/app*", requ
 
 // ---- scénarios : [nom, {licensed, agent, flags}, attendu {search, chat, workspaces, builder}]
 // `homeOnChat` : "/" doit mener au chat alors que la recherche est aussi affichée (agentHome).
-const S = (name, licensed, agent, flags, expect, homeOnChat = false) => ({ name, scenario: { licensed, agent, flags }, expect, homeOnChat });
+// `builderJson` : undefined = JSON « agent_builder » valide, null = absent, chaîne = defaultAgent du testeur.
+const S = (name, licensed, agent, flags, expect, homeOnChat = false, builderJson = undefined) => ({ name, scenario: { licensed, agent, flags, builderJson }, expect, homeOnChat });
 const SC = [
   S("auto: agent configuré + licence", true, true, {}, { search: 0, chat: 1, workspaces: 1, builder: 1 }),
   S("auto: licence sans config agent", true, false, {}, { search: 1, chat: 0, workspaces: 0, builder: 1 }),
@@ -134,7 +145,11 @@ const SC = [
   S("tous flags false (cas de l'utilisateur)", true, true, { allowSearch: false, allowAgent: false, allowWorkspaces: false, allowAgentBuilder: false }, { search: 1, chat: 0, workspaces: 0, builder: 0 }),
   S("allowSearch+allowAgent+agentHome ('/' = chat)", false, false, { allowSearch: true, allowAgent: true, agentHome: true }, { search: 1, chat: 1, workspaces: 0, builder: 0 }, true),
   S("agent auto + allowSearch+agentHome ('/' = chat)", true, true, { allowSearch: true, agentHome: true }, { search: 1, chat: 1, workspaces: 1, builder: 1 }, true),
-  S("agentHome sans agent (ignoré, '/' = search)", false, false, { agentHome: true }, { search: 1, chat: 0, workspaces: 0, builder: 0 })
+  S("agentHome sans agent (ignoré, '/' = search)", false, false, { agentHome: true }, { search: 1, chat: 0, workspaces: 0, builder: 0 }),
+  S("builder: licence + defaultAgent placeholder AGENTID", true, false, {}, { search: 1, chat: 0, workspaces: 0, builder: 0 }, false, "AGENTID"),
+  S("builder: licence + defaultAgent vide", true, false, {}, { search: 1, chat: 0, workspaces: 0, builder: 0 }, false, ""),
+  S("builder: licence + JSON agent_builder absent", true, false, {}, { search: 1, chat: 0, workspaces: 0, builder: 0 }, false, null),
+  S("builder: allowAgentBuilder:true l'emporte sur un JSON absent", false, false, { allowAgentBuilder: true }, { search: 1, chat: 0, workspaces: 0, builder: 1 }, false, null)
 ];
 
 const ROUTES = { search: "/search", collections: "/collections", chat: "/chat", workspaces: "/workspaces", agents: "/agents" };
@@ -150,7 +165,7 @@ for (const { name, scenario: sc, expect, homeOnChat } of SC.filter(x => !only.le
   await sleep(1500);
   const labels = ready ? await ev(`[...document.querySelectorAll('app-sidebar a, app-sidebar button')].map(e => e.textContent.trim().replace(/\\s+/g,' ')).filter(Boolean)`) : [];
   const has = l => labels.includes(l);
-  const got = { search: +(has("New search") && has("History") && has("Collections")), chat: +has("Agents"), workspaces: +has("Workspaces"), builder: +has("Agent Builder") };
+  const got = { search: +(has("New search") && has("History") && has("Collections")), chat: +(has("New chat") && has("Search chats")), workspaces: +has("Workspaces"), builder: +has("Agent Builder") };
   const home = await ev("location.hash");
   // accessibilité directe des routes
   const reach = {};
@@ -161,13 +176,17 @@ for (const { name, scenario: sc, expect, homeOnChat } of SC.filter(x => !only.le
     reach[k] = h.startsWith("#" + r) ? 1 : 0;
   }
   const expReach = { search: expect.search, collections: expect.search, chat: expect.chat, workspaces: expect.workspaces, agents: expect.builder };
-  const okSidebar = JSON.stringify(got) === JSON.stringify(expect);
+  // Sidebar attendue = ce qui est disponible, quelle que soit la route d'arrivée (ES : !1173 « show the search and
+  // agent entries on every route »). Avant ce correctif, la sidebar ne montrait que la section courante.
+  const expSidebar = expect;
+  const okSidebar = JSON.stringify(got) === JSON.stringify(expSidebar);
   const okRoutes = JSON.stringify(reach) === JSON.stringify(expReach);
   const homeOk = (expect.search && !homeOnChat ? home === "#/" : home.startsWith("#/chat"));
   const ok = okSidebar && okRoutes && homeOk;
   if (!ok) failed++;
   console.log(`${ok ? "✔" : "✘"} ${name}`);
-  console.log(`   sidebar ${JSON.stringify(got)}${okSidebar ? "" : "  ATTENDU " + JSON.stringify(expect)}`);
+  console.log(`   sidebar ${JSON.stringify(got)}${okSidebar ? "" : "  ATTENDU " + JSON.stringify(expSidebar)}`);
+  if (!okSidebar) console.log(`   libellés ${JSON.stringify(labels)}`);
   console.log(`   routes  ${JSON.stringify(reach)}${okRoutes ? "" : "  ATTENDU " + JSON.stringify(expReach)}`);
   console.log(`   accueil ${home}${homeOk ? "" : "  (attendu " + (expect.search && !homeOnChat ? "#/" : "#/chat…") + ")"}`);
 }

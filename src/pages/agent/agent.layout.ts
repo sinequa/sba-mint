@@ -1,9 +1,10 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, effect, inject } from "@angular/core";
 import { takeUntilDestroyed } from "@angular/core/rxjs-interop";
 import { RouterModule } from "@angular/router";
-import { TranslocoService } from "@jsverse/transloco";
+import { TranslocoPipe, TranslocoService } from "@jsverse/transloco";
 import { AgentReconnectingDetail, AgentsStore, NotificationsService, SIGNALR_RETRY_DELAYS, SIGNALR_RETRY_DELAYS_DEFAULT } from "@sinequa/agent";
 import { notify } from "@sinequa/atomic";
+import { ButtonComponent } from "@sinequa/galactik";
 import { ApplicationService, UserSettingsStore } from "@sinequa/atomic-angular";
 import { injectTabletBreakpoint } from "@core/composables/inject-tablet-breakpoint";
 import { disableAgentTheme, enableAgentTheme } from "./agent-theme";
@@ -11,11 +12,20 @@ import { disableAgentTheme, enableAgentTheme } from "./agent-theme";
 @Component({
   selector: "app-agent-layout",
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterModule],
+  imports: [RouterModule, TranslocoPipe, ButtonComponent],
+  // The agent libraries are third-party: if one of their components throws while rendering, only this area shows a
+  // simple message (with a retry) and the rest of Mint keeps working. A navigation error (a guard) is not caught here.
   template: `
     <div class="relative grid">
       <div class="h-full scrollbar-none overflow-y-auto">
-        <router-outlet />
+        @boundary {
+          <router-outlet />
+        } @error {
+          <div role="alert" class="flex h-full flex-col items-center justify-center gap-(--spacing-xs) p-(--spacing-3xl) text-center">
+            <p class="type-h6 text-(--font-primary-dark)">{{ "agentUnavailable" | transloco }}</p>
+            <button variant="secondary" (click)="$reset()">{{ "retry" | transloco }}</button>
+          </div>
+        }
       </div>
     </div>
   `
