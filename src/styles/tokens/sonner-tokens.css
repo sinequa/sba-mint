@@ -21,11 +21,16 @@
      over four lines (ES-32644). */
   --sonner-width: 25rem;
 
-  /* Neutral toast: `notify` has no "default" channel today, so this covers the description text and
-     the close button of a toast whose type carries no colour of its own. */
+  /* Neutral toast: `notify` has no "default" channel today, so this covers the close button of a toast whose
+     type carries no colour of its own. */
   --sonner-normal-bg: var(--bg-neutral-white);
   --sonner-normal-text: var(--font-primary-base);
-  --sonner-normal-text2: var(--font-primary-muted);
+  /* The description of EVERY toast, whatever its type: the library has no `--sonner-<type>-text2`, so the
+     description of a success, error, info or warning toast reads this one too, on the tinted background of its
+     type. `--font-primary-muted` was 3.2:1 to 3.9:1 on those four in the light theme (and 3.8:1 on the warning
+     one in the dark theme), under the 4.5:1 of WCAG 1.4.3. `--font-primary-base` is 5:1 or more on all of them
+     and on the neutral background, in both themes. */
+  --sonner-normal-text2: var(--font-primary-base);
   --sonner-normal-border: var(--stroke-primary-muted);
 
   --sonner-success-bg: var(--bg-success-base-alt);
