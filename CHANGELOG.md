@@ -1,5 +1,15 @@
 # sinequa-mint
 
+## 11.14.0-10
+
+_Dernier build ES connu à la génération : es-11.14.0.2204 (indicatif, non garanti pour ce commit précis)._
+
+### Patch Changes
+
+- f01a629: Upgrade `@sinequa/atomic` to 2.16.0, `@sinequa/atomic-angular` to 1.21.0 and `@sinequa/ui` to 1.5.2 (facet filters, user profile private data, source icons dark mode, auth page slots and several fixes).
+- 0ab8185: Show an error message on the Assistant page when a saved chat cannot be opened (for example "An authentication is mandatory to access this endpoint" after the session timed out), instead of silently doing nothing.
+- 0b50831: Fix clicking a table-of-contents link in an HTML document preview scrolling the whole application, which hid the header and left empty space under the preview.
+
 ## 11.14.0-9
 
 _Dernier build ES connu à la génération : es-11.14.0.2199 (indicatif, non garanti pour ce commit précis)._
