@@ -5,7 +5,7 @@ import { TranslocoService } from "@jsverse/transloco";
 import { HubConnection } from "@microsoft/signalr";
 import { getState } from "@ngrx/signals";
 import { SavedChat } from "@sinequa/assistant/chat";
-import { CCApp, error, Query, warn } from "@sinequa/atomic";
+import { CCApp, error, notify, Query, warn } from "@sinequa/atomic";
 import {
   injectAtomicClient,
   focusWhenReady,
@@ -253,7 +253,20 @@ export function injectAssistantLayout(chat: Signal<AssistantRef | undefined>, in
       cdr.detectChanges();
     } catch (err) {
       error("Error loading saved chat:", err);
+      notifySavedChatLoadError(err);
     }
+  }
+
+  /**
+   * ES-32173: a failed saved-chat load (e.g. the session timed out → 401) used to be silent — the
+   * click did nothing and the error only showed in the console. Surface it to the user: the API
+   * error message when there is one (for a 401 the server's "An authentication is mandatory to
+   * access this endpoint"), otherwise the library's generic "error while loading the conversation"
+   * copy (`saved-chats` scope, loaded by `<sq-saved-chats-v3>` which emitted the click).
+   */
+  function notifySavedChatLoadError(err: unknown) {
+    const apiMessage = err instanceof Error && err.message ? err.message : undefined;
+    notify.error(apiMessage ?? transloco.translate("savedChats.loadFail"));
   }
 
   // ── Initialize on construction ────────────────────────────────────────────
