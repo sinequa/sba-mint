@@ -119,7 +119,7 @@ import { injectSidebarCollapsed } from "@core/composables/inject-sidebar-collaps
           <span sidebarItemLabel>{{ sitemap }}</span>
         </a>
 
-        <sidebar-user-menu-content [aria-label]="fullname() || email()" [isAdminOrDelegatedAdmin]="isAdminOrDelegatedAdmin()">
+        <sidebar-user-menu-content [aria-label]="userMenuLabel()" [isAdminOrDelegatedAdmin]="isAdminOrDelegatedAdmin()">
           <Avatar aria-hidden="true" size="medium" class="bg-(--sidebar-avatar) text-(--sidebar-avatar-foreground)">
             <AvatarImage [src]="profilePhoto()" width="44" height="44" alt="" />
             <AvatarFallback class="bg-(--sidebar-avatar) text-(--sidebar-avatar-foreground)">
@@ -193,6 +193,8 @@ export class MainSidebarComponent {
 
   readonly email = computed(() => this.principal.email());
   readonly fullname = computed(() => (this.principal.fullName() ? this.principal.fullName() : this.principal.name()));
+  /** The trigger's name carries both lines it shows (name, then e-mail), so the visible label is part of it (WCAG 2.5.3). */
+  readonly userMenuLabel = computed(() => [this.fullname(), this.email()].filter(Boolean).join(" "));
 
   readonly userProfile = inject(UserProfileService).profile;
   readonly profilePhoto = computed(() => this.userProfile()?.data.profilePhoto || "");
