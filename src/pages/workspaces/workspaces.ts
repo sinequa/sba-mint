@@ -3,6 +3,7 @@ import { toSignal } from "@angular/core/rxjs-interop";
 import { provideTranslocoScope, TranslocoService } from "@jsverse/transloco";
 import { AppStore, ApplicationService } from "@sinequa/atomic-angular";
 import { WorkspacesShell } from "@sinequa/atomic-angular/document-workspaces";
+import { SearchWidth } from "@pages/search/search-width";
 
 /**
  * The document workspaces page: hosts the library's `<workspaces-shell>` (list, detail, upload, sharing and preview of the
@@ -14,7 +15,7 @@ import { WorkspacesShell } from "@sinequa/atomic-angular/document-workspaces";
   providers: [provideTranslocoScope("document-workspaces")],
   // Same layout contract as the collections page: `main` has a min-height, not a height, so the host takes the room it
   // leaves and the shell is laid out absolutely inside it, which bounds the height its lists and its preview scroll in.
-  host: { class: "relative block flex-1" },
+  host: { class: "relative block flex-1", "[style.--content-max-width.px]": "width.contentMaxWidth()" },
   template: `
     <div class="absolute inset-0 flex flex-col px-(--spacing-md) py-(--spacing-xl)">
       @if (pageTitle(); as title) {
@@ -25,6 +26,7 @@ import { WorkspacesShell } from "@sinequa/atomic-angular/document-workspaces";
   `
 })
 export class WorkspacesPageComponent {
+  protected readonly width = inject(SearchWidth);
   private readonly transloco = inject(TranslocoService);
   private readonly applicationService = inject(ApplicationService);
   private readonly appStore = inject(AppStore);

@@ -181,8 +181,8 @@
   },
   "searchPage": {
     "width": {
-      "title": "Largeur des résultats",
-      "description": "Jusqu'où les résultats de recherche peuvent s'étendre sur un grand écran.",
+      "title": "Largeur du contenu",
+      "description": "Jusqu'où le champ de recherche de l'accueil, les résultats de recherche, les collections et les workspaces peuvent s'étendre sur un grand écran.",
       "default": "Par défaut",
       "wider": "Plus large"
     },

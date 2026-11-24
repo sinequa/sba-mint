@@ -28,3 +28,11 @@ export const COLUMN_GAP = 16;
 export const LIST_MAX_WIDTH = 700;
 /** The same, for a user who picked the wider results in the settings (see `SearchWidth`). */
 export const LIST_MAX_WIDTH_WIDE = 1000;
+/** The collections and workspaces pages cap and center their content at this width (the former `max-w-4xl` of the collections). */
+export const CONTENT_MAX_WIDTH = 896;
+/** The same, for a user who picked the wider content in the settings (see `SearchWidth`). */
+export const CONTENT_MAX_WIDTH_WIDE = 1152;
+/** The search field and the filters of the home page (`/`): it is the same field as the search page, so it widens with it. */
+export const HOME_MAX_WIDTH = 720;
+/** The same, for a user who picked the wider content in the settings (see `SearchWidth`). */
+export const HOME_MAX_WIDTH_WIDE = 960;

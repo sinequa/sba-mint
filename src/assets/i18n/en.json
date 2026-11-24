@@ -181,8 +181,8 @@
   },
   "searchPage": {
     "width": {
-      "title": "Results width",
-      "description": "How wide the search results may grow on a large screen.",
+      "title": "Content width",
+      "description": "How wide the home search field, the search results, the collections and the workspaces may grow on a large screen.",
       "default": "Default",
       "wider": "Wider"
     },
