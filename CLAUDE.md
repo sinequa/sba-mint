@@ -9,6 +9,14 @@ fix/ES-30542-ipad-preview-floating-box       # correct
 fix/ipad-preview-floating-box-ES-30542       # wrong — ticket must come first
 ```
 
+## Merge requests
+
+- **Title**: `ES-XXXXX #done type(scope): description`, or `#noJiraCheck` when there is no ticket.
+- **Upmerge MR** (branch `upmerge/<TICKET>-on-release-X.Y.Z`, opened to clear a `forward-conflict-blocked`
+  check): keep the usual title and add `#upmerge` at the end, e.g.
+  `ES-28520 #done fix(saved-searches): keep the collection when opening a saved search (upmerge on 11.14.0) #upmerge`.
+- **Title and description in English.** One reviewer per MR.
+
 ## Lint / format (oxlint + oxfmt)
 
 "No bulk reformat" only means: don't reformat files you're not otherwise touching (no drive-by
