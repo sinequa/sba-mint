@@ -23,6 +23,9 @@ No ticket: `chore/<kebab-case-description>` and `#noJiraCheck` in the MR title.
 - Target `release/11.15.0`. Open the MR against that branch, never commit directly on it.
 - **Title**: `ES-XXXXX #done type(scope): description`, or `#noJiraCheck` when there is no ticket
   (the `jira-check` job validates the title, not the commits).
+- **Upmerge MR** (branch `upmerge/<TICKET>-on-release-X.Y.Z`, opened to clear a `forward-conflict-blocked`
+  check): keep the usual title and add `#upmerge` at the end, e.g.
+  `ES-28520 #done fix(saved-searches): keep the collection when opening a saved search (upmerge on 11.14.0) #upmerge`.
 - **Title and description in English.** Write the description with real line breaks (Markdown),
   never `<br>`.
 - One reviewer per MR.
