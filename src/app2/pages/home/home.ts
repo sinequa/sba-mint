@@ -4,7 +4,7 @@ import { SheetPreviewerComponent } from "@components/preview/sheet-previewer";
 import { SearchWithAutocompleteComponent } from "@components/search/search-with-autocomplete";
 import { WidgetsTabsComponent } from "@components/widgets/widgets-tabs";
 import { provideTranslocoScope, TranslocoService } from "@jsverse/transloco";
-import { error, fetchQuery } from "@sinequa/atomic";
+import { AuditEventType, error, fetchQuery } from "@sinequa/atomic";
 import { AggregationsStore, ApplicationService, AppStore, FiltersBarComponent, SelectionStore, signIn } from "@sinequa/atomic-angular";
 import { KeyboardNavigatorOptions } from "@sinequa/ui";
 
@@ -81,7 +81,7 @@ export class HomeComponent {
     try {
       const query = this.appStore.getDefaultQuery();
       if (!query) return;
-      const response = await fetchQuery({ isFirstPage: true, name: query.name });
+      const response = await fetchQuery({ isFirstPage: true, name: query.name }, { type: AuditEventType.Search_FirstPage });
       this.aggregationStore.update(response.aggregations);
     } catch (err: any) {
       if (err.status === 401) {

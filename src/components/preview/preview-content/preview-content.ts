@@ -507,7 +507,8 @@ export class PreviewContentComponent {
       const id = this.id();
       if (id) {
         this.previewDataResource.destroy();
-        this.previewService.close(id, { name: this.currentQueryName() });
+        // `text` fills the `querytext` of the `Preview_Close` audit event (ES-29560).
+        this.previewService.close(id, { name: this.currentQueryName(), text: this.selectionStore.queryText?.() });
       }
     });
   }

@@ -17,6 +17,7 @@
           class="data-list-item flex cursor-pointer items-center gap-2 p-2 aria-selected:bg-foreground/10"
           [id]="'search-suggestion-' + $index"
           [attr.data-text]="suggest.display"
+          [attr.data-category]="suggest.category"
           [attr.aria-label]="suggest.display">
           <ng-container *ngComponentOutlet="getIconForCategory(suggest.category); inputs: { class: 'size-4' }"></ng-container>
 

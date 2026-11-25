@@ -7,6 +7,7 @@ import { provideTranslocoScope, TranslocoPipe, TranslocoService } from "@jsverse
 import { getState } from "@ngrx/signals";
 import { AGENT_INSTANCE_ID, AgentsStore } from "@sinequa/agent";
 import { error, globalConfig, isAuthenticated, logout, setGlobalConfig } from "@sinequa/atomic";
+import { notifyLogout } from "../../utils/audit";
 import { AppStore, OverrideUserDialogComponent, PrincipalStore, ResetUserSettingsDialogComponent, UserSettingsStore } from "@sinequa/atomic-angular";
 import {
   ArrowRightFromBracketIcon,
@@ -172,7 +173,8 @@ export class SidebarUserMenuComponent {
 
   handleLogout() {
     setGlobalConfig({ userOverrideActive: false, userOverride: undefined });
-    logout()
+    notifyLogout()
+      .then(() => logout())
       .then(redirectUrl => {
         if (redirectUrl) {
           window.location.href = redirectUrl;
