@@ -122,12 +122,14 @@
     "sitemap": "Site map",
     "home": "Home",
     "search": "Search",
-    "agent": "Agent",
+    "agents": "Agents",
+    "agentBuilder": "Agent Builder",
     "preview": "Preview"
   },
   "skipToContent": "Skip to main content",
   "logoAlt": "Logo",
   "logoAltNamed": "Logo {name}",
+  "logoAltDefault": "Logo Sinequa by Argonos",
   "navigation": "Main navigation",
   "selectDocument": "Select {{title}}",
   "msg#sort": {
