@@ -159,3 +159,23 @@ The official documentation explicitly recommends **composition** (directives, se
 
 **4. The actual gain is small.**
 The duplication eliminated was in the *effects* (50+ lines per component), not in the input declarations (7 lines). The composable solves the real problem; hiding inputs in a parent class just shifts the complexity elsewhere.
+
+---
+
+## `injectMetadataFilter`
+
+Returns a function that applies the filter emitted by a `<Metadata>` click (result cards, preview header).
+
+When the clicked field is the public or private labels field of the `labels` web service, the triggered search is
+audited as `Label_Open` (`label.open`, detail `{ label, public }`) instead of the default `Search_Text`, as in
+VanillaSearch (ES-29607). The audit is handed to `QueryService.audit`, which `fetchServerPage` reads on the next
+search; if the label was already filtered (no navigation, no search), it is cleared so it can't leak into a later search.
+
+```ts
+private readonly applyMetadataFilter = injectMetadataFilter();
+
+onMetadataClick({ filter, event }: { filter: LegacyFilter; event: Event }): void {
+  event.stopImmediatePropagation();
+  this.applyMetadataFilter(filter);
+}
+```
