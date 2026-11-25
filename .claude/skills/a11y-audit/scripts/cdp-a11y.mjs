@@ -32,10 +32,7 @@ export const SKILL_DIR = resolve(HERE, "..");
 const VENDOR_DIR = join(SKILL_DIR, "vendor");
 const AXE_PATH = join(VENDOR_DIR, "node_modules", "axe-core", "axe.min.js");
 
-const EDGE_CANDIDATES = [
-  "C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe",
-  "C:\\Program Files\\Microsoft\\Edge\\Application\\msedge.exe"
-];
+const EDGE_CANDIDATES = ["C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe", "C:\\Program Files\\Microsoft\\Edge\\Application\\msedge.exe"];
 
 // WCAG 2.2 AA + the best-practice ruleset (reported separately, never mixed with real failures).
 const AXE_TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa", "best-practice"];
@@ -237,9 +234,7 @@ export async function waitForApp(cdp, url, timeoutMs) {
   let renavigations = 0;
   let driftedSince = null;
   while (Date.now() < deadline) {
-    const state = await cdp
-      .evaluate(`({ href: location.href, ready: ${PAGE_READY} })`)
-      .catch(() => null); // navigation in flight: the execution context is being replaced
+    const state = await cdp.evaluate(`({ href: location.href, ready: ${PAGE_READY} })`).catch(() => null); // navigation in flight: the execution context is being replaced
     if (state) {
       const onRoute = state.href.startsWith(target.origin) && routeOf(state.href).startsWith(targetRoute);
       if (onRoute && state.ready) return;
@@ -403,9 +398,7 @@ export async function applyTheme(cdp, theme) {
         surfaces: second,
         straySurfaces: strays,
         verified: false,
-        why: !groundMatches
-          ? `le fond de page ne suit pas le thème (body ${body.background})`
-          : "les surfaces changeaient encore entre deux lectures"
+        why: !groundMatches ? `le fond de page ne suit pas le thème (body ${body.background})` : "les surfaces changeaient encore entre deux lectures"
       };
     }
   }
@@ -443,15 +436,33 @@ export async function runAction(cdp, action) {
       await sleep(400);
       break;
     case "clickEach": {
+      // A scripted `click()` reaches what no user can: a `visibility: hidden` trigger still fires its
+      // `popovertarget`. The overflow button of `navbar-tabs` is hidden and aria-disabled while every tab
+      // fits; clicking it opened an empty, unnamed `<menu>` that the keyboard walk then reported as a
+      // « focusable without name » stop (found on /search, state `tabs`). The page was fine, the click
+      // was not one: only what is rendered, and not under another element, is clicked.
       const count = await cdp.evaluate(`document.querySelectorAll(${JSON.stringify(action.selector)}).length`);
+      const skipped = [];
       for (let i = 0; i < count; i++) {
-        await cdp.evaluate(`(() => {
+        const outcome = await cdp.evaluate(`(() => {
           const el = document.querySelectorAll(${JSON.stringify(action.selector)})[${i}];
-          if (el) { el.focus?.(); el.click(); }
-          return true;
+          if (!el) return { clicked: false, why: "absent" };
+          const name = (el.getAttribute("aria-label") || el.textContent || el.tagName).trim().replace(/\\s+/g, " ").slice(0, 30);
+          const shown = el.checkVisibility({ visibilityProperty: true });
+          const box = el.getBoundingClientRect();
+          if (!shown || box.width === 0 || box.height === 0) return { clicked: false, why: "non rendu", name };
+          if (el.hasAttribute("inert") || el.closest("[inert]")) return { clicked: false, why: "inert", name };
+          el.focus?.();
+          el.click();
+          return { clicked: true };
         })()`);
-        await sleep(action.delay ?? 400);
+        if (outcome.clicked) await sleep(action.delay ?? 400);
+        else skipped.push(`${outcome.name ?? "?"} (${outcome.why})`);
       }
+      if (skipped.length)
+        log(
+          `    · clickEach « ${action.selector.slice(0, 50)} » : ${skipped.length} cible(s) que personne ne peut cliquer, ignorée(s) : ${skipped.join(", ")}`
+        );
       break;
     }
     case "type":
@@ -512,10 +523,7 @@ export const KEYS = {
   // Digits, for the Alt+0..5 zone shortcuts. `code` is what the application matches on — that is the
   // whole point of the shortcut engine, so sending a plausible `code` is what makes the test real.
   ...Object.fromEntries(
-    Array.from({ length: 10 }, (_, digit) => [
-      `Digit${digit}`,
-      { windowsVirtualKeyCode: 48 + digit, code: `Digit${digit}`, key: String(digit) }
-    ])
+    Array.from({ length: 10 }, (_, digit) => [`Digit${digit}`, { windowsVirtualKeyCode: 48 + digit, code: `Digit${digit}`, key: String(digit) }])
   )
 };
 
@@ -533,6 +541,33 @@ export async function pressKey(cdp, keyName, modifiers = 0) {
 
 // ---------------------------------------------------------------------------- checks
 
+/**
+ * Waits until every `sonner-a11y` toast has finished its enter/exit transition.
+ *
+ * A toast fades in over 0.4 s (`opacity` 0 → 1). axe blends the colours with the page behind it, so a
+ * scan during the fade reports a contrast ratio that no user ever sees (measured 1.2:1 on a title that
+ * is 4.5:1+ once settled). The session-expiry warning shows up on its own timer, so it lands in an
+ * arbitrary state of the audit and the failure looks real but never reproduces. Waits on the
+ * transitions themselves (`getAnimations()`), not on a fixed delay, and gives up after `timeout`.
+ * Returns what it saw so the report can say whether a toast was on screen during the scan.
+ */
+export async function waitForToastsSettled(cdp, timeout = 3000) {
+  return cdp
+    .evaluate(
+      `(async () => {
+        const toasts = () => {
+          const root = document.querySelector('[data-sonner-toasters]')?.shadowRoot;
+          return root ? [...root.querySelectorAll('[data-sonner-toast]')] : [];
+        };
+        const busy = () => toasts().some(t => t.getAnimations({ subtree: true }).length > 0 || t.dataset.state === 'created');
+        const started = performance.now();
+        while (busy() && performance.now() - started < ${timeout}) await new Promise(r => setTimeout(r, 50));
+        return { present: toasts().length, settled: !busy(), waitedMs: Math.round(performance.now() - started) };
+      })()`
+    )
+    .catch(() => ({ present: 0, settled: true, waitedMs: 0 }));
+}
+
 export async function runAxe(cdp, axeSource) {
   // Inject the library as its own script (never inlined in a template literal: 600 KB of source
   // re-serialized per call would be pointless) — CDP evaluation bypasses the page CSP.
@@ -542,7 +577,9 @@ export async function runAxe(cdp, axeSource) {
     if (exceptionDetails) throw new Error(`injection d'axe-core impossible : ${exceptionDetails.text}`);
   }
   const tags = JSON.stringify(AXE_TAGS);
-  return cdp.evaluate(`
+  const toasts = await waitForToastsSettled(cdp);
+  if (!toasts.settled) log(`    ⚠ un toast animait encore après ${toasts.waitedMs} ms — ses mesures de contraste sont à écarter`);
+  const result = await cdp.evaluate(`
     axe.run(document, { runOnly: { type: 'tag', values: ${tags} }, resultTypes: ['violations', 'incomplete'] })
       .then(r => ({
         violations: r.violations.map(v => ({
@@ -561,6 +598,7 @@ export async function runAxe(cdp, axeSource) {
           total: v.nodes.length
         }))
       }))`);
+  return { ...result, toasts };
 }
 
 /**
@@ -592,9 +630,22 @@ async function analyzeAxTree(cdp) {
     }
     if (landmarkRoles.has(role)) landmarks.push({ role, name });
     if (role === "heading") headings.push({ level: prop("level") ?? null, name });
-    if (role === "tab") tabs.push({ name, selected: prop("selected") ?? null, disabled: prop("disabled") ?? null, controls: !!node.properties?.find(p => p.name === "controls") });
+    if (role === "tab")
+      tabs.push({
+        name,
+        selected: prop("selected") ?? null,
+        disabled: prop("disabled") ?? null,
+        controls: !!node.properties?.find(p => p.name === "controls")
+      });
     if (role === "combobox" || role === "searchbox") {
-      comboboxes.push({ role, name, expanded: prop("expanded") ?? null, hasPopup: prop("haspopup") ?? null, controls: !!node.properties?.find(p => p.name === "controls"), activedescendant: !!node.properties?.find(p => p.name === "activedescendant") });
+      comboboxes.push({
+        role,
+        name,
+        expanded: prop("expanded") ?? null,
+        hasPopup: prop("haspopup") ?? null,
+        controls: !!node.properties?.find(p => p.name === "controls"),
+        activedescendant: !!node.properties?.find(p => p.name === "activedescendant")
+      });
     }
     if (role === "image" || role === "img") images.push({ name, backendId: node.backendDOMNodeId });
   }
@@ -749,7 +800,9 @@ async function main() {
   await ignoreCertificateErrors(cdp);
   // Without focus emulation, a Tab dispatched while the Edge window sits in the background moves
   // nothing: `activeElement` stays on <body> and the keyboard walk reports a 3-stop page.
-  await cdp.send("Emulation.setFocusEmulationEnabled", { enabled: true }).catch(() => log("· focus emulation indisponible — gardez la fenêtre Edge au premier plan"));
+  await cdp
+    .send("Emulation.setFocusEmulationEnabled", { enabled: true })
+    .catch(() => log("· focus emulation indisponible — gardez la fenêtre Edge au premier plan"));
   await cdp.send("Page.bringToFront").catch(() => {});
 
   log(`\n▶ Audit a11y de ${args.url}`);

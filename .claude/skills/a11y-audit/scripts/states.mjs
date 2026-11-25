@@ -80,6 +80,20 @@ const SELECT_MODE_BUTTON = "[data-page-zone='options'] button[variant='tertiary'
 /** The card's dedicated preview button (a card is a link, a menu and two buttons: its own click is not the affordance). */
 const CARD_PREVIEW_BUTTON = "record-card button:has(eye-icon)";
 
+/**
+ * Hooks of the collections page (`/collections`), which is the `collections-manager` of @sinequa/atomic-angular. Written from
+ * its sources (`features/collections/manager`), not from a run: when a state reports « jamais apparu », read the DOM first.
+ *
+ * The card's name is a real `<button truncated>` inside its title; the heading level is deliberately NOT part of the selector (it was
+ * an `h3` before the card took the `h2` under the manager's `h1`). The view switch and the creation button carry an icon and
+ * a translated label, so the icon is the hook. `querySelector` returns the first match in document order, which for the creation
+ * button is the one of the header (the empty state has a second one, only when no collection exists).
+ */
+const COLLECTION_CARD_NAME = "collection-card button[truncated]";
+const COLLECTIONS_LIST_VIEW = "collections-manager button:has(list-icon)";
+const COLLECTIONS_FILTER = "collections-manager [role='search'] input, collections-manager input[type='search']";
+const COLLECTIONS_CREATE = "collections-manager button:has(plus-icon)";
+
 export const STATES = {
   // The home page is the root route (`#/`): the page « Accueil » of the external grid.
   "/": {
@@ -220,6 +234,22 @@ export const STATES = {
     ]
   },
 
+  // The collections page: a grid of `collection-card`s, a grid/list switch, a filter field, a creation dialog and one detail
+  // view per collection. Each state is replayed from a freshly loaded page, so none depends on another.
+  "/collections": {
+    ...DEFAULT_STATE,
+    // The same collections as rows (`role="list"`), where the card's name and its two actions become one line.
+    "list-view": [click(COLLECTIONS_LIST_VIEW), waitFor("collections-manager [role='list']", 4000), waitMs(300)],
+    // A query that matches: the result count is an `aria-live` span that only exists once something is typed.
+    "filtered": [click(COLLECTIONS_FILTER), type(COLLECTIONS_FILTER, "a"), waitFor("collections-manager span[aria-live='polite']", 4000), waitMs(300)],
+    // A query with no match: the empty state replaces the grid.
+    "no-match": [click(COLLECTIONS_FILTER), type(COLLECTIONS_FILTER, "zzqxwvpl"), waitFor("[data-testid='no-match']", 4000), waitMs(300)],
+    // The dialog of the « New collection » button: focus must move into it and the page behind must not be reachable.
+    "create-dialog": [click(COLLECTIONS_CREATE), waitFor("dialog[open], [role='dialog']", 4000), waitMs(400)],
+    // One collection opened: its title is an `h2` and the cards (and so their headings) are gone.
+    "detail": [click(COLLECTION_CARD_NAME), waitFor("collection-detail", 5000), waitMs(600)]
+  },
+
   "/chat/new": DEFAULT_STATE,
   "/assistant": DEFAULT_STATE
 };
@@ -238,7 +268,9 @@ export const READY_SELECTORS = {
   // rather than by the list's `aria-label`, which is translated and therefore not a stable hook.
   "/search": "record-card, slide-card, noresult, div[role='alert']",
   "/chat/new": "textarea, [contenteditable='true']",
-  "/assistant": "textarea, [contenteditable='true']"
+  "/assistant": "textarea, [contenteditable='true']",
+  // A card, or the empty state of an account with no collection: both are the page rendered.
+  "/collections": "collection-card, collections-empty"
 };
 
 /**
