@@ -126,8 +126,8 @@ await page.send("Fetch.enable", { patterns: [{ urlPattern: "*/api/v1/app*", requ
 // `builderJson` : undefined = JSON « agent_builder » valide, null = absent, chaîne = defaultAgent du testeur.
 const S = (name, licensed, agent, flags, expect, homeOnChat = false, builderJson = undefined) => ({ name, scenario: { licensed, agent, flags, builderJson }, expect, homeOnChat });
 const SC = [
-  S("auto: agent configuré + licence", true, true, {}, { search: 0, chat: 1, workspaces: 1, builder: 1 }),
-  S("auto: licence sans config agent", true, false, {}, { search: 1, chat: 0, workspaces: 0, builder: 1 }),
+  S("auto: agent configuré + licence", true, true, {}, { search: 0, chat: 1, workspaces: 1, builder: 0 }),
+  S("auto: licence sans config agent", true, false, {}, { search: 1, chat: 0, workspaces: 0, builder: 0 }),
   S("auto: config agent sans licence", false, true, {}, { search: 1, chat: 0, workspaces: 0, builder: 0 }),
   S("auto: ni config ni licence", false, false, {}, { search: 1, chat: 0, workspaces: 0, builder: 0 }),
   S("allowAgent+allowWorkspaces (mode search auto)", false, false, { allowAgent: true, allowWorkspaces: true }, { search: 0, chat: 1, workspaces: 1, builder: 0 }),
@@ -135,21 +135,21 @@ const SC = [
   S("allowAgent+allowSearch", false, false, { allowAgent: true, allowSearch: true }, { search: 1, chat: 1, workspaces: 0, builder: 0 }),
   S("allowAgent seul (mode search auto)", false, false, { allowAgent: true }, { search: 0, chat: 1, workspaces: 0, builder: 0 }),
   S("allowWorkspaces seul (mode search auto)", false, false, { allowWorkspaces: true }, { search: 1, chat: 0, workspaces: 1, builder: 0 }),
-  S("agent auto + allowAgent:false", true, true, { allowAgent: false }, { search: 1, chat: 0, workspaces: 1, builder: 1 }),
-  S("agent auto + allowWorkspaces:false", true, true, { allowWorkspaces: false }, { search: 0, chat: 1, workspaces: 0, builder: 1 }),
-  S("agent auto + allowSearch:true", true, true, { allowSearch: true }, { search: 1, chat: 1, workspaces: 1, builder: 1 }),
-  S("agent auto + allowSearch:false", true, true, { allowSearch: false }, { search: 0, chat: 1, workspaces: 1, builder: 1 }),
+  S("agent auto + allowAgent:false", true, true, { allowAgent: false }, { search: 1, chat: 0, workspaces: 1, builder: 0 }),
+  S("agent auto + allowWorkspaces:false", true, true, { allowWorkspaces: false }, { search: 0, chat: 1, workspaces: 0, builder: 0 }),
+  S("agent auto + allowSearch:true", true, true, { allowSearch: true }, { search: 1, chat: 1, workspaces: 1, builder: 0 }),
+  S("agent auto + allowSearch:false", true, true, { allowSearch: false }, { search: 0, chat: 1, workspaces: 1, builder: 0 }),
   S("search auto + allowSearch:false (repli accueil)", false, false, { allowSearch: false }, { search: 1, chat: 0, workspaces: 0, builder: 0 }),
-  S("allowAgentBuilder:true sans licence", false, false, { allowAgentBuilder: true }, { search: 1, chat: 0, workspaces: 0, builder: 1 }),
+  S("allowAgentBuilder:true sans licence", false, false, { allowAgentBuilder: true }, { search: 1, chat: 0, workspaces: 0, builder: 0 }),
   S("allowAgentBuilder:false avec licence", true, false, { allowAgentBuilder: false }, { search: 1, chat: 0, workspaces: 0, builder: 0 }),
   S("tous flags false (cas de l'utilisateur)", true, true, { allowSearch: false, allowAgent: false, allowWorkspaces: false, allowAgentBuilder: false }, { search: 1, chat: 0, workspaces: 0, builder: 0 }),
   S("allowSearch+allowAgent+agentHome ('/' = chat)", false, false, { allowSearch: true, allowAgent: true, agentHome: true }, { search: 1, chat: 1, workspaces: 0, builder: 0 }, true),
-  S("agent auto + allowSearch+agentHome ('/' = chat)", true, true, { allowSearch: true, agentHome: true }, { search: 1, chat: 1, workspaces: 1, builder: 1 }, true),
+  S("agent auto + allowSearch+agentHome ('/' = chat)", true, true, { allowSearch: true, agentHome: true }, { search: 1, chat: 1, workspaces: 1, builder: 0 }, true),
   S("agentHome sans agent (ignoré, '/' = search)", false, false, { agentHome: true }, { search: 1, chat: 0, workspaces: 0, builder: 0 }),
-  S("builder: licence + defaultAgent placeholder AGENTID", true, false, {}, { search: 1, chat: 0, workspaces: 0, builder: 0 }, false, "AGENTID"),
-  S("builder: licence + defaultAgent vide", true, false, {}, { search: 1, chat: 0, workspaces: 0, builder: 0 }, false, ""),
-  S("builder: licence + JSON agent_builder absent", true, false, {}, { search: 1, chat: 0, workspaces: 0, builder: 0 }, false, null),
-  S("builder: allowAgentBuilder:true l'emporte sur un JSON absent", false, false, { allowAgentBuilder: true }, { search: 1, chat: 0, workspaces: 0, builder: 1 }, false, null)
+  S("builder: licence + allowAgentBuilder:true", true, false, { allowAgentBuilder: true }, { search: 1, chat: 0, workspaces: 0, builder: 1 }),
+  S("builder: licence + allowAgentBuilder:\"yes\" (non booléen)", true, false, { allowAgentBuilder: "yes" }, { search: 1, chat: 0, workspaces: 0, builder: 0 }),
+  S("builder: licence + allowAgentBuilder:true + agent configuré", true, true, { allowAgentBuilder: true }, { search: 0, chat: 1, workspaces: 1, builder: 1 }),
+  S("builder: allowAgentBuilder:true + JSON agent_builder absent", true, false, { allowAgentBuilder: true }, { search: 1, chat: 0, workspaces: 0, builder: 1 }, false, null)
 ];
 
 const ROUTES = { search: "/search", collections: "/collections", chat: "/chat", workspaces: "/workspaces", agents: "/agents" };
