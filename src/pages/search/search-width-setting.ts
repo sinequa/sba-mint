@@ -6,7 +6,7 @@ import { SearchWidth } from "./search-width";
 let nextId = 0;
 
 /**
- * The width of the search results, as a section of the Appearance panel of the settings (`appearanceSections`).
+ * The width of the search results, the collections, the workspaces and the home search field, as a section of the Appearance panel of the settings (`appearanceSections`).
  *
  * Desktop only: under md the results already take the whole page, so there is nothing to choose.
  */

@@ -18,6 +18,7 @@ import {
 } from "@sinequa/atomic-angular";
 import { injectPageZones } from "@core/composables/page-zones";
 import { injectTabletBreakpoint } from "@core/composables/inject-tablet-breakpoint";
+import { SearchWidth } from "@pages/search/search-width";
 
 @Component({
   selector: "app-home",
@@ -45,7 +46,7 @@ import { injectTabletBreakpoint } from "@core/composables/inject-tablet-breakpoi
         id="home-zone-query"
         data-page-zone="query"
         tabindex="-1"
-        class="relative z-10 row-start-2 mx-auto block w-[min(720px,90%)]"
+        class="relative z-10 row-start-2 mx-auto block w-[min(var(--home-max-width,720px),90%)]"
         [attr.aria-label]="'homeZones.query' | transloco">
         <search-box size="hero" popup="inline" (expandedChange)="searchOpen.set($event)" />
       </search>
@@ -58,7 +59,7 @@ import { injectTabletBreakpoint } from "@core/composables/inject-tablet-breakpoi
         id="home-zone-filters"
         data-page-zone="filters"
         tabindex="-1"
-        class="row-start-3 mx-auto block w-[min(720px,90%)] pt-(--spacing-lg)"
+        class="row-start-3 mx-auto block w-[min(var(--home-max-width,720px),90%)] pt-(--spacing-lg)"
         [class.invisible]="searchOpen()"
         [attr.aria-label]="'homeZones.filters' | transloco">
         <filters-bar appearance="pill" align="center" spacing="comfortable" [showClearButtons]="false" homepage>
@@ -81,11 +82,13 @@ import { injectTabletBreakpoint } from "@core/composables/inject-tablet-breakpoi
   host: {
     // A grid that fills the height of the page (main is a column): its middle row, the search field, is at the middle of it.
     // The rows give way to what they hold, so a short window scrolls instead of clipping.
-    class: "grid min-h-full flex-1 grid-cols-1 grid-rows-[minmax(auto,1fr)_auto_minmax(auto,1fr)]"
+    class: "grid min-h-full flex-1 grid-cols-1 grid-rows-[minmax(auto,1fr)_auto_minmax(auto,1fr)]",
+    "[style.--home-max-width.px]": "width.homeMaxWidth()"
   }
 })
 export class HomeComponent {
   protected readonly tabletBreakpoint = injectTabletBreakpoint();
+  protected readonly width = inject(SearchWidth);
   readonly injector = inject(Injector);
   private readonly client = injectAtomicClient();
   readonly appStore = inject(AppStore);

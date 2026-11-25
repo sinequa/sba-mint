@@ -164,8 +164,8 @@
   },
   "searchPage": {
     "width": {
-      "title": "Breite der Ergebnisse",
-      "description": "Wie breit die Suchergebnisse auf einem großen Bildschirm werden dürfen.",
+      "title": "Breite des Inhalts",
+      "description": "Wie breit das Suchfeld der Startseite, die Suchergebnisse, die Sammlungen und die Workspaces auf einem großen Bildschirm werden dürfen.",
       "default": "Standard",
       "wider": "Breiter"
     },

@@ -2,6 +2,7 @@ import { Component, effect, inject } from "@angular/core";
 import { toSignal } from "@angular/core/rxjs-interop";
 import { provideTranslocoScope, TranslocoService } from "@jsverse/transloco";
 import { ApplicationService, CollectionsManager } from "@sinequa/atomic-angular";
+import { SearchWidth } from "@pages/search/search-width";
 
 /**
  * The collections page: hosts the library's `CollectionsManager`, which lists, creates, opens and deletes the user's collections
@@ -15,7 +16,7 @@ import { ApplicationService, CollectionsManager } from "@sinequa/atomic-angular"
   // falls back to the content. The host takes the room `main` leaves it, and the page is laid out inside it
   // (absolutely, so that a long list cannot grow `main` instead of scrolling in the manager). No width cap here: the
   // manager centers and caps its lists itself, and leaves the detail the whole width for its preview.
-  host: { class: "relative block flex-1" },
+  host: { class: "relative block flex-1", "[style.--content-max-width.px]": "width.contentMaxWidth()" },
   template: `
     <div class="absolute inset-0 flex flex-col px-(--spacing-md) py-(--spacing-xl)">
       @if (pageTitle(); as title) {
@@ -26,6 +27,7 @@ import { ApplicationService, CollectionsManager } from "@sinequa/atomic-angular"
   `
 })
 export class CollectionsPageComponent {
+  protected readonly width = inject(SearchWidth);
   private readonly transloco = inject(TranslocoService);
   private readonly applicationService = inject(ApplicationService);
 
