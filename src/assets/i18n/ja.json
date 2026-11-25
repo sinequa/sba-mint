@@ -122,12 +122,14 @@
     "sitemap": "サイトマップ",
     "home": "ホーム",
     "search": "検索",
-    "agent": "エージェント",
+    "agents": "エージェント",
+    "agentBuilder": "エージェントビルダー",
     "preview": "プレビュー"
   },
   "skipToContent": "メインコンテンツへスキップ",
   "logoAlt": "ロゴ",
   "logoAltNamed": "{name}のロゴ",
+  "logoAltDefault": "Sinequa by Argonosのロゴ",
   "navigation": "メインナビゲーション",
   "selectDocument": "{{title}}を選択",
   "msg#sort": {

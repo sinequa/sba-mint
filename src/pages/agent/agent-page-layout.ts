@@ -14,6 +14,7 @@ import {
 } from "@angular/core";
 import { Router } from "@angular/router";
 import { getState } from "@ngrx/signals";
+import { TranslocoPipe } from "@jsverse/transloco";
 import {
   AdminDirective,
   AGENT_INSTANCE_ID,
@@ -40,8 +41,11 @@ import { AgentSavedChatDirective } from "./directives/saved-chat.directive";
 @Component({
   selector: "app-agent-page-layout",
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [AgentInjector, ResizablePanelGroupComponent, ResizablePanelComponent, ResizableHandleComponent, PreviewComponent],
+  imports: [AgentInjector, ResizablePanelGroupComponent, ResizablePanelComponent, ResizableHandleComponent, PreviewComponent, TranslocoPipe],
   template: `
+    <!-- RGAA 9.1: the page's main heading is the name of the active sidebar entry, on the welcome screen as in a
+         conversation (the library's greeting is only shown before the first message). -->
+    <h1 class="sr-only">{{ "pageTitle.agents" | transloco }}</h1>
     <div class="relative flex flex-1">
       <ResizablePanelGroup>
         <!-- No max-md:hidden any more: below md the preview is a modal sheet that covers the chat and

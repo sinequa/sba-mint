@@ -60,7 +60,7 @@ export const routes: ExtendedRoutes = [
     canActivate: [AuthGuard()],
     loadChildren: () => import("@pages/agent/agent.routes"),
     // The sidebar offers the agent entries on every route: preload the chat while the browser is idle, where it is available.
-    data: { display: "pageTitle.agent", [PRELOAD_ON_IDLE]: ((mode: AppModeService) => mode.chatEnabled()) satisfies PreloadOnIdle }
+    data: { display: "pageTitle.agents", [PRELOAD_ON_IDLE]: ((mode: AppModeService) => mode.chatEnabled()) satisfies PreloadOnIdle }
   },
   {
     // Agent Builder. Matches only when the license makes the Agent store available
@@ -69,7 +69,9 @@ export const routes: ExtendedRoutes = [
     path: "agents",
     canMatch: [AgentBuilderGuard()],
     canActivate: [AuthGuard()],
-    loadChildren: () => import("@pages/agent-builder/agent-builder.routes")
+    loadChildren: () => import("@pages/agent-builder/agent-builder.routes"),
+    // Read by the agent layout (shared with /chat) as the tab title: it must be the sidebar entry's name (RGAA 8.6).
+    data: { display: "pageTitle.agentBuilder" }
   },
   {
     path: "search",

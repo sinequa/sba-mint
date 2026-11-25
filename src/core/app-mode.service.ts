@@ -7,6 +7,8 @@ export type AppMode = "agent" | "search";
 
 /** Instance of the "agent_builder" custom json whose `defaultAgent` must be valid for the Agent Builder to show (ES-33910). */
 const AGENT_BUILDER_TESTER_INSTANCE = "agentBuilderTesterInstance";
+/** `defaultAgent` value of the "agent_builder" json as shipped, before an administrator picks a real agent. */
+const AGENT_BUILDER_PLACEHOLDER_AGENT = "AGENTID";
 
 /**
  * Which part of Mint is available (ES-33873).
@@ -48,8 +50,14 @@ export class AppModeService {
   readonly searchEnabled = computed(() => this.resolve(this.flags().allowSearch, !this.chatEnabled()) || !this.chatEnabled());
   /** Automatically: the license allows the Agent store AND the "agent_builder" json has a usable `defaultAgent` for the tester instance. */
   readonly agentBuilderEnabled = computed(() =>
-    this.resolve(this.flags().allowAgentBuilder, this.license.agentStoreAvailable() && this.appStore.isAgentBuilderAllowed(AGENT_BUILDER_TESTER_INSTANCE))
+    this.resolve(this.flags().allowAgentBuilder, this.license.agentStoreAvailable() && this.hasValidDefaultAgent())
   );
+
+  private hasValidDefaultAgent(): boolean {
+    const agent = this.appStore.agentBuilder()?.[AGENT_BUILDER_TESTER_INSTANCE]?.defaultAgent;
+    const trimmed = typeof agent === "string" ? agent.trim() : "";
+    return trimmed !== "" && trimmed !== AGENT_BUILDER_PLACEHOLDER_AGENT;
+  }
 
   /** "/" leads to the chat: the search is not available, or both are and `agentHome` picks the chat. */
   readonly homeOnChat = computed(() => this.chatEnabled() && (!this.searchEnabled() || this.flags()["agentHome"] === true));
