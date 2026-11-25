@@ -64,7 +64,7 @@ export const routes: ExtendedRoutes = [
   },
   {
     // Agent Builder. Matches only when the license makes the Agent store available
-    // (`features.isAvailable.agentStore`) or the `allowAgentBuilder` feature flag is set; otherwise the router falls through to the catch-all below. Lazy, like
+    // (`features.isAvailable.agentStore`) AND the `allowAgentBuilder` feature flag is `true`; otherwise the router falls through to the catch-all below. Lazy, like
     // the chat: `@sinequa/agent-builder` stays out of the initial bundle.
     path: "agents",
     canMatch: [AgentBuilderGuard()],
