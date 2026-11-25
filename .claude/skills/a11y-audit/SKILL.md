@@ -113,6 +113,19 @@ toujours le dernier passage.
   Le script ajoute `?noDevNotice=1` à l'URL, que l'app honore (`src/app/app.component.ts`).
 - **`app-root` existe avant que la route soit peinte** : chaque état attend le `readySelector`
   déclaré dans `states.mjs`, puis la stabilisation du DOM. Sans cela, seul le premier état est réel.
+- **Un toast qui apparaît pendant le scan fausse le contraste.** `sonner-a11y` fait entrer un toast en
+  0,4 s (`opacity` 0 → 1) et axe mélange alors les couleurs avec le fond : un titre à plus de 4,5:1 sort à
+  1,2:1. Le toast d'expiration de session arrive sur sa propre minuterie, donc dans un état quelconque, et
+  l'échec ne se reproduit pas. `runAxe` attend la fin des transitions (`waitForToastsSettled`, via
+  `getAnimations()`), enregistre `axe.toasts` (`present`, `settled`, `waitedMs`) et signale un toast encore
+  animé après 3 s : écarter alors ses mesures de contraste.
+- **Un `click()` scripté atteint ce qu'aucun utilisateur n'atteint.** Un déclencheur `visibility: hidden`
+  ouvre quand même son `popovertarget`. Sur `/search`, l'état `tabs` cliquait le bouton « More tabs » de
+  `navbar-tabs` (invisible, `aria-disabled` et `tabindex="-1"` tant que tous les onglets tiennent) : il ouvrait un
+  `<menu>` vide, que la marche clavier rapportait ensuite comme « focusable sans nom » (16x16). La page n'y
+  était pour rien : le bouton n'est pas focalisable, `Tab` ne l'atteint pas et un vrai clic souris n'ouvre rien.
+  `clickEach` ignore donc ce qui n'est pas rendu ou est `inert`, et le dit dans le journal. Avant de rapporter
+  un arrêt clavier inattendu, rejouer le parcours **sans** clic scripté (vrai clic CDP, `Tab`).
 - **Le thème peut être re-basculé par l'app** après la bascule forcée, ce qui produit un état
   hybride (fond clair + tokens sombres) et de **fausses violations de contraste**. Chaque run
   enregistre `themeWitness` / `themeAtScan` / `themeConsistent` : une découverte de contraste sur
