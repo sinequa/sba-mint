@@ -4,7 +4,7 @@ Contents: [Flow](#flow) · [login() semantics](#login-semantics) · [AuthMode](#
 
 ## Flow
 
-1. `initializeConfig()` / `initializeAppConfig()`: derives missing `backendUrl`/`app` (browser only), then reads the pre-login response (GET `api/v1/app?preLogin=true`) and settles `authMode`. It rejects if that request fails. When `authMode` is already `credentials` it makes no request and clears `autoOAuthProvider`, `autoSAMLProvider` and `bearerToken`.
+1. `initializeConfig()` / `initializeAppConfig()`: derives missing `backendUrl`/`app`/`apiPrefix` (browser only; `apiPrefix` = path before `/app/`, only when `backendUrl` is not set either), then reads the pre-login response (GET `api/v1/app?preLogin=true`) and settles `authMode`. It rejects if that request fails. When `authMode` is already `credentials` it makes no request and clears `autoOAuthProvider`, `autoSAMLProvider` and `bearerToken`.
 2. `login(credentials?)` (or `client.auth.login`): reuses an existing session, otherwise switches on `authMode.kind`. Explicit credentials bypass mode detection.
 3. `logout()` resolves the provider `logoutUrl` (`string | undefined`). It clears the local session, emits `loggedOut`, and deletes the web-token cookie, except while impersonating (`userOverrideActive`), where the cookie is kept and the result is `undefined`. It also resolves `undefined` if the cookie deletion fails. The deletion is `GET api/v1/challenge?action=deleteWebTokenCookie` and `logoutUrl` is read from its answer (plumbing verified with a fake server; what a real server returns is not).
 
@@ -219,7 +219,7 @@ The per-caller `Cookie` injection above was run against a local fake server (202
 | `unauthorized`   | `{ endpoint, error }`         | a request got 401, before any recovery                                                                                                                                                                                                                 |
 | `sessionLost`    | `{ endpoint, error, reason }` | a 401 reached the caller (`reason`: `noHook` / `refused` / `replayUnauthorized`); once per lost session; never for `noRecovery` requests, requests behind a deliberate `logout()`, or aborted requests; re-armed when the session is shown alive again |
 | `requestFailed`  | `{ endpoint, status, error }` | a response with an error status was received, 401 included. **Not** for timeouts, aborts or network errors (those reject without a response)                                                                                                           |
-| `tokenRefreshed` | `{ token }`                   | the CSRF token was stored/refreshed (`sinequa-jwt-refresh` response header; chatty)                                                                                                                                                                    |
+| `tokenRefreshed` | `{ token }`                   | the token changed (`sinequa-jwt-refresh` response header, only when it differs from the current CSRF token or bearer)                                                                                                                                  |
 | `loggedOut`      | `{}`                          | `logout()` finished local cleanup                                                                                                                                                                                                                      |
 
 ## Recovering from a 401
