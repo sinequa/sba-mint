@@ -5,7 +5,7 @@ import { Router, RouterModule } from "@angular/router";
 import { TranslocoPipe, TranslocoService } from "@jsverse/transloco";
 import { error } from "@sinequa/atomic";
 
-import { ApplicationService, Basket, DeleteCollectionDialog, TranslocoDateImpurePipe, UserSettingsStore } from "@sinequa/atomic-angular";
+import { ApplicationService, Basket, DeleteCollectionDialog, QueryService, TranslocoDateImpurePipe, UserSettingsStore } from "@sinequa/atomic-angular";
 import { BarsIcon, ButtonComponent, InboxIcon, InputComponent, ListItemComponent, PenToSquareIcon, TrashIcon } from "@sinequa/ui";
 
 @Component({
@@ -119,6 +119,7 @@ export class CollectionsComponent {
   readonly userSettingsStore = inject(UserSettingsStore);
   readonly transloco = inject(TranslocoService);
   readonly applicationService = inject(ApplicationService);
+  readonly queryService = inject(QueryService);
 
   readonly renameInput = viewChild<ElementRef>("renameInput");
   readonly createInput = viewChild<ElementRef>("createInput");
@@ -153,6 +154,8 @@ export class CollectionsComponent {
   }
 
   onClick(collection: Basket): void {
+    // Picked up by the search the /search page fires, so it is logged as `basket.open` (ES-29571).
+    this.queryService.audit = { type: "Basket_Open", detail: { basket: collection.name } };
     this.router.navigate(["/search"], { queryParams: { b: collection.name } }).catch(err => error("navigation to /search failed!", err));
   }
 
