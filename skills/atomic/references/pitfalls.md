@@ -42,7 +42,7 @@ Each item was checked against the package sources unless marked otherwise. A fac
 
 ## Suggest
 
-- `fetchSuggest` wants one of the suggest queries listed by the autocomplete web service, not `app.autocomplete` itself (`examples.md`, "Suggest as you type"). It logs the error with `console.error` and rethrows. `category` is a multilingual label (`sysLang`).
+- `fetchSuggestions` (`suggest.list`; `fetchSuggest`/`suggest.get` are its deprecated positional form) wants one of the suggest queries listed by the autocomplete web service, not `app.autocomplete` itself (`examples.md`, "Suggest as you type"). It logs the error with `console.error` and rethrows. `category` is a multilingual label (`sysLang`).
 
 ## Preview and chunks
 
@@ -57,7 +57,7 @@ Each item was checked against the package sources unless marked otherwise. A fac
 
 ## Users, settings, principals
 
-- `patchUserProfile` / `deleteUserProfileProperty` need `userProfile.data.id` (they throw before sending otherwise); the profile is not the user settings.
+- `patchUserProfile` / `deleteUserProfileProperty` need `userProfile.data.id` (they throw before sending otherwise); the profile is not the user settings. For `customData`, `propertyName` is a hierarchical path (`"a/b"` or `["a", "b"]`, split on `/`; use the array for a key containing `/`), server 11.14.0+; `data` stays flat. Server 11.15.0+ / 26.0.1+ (ES-34373): every value route answers with the **value alone** (`patchUserProfile` resolves to it, not to a profile; no `{ customData: … }` / `{ data: { id, … } }` wrapper), a `data` property not set is `null`, a `data` name outside the schema is a **404** on get/patch/delete, and no response carries `created`/`modified` (use `userProfile.getTimestamps(userId)`).
 - `userSettings.reset()` is `save({})`. Do not read settings before the session exists. Do not store anything sensitive or large in them.
 - `fetchPrincipal` once per session, not per view. For pickers use `searchPrincipals({ offset, limit, search }, signal)` and show `pagination.total`; `fetchPrincipalList` is not for pickers. `fetchPrincipalUserid(s)` reject on empty input.
 - Change/reset password: not on `sso` / `oauth` / `saml` (`isExternalAuthMode`); show the server message; do not reveal whether an account exists.

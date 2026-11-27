@@ -116,7 +116,7 @@ The library works without `window` (memory storage, no redirects), but: do not s
 
 ## Pagination
 
-Page semantics (`page` 1-based, `nextPage`, `pageSize: 0`, reset on change) are in `pitfalls.md`, "Search and result". Workspaces: `listWorkspaces({ page, pageSize })` returns a total: display it. Facet values are paged separately (`examples.md`, "Facet load more").
+Page semantics (`page` 1-based, `nextPage`, `pageSize: 0`, reset on change) are in `pitfalls.md`, "Search and result". Workspaces: `searchWorkspaces({ query })` returns a `rowCount`: display it. Facet values are paged separately (`examples.md`, "Facet load more").
 
 ## Bundler notes
 

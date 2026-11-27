@@ -36,6 +36,8 @@ const { records, aggregations, nextPage } = await client.api.query.search({
 });
 ```
 
+API not at the server root (`https://host/sinequa/api/v1/...`): `apiPrefix: "/sinequa"` in the config. `initializeConfig()` derives it from the page URL (path before `/app/`) in a browser when neither `backendUrl` nor `apiPrefix` is set; `apiPrefix: ""` opts out; set it yourself outside a browser.
+
 Free-function form (stable, same session): `setGlobalConfig({ app, backendUrl })`, `await initializeAppConfig()`, `login()`, `fetchQuery(query)`.
 
 ## Headless Node job in 20 lines
@@ -92,6 +94,6 @@ Read on demand: `references/api.md` (signatures, exports, types, error construct
 - Searching or suggesting on every keystroke without debounce **and** a stale-reply guard (`examples.md`, "Suggest as you type"); `x && filter.eq(...)` drops `0` / `false` / `""`.
 - "Session expired" on `unauthorized` (use `sessionLost`); `requestFailed` never fires for timeouts, aborts or network errors. Typed searches take no `AbortSignal` (`examples.md`, "Cancellation and timeouts").
 - `logout()` resolves the provider `logoutUrl` (or `undefined`). A cross-origin dev `backendUrl` loses the session cookie: proxy over HTTPS, omit `backendUrl`.
-- Removed `container*` names (now `*Workspace*` / `api.workspaces` since 2.9); `getJWToken`, `appInitializerFn`, `fetchSuggestQuery` are deprecated.
+- Removed `container*` names (now `*Workspace*` / `api.workspaces` since 2.9); `getJWToken`, `appInitializerFn`, `fetchSuggestQuery`, `fetchSuggest` (`suggest.get`, use `fetchSuggestions` / `suggest.list`) are deprecated.
 - Needed on <= 2.11.x, fixed after 2.11.1 (confirm the exact version at release): `client.api.labels.*` (not `rights`), `workspaces.list`, `dataset.get` call the default client unless every optional argument is passed (`references/api.md`); `resolveToColumnName` misses aliases after `", "`; `userSettings.save` without `audit` throws; a `200` HTML page rejects with a raw `SyntaxError`. Always: query services are `Object.keys(app.queries)`, not `app.webServices`.
 - Tests: one client per test (own `storagePrefix`), inject `auth.fetch` / `httpAdapter` / `auth.storage` / `auth.logger` (`examples.md`, "Testing").
