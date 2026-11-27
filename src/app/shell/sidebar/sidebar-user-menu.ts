@@ -137,6 +137,6 @@ export class SidebarUserMenuComponent {
   }
 
   openSinequa() {
-    window.open("https://sinequa.com", "_blank", "noopener");
+    window.open("https://www.argonos.com/fr/plateforme/sinequa/", "_blank", "noopener");
   }
 }
