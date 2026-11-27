@@ -7,6 +7,7 @@ import { ApplicationConfig, inject, LOCALE_ID, provideAppInitializer, provideZon
 import { provideRouter, RouteReuseStrategy, withComponentInputBinding, withHashLocation, withPreloading } from "@angular/router";
 import { CustomReuseStrategy } from "@core/bootstrap/custom-reuse-strategy";
 import { appInterceptors } from "@core/http/http-interceptors";
+import { provideServiceUnavailable } from "@core/http/provide-service-unavailable";
 import { provideToasts } from "@core/providers/toast.providers";
 import { provideTranslocoProviders } from "@core/i18n/transloco-providers";
 import { PreloadOnIdleStrategy } from "@core/preload-on-idle";
@@ -18,6 +19,7 @@ import {
   FILTERS_BREAKPOINT,
   HIGHLIGHTS,
   LicenseCapabilitiesService,
+  NOTIFICATION_IGNORED_STATUSES,
   PREVIEW_CONFIG,
   provideKeyboardShortcuts,
   provideSessionExpiry,
@@ -84,6 +86,12 @@ export const appConfig: ApplicationConfig = {
     // channel. The two sets of requests are disjoint, so a failure raises one toast, not two.
     provideAtomicNotifications(),
 
+    // Sends the user to the unavailable page when the backend answers 503, for the same client channel.
+    // The HttpClient channel is covered by `serviceUnavailableInterceptorFn` in the interceptor chain.
+    provideServiceUnavailable(),
+    // A 503 has its own page: no generic toast on top of it (neither from `provideAtomicNotifications` above
+    // nor from `toastInterceptorFn`).
+    { provide: NOTIFICATION_IGNORED_STATUSES, useValue: [503] },
     // Warns the user shortly before the session expires, and says so when it has. It only raises
     // notifications, which `provideToasts` above renders.
     provideSessionExpiry(),

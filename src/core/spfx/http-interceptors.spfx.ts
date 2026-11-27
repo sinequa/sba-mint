@@ -1,5 +1,6 @@
 import { HttpInterceptorFn } from "@angular/common/http";
 import { auditInterceptorFn, authInterceptorFn, bodyInterceptorFn, errorInterceptorFn, toastInterceptorFn } from "@sinequa/atomic-angular";
+import { serviceUnavailableInterceptorFn } from "@core/http/service-unavailable";
 import { aadAuthInterceptorFn } from "./aad-auth.interceptor";
 
 /**
@@ -15,5 +16,6 @@ export const appInterceptors: HttpInterceptorFn[] = [
   aadAuthInterceptorFn,
   auditInterceptorFn,
   errorInterceptorFn,
-  toastInterceptorFn
+  toastInterceptorFn,
+  serviceUnavailableInterceptorFn
 ];
