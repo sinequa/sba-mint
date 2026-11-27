@@ -1,5 +1,41 @@
 # sinequa-mint
 
+## 11.15.0-21
+
+_Dernier build ES connu à la génération : es-11.15.0.1060 (indicatif, non garanti pour ce commit précis)._
+
+### Minor Changes
+
+- ed451d7: The Agent Builder is shown only when the licence allows it AND the `allowAgentBuilder` feature flag of the "general" custom json is `true`. An absent or `false` flag hides it, and the flag can no longer force it on without the licence. The `defaultAgent` of the "agent_builder" json is no longer checked.
+- b206151: A 503 answered by the backend now opens a dedicated "Service unavailable" page, translated, with a "Try again" button, instead of only raising a toast or ending on the generic error page.
+- 849b455: The content width chosen in Settings > Appearance (now "Content width") also applies to the search field of the home page and to the Collections and Workspaces pages, not only to the search results. The Workspaces pages are now centered and capped like the Collections ones. This needs the `@sinequa/atomic-angular` release that reads the `--content-max-width` variable; until then both pages keep their current width.
+
+### Patch Changes
+
+- ab51ca1: Contain a rendering error of the agent pages (chat, Agent Builder) to their own area: a simple message with a "Try again" button is shown instead of breaking the whole page.
+- 56e875d: Show the sidebar entries of the search (New search, History, Collections) and of the agent (New chat, Search chats, saved chats) on every page when both modes are available, instead of only on their own section. The agent entries no longer disappear when leaving the chat or when the application starts elsewhere than on it.
+- 2fe3f31: Fix the accessible name of the sidebar user menu button: when the sidebar is expanded, the name now comes from the visible content, so it matches what is shown (WCAG 2.5.3). It keeps its explicit label when the sidebar is collapsed and only the avatar is visible.
+- 556bcf6: Keep the sidebar colours of the light theme in dark mode so it stays visually distinct from the history panel.
+- ec8c6c6: Hide the "Ask follow-up" button in the workspaces document preview until its behavior is specified, instead of showing a button that does nothing.
+- ab51ca1: Show the Agent Builder only when the "agent_builder" customization json defines a usable default agent for the tester instance, in addition to the license check.
+- 0ab8185: Show an error message on the Assistant page when a saved chat cannot be opened (for example "An authentication is mandatory to access this endpoint" after the session timed out), instead of silently doing nothing.
+- 39fef92: Fix clicking a table-of-contents link in an HTML document preview scrolling the whole application, which hid the header and left empty space under the preview.
+- 526cd46: Accessibility fixes on the agent pages (RGAA QA feedback):
+
+  - The tab title of the Agents page is "Agents" and that of the Agent Builder is "Agent Builder", the names of their sidebar entries; both read "Agent" before (RGAA 8.6).
+  - The agent page has an `<h1>` naming its sidebar entry, "Agents", on the welcome screen and in a conversation (RGAA 9.1).
+  - The sidebar logo is named "Logo Sinequa by Argonos", its visible text, when no sidebar logo is configured; the `general.name` fallback applies to a custom logo only (RGAA 1.1).
+  - User menu: the "Agent Debug" switch is drawn after its label again, as a presentational indicator of the menu item that carries the state.
+  - `@sinequa/atomic-angular` 2.24.0 and `@sinequa/galactik` 2.16.2. The Agent Builder is still shown only when the "agent_builder" json has a valid `defaultAgent`, now checked in Mint since `AppStore.isAgentBuilderAllowed` was removed from the library.
+
+- 1101e19: Improve the contrast of the title link of the selected result card in the light theme.
+- d4aeefa: Fix the untranslated "Personalisation" label in the agent settings dialog.
+- 3b7d524: Stop the Workspaces page from retrying forever when the server refuses it with a 403 (for example with a license that does not grant Agent Workspace): the page now shows only "You don't have permission to do this." and a Retry button that reloads the whole page, and the background upload-status polling stops.
+- 3b7d524: Stop the background upload-status polling (`agent-workspace/status`) when the user leaves the Workspaces page. Files already being sent keep uploading, and coming back to the page brings the upload tracker up to date.
+- 1101e19: Improve the contrast of the description text of toasts, such as the session expiry warning, so it is readable on every toast type.
+- 7669a6c: The "Sinequa" entry of the sidebar user menu now opens the Sinequa platform page on argonos.com instead of sinequa.com.
+- 4635212: Include the e-mail address in the accessible name of the user menu button, so the name matches the text shown on the button.
+
 ## 11.15.0-20
 
 _Dernier build ES connu à la génération : es-11.15.0.1050 (indicatif, non garanti pour ce commit précis)._
