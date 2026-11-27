@@ -124,7 +124,8 @@
     "search": "Recherche",
     "agents": "Agents",
     "agentBuilder": "Agent Builder",
-    "preview": "Aperçu"
+    "preview": "Aperçu",
+    "unavailable": "Service indisponible"
   },
   "skipToContent": "Aller au contenu principal",
   "logoAlt": "Logo",
@@ -237,5 +238,10 @@
       "warning": "Avertissement",
       "loading": "Chargement"
     }
+  },
+  "unavailable": {
+    "title": "Service indisponible",
+    "description": "Le service est temporairement indisponible. Veuillez réessayer dans quelques instants.",
+    "retry": "Réessayer"
   }
 }

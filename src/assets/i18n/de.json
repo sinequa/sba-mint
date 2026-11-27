@@ -124,7 +124,8 @@
     "search": "Suche",
     "agents": "Agenten",
     "agentBuilder": "Agent Builder",
-    "preview": "Vorschau"
+    "preview": "Vorschau",
+    "unavailable": "Dienst nicht verfügbar"
   },
   "skipToContent": "Zum Hauptinhalt springen",
   "logoAlt": "Logo",
@@ -218,5 +219,10 @@
       "warning": "Warnung",
       "loading": "Wird geladen"
     }
+  },
+  "unavailable": {
+    "title": "Dienst nicht verfügbar",
+    "description": "Der Dienst ist vorübergehend nicht verfügbar. Bitte versuchen Sie es in einigen Augenblicken erneut.",
+    "retry": "Erneut versuchen"
   }
 }

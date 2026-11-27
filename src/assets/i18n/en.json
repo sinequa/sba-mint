@@ -124,7 +124,8 @@
     "search": "Search",
     "agents": "Agents",
     "agentBuilder": "Agent Builder",
-    "preview": "Preview"
+    "preview": "Preview",
+    "unavailable": "Service unavailable"
   },
   "skipToContent": "Skip to main content",
   "logoAlt": "Logo",
@@ -237,5 +238,10 @@
       "warning": "Warning",
       "loading": "Loading"
     }
+  },
+  "unavailable": {
+    "title": "Service unavailable",
+    "description": "The service is temporarily unavailable. Please try again in a few moments.",
+    "retry": "Try again"
   }
 }

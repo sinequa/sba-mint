@@ -1,4 +1,6 @@
-import { Data, Route } from "@angular/router";
+import { inject } from "@angular/core";
+import { Data, Route, Router } from "@angular/router";
+import { ServiceUnavailableService, UNAVAILABLE_PATH } from "@core/http/service-unavailable";
 
 import { AuthGuard, AuthPageComponent, ErrorComponent, queryNameResolver } from "@sinequa/atomic-angular";
 import { HomeComponent } from "@pages/home";
@@ -109,6 +111,18 @@ export const routes: ExtendedRoutes = [
     canActivate: [AuthGuard()],
     data: { display: "pageTitle.sitemap" }
   },
-  { path: "error", component: ErrorComponent },
+  {
+    // No AuthGuard: the backend may be the thing that is down. The page calls no endpoint.
+    path: "unavailable",
+    loadComponent: () => import("@pages/unavailable").then(m => m.UnavailableComponent),
+    data: { display: "pageTitle.unavailable" }
+  },
+  {
+    // The library navigates here itself when sign-in fails at startup, possibly right after a 503 sent the user to
+    // /unavailable. When a 503 was seen, the dedicated page wins over the generic one.
+    path: "error",
+    component: ErrorComponent,
+    canActivate: [() => (inject(ServiceUnavailableService).isFlagged() ? inject(Router).parseUrl(UNAVAILABLE_PATH) : true)]
+  },
   { path: "**", redirectTo: "", pathMatch: "full" }
 ];
