@@ -13,10 +13,12 @@ import { notify } from "@sinequa/atomic";
  *
  * - `SAVED_CHAT_RENAMED` / `SAVED_CHAT_DELETED`: success notification (explicit user actions).
  * - All `*_FAILED` ids: error notification using the event's `errorMessage`, falling back to a
- *   translated generic message.
+ *   translated generic message. A failure that carries an `errorCode` is skipped: the library also
+ *   raises it on `agent-error`, which `ErrorDirective` shows, so it is shown once.
  * - `SAVED_CHAT_LOADED` / `SAVED_CHAT_SAVED`: silent — these run continuously in the background.
  *
- * Attached via `hostDirectives` on the agent page layout.
+ * Attached via `hostDirectives` on the agent page layout, with `ErrorDirective`: without it, a
+ * failure that carries an `errorCode` shows nothing.
  */
 @Directive({
   selector: "[appAgentSavedChat]",
@@ -28,7 +30,9 @@ export class AgentSavedChatDirective {
 
   constructor() {
     this.el.nativeElement.addEventListener(AGENT_SAVED_CHAT_EVENT_NAME, (event: CustomEvent<AgentSavedChatEvent>) => {
-      const { id, errorMessage } = event.detail;
+      const { id, errorMessage, errorCode } = event.detail;
+      // A failure with a code is also raised on `agent-error`, which `ErrorDirective` shows: show it once.
+      if (errorCode !== undefined && id.endsWith("_FAILED")) return;
       switch (id) {
         case "SAVED_CHAT_RENAMED":
           notify.success(this.transloco.translate("agtDirectives.savedChat.renamed"));
