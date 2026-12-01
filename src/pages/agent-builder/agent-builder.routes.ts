@@ -21,6 +21,7 @@ export default [
   {
     path: "",
     component: AgentLayoutComponent,
+    data: { boundedHeight: true },
     providers: [provideAgent(), provideAgentBuilderEnabled(() => inject(AppModeService).agentBuilderEnabled())],
     loadChildren: () => import("@sinequa/agent-builder").then(m => m.agentBuilderRoutes)
   }
