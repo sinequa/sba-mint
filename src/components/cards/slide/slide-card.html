@@ -49,6 +49,7 @@
               [attr.aria-label]="documentUrl() ? plainTitle() + ' ' + ('opensInNewWindow' | transloco) : null"
               (click)="openExternal($event)"
               class="truncate text-base font-bold empty:hidden {{ !!article().url1 ? 'hover:underline' : '' }}"
+              [attr.title]="article().title || article().id"
               [innerHTML]="title() || '...'"></a>
 
             <bookmark-button size="sm" class="invisible group-hover/article:visible [@media(hover:none)]:visible" [article]="article()" />
