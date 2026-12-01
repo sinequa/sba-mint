@@ -5,7 +5,7 @@ import { TranslocoService } from "@jsverse/transloco";
 import { HubConnection } from "@microsoft/signalr";
 import { getState } from "@ngrx/signals";
 import { SavedChat } from "@sinequa/assistant/chat";
-import { CCApp, error, notify, Query, warn } from "@sinequa/atomic";
+import { AuditEventType, CCApp, error, notify, Query, warn } from "@sinequa/atomic";
 import {
   injectAtomicClient,
   focusWhenReady,
@@ -170,7 +170,7 @@ export function injectAssistantLayout(chat: Signal<AssistantRef | undefined>, in
     const q = appStore.getDefaultQuery();
     if (!q) return;
     const loadId = ++firstPageLoadId;
-    const response = await client.api.query.search({ isFirstPage: true, name: q.name });
+    const response = await client.api.query.search({ isFirstPage: true, name: q.name }, { type: AuditEventType.Search_FirstPage });
     if (loadId !== firstPageLoadId) return;
     // `?? []`: see home.ts — the root aggregations store is typed `Aggregation[]`, and a response
     // without the key would poison it for every other page.

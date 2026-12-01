@@ -26,6 +26,7 @@ import { injectTabletBreakpoint } from "@core/composables/inject-tablet-breakpoi
 import { injectCurrentUrl } from "@core/utils/routing";
 import { adminUrl, helpUrl } from "@core/utils/external-links";
 import { openSettings } from "@core/utils/open-settings";
+import { notifyLogout } from "@core/utils/audit";
 import { isApplePlatform, SETTINGS_SHORTCUT_COMBOS } from "@core/utils/settings-shortcut";
 
 @Component({
@@ -123,9 +124,12 @@ export class SidebarUserMenuComponent {
   }
 
   handleLogout() {
-    this.client.configure({ userOverrideActive: false, userOverride: undefined });
-    this.client.auth
-      .logout()
+    // Audited first, while the session cookie is still valid (ES-29560); a failed audit never blocks the logout.
+    notifyLogout()
+      .then(() => {
+        this.client.configure({ userOverrideActive: false, userOverride: undefined });
+        return this.client.auth.logout();
+      })
       .then(redirectUrl => {
         if (redirectUrl) {
           window.location.href = redirectUrl;
