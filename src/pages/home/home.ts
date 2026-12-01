@@ -3,7 +3,7 @@ import { toSignal } from "@angular/core/rxjs-interop";
 import { PreviewComponent } from "@shared/preview/preview";
 import { PageZoneSkipLinksComponent } from "@shared/page-zone-skip-links";
 import { TranslocoPipe, TranslocoService } from "@jsverse/transloco";
-import { error } from "@sinequa/atomic";
+import { AuditEventType, error } from "@sinequa/atomic";
 import {
   injectAtomicClient,
   SearchBoxComponent,
@@ -136,7 +136,7 @@ export class HomeComponent {
     try {
       const query = this.appStore.getDefaultQuery();
       if (!query) return;
-      const response = await this.client.api.query.search({ isFirstPage: true, name: query.name });
+      const response = await this.client.api.query.search({ isFirstPage: true, name: query.name }, { type: AuditEventType.Search_FirstPage });
       // `?? []`: the store is root-scoped and its state is typed `Aggregation[]`, but the server omits
       // the key entirely when the query declares no aggregation — and one `undefined` written here
       // breaks every page that reads `aggregations().length` afterwards, /search included (the filters
