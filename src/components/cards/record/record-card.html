@@ -67,7 +67,23 @@
   </CardHeader>
 
   <CardContent class="flex grow flex-col gap-2 overflow-auto wrap-anywhere">
-    <p [class]="cn(isLineClamped() && 'line-clamp-2')" [innerHTML]="extract()"></p>
+    <p #extractEl [class]="cn(isLineClamped() && 'line-clamp-2')" [innerHTML]="extract()"></p>
+    @if (!isLineClamped() || isExtractTruncated()) {
+      <button
+        type="button"
+        class="flex items-center gap-1 self-start text-xs text-primary hover:underline"
+        [attr.aria-expanded]="!isLineClamped()"
+        (click)="toggleExtract($event)"
+        (keydown.enter)="$event.stopPropagation()">
+        @if (isLineClamped()) {
+          <ChevronDownIcon />
+          {{ "article.showFullPassage" | transloco }}
+        } @else {
+          <ChevronUpIcon />
+          {{ "article.showLessPassage" | transloco }}
+        }
+      </button>
+    }
 
     @if (customMetadata()?.length && article()) {
       @for (metadata of customMetadata(); track $index) {
