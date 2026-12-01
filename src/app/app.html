@@ -69,8 +69,13 @@
       <!-- `tabindex="-1"` : cible du lien d'évitement, focalisable par script sans entrer dans
            l'ordre de tabulation. `pt-(--mobile-header-height)` : le header ci-dessus est `fixed`
            (hors flux), donc sans cette compensation le contenu démarre sous lui au lieu d'en
-           dessous. -->
-      <main id="main-content" tabindex="-1" class="flex min-h-full flex-col pt-(--mobile-header-height) outline-none md:pt-0">
+           dessous.
+
+           `h-full`, pas `min-h-full` : `main` remplit l'inset, donc les `h-full` des pages (le chat de l'Agent
+           Builder, que les librairies d'agent veulent dans un parent de hauteur définie) ont une hauteur à
+           laquelle se résoudre. Un contenu plus haut que l'inset déborde de `main` et reste atteignable par
+           le scroller ci-dessus : rien n'est coupé. -->
+      <main id="main-content" tabindex="-1" class="flex h-full flex-col pt-(--mobile-header-height) outline-none md:pt-0">
         <router-outlet></router-outlet>
       </main>
     </div>

@@ -1,3 +1,4 @@
+import { NgTemplateOutlet } from "@angular/common";
 import { ChangeDetectionStrategy, Component, DestroyRef, effect, inject } from "@angular/core";
 import { takeUntilDestroyed } from "@angular/core/rxjs-interop";
 import { ActivatedRoute, RouterModule } from "@angular/router";
@@ -8,23 +9,38 @@ import { ButtonComponent } from "@sinequa/galactik";
 import { ApplicationService, UserSettingsStore } from "@sinequa/atomic-angular";
 import { injectTabletBreakpoint } from "@core/composables/inject-tablet-breakpoint";
 import { disableAgentTheme, enableAgentTheme } from "./agent-theme";
+import { AgentPreviewShellComponent } from "./agent-preview-shell";
 
 @Component({
   selector: "app-agent-layout",
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterModule, TranslocoPipe, ButtonComponent],
+  imports: [RouterModule, NgTemplateOutlet, TranslocoPipe, ButtonComponent, AgentPreviewShellComponent],
+  // The host is a child of the shell's `main` (a flex column): it takes the height of `main` when bounded, so that the
+  // `h-full` of the wrapper below has a definite height to resolve against.
+  host: { "[class]": "boundedHeight ? 'min-h-0 flex-1' : ''" },
   // The agent libraries are third-party: if one of their components throws while rendering, only this area shows a
   // simple message (with a retry) and the rest of Mint keeps working. A navigation error (a guard) is not caught here.
   template: `
-    <div class="relative grid">
+    <ng-template #page>
+      @boundary {
+        <router-outlet />
+      } @error {
+        <div role="alert" class="flex h-full flex-col items-center justify-center gap-(--spacing-xs) p-(--spacing-3xl) text-center">
+          <p class="type-h6 text-(--font-primary-dark)">{{ "agentUnavailable" | transloco }}</p>
+          <button variant="secondary" (click)="$reset()">{{ "retry" | transloco }}</button>
+        </div>
+      }
+    </ng-template>
+
+    <div class="relative grid" [class]="boundedHeight ? boundedHeightClasses : ''">
       <div class="h-full scrollbar-none overflow-y-auto">
-        @boundary {
-          <router-outlet />
-        } @error {
-          <div role="alert" class="flex h-full flex-col items-center justify-center gap-(--spacing-xs) p-(--spacing-3xl) text-center">
-            <p class="type-h6 text-(--font-primary-dark)">{{ "agentUnavailable" | transloco }}</p>
-            <button variant="secondary" (click)="$reset()">{{ "retry" | transloco }}</button>
-          </div>
+        <!-- /chat shows its own preview (agent-page-layout). The builder has none, so it gets the shell that adds it. -->
+        @if (boundedHeight) {
+          <app-agent-preview-shell>
+            <ng-container [ngTemplateOutlet]="page" />
+          </app-agent-preview-shell>
+        } @else {
+          <ng-container [ngTemplateOutlet]="page" />
         }
       </div>
     </div>
@@ -39,7 +55,17 @@ export class AgentLayoutComponent {
   // This layout is mounted by /chat and by /agents (the Agent Builder): each page's tab title is the name of its
   // sidebar entry (RGAA 8.6), so the key comes from the route. The lazy "" route inherits `display` from its parent
   // in `app/routes.ts` (empty path).
-  private readonly titleKey: string = inject(ActivatedRoute).snapshot.data["display"] ?? "pageTitle.agents";
+  private readonly routeData = inject(ActivatedRoute).snapshot.data;
+  private readonly titleKey: string = this.routeData["display"] ?? "pageTitle.agents";
+  // The Agent Builder (/agents) hands its chat to the library, which expects a parent with a definite height: its
+  // own message area is the only thing that should scroll. The shell's `main` fills the inset (`h-full`, see
+  // `app/app.html`), so `data: { boundedHeight: true }` only has to make this layout fill `main`; without it the
+  // chat grew with its content (the library's send spacer is one viewport tall) and the shell's scroller showed
+  // and hid its scrollbar while a message streamed. /chat sets its own height in `agent-page-layout` and opts out.
+  // `overflow-clip`, not `overflow-hidden`: hidden is a scrollable value, so a scrollIntoView from the (same-origin)
+  // preview iframe could move this box with no scrollbar to move it back (see the inset in `app/app.html`, ES-31592).
+  protected readonly boundedHeight = this.routeData["boundedHeight"] === true;
+  protected readonly boundedHeightClasses = "h-full min-h-0 overflow-clip";
   private readonly agentsStore = inject(AgentsStore);
   private readonly userSettingsStore = inject(UserSettingsStore);
   private readonly isTabletOrMobile = injectTabletBreakpoint().isTabletOrMobile;
