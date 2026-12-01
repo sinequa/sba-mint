@@ -5,7 +5,7 @@ import { TranslocoService } from "@jsverse/transloco";
 import { HubConnection } from "@microsoft/signalr";
 import { getState } from "@ngrx/signals";
 import { SavedChat } from "@sinequa/assistant/chat";
-import { CCApp, error, fetchQuery, globalConfig, notify, Query, warn } from "@sinequa/atomic";
+import { AuditEventType, CCApp, error, fetchQuery, globalConfig, notify, Query, warn } from "@sinequa/atomic";
 import { AggregationsStore, ApplicationService, AppStore, PrincipalStore, QueryParamsStore, SelectionStore } from "@sinequa/atomic-angular";
 import { injectCurrentUrl } from "@utils/routing";
 import { filter, firstValueFrom, skip, take } from "rxjs";
@@ -156,7 +156,7 @@ export function injectAssistantLayout(chat: Signal<AssistantRef | undefined>, in
   async function getFirstPageQuery() {
     const q = appStore.getDefaultQuery();
     if (!q) return;
-    const response = await fetchQuery({ isFirstPage: true, name: q.name });
+    const response = await fetchQuery({ isFirstPage: true, name: q.name }, { type: AuditEventType.Search_FirstPage });
     aggregationStore.update(response.aggregations);
   }
 
