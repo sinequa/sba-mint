@@ -19,6 +19,7 @@ import {
 import { injectCurrentUrl } from "@core/utils/routing";
 import { filter, firstValueFrom, skip, take } from "rxjs";
 import { injectUrlQueryParamsSync, UrlQueryParamInputs } from "@core/composables/url-query-params-sync";
+import { injectExpandSelectedTreePaths } from "./expand-selected-tree-paths";
 
 // Minimal public API required from the assistant component
 type AssistantRef = Pick<AssistantComponent, "newChat" | "askAI" | "sqChat">;
@@ -43,6 +44,7 @@ export function injectAssistantLayout(chat: Signal<AssistantRef | undefined>, in
   const destroyRef = inject(DestroyRef);
   const principalStore = inject(PrincipalStore);
   const transloco = inject(TranslocoService);
+  const expandSelectedTreePaths = injectExpandSelectedTreePaths();
   const currentUrl = injectCurrentUrl();
   // Translated tab title via the service's selectTranslate — NOT the translateSignal helper, which
   // auto-injects this component's provideTranslocoScope ("filters") and would resolve the key in the
@@ -51,6 +53,9 @@ export function injectAssistantLayout(chat: Signal<AssistantRef | undefined>, in
 
   const STORAGE_KEY = "assistant_current_chat_id";
   const appFeatures = appStore.general()?.features;
+
+  // Bumped on every first-page load, so a slower, older load never overwrites a newer one's tree
+  let firstPageLoadId = 0;
 
   // Cancels the pending focus attempts, so two consecutive navigations don't compete
   let cancelFocusChatInput: (() => void) | undefined;
@@ -164,10 +169,22 @@ export function injectAssistantLayout(chat: Signal<AssistantRef | undefined>, in
   async function getFirstPageQuery() {
     const q = appStore.getDefaultQuery();
     if (!q) return;
+    const loadId = ++firstPageLoadId;
     const response = await client.api.query.search({ isFirstPage: true, name: q.name });
+    if (loadId !== firstPageLoadId) return;
     // `?? []`: see home.ts — the root aggregations store is typed `Aggregation[]`, and a response
     // without the key would poison it for every other page.
     aggregationStore.update(response.aggregations ?? []);
+
+    // ES-33174: the first-page query is unfiltered, so its "Sources" tree only holds the first
+    // level(s) — a deep filter carried over from /search (e.g. a SharePoint document library)
+    // left the tree collapsed, with nothing showing where it applies. Load the branch leading to
+    // each selected node, then push the tree again: enrichAggregation() selects the node and opens
+    // its parents. Done after the first update so the panel renders right away, then expands.
+    const expanded = await expandSelectedTreePaths(response.aggregations, { name: q.name });
+    if (expanded && loadId === firstPageLoadId) {
+      aggregationStore.update([...(response.aggregations ?? [])]);
+    }
   }
 
   function startNewChat() {
