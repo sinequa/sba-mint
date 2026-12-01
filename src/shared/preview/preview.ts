@@ -48,6 +48,7 @@ import {
   TooltipDirective,
   XMarkIcon
 } from "@sinequa/galactik";
+import { injectMetadataFilter } from "@core/composables/inject-metadata-filter";
 import { PreviewTabsComponent } from "./preview-tabs/preview-tabs";
 import { morphSurface } from "./preview-transition";
 
@@ -142,6 +143,7 @@ export class PreviewComponent {
   private readonly transloco = inject(TranslocoService);
   private readonly breakpointService = inject(BreakpointObserverService);
   protected readonly queryParamsStore = inject(QueryParamsStore);
+  private readonly applyMetadataFilter = injectMetadataFilter();
   protected readonly labels = inject(AppStore).getLabels();
 
   onClose = output();
@@ -406,7 +408,7 @@ export class PreviewComponent {
    */
   protected onMetadataClick({ filter, event }: { filter: LegacyFilter; event: Event }): void {
     event.stopImmediatePropagation();
-    this.queryParamsStore.updateFilter(filter);
+    this.applyMetadataFilter(filter);
   }
 
   conversion = signal<CConverter | undefined>(undefined);
