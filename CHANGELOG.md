@@ -1,5 +1,24 @@
 # sinequa-mint
 
+## 11.15.0-22
+
+_Dernier build ES connu à la génération : es-11.15.0.1065 (indicatif, non garanti pour ce commit précis)._
+
+### Minor Changes
+
+- 7452385: Auto-expand the "Sources" filter tree on the assistant page down to the applied filter: when a deep hierarchical filter (e.g. a SharePoint document library) is carried over from the search page, the chain of ancestors leading to the selected node is now opened, while every other branch stays collapsed.
+- 16d639d: Show the same Settings dialog, with Personalisation and every panel, and the Agent Debug switch on every page when search and agent are both available; only the Appearance panel follows the current page.
+- 16d639d: Reorder the sidebar: New chat, Search chats, Workspaces and Agent Builder come first, followed by New search, History search and Collections. The "History" entry is renamed "History search".
+- 2622d4a: Add a "Show full passage" button on search result cards to expand or collapse the top passage, in addition to the SHIFT+T shortcut.
+
+### Patch Changes
+
+- 1407248: Log the `Search_Exit_Logout` audit event before logging out and the `Search_FirstPage` audit event on the first-page query of the home and assistant pages, as the legacy search SBA does (ES-29560).
+- e1d0b5c: ES-29607: log `label.open` (`Label_Open`) in the audit when a public or private label is clicked to filter, from the result cards and the preview.
+- 4591837: Show the "conversation could not be opened" message once instead of twice when opening a link to a deleted or unknown conversation. The same applies when an answer, a like or a dislike could not be saved.
+- 16d639d: Highlight the "New chat" entry of the sidebar when its page is open, like the other active entries.
+- 549a6c4: Fix the Agent Builder chat showing and hiding the page scrollbar while a message streams: the chat now fills the height of the page and only its own message area scrolls. A click on a document in an Agent Builder chat now opens the document preview, like in the chat page.
+
 ## 11.15.0-21
 
 _Dernier build ES connu à la génération : es-11.15.0.1060 (indicatif, non garanti pour ce commit précis)._
