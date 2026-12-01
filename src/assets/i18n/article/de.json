@@ -4,5 +4,7 @@
   "addToCollection": "Zur Sammlung hinzufügen",
   "missingTerms": "Fehlende Begriffe:",
   "mustInclude": "Muss enthalten:",
-  "jobTitles": "Berufsbezeichnungen"
+  "jobTitles": "Berufsbezeichnungen",
+  "showFullPassage": "Vollständige Passage anzeigen",
+  "showLessPassage": "Weniger anzeigen"
 }

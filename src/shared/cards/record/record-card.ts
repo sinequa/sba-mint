@@ -1,5 +1,5 @@
 import { GridCell } from "@angular/aria/grid";
-import { afterRenderEffect, computed, effect, ElementRef, inject, input, model, signal, Component, DestroyRef } from "@angular/core";
+import { afterRenderEffect, computed, effect, ElementRef, inject, input, model, signal, viewChild, Component, DestroyRef } from "@angular/core";
 import { DomSanitizer } from "@angular/platform-browser";
 import { TranslocoPipe } from "@jsverse/transloco";
 import { getState } from "@ngrx/signals";
@@ -19,7 +19,7 @@ import {
   SourceComponent,
   TranslocoDateImpurePipe
 } from "@sinequa/atomic-angular";
-import { ButtonComponent, CheckboxComponent, EyeIcon, LinkComponent, TooltipDirective } from "@sinequa/galactik";
+import { ButtonComponent, CheckboxComponent, ChevronDownIcon, ChevronUpIcon, EyeIcon, LinkComponent, TooltipDirective } from "@sinequa/galactik";
 import { cn } from "cn";
 
 import { injectMetadataFilter } from "@core/composables/inject-metadata-filter";
@@ -62,6 +62,8 @@ export const RECORD_CARD_SELECTOR = "record-card, slide-card";
     LinkComponent,
     TooltipDirective,
     EyeIcon,
+    ChevronDownIcon,
+    ChevronUpIcon,
     CheckboxComponent
   ],
   templateUrl: "./record-card.html",
@@ -118,6 +120,10 @@ export class RecordCard {
   private readonly shortcuts = inject(KeyboardShortcutsService);
 
   isLineClamped = signal<boolean>(true);
+
+  // True when the clamped extract hides text, so the "show full passage" button is worth displaying.
+  protected readonly isExtractTruncated = signal<boolean>(false);
+  private readonly extractEl = viewChild<ElementRef<HTMLElement>>("extractEl");
 
   /**
    * The combination to announce on the card, or nothing.
@@ -192,6 +198,38 @@ export class RecordCard {
       this.checked.set(!!this.multiSelected());
       this.article().$selected = !!this.multiSelected();
     });
+
+    // Re-measure once the extract is rendered, and whenever the clamp is toggled.
+    afterRenderEffect(() => {
+      this.extract();
+      this.isLineClamped();
+      this.measureExtract();
+    });
+
+    // Re-measure when the card width changes (window resize, preview panel opened...).
+    effect(onCleanup => {
+      const el = this.extractEl()?.nativeElement;
+      if (!el || typeof ResizeObserver === "undefined") return;
+      const observer = new ResizeObserver(() => this.measureExtract());
+      observer.observe(el);
+      onCleanup(() => observer.disconnect());
+    });
+  }
+
+  /**
+   * Fold or unfold this card's extract from its button. Same state as the Shift+T event, scoped to this card.
+   * The click must not reach the card, which would open the preview (or tick the card in select mode).
+   */
+  protected toggleExtract(event: Event): void {
+    event.stopPropagation();
+    this.isLineClamped.set(!this.isLineClamped());
+  }
+
+  private measureExtract(): void {
+    const el = this.extractEl()?.nativeElement;
+    // Only measurable while clamped: once unfolded, keep the last value so the button stays.
+    if (!el || !this.isLineClamped()) return;
+    this.isExtractTruncated.set(el.scrollHeight > el.clientHeight + 1);
   }
 
   public toggleTab(tab: Tab): void {
