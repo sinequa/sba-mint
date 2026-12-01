@@ -2,8 +2,8 @@ import { afterNextRender, ChangeDetectorRef, Component, effect, inject, signal }
 import { Router } from "@angular/router";
 import { TranslocoPipe, TranslocoService } from "@jsverse/transloco";
 
-import { getQueryParamsFromUrl, notify } from "@sinequa/atomic";
-import { ApplicationService, SavedSearchesService, SearchItem } from "@sinequa/atomic-angular";
+import { AuditEventType, getQueryParamsFromUrl, notify } from "@sinequa/atomic";
+import { ApplicationService, QueryService, SavedSearchesService, SearchItem } from "@sinequa/atomic-angular";
 import { ButtonComponent, StarIcon, TrashIcon } from "@sinequa/ui";
 
 @Component({
@@ -17,6 +17,7 @@ export class SavedSearchesComponent {
 
   private readonly router = inject(Router);
   private readonly savedSearchesService = inject(SavedSearchesService);
+  private readonly queryService = inject(QueryService);
   readonly applicationService = inject(ApplicationService);
 
   protected readonly savedSearches = signal<SearchItem[]>([]);
@@ -59,6 +60,13 @@ export class SavedSearchesComponent {
     } as { q: string; f?: string; t?: string; b?: string; s?: string; n?: string };
 
     if (savedSearch.queryParams?.filters && savedSearch.queryParams?.filters?.length > 0) queryParams.f = JSON.stringify(savedSearch.queryParams?.filters);
+
+    // Picked up by the search the destination page fires, so it is logged as `search.savedquery`
+    // with the saved search name, like VanillaSearch, instead of a plain `search.text` (ES-29584).
+    this.queryService.audit = {
+      type: AuditEventType.Search_SavedQuery,
+      detail: { savedquery: savedSearch.display || savedSearch.label || null }
+    };
 
     await this.router.navigate([savedSearch.queryParams?.path], { queryParams });
   }

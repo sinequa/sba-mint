@@ -2,7 +2,17 @@ import { Component, computed, signal } from "@angular/core";
 import { TranslocoPipe } from "@jsverse/transloco";
 
 import { BookmarkButtonComponent, MetadataComponent, MissingTermsComponent, SourceComponent, TranslocoDateImpurePipe } from "@sinequa/atomic-angular";
-import { BadgeComponent, CalendarDayIcon, CardComponent, CardContentComponent, SquareCheckBigIcon, SquareIcon, UserIcon } from "@sinequa/ui";
+import {
+  BadgeComponent,
+  CalendarDayIcon,
+  CardComponent,
+  CardContentComponent,
+  ChevronDownIcon,
+  ChevronUpIcon,
+  SquareCheckBigIcon,
+  SquareIcon,
+  UserIcon
+} from "@sinequa/ui";
 
 import { CardMenuComponent } from "../menu";
 import { RecordCard } from "../record/record-card";
@@ -23,7 +33,9 @@ import { RecordCard } from "../record/record-card";
     SquareCheckBigIcon,
     SquareIcon,
     UserIcon,
-    CalendarDayIcon
+    CalendarDayIcon,
+    ChevronDownIcon,
+    ChevronUpIcon
   ],
   templateUrl: "./slide-card.html",
   host: {

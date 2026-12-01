@@ -32,7 +32,11 @@ type Article = A & {
         <EllipsisVerticalIcon />
       </button>
 
-      <MenuContent>
+      <!-- bottom-end keeps the menu under the button, inside the results column: the default
+           right-start overflows that column (an overflow-y-auto scroll container that clips it),
+           and near the bottom of the list neither right- nor left-start fits so flip() gives up
+           and the menu stays clipped, mostly visible when the preview narrows the column (ES-31533) -->
+      <MenuContent position="bottom-end">
         @if (appStore.allowLabels()) {
           <MenuItem class="whitespace-nowrap" (click)="editLabels()"> <TagIcon /> {{ "article.editLabels" | transloco }} </MenuItem>
         }
