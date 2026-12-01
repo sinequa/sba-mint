@@ -22,6 +22,8 @@ import {
 import { ButtonComponent, CheckboxComponent, EyeIcon, LinkComponent, TooltipDirective } from "@sinequa/galactik";
 import { cn } from "cn";
 
+import { injectMetadataFilter } from "@core/composables/inject-metadata-filter";
+
 type Tab = "attachments" | "similars";
 
 type CustomMetadata = {
@@ -103,6 +105,7 @@ export class RecordCard {
   sanitize = inject(DomSanitizer);
   selectionStore = inject(SelectionStore);
   queryParamStore = inject(QueryParamsStore);
+  private readonly applyMetadataFilter = injectMetadataFilter();
   previewService = inject(PreviewService);
   // The host directive that opens the preview on click, so the dedicated button can trigger the
   // very same selection instead of duplicating it. Optional: host directives are not inherited,
@@ -243,7 +246,7 @@ export class RecordCard {
 
   onMetadataClick({ filter, event }: { filter: LegacyFilter; event: Event }): void {
     event.stopImmediatePropagation();
-    this.queryParamStore.updateFilter(filter);
+    this.applyMetadataFilter(filter);
   }
 
   /** A click on the card while selecting ticks it. Buttons and the checkbox's own label look after themselves. */
