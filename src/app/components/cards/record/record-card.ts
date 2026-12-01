@@ -30,6 +30,7 @@ import {
   UserIcon
 } from "@sinequa/ui";
 
+import { injectMetadataFilter } from "../../../../composables/inject-metadata-filter";
 import { CardMenuComponent } from "../menu";
 
 type Tab = "attachments" | "similars";
@@ -89,6 +90,7 @@ export class RecordCard {
   sanitize = inject(DomSanitizer);
   selectionStore = inject(SelectionStore);
   queryParamStore = inject(QueryParamsStore);
+  private readonly applyMetadataFilter = injectMetadataFilter();
   previewService = inject(PreviewService);
 
   isLineClamped = signal<boolean>(true);
@@ -159,7 +161,7 @@ export class RecordCard {
 
   onMetadataClick({ filter, event }: { filter: LegacyFilter; event: Event }): void {
     event.stopImmediatePropagation();
-    this.queryParamStore.updateFilter(filter);
+    this.applyMetadataFilter(filter);
   }
 
   onMultiSelectToggle(event: Event): void {
