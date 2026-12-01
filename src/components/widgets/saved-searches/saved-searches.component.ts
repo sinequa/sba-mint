@@ -1,15 +1,15 @@
-import { afterNextRender, ChangeDetectorRef, Component, computed, effect, inject, signal } from '@angular/core';
-import { Router } from '@angular/router';
-import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
+import { afterNextRender, ChangeDetectorRef, Component, computed, effect, inject, signal } from "@angular/core";
+import { Router } from "@angular/router";
+import { TranslocoPipe, TranslocoService } from "@jsverse/transloco";
 
-import { getQueryParamsFromUrl, notify } from '@sinequa/atomic';
-import { ApplicationService, SavedSearchesService, SearchItem } from '@sinequa/atomic-angular';
-import { ButtonComponent } from '@sinequa/ui';
+import { getQueryParamsFromUrl, notify } from "@sinequa/atomic";
+import { ApplicationService, SavedSearchesService, SearchItem } from "@sinequa/atomic-angular";
+import { ButtonComponent } from "@sinequa/ui";
 
 @Component({
-  selector: 'SavedSearches',
+  selector: "SavedSearches",
   imports: [TranslocoPipe, ButtonComponent],
-  templateUrl: './saved-searches.component.html'
+  templateUrl: "./saved-searches.component.html"
 })
 export class SavedSearchesComponent {
   cdr = inject(ChangeDetectorRef);
@@ -33,7 +33,7 @@ export class SavedSearchesComponent {
 
           acc.push(
             Object.assign(savedSearch, {
-              label: queryParams?.text || '',
+              label: queryParams?.text || "",
               filterCount: queryParams?.filters?.length || 0,
               queryParams
             })
@@ -48,9 +48,15 @@ export class SavedSearchesComponent {
   }
 
   public onClick(savedSearch: SearchItem): void {
+    // keep the collection (`b`), tab, sort and query name, not only text and filters: a search saved
+    // from a collection page has no text, and replaying it without `b` returns nothing (ES-28520)
     const queryParams = {
-      q: savedSearch.queryParams?.text
-    } as { q: string; f?: string };
+      q: savedSearch.queryParams?.text,
+      t: savedSearch.queryParams?.tab,
+      b: savedSearch.queryParams?.basket,
+      s: savedSearch.queryParams?.sort,
+      n: savedSearch.queryParams?.name
+    } as { q: string; f?: string; t?: string; b?: string; s?: string; n?: string };
 
     if (savedSearch.queryParams?.filters && savedSearch.queryParams?.filters?.length > 0) queryParams.f = JSON.stringify(savedSearch.queryParams?.filters);
 
@@ -60,7 +66,7 @@ export class SavedSearchesComponent {
   public async onDelete(event: Event, index: number) {
     event.stopPropagation();
     await this.savedSearchesService.deleteSavedSearch(index);
-    notify.success(this.transloco.translate('searches.saved.deleted'), { duration: 2000 });
+    notify.success(this.transloco.translate("searches.saved.deleted"), { duration: 2000 });
   }
 
   /**
@@ -70,7 +76,7 @@ export class SavedSearchesComponent {
    * @private
    */
   private setTitle() {
-    const title = this.transloco.translate('mySavedSearches');
+    const title = this.transloco.translate("mySavedSearches");
     this.applicationService.setTitle(title);
   }
 }
