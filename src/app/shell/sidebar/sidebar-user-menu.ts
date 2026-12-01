@@ -23,6 +23,7 @@ import {
   TooltipDirective
 } from "@sinequa/galactik";
 import { injectTabletBreakpoint } from "@core/composables/inject-tablet-breakpoint";
+import { AppModeService } from "@core/app-mode.service";
 import { injectCurrentUrl } from "@core/utils/routing";
 import { adminUrl, helpUrl } from "@core/utils/external-links";
 import { openSettings } from "@core/utils/open-settings";
@@ -75,7 +76,10 @@ export class SidebarUserMenuComponent {
   private readonly currentUrl = injectCurrentUrl();
   readonly isAgentRoute = computed(() => this.currentUrl()?.startsWith("/chat") ?? false);
   agentInstanceId = AGENT_INSTANCE_ID_VALUE;
-  allowAgent = computed(() => this.appStore.isAgentAllowed(this.agentInstanceId) && this.isAgentRoute());
+  private readonly appMode = inject(AppModeService);
+  /** ES-34772: when search and agent live together, the agent debug switch is offered on every page. */
+  private readonly coexist = computed(() => this.appMode.searchEnabled() && this.appMode.chatEnabled());
+  allowAgent = computed(() => this.appStore.isAgentAllowed(this.agentInstanceId) && (this.isAgentRoute() || this.coexist()));
   // ES-33420: the debug panel isn't usable on touch viewports (iPad/mobile) — hide the toggle there
   allowAgentDebug = computed(() => this.allowAgent() && !this.isTabletOrMobile());
 

@@ -13,6 +13,9 @@ import { HistoryPanelService } from "../history-panel/history-panel.service";
   selector: "app-sidebar-group-navigation",
   template: `
     <div sidebarGroup class="shrink-0 px-3 py-3">
+      <!-- Projected entries first (new chat, search chats, workspaces, Agent Builder), then the search ones. -->
+      <ng-content />
+
       @if (appMode.searchEnabled()) {
         @let newSearch = "newSearch" | transloco;
         <a
@@ -57,8 +60,6 @@ import { HistoryPanelService } from "../history-panel/history-panel.service";
           <span sidebarItemLabel>{{ collections }}</span>
         </a>
       }
-
-      <ng-content />
     </div>
   `,
   imports: [

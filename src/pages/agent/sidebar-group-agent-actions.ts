@@ -1,9 +1,10 @@
 import { ChangeDetectionStrategy, Component, computed, DestroyRef, ElementRef, inject, viewChild } from "@angular/core";
-import { Router } from "@angular/router";
+import { Router, RouterLink } from "@angular/router";
 import { TranslocoPipe } from "@jsverse/transloco";
 import { AGENT_INSTANCE_ID, AgentsStore, createAgentNewChatEvent, type SavedChat, SavedChatsDialogComponent } from "@sinequa/agent";
 import { error } from "@sinequa/atomic";
 import { MagnifyingGlassIcon, NewChatIcon, SIDEBAR_REF, SidebarItemDirective, SidebarItemLabelDirective, TooltipDirective } from "@sinequa/galactik";
+import { injectCurrentUrl } from "@core/utils/routing";
 
 /** Host tag names (as reported by `tagName`) of the @sinequa/agent Rename/Delete saved-chat prompts. */
 const SAVED_CHAT_PROMPT_TAGS = new Set(["DELETEPROMPT", "RENAMEPROMPT"]);
@@ -19,19 +20,21 @@ const SAVED_CHAT_PROMPT_VISIBLE_SELECTOR = "deleteprompt:not(.hidden), renamepro
   selector: "app-sidebar-group-agent-actions",
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <!-- Neither is a navigation destination — both are actions — hence button[sidebarItem]
-         rather than a[sidebarItem]. -->
+    <!-- "New chat" is a destination (/chat/new), like "New search": a link. "Search chats" opens a
+         dialog: an action, hence a button. While the chat is busy the link is disabled and gets no
+         target, unless it is the current page (the highlight and the same-URL no-op stay). -->
     @let newChat = 'newChat' | transloco;
-    <button
-      type="button"
+    <a
       sidebarItem
       class="aria-disabled:cursor-not-allowed"
       [disabled]="!canNavigate()"
+      [routerLink]="canNavigate() || isNewChatActive() ? '/chat/new' : null"
+      [attr.aria-current]="isNewChatActive() ? 'page' : null"
       [tooltip]="isCollapsed() ? newChat : ''" tooltipPosition="right"
-      (click)="onNewChat()">
+      (click)="onNewChat($event)">
       <NewChatIcon aria-hidden="true" />
       <span sidebarItemLabel>{{ newChat }}</span>
-    </button>
+    </a>
 
     @let searchChats = 'searchChats' | transloco;
     <button type="button" sidebarItem [tooltip]="isCollapsed() ? searchChats : ''" tooltipPosition="right" (click)="openSavedChats(savedChatsDialog)">
@@ -43,7 +46,16 @@ const SAVED_CHAT_PROMPT_VISIBLE_SELECTOR = "deleteprompt:not(.hidden), renamepro
          dialog closes itself — same wiring as the agent demo's app-sidebar. -->
     <SavedChatsDialog #savedChatsDialog [instanceId]="instanceId" (chatSelected)="onChatSelected($event)" (closed)="stopAdoptingPrompts()" />
   `,
-  imports: [TooltipDirective, SidebarItemDirective, SidebarItemLabelDirective, TranslocoPipe, NewChatIcon, MagnifyingGlassIcon, SavedChatsDialogComponent],
+  imports: [
+    RouterLink,
+    TooltipDirective,
+    SidebarItemDirective,
+    SidebarItemLabelDirective,
+    TranslocoPipe,
+    NewChatIcon,
+    MagnifyingGlassIcon,
+    SavedChatsDialogComponent
+  ],
   host: {
     class: "contents"
   }
@@ -56,6 +68,10 @@ export class SidebarGroupAgentActionsComponent {
   private readonly sidebar = inject(SIDEBAR_REF, { optional: true });
   protected readonly isCollapsed = computed(() => this.sidebar?.collapsed() ?? false);
 
+  /** "New chat" is the current page on `/chat/new`: galactik highlights the entry from `aria-current`, like "New search". */
+  private readonly currentUrl = injectCurrentUrl();
+  protected readonly isNewChatActive = computed(() => this.currentUrl()?.split(/[?;#]/, 1)[0] === "/chat/new");
+
   /** True when loading/starting another chat is safe — `AgentsStore.canLoadChat` is the library's
    * single source of truth (allows Idle/WaitingForApproval/Editing…, blocks while busy), as in the demo. */
   protected readonly canNavigate = computed(() => this.agentsStore.canLoadChat(this.instanceId));
@@ -64,18 +80,19 @@ export class SidebarGroupAgentActionsComponent {
    * Starts a new chat. Single-trigger strategy depending on the current route:
    * - Already on `/chat/new`: the router won't re-emit for the same URL, so dispatch the
    *   {@link createAgentNewChatEvent} DOM event directly (the agent resets in-place).
-   * - On another route: navigate to `/chat/new`; the route change flips `<AgentInjector>`'s
+   * - On another route: the `routerLink` navigates to `/chat/new`; the route change flips `<AgentInjector>`'s
    *   chatId to `undefined` and the agent resets. Dispatching here too would double-reset.
    */
-  protected onNewChat(): void {
-    // Defense in depth behind the pointer-events gating: keyboard activation bypasses it, and a
-    // reset fired while loading is unsafe would cancel the in-flight turn (mirrors the demo).
-    if (!this.canNavigate()) return;
-    const path = this.router.url.split(/[?;#]/, 1)[0];
-    if (path === "/chat/new") {
+  protected onNewChat(event: Event): void {
+    // A disabled link still receives clicks (keyboard included), and a reset fired while loading is
+    // unsafe would cancel the in-flight turn (mirrors the demo).
+    if (!this.canNavigate()) {
+      event.preventDefault();
+      return;
+    }
+    if (this.isNewChatActive()) {
+      event.preventDefault();
       document.dispatchEvent(createAgentNewChatEvent(this.instanceId));
-    } else {
-      this.router.navigate(["/chat/new"]).catch(err => error("navigation to chat/new failed!", err));
     }
   }
 
