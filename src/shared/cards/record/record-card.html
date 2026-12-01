@@ -152,9 +152,30 @@
     <!-- was CardContent, a directive that posed no class at all -->
     <div class="flex grow flex-col overflow-auto wrap-anywhere">
       <p
+        #extractEl
         class="text-(length:--size-base) leading-(--line-height-3) group-hover/article:text-(--font-primary-hovered) group-active/article:text-(--font-primary-pressed)"
         [class]="cn(isLineClamped() && 'line-clamp-2')"
         [innerHTML]="extract()"></p>
+      @if (!isLineClamped() || isExtractTruncated()) {
+        <!-- Same state as Shift+T (`isLineClamped`): the key and the button fold the very same extract, so there is nothing to keep in sync.
+             Stays once unfolded, otherwise a card could never be folded back by the mouse. -->
+        <button
+          type="button"
+          variant="tertiary"
+          size="sm"
+          class="self-start"
+          [attr.tabindex]="controlTabIndex()"
+          [attr.aria-expanded]="!isLineClamped()"
+          (click)="toggleExtract($event)">
+          @if (isLineClamped()) {
+            <chevron-down-icon />
+            {{ "article.showFullPassage" | transloco }}
+          } @else {
+            <chevron-up-icon />
+            {{ "article.showLessPassage" | transloco }}
+          }
+        </button>
+      }
 
       @if (customMetadata()?.length && article()) {
         @for (metadata of customMetadata(); track $index) {

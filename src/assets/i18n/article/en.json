@@ -4,5 +4,7 @@
   "addToCollection": "Add to collection",
   "missingTerms": "Missing terms:",
   "mustInclude": "Must include:",
-  "jobTitles": "Job Titles"
+  "jobTitles": "Job Titles",
+  "showFullPassage": "Show full passage",
+  "showLessPassage": "Show less"
 }

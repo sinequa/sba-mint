@@ -2,7 +2,18 @@ import { Component, computed, signal } from "@angular/core";
 import { TranslocoPipe } from "@jsverse/transloco";
 
 import { BookmarkButtonComponent, MetadataComponent, MissingTermsComponent, SourceComponent, TranslocoDateImpurePipe } from "@sinequa/atomic-angular";
-import { ButtonComponent, CalendarDayIcon, EyeIcon, SquareCheckBigIcon, SquareIcon, TagComponent, TooltipDirective, UserIcon } from "@sinequa/galactik";
+import {
+  ButtonComponent,
+  CalendarDayIcon,
+  ChevronDownIcon,
+  ChevronUpIcon,
+  EyeIcon,
+  SquareCheckBigIcon,
+  SquareIcon,
+  TagComponent,
+  TooltipDirective,
+  UserIcon
+} from "@sinequa/galactik";
 
 import { CardMenuComponent } from "../card-menu";
 import { RecordCard } from "../record/record-card";
@@ -24,7 +35,9 @@ import { RecordCard } from "../record/record-card";
     SquareCheckBigIcon,
     SquareIcon,
     UserIcon,
-    CalendarDayIcon
+    CalendarDayIcon,
+    ChevronDownIcon,
+    ChevronUpIcon
   ],
   templateUrl: "./slide-card.html",
   // Host bindings are not inherited, so the extract fold is redeclared here verbatim — see RecordCard
