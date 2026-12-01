@@ -1,6 +1,7 @@
 import { Injector } from "@angular/core";
 import { Router } from "@angular/router";
 import { Settings, type SettingsPanel } from "@sinequa/atomic-angular";
+import { AppModeService } from "@core/app-mode.service";
 import { AGENT_INSTANCE_ID_VALUE } from "@pages/agent/agent.constants";
 import { SearchWidthSettingComponent } from "@pages/search/search-width-setting";
 
@@ -8,20 +9,24 @@ import { SearchWidthSettingComponent } from "@pages/search/search-width-setting"
 const AGENT_ROUTE_PREFIX = "/chat";
 
 /**
- * Opens the settings dialog.
+ * Opens the settings dialog (ES-34772).
  *
- * Everywhere but the agent route it is the native dialog, with the width of the search results added to its
- * Appearance panel.
- *
- * On the agent route it offers Account and Appearance (atomic-angular), then the Personalisation section of
- * `@sinequa/agent` — the alerts and keyboard shortcuts panels are left out. The Appearance panel is the native one,
- * with its theme and language: the chat width picker of the library is added under them.
+ * - Search only: the native dialog, with the width of the search results added to its Appearance panel.
+ * - Agent only (on the agent route): Account and Appearance (atomic-angular), then the Personalisation section of
+ *   `@sinequa/agent` — the alerts and keyboard shortcuts panels are left out.
+ * - Search and agent together: one common dialog, whatever the page — every native panel plus Personalisation. Only the
+ *   Appearance panel follows the page: the chat width picker of the library on the agent route, the width of the search
+ *   results elsewhere.
  *
  * `@sinequa/agent` is lazy-loaded with the `/chat` route and this runs from the initial bundle: it is
  * imported on demand here, never statically.
  */
 export async function openSettings(injector: Injector): Promise<void> {
-  if (!injector.get(Router).url.startsWith(AGENT_ROUTE_PREFIX)) {
+  const mode = injector.get(AppModeService);
+  const isAgentPage = injector.get(Router).url.startsWith(AGENT_ROUTE_PREFIX);
+  const coexist = mode.searchEnabled() && mode.chatEnabled();
+
+  if (!isAgentPage && !coexist) {
     await Settings.call({ panel: "account", appearanceSections: [{ id: "search-width", component: SearchWidthSettingComponent }] }, { injector });
     return;
   }
@@ -46,9 +51,12 @@ export async function openSettings(injector: Injector): Promise<void> {
   await Settings.call(
     {
       panel: "account",
-      nativePanels: ["account", "appearance"],
+      // Every native panel when both modes live together; agent only: no alerts nor shortcuts.
+      nativePanels: coexist ? undefined : ["account", "appearance"],
       panels,
-      appearanceSections: [{ id: "agent-layout", component: AgentLayoutSectionComponent }]
+      appearanceSections: isAgentPage
+        ? [{ id: "agent-layout", component: AgentLayoutSectionComponent }]
+        : [{ id: "search-width", component: SearchWidthSettingComponent }]
     },
     { injector: agentInjector }
   );
