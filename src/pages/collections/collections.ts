@@ -18,7 +18,7 @@ import { SearchWidth } from "@pages/search/search-width";
   // manager centers and caps its lists itself, and leaves the detail the whole width for its preview.
   host: { class: "relative block flex-1", "[style.--content-max-width.px]": "width.contentMaxWidth()" },
   template: `
-    <div class="absolute inset-0 flex flex-col px-(--spacing-md) py-(--spacing-xl)">
+    <div class="absolute inset-0 flex flex-col">
       @if (pageTitle(); as title) {
         <h1 class="sr-only">{{ title }}</h1>
       }

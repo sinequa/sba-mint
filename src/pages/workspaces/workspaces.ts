@@ -34,7 +34,7 @@ const WORKSPACES_GATE = /\/agent-workspace\/(search|status)(\?|$)/;
   // leaves and the shell is laid out absolutely inside it, which bounds the height its lists and its preview scroll in.
   host: { class: "relative block flex-1", "[style.--content-max-width.px]": "width.contentMaxWidth()" },
   template: `
-    <div class="absolute inset-0 flex flex-col px-(--spacing-md) py-(--spacing-xl)">
+    <div class="absolute inset-0 flex flex-col">
       @if (pageTitle(); as title) {
         <h1 class="sr-only">{{ title }}</h1>
       }

@@ -2,7 +2,7 @@ import { Component, DestroyRef, effect, inject } from "@angular/core";
 import { takeUntilDestroyed } from "@angular/core/rxjs-interop";
 import { NavigationCancel, NavigationEnd, NavigationError, NavigationSkipped, Router, RouterLink, RouterLinkActive } from "@angular/router";
 import { TranslocoPipe } from "@jsverse/transloco";
-import { FolderIcon, HistoryIcon, PlusIcon, SidebarGroupDirective, SidebarItemDirective, SidebarItemLabelDirective, TooltipDirective } from "@sinequa/galactik";
+import { InboxIcon, HistoryIcon, PlusIcon, SidebarGroupDirective, SidebarItemDirective, SidebarItemLabelDirective, TooltipDirective } from "@sinequa/galactik";
 import { KeyboardShortcutsService, QueryParamsStore, SelectionService } from "@sinequa/atomic-angular";
 import { filter, take } from "rxjs";
 import { AppModeService } from "@core/app-mode.service";
@@ -56,7 +56,7 @@ import { HistoryPanelService } from "../history-panel/history-panel.service";
           [attr.aria-keyshortcuts]="combos.collections"
           routerLinkActive
           [ariaCurrentWhenActive]="'page'">
-          <FolderIcon aria-hidden="true" />
+          <InboxIcon aria-hidden="true" />
           <span sidebarItemLabel>{{ collections }}</span>
         </a>
       }
@@ -72,7 +72,7 @@ import { HistoryPanelService } from "../history-panel/history-panel.service";
     TranslocoPipe,
     PlusIcon,
     HistoryIcon,
-    FolderIcon
+    InboxIcon
   ],
   host: {
     class: "contents"
