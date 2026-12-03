@@ -67,8 +67,8 @@ import { SidebarGroupNavigationComponent } from "./sidebar-group-navigation";
     // …
 ```
 
-*c. The template* — the component goes **inside** `<app-sidebar-group-navigation>`, as its first child,
-**before** `<app-sidebar-group-agent />`. `SidebarGroupNavigationComponent` renders its own entries (New search,
+*c. The template* — the component goes **inside** `<app-sidebar-group-navigation>`, as its **last** child,
+after the agent, Workspaces and Agent Builder entries. `SidebarGroupNavigationComponent` renders its own entries (New search,
 History, Workspaces) and then projects its children with `<ng-content />`, so the entry only appears in the
 navigation group when it is written between the two tags, not next to them.
 
@@ -76,12 +76,13 @@ navigation group when it is written between the two tags, not next to them.
 <nav sidebarContent [attr.aria-label]="'navigation' | transloco">
   <!-- main navigation menu -->
   <app-sidebar-group-navigation>
-    <!-- [!code ++:2] -->
-    <!-- assistant menu -->
-    <app-sidebar-group-assistant />
-
     <!-- agents and worksets menu -->
     <app-sidebar-group-agent />
+    <!-- … Workspaces, Agent Builder … -->
+
+    <!-- [!code ++:2] -->
+    <!-- assistant menu: always last -->
+    <app-sidebar-group-assistant />
   </app-sidebar-group-navigation>
 
   <!-- Agent saved-chats history: its own scroll region below the fixed navigation
@@ -91,7 +92,7 @@ navigation group when it is written between the two tags, not next to them.
 ```
 
 `SidebarGroupAssistantComponent` comes from `src/pages/assistant/sidebar-group-assistant.ts`, restored in
-[step 2](./setup.mdx#step-2-restore-the-files). It renders the "Chats" entry pointing to `/assistant`, and registers the
+[step 2](./setup.mdx#step-2-restore-the-files). It renders the "Assistant" entry pointing to `/assistant` (always visible, also on that page), and registers the
 shortcut below.
 
 **3. The shortcut** — in `src/core/navigation-shortcuts.ts`, between `workspaces` and `agent` in

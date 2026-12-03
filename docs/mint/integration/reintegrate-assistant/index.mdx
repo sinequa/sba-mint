@@ -143,7 +143,7 @@ the last case it lists the patch blocks and files that disagree. If it lists blo
 
 | What the user sees | Where it lives |
 | --- | --- |
-| The `/assistant` page and its "Chats" sidebar entry | `src/pages/assistant/`, `routes.ts`, `sidebar.ts` |
+| The `/assistant` page and its "Assistant" sidebar entry | `src/pages/assistant/`, `routes.ts`, `sidebar.ts` |
 | The AI Overview block and its switch on `/search` | `search-all.ts`, the two search layouts, `search-actions.ts` |
 | The "Ask AI" button in the search bar | `ask-ai-button.ts`, the three `<search-box>` (home, `search-all`, desktop layout) |
 | "Add to the AI Overview" in a result's menu | `card-menu.ts`, `record-card`, `slide-card` |
@@ -162,7 +162,7 @@ for its own instance:
 
 | Feature | Instance id |
 | --- | --- |
-| `/assistant` page, "Ask AI" button, "Chats" sidebar entry | `standalone-assistant` |
+| `/assistant` page, "Ask AI" button, "Assistant" sidebar entry | `standalone-assistant` |
 | AI Overview on `/search` | `search-results-assistant` |
 | Summary tab (preview) | `preview-summarize-assistant` |
 | Discussion tab (preview) | `preview-chatwithdoc-assistant` |
@@ -178,7 +178,7 @@ this table first.
 
 Once the build passes, with a backend that has the assistant configured, in the browser:
 
-1. The **"Chats"** entry is in the sidebar, `Alt+H` and the entry open `/assistant`, and the chat answers.
+1. The **"Assistant"** entry is last in the sidebar (and stays there on `/assistant`), `Alt+H` and the entry open `/assistant`, and the chat answers.
 2. On `/search`, with some text typed, the **AI Overview** block is above the results, and the **AI Overview**
    switch is in the options bar.
 3. With some text in the search field, the **Ask AI** button is after the send button, on the home page and on
@@ -228,8 +228,8 @@ The preview tabs were restored but the provider was not: do the third edit of th
 <Accordion title="`/assistant` is blank, or the sidebar shows `pageTitle.assistant`">
 
 A blank page: the route is missing or the user is not allowed (see
-[the route](./route-and-sidebar.mdx#step-6-the-route-the-sidebar-and-the-shortcut) and the backend table). A raw `pageTitle.assistant` or
-`chats` key on screen: the [translations](./setup.mdx#step-3-translations) were not restored, or `npm run
+[the route](./route-and-sidebar.mdx#step-6-the-route-the-sidebar-and-the-shortcut) and the backend table). A raw `pageTitle.assistant` key
+on screen: the [translations](./setup.mdx#step-3-translations) were not restored, or `npm run
 transloco:extract-scoped-libs` was not run.
 
 </Accordion>
