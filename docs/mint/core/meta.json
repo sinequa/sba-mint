@@ -1,0 +1,13 @@
+{
+  "title": "Core",
+  "pages": [
+    "bootstrap",
+    "configuration",
+    "request-channels",
+    "routing",
+    "theming",
+    "errors"
+  ],
+  "defaultOpen": false,
+  "pagesIndex": "index"
+}

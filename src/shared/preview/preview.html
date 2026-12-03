@@ -1,0 +1,175 @@
+@switch (mode()) {
+  @case ("sheet") {
+    <!-- No [closeButton] here. The sheet can float one, but the panel already carries its own
+         close button in the header, and a floating cross would land on the controls beside it —
+         measured, back when the actions sat in a toolbar, the close button covered x 623-647 and
+         "Search in document" x 619-655, with elementFromPoint on the eye returning the cross. The
+         header's own close button closes the sheet instead. -->
+    <Sheet
+      #sheet
+      [side]="position()"
+      [size]="sheetSize()"
+      [class]="sheetClass()"
+      [ariaLabel]="isCompact() ? undefined : regionLabel()"
+      (closeEnd)="onSheetClosed()">
+      @if (id()) {
+        @if (isCompact()) {
+          <!-- DialogTitle is what names the sheet: it publishes its id and the sheet wires
+               aria-labelledby to it. On desktop there is no header, so the name is passed as
+               ariaLabel instead — a sheet without either would have no accessible name. -->
+          <SheetHeader [closeLabel]="'close' | transloco">
+            <DialogTitle>{{ regionLabel() }}</DialogTitle>
+          </SheetHeader>
+
+          <SheetBody>
+            <preview-content class="min-h-0 flex-1" />
+          </SheetBody>
+        } @else {
+          <!-- Full bleed: no SheetBody, whose padding would inset a panel that is meant to be the
+               document itself, and no SheetHeader either -- the preview header is the panel's own
+               chrome and already sits at the top. min-h-0 lets it shrink inside the flex column. -->
+          <div class="grid min-h-0 flex-1">
+            <ng-container *ngTemplateOutlet="body" />
+          </div>
+        }
+      }
+    </Sheet>
+  }
+  @default {
+    <ng-container *ngTemplateOutlet="body" />
+  }
+}
+
+<ng-template #body>
+  <!-- The surface: the one element that changes shape between panel, sheet and expanded view. It is
+       the popover when it lives in a panel (see `surfaceClass`). Its content is never re-parented. -->
+  <div
+    #surface
+    [class]="surfaceClass()"
+    [attr.popover]="isSheet() ? null : 'manual'"
+    [attr.role]="expanded() && !isSheet() ? 'dialog' : null"
+    [attr.aria-modal]="expanded() && !isSheet() ? 'true' : null"
+    [attr.aria-label]="expanded() && !isSheet() ? regionLabel() : null"
+    [attr.tabindex]="expanded() && !isSheet() ? -1 : null"
+    (keydown.escape)="onEscape($event)">
+    <!-- `relative` only anchors the floating panel below. Nothing here may carry an `overflow`: see the
+       clip box comment further down. -->
+    <div #column [class]="columnClass()">
+      @if (id()) {
+        <!-- The header is the panel's own chrome: the title (a link to the document), its actions and its
+             metadata. It does not wait for the article: the close button has to be there while a selection
+             that carries only an id (an agent's) resolves, so only the metadata rows below are gated on it.
+             `relative` anchors the loading bar. -->
+        <div [class]="headerClasses()">
+          <preview-header [title]="title()" [href]="externalHref()" (titleClick)="onTitleClick($event)">
+            @if (article()) {
+              <!-- The same icon as the result card: the kind of source the document comes from. -->
+              <Source slot="icon" class="flex shrink-0 text-(length:--icon-sm)" [collection]="article().collection" [connector]="article().connector" />
+            }
+
+            <ng-container slot="actions">
+              <!-- Bookmark, copy the link and expand, aligned: what <overflow-actions> brings by itself. A fourth action
+                   would go into its "…" menu. The expand button only exists where there is room to grow into. -->
+              <overflow-actions
+                bookmarkTarget="collections"
+                [article]="article()"
+                [canExpand]="!!article() && canExpand()"
+                [expanded]="expanded()"
+                (expandToggle)="toggleExpanded()" />
+
+              <!-- "Close", not "back": it drops the selection and closes the panel (or the sheet), it does not
+                   navigate anywhere. -->
+              <button type="button" variant="tertiary" scheme="neutral" size="sm" [iconOnly]="true" [tooltip]="'close' | transloco" (click)="onCloseClicked()">
+                <x-mark-icon class="shrink-0" />
+                <span class="sr-only">{{ "close" | transloco }}</span>
+              </button>
+            </ng-container>
+
+            <!-- Every row is behind "More details": collapsed, only that toggle shows under the title. A row that has
+                 nothing to show is not there. -->
+            @if (article() && article().modified) {
+              <tr>
+                <th>
+                  <span class="inline-flex items-center gap-(--spacing-3xs)"
+                    ><calendar-day-icon class="size-(--icon-sm)" aria-hidden="true" />{{ "lastUpdatedOn" | transloco }}</span
+                  >
+                </th>
+                <td>{{ article()!.modified | translocoDate: "mediumDate" }}</td>
+              </tr>
+            }
+            @if (article()) {
+              <tr>
+                <th>
+                  <span class="inline-flex items-center gap-(--spacing-3xs)"
+                    ><folder-icon class="size-(--icon-sm)" aria-hidden="true" />{{ "location" | transloco }}</span
+                  >
+                </th>
+                <!-- A table cell, not a flex box, so the max-w-0 trick applies: the cell takes what the label column
+                     leaves instead of the width of the full breadcrumb, which pushed the table past the header and
+                     kept the breadcrumb from folding its segments. -->
+                <td class="w-full max-w-0 overflow-hidden">
+                  <DocumentLocator [article]="article()" aggregation="Sources" />
+                </td>
+              </tr>
+            }
+
+            @if (article() && (article().authors || []).length > 0) {
+              <tr>
+                <th>{{ "lastUpdatedBy" | transloco }}</th>
+                <!-- Plain text: the names are not boxed in tags. -->
+                <td>{{ article()!.authors.join(", ") }}</td>
+              </tr>
+            }
+            @if (article() && hasLabels()) {
+              <tr>
+                <th>{{ "labels" | transloco }}</th>
+                <td class="flex flex-col gap-(--spacing-3xs)">
+                  <!-- public labels-->
+                  <Metadata class="cursor-pointer" [article]="article()!" [metadata]="labels.public" (click)="onMetadataClick($event)" />
+                  <!-- private labels -->
+                  <Metadata
+                    class="cursor-pointer bg-(--bg-secondary-lightest)"
+                    [article]="article()!"
+                    [metadata]="labels.private"
+                    (click)="onMetadataClick($event)" />
+                </td>
+              </tr>
+            }
+            @if (article()) {
+              <tr>
+                <th>{{ "type" | transloco }}</th>
+                <td>
+                  <Metadata class="cursor-pointer" [article]="article()!" metadata="docformat" (click)="onMetadataClick($event)" />
+                </td>
+              </tr>
+            }
+          </preview-header>
+          <section class="absolute bottom-0 left-0 w-full overflow-hidden" [class.invisible]="!loading()">
+            <div class="h-(--spacing-4xs) animate-progress bg-linear-to-r from-(--bg-accent-base-alt)/40 to-(--bg-accent-hover)/40"></div>
+          </section>
+        </div>
+
+        @if (showTabs()) {
+          <!-- Tab Navigation only if the "display summary is available " -->
+          <preview-tabs
+            class="min-h-0 flex-1"
+            [showAdvancedSearch]="showAdvancedSearch()"
+            [findPanel]="findPanel()"
+            (onConversionSelect)="conversion.set($event)" />
+        } @else {
+          <preview-content
+            class="min-h-0 flex-1"
+            [showSearchActions]="showAdvancedSearch()"
+            [findPanel]="findPanel()"
+            (onConversionSelect)="conversion.set($event)" />
+        }
+      } @else {
+        <preview-content class="h-full" />
+      }
+    </div>
+
+    <!-- The results of the find field, as a card beside the document's, over the full height — only in the expanded
+         view, where the field pins them (see `findPanel`). Nothing is rendered, and no room taken, the rest of the time. -->
+    <preview-find-panel />
+  </div>
+</ng-template>

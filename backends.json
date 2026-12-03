@@ -1,0 +1,13 @@
+{
+  "dev": {
+    "description": "Sinequa demo server (default of npm start)",
+    "target": "https://su-sba.demo.sinequa.com",
+    "app": "mint_rnd",
+    "auth": "oauth:identity-dev"
+  },
+  "local": {
+    "description": "A Sinequa server on this machine — override app/auth in backends.local.json",
+    "target": "http://localhost",
+    "app": "mint_rnd"
+  }
+}

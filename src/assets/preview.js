@@ -32,6 +32,23 @@ document.addEventListener("DOMContentLoaded", function () {
   // roughly the same amount as one click of the existing +/- buttons (0.2).
   var WHEEL_ZOOM_SENSITIVITY = 0.0015;
 
+  // ---- pinch zoom state ----
+  // Two fingers on a touch screen. `pinch` is the gesture in progress (the distance between the
+  // fingers and the factor when it began); the factor follows the ratio of the distances. Like the
+  // wheel, the moves are coalesced into one zoom() per frame.
+  var pinch = null;
+  var pinchHandle = null;
+  var pinchTarget = null;
+
+  // ---- host-visible zoom ----
+  // The scale lives in this document, out of the host's reach, so `zoom-changed` is how the host
+  // learns where the zoom stands and when its + / - buttons have nothing left to do. The bounds
+  // travel with the factor instead of being copied into the host, where they would drift.
+  var ZOOM_MIN = 0.2;
+  var ZOOM_MAX = 3;
+  var ZOOM_STEP = 0.2;
+  var reportedZoom = null;
+
   // ---- mouse pan state ----
   // Middle-click drag, never the left button: the previewed content is real, selectable
   // text (citations, entity highlights), so a left-drag pan would fight text selection.
@@ -97,6 +114,9 @@ document.addEventListener("DOMContentLoaded", function () {
       whenFontsReady(() => {
         setSvgBackgroundPositionAndSize();
         returnMessage("ready");
+
+        var readyBody = getPreviewBody();
+        if (readyBody) reportZoom(appliedZoomFactor(readyBody), true);
 
         // retrieve the current page from the hash or use the default page
         const total = window.lastPage;
@@ -390,19 +410,30 @@ document.addEventListener("DOMContentLoaded", function () {
       // ---- zoom ----
       case "zoom-in": {
         let factor = currentZoomFactor(getPreviewBody());
-        zoom(Math.min(3, factor + 0.2));
+        zoom(Math.min(ZOOM_MAX, factor + ZOOM_STEP));
         break;
       }
 
       case "zoom-out": {
         let factor = currentZoomFactor(getPreviewBody());
-        zoom(Math.max(0.2, factor - 0.2));
+        zoom(Math.max(ZOOM_MIN, factor - ZOOM_STEP));
         break;
       }
 
       case "zoom-fit":
         zoomFit();
         break;
+
+      // Which of these ids have an element in this document: the host counts from the preview endpoint's metadata, and
+      // asks before offering to step through occurrences that are not marked here.
+      case "check-highlights": {
+        var found = {};
+        (data.ids || []).forEach(function (checkedId) {
+          found[checkedId] = getElementsById(checkedId).length > 0;
+        });
+        returnMessage("highlights-check", { found: found });
+        break;
+      }
 
       case "toggle-description":
         setDescriptionDisplay(!!data.show);
@@ -487,6 +518,7 @@ document.addEventListener("DOMContentLoaded", function () {
     currentFactor = value;
     body.style.transform = "scale(" + value + ")";
     restoreViewportAnchor(body, anchor, value / previous);
+    reportZoom(value);
 
     if (commitNow) {
       commitZoomLayout();
@@ -494,6 +526,20 @@ document.addEventListener("DOMContentLoaded", function () {
     }
     if (zoomSettleHandle !== null) clearTimeout(zoomSettleHandle);
     zoomSettleHandle = setTimeout(commitZoomLayout, ZOOM_SETTLE_MS);
+  }
+
+  /**
+   * Tells the host the scale now applied, and the bounds it moves within.
+   *
+   * Sent only when the (rounded) factor changed, so a wheel burst or a click on a bound that
+   * changes nothing does not flood the host. `force` re-sends the current value, for `ready`: a
+   * host that attached after the first zoom-fit still has to learn where the zoom stands.
+   */
+  function reportZoom(value, force) {
+    var factor = Math.round(value * 1000) / 1000;
+    if (!force && factor === reportedZoom) return;
+    reportedZoom = factor;
+    returnMessage("zoom-changed", { factor: factor, min: ZOOM_MIN, max: ZOOM_MAX });
   }
 
   /**
@@ -529,6 +575,8 @@ document.addEventListener("DOMContentLoaded", function () {
       top: scroller.scrollTop,
       centreX: centreX,
       centreY: centreY,
+      // The anchor is a point the reader chose, not the middle of the viewport.
+      centred: !!point,
       element: element && element !== body ? element : null
     };
   }
@@ -538,8 +586,11 @@ document.addEventListener("DOMContentLoaded", function () {
     if (!anchor || !isFinite(ratio) || ratio <= 0 || ratio === 1) return;
     // At the very top there is no reading position to preserve, and anchoring the centre
     // would push the document down instead. This also keeps a freshly opened preview at
-    // the top, since zoomFit() goes through here too.
-    if (!anchor.left && !anchor.top) return;
+    // the top, since zoomFit() goes through here too. A point given by the reader (the
+    // cursor of a wheel zoom, the fingers of a pinch) is the opposite: it is where they are
+    // looking, top of the document or not, and the zoom must grow from it, not from the
+    // top-left corner.
+    if (!anchor.centred && !anchor.left && !anchor.top) return;
     anchor.view.scrollTo({
       left: (anchor.left + anchor.centreX) * ratio - anchor.centreX,
       top: (anchor.top + anchor.centreY) * ratio - anchor.centreY,
@@ -767,6 +818,68 @@ document.addEventListener("DOMContentLoaded", function () {
     if (contentDocument !== document) document.addEventListener("wheel", onWheel, { passive: false });
     contentDocument.addEventListener("mousedown", onPanStart);
     if (contentDocument !== document) document.addEventListener("mousedown", onPanStart);
+
+    // Two-finger pinch zoom. `touchmove` must be non-passive to be able to cancel the browser's
+    // own pinch of the page; one finger is never touched, so scrolling and selecting text stay
+    // native.
+    ["touchstart", "touchend", "touchcancel"].forEach(function (type) {
+      contentDocument.addEventListener(type, onPinchTouch, { passive: true });
+      if (contentDocument !== document) document.addEventListener(type, onPinchTouch, { passive: true });
+    });
+    contentDocument.addEventListener("touchmove", onPinchMove, { passive: false });
+    if (contentDocument !== document) document.addEventListener("touchmove", onPinchMove, { passive: false });
+  }
+
+  // ----------------------
+  // Pinch zoom
+  // ----------------------
+
+  function touchDistance(touches) {
+    return Math.hypot(touches[0].clientX - touches[1].clientX, touches[0].clientY - touches[1].clientY);
+  }
+
+  /**
+   * Starts a pinch when a second finger lands, ends it when one lifts. A third finger, or a single
+   * one, is no pinch: the gesture is dropped and the browser keeps what is left of the touch.
+   */
+  function onPinchTouch(event) {
+    if (event.type === "touchstart" && event.touches.length === 2) {
+      var body = getPreviewBody();
+      var distance = touchDistance(event.touches);
+      // Two fingers on top of each other measure nothing to scale from.
+      if (!body || distance < 1) return;
+      pinch = { startDistance: distance, startFactor: currentZoomFactor(body) };
+      return;
+    }
+    pinch = null;
+  }
+
+  /**
+   * While two fingers are down, scales by the ratio of their distance to the one they started at,
+   * anchored on the point between them so the document does not slide out from under the fingers.
+   * Bounded like the wheel and the + / - buttons, and reported to the host through zoom().
+   */
+  function onPinchMove(event) {
+    if (!pinch || event.touches.length !== 2) return;
+    // Cancels the browser's own pinch of the page, and the scroll the fingers would start.
+    event.preventDefault();
+    var next = pinch.startFactor * (touchDistance(event.touches) / pinch.startDistance);
+    pinchTarget = {
+      factor: Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, next)),
+      point: {
+        x: (event.touches[0].clientX + event.touches[1].clientX) / 2,
+        y: (event.touches[0].clientY + event.touches[1].clientY) / 2
+      }
+    };
+    if (pinchHandle !== null) return;
+    pinchHandle = requestAnimationFrame(flushPinchZoom);
+  }
+
+  function flushPinchZoom() {
+    pinchHandle = null;
+    var target = pinchTarget;
+    pinchTarget = null;
+    if (target) zoom(target.factor, false, target.point);
   }
 
   /**
@@ -837,7 +950,7 @@ document.addEventListener("DOMContentLoaded", function () {
     var body = getPreviewBody();
     if (!body) return;
     var factor = currentZoomFactor(body);
-    var next = Math.min(3, Math.max(0.2, factor + factor * delta));
+    var next = Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, factor + factor * delta));
     zoom(next, false, point);
   }
 
@@ -1034,17 +1147,15 @@ document.addEventListener("DOMContentLoaded", function () {
     // revealed that the reader did not ask for.
     styleElement.textContent = highlights
       .map(function (highlight) {
+        var bg = "color-mix(in srgb, " + (highlight.bgColor || "yellow") + " 33%, transparent)";
         return `
           span.${highlight.name} {
               visibility: visible;
-              color: ${highlight.color || "black"};
-              background-color: ${highlight.bgColor || "yellow"};
-          }
-          tspan.${highlight.name} {
-              fill: ${highlight.color || "black"};
+              background-color: ${bg};
+              border-radius: 2px;
           }
           rect.${highlight.name} {
-              fill: ${highlight.bgColor || "yellow"};
+              fill: ${bg};
           }
       `;
       })
@@ -1060,6 +1171,9 @@ document.addEventListener("DOMContentLoaded", function () {
     // frames would otherwise be drawn twice and the scroll aimed at a stale position.
     commitZoomLayout();
     var elements = Array.from(getElementsById(id));
+    // The host counts occurrences from the preview endpoint's metadata, not from this document: tell it whether there is
+    // anything here to land on, instead of leaving it to guess from a navigation that silently did nothing.
+    returnMessage("select-result", { id: id, found: elements.length > 0 });
     if (!elements.length) return;
 
     // Before anything is measured or scrolled to: a fragment inside a skipped subtree has no
@@ -1069,7 +1183,15 @@ document.addEventListener("DOMContentLoaded", function () {
     // A citation can point at a subtree that is hidden by default -- the
     // AI-generated description of a multimodal conversion. Reveal it first:
     // otherwise there is nothing to scroll to and nothing to measure.
-    if (usePassageHighlighter && !elements.some(isMeasurable)) {
+    //
+    // Not gated on usePassageHighlighter: entity navigation (person/company/geo -- anything
+    // that is not a passage) hits this exact case too whenever an occurrence lives inside the
+    // hidden description, and revealHiddenDescription() already no-ops on its own when none of
+    // `elements` is inside a hidden `.pn_page_visual_description` block, so there is no
+    // passage-only precondition to preserve here. Without this, entity next/prev landed inside
+    // the hidden block silently: isMeasurable(anchor) was false, so it fell to the frameless
+    // sq-current branch below, itself invisible inside a `display: none` ancestor.
+    if (!elements.some(isMeasurable)) {
       revealHiddenDescription(elements);
     }
 
@@ -1093,10 +1215,14 @@ document.addEventListener("DOMContentLoaded", function () {
     } else {
       // No box to frame: a page anchor (`sq-page-start-N`) is an empty div, a pure scroll target.
       // Framing it would draw nothing and still cost five render attempts and three seconds of
-      // repositioning on scroll, so it keeps the historical dashed outline instead.
-      setTimeout(function () {
-        selectHighlight(elements);
-      }, 400);
+      // repositioning on scroll, so it keeps the outline instead.
+      //
+      // Apply the highlight synchronously: the scroll above is "instant" and the highlight only adds a
+      // CSS class (or draws SVG outline lines from scroll-independent getBBox() coords), so nothing here
+      // depends on the scroll settling. Deferring it (previously a 400ms setTimeout) let fast navigation
+      // stack several pending highlights — each unselect() ran before the prior timeout fired — leaving
+      // multiple elements lit at once.
+      selectHighlight(elements);
     }
 
     // Emitted after the scroll, so the positions are measured on elements that

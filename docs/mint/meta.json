@@ -1,0 +1,15 @@
+{
+  "pages": [
+    "start",
+    "core",
+    "search",
+    "documents",
+    "user-data",
+    "assistant",
+    "customize",
+    "integration",
+    "contributing",
+    "reference",
+    "tutorial"
+  ]
+}

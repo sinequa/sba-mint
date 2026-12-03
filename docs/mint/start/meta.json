@@ -1,0 +1,6 @@
+{
+  "title": "Getting started",
+  "pages": ["install-and-run", "connect-a-backend", "first-customization", "glossary"],
+  "defaultOpen": false,
+  "pagesIndex": "index"
+}

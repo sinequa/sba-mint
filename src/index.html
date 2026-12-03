@@ -5,10 +5,24 @@
     <title>Sinequa</title>
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <link rel="icon" type="image/x-icon" href="favicon.ico" />
-    <link rel="stylesheet" href="assets/vendors/fontawesome-pro-6.5.1-web/css/all.css" />
+
+    <!--
+      No FontAwesome <link> here any more: styles.css imports it into a `vendor` cascade layer.
+      Unlayered rules outrank every layered one whatever their specificity, and FontAwesome declares
+      `.sr-only` / `.sr-only-focusable` — its only two classes that are not `fa-` prefixed — so it
+      was beating Tailwind's `.not-sr-only` and its variants, which live in `@layer utilities`.
+      Importing it from styles.css (rather than from a <style> here) is what lets the bundler
+      resolve the path, which it does relative to src/.
+    -->
   </head>
 
-  <body class="bg-background text-base text-foreground">
+  <!--
+    `bg-background` and `text-foreground` resolved to nothing: their tokens live only in the
+    `@theme` of styles/tokens/agent-theme.css, behind `var(--agt-gate, …)`, which is empty outside the
+    agent route. The page was therefore painted with the browser's own white and black, and did not
+    follow the dark theme at all. The galactik semantic tokens are read directly instead.
+  -->
+  <body class="bg-(--bg-neutral-white) text-base text-(--font-primary-base)">
     <app-root></app-root>
   </body>
 </html>

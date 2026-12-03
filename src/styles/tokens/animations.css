@@ -1,0 +1,179 @@
+@theme {
+  /* animations */
+  /* The /search page: the filters overlay slides in from the left edge of the page area, where the docked column would
+     be, and the preview slides in from the right. The leave animations keep their end state (forwards) until Angular
+     removes the element. */
+  --animate-search-filters-overlay-in: search-filters-overlay-in 350ms cubic-bezier(0.32, 0.72, 0, 1);
+  --animate-search-filters-overlay-out: search-filters-overlay-out 350ms cubic-bezier(0.32, 0.72, 0, 1) forwards;
+  @keyframes search-filters-overlay-in {
+    from {
+      transform: translateX(-100%);
+    }
+    to {
+      transform: none;
+    }
+  }
+  @keyframes search-filters-overlay-out {
+    from {
+      transform: none;
+    }
+    to {
+      transform: translateX(-100%);
+    }
+  }
+
+  /* Wider than a phone, that same overlay is a floating panel of the docked width over a scrim: it fades in with a few
+     pixels of slide, the way the docked panel appears over the margin of a wide page, and the scrim fades with it. */
+  --animate-search-filters-float-in: search-filters-float-in 200ms cubic-bezier(0.32, 0.72, 0, 1);
+  --animate-search-filters-float-out: search-filters-float-out 150ms ease-in forwards;
+  @keyframes search-filters-float-in {
+    from {
+      opacity: 0;
+      transform: translateX(-0.5rem);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+  @keyframes search-filters-float-out {
+    from {
+      opacity: 1;
+      transform: none;
+    }
+    to {
+      opacity: 0;
+      transform: translateX(-0.5rem);
+    }
+  }
+  --animate-search-scrim-in: search-scrim-in 200ms ease-out;
+  --animate-search-scrim-out: search-scrim-out 150ms ease-in forwards;
+  @keyframes search-scrim-in {
+    from {
+      opacity: 0;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+  @keyframes search-scrim-out {
+    from {
+      opacity: 1;
+    }
+    to {
+      opacity: 0;
+    }
+  }
+
+  --animate-search-preview-in: search-preview-in 250ms ease-out;
+  --animate-search-preview-out: search-preview-out 200ms ease-in forwards;
+  @keyframes search-preview-in {
+    from {
+      opacity: 0;
+      transform: translateX(1.5rem);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+  @keyframes search-preview-out {
+    from {
+      opacity: 1;
+      transform: none;
+    }
+    to {
+      opacity: 0;
+      transform: translateX(1.5rem);
+    }
+  }
+
+  --animate-progress: progress 5s linear infinite;
+  @keyframes progress {
+    0% {
+      transform: translateX(-100%);
+    }
+    100% {
+      transform: translateX(100%);
+    }
+  }
+
+  --animate-save: saved 1s;
+  @keyframes saved {
+    0% {
+      transform: translateY(0px) rotateZ(0);
+    }
+    10% {
+      transform: translateY(2px) rotateZ(-10deg);
+    }
+    50% {
+      transform: translateY(-10px) rotateZ(370deg);
+    }
+    90% {
+      transform: translateY(2px) rotateZ(360deg);
+    }
+    100% {
+      transform: translateY(0px) rotateZ(360deg);
+    }
+  }
+
+  --animate-show-backdrop: show-backdrop 0.7s forwards;
+  --animate-hide-backdrop: hide-backdrop 0.7s forwards;
+  @keyframes show-backdrop {
+    0% {
+      display: none;
+      opacity: 0;
+    }
+    1% {
+      display: block;
+    }
+    100% {
+      opacity: 1;
+    }
+  }
+
+  @keyframes hide-backdrop {
+    0% {
+      display: block;
+      opacity: 1;
+    }
+    99% {
+      opacity: 0;
+    }
+    100% {
+      display: none;
+    }
+  }
+
+  /* Animating `display` as a discrete property requires Chrome 116+, Firefox 117+, Safari 17.4+.
+     `slide-out-right` uses a 99%/100% split to apply `display: none` after the element
+     has fully translated out, keeping it out of the DOM flow. `forwards` retains the
+     final keyframe state after both animations end. */
+  --animate-slide-in-right: slide-in-right 0.3s ease-out forwards;
+  @keyframes slide-in-right {
+    0% {
+      opacity: 0;
+      transform: translateX(100%);
+    }
+    100% {
+      opacity: 1;
+      transform: translateX(0);
+    }
+  }
+  --animate-slide-out-right: slide-out-right 0.3s ease-in forwards;
+  @keyframes slide-out-right {
+    0% {
+      opacity: 1;
+      display: block;
+      transform: translateX(0);
+    }
+    99% {
+      opacity: 0;
+      display: block;
+      transform: translateX(100%);
+    }
+    100% {
+      display: none;
+    }
+  }
+}

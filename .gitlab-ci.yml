@@ -17,29 +17,30 @@
 #      on every single MR pipeline don't spin up a container each time.
 #   2. Containers reach the internal network directly (gitlab.chapsvision.in) but
 #      have NO direct internet access and NO proxy variables of their own.
-#      Everything external must go through the Squid proxy — registry.npmjs.org,
-#      and npm.sinequa.com which the postinstall pulls @sinequa/assistant from.
+#      Everything external must go through the Squid proxy — registry.npmjs.org.
 #
 # Same conventions as sba-atomic-js and sba-atomic-angular, whose pipelines pass.
+#
 # Jobs live in .gitlab/ci/ (one file per concern); this file keeps stages, defaults,
 # templates and the includes.
 #
-#
 # Changesets (changelog only — see CONTRIBUTING-changesets.md):
-#   changeset-check   (validate stage, every MR targeting a release/* branch)
-#   changeset-release (release stage, on push to a release/* branch)
+#   changeset-check   (validate stage, every MR targeting develop)
+#   changeset-release (release stage, on push to develop)
 #
-# Required CI/CD variable (Settings > CI/CD > Variables), same as sba-atomic-js:
+# This is a separate, independent instance of the same mechanism set up on
+# release/11.14.0 (own .changeset/, own CHANGELOG.md, own baseBranch) — the two
+# lines share nothing except the GITLAB_TOKEN CI/CD variable below.
+#
+# Required CI/CD variable (Settings > CI/CD > Variables), same one already used
+# by release/11.14.0 and by sba-atomic-js:
 #   GITLAB_TOKEN — project/group access token with `api` + `write_repository` scopes,
 #                  role >= Developer, flagged masked + protected.
 #                  Used by changeset-release to push branches and open MRs via the
-#                  GitLab API. The `changeset-release/*` branches must NOT be
-#                  protected, otherwise the force-push is rejected.
-#
-# Enabled on release/11.14.0 only for now (see CONTRIBUTING-changesets.md) — the
-# rules below are written against a `release/*` regex, not the literal branch
-# name, so a future line (e.g. release/11.15.0) inherits the mechanism as soon as
-# it branches off 11.14.0, with no further CI change needed.
+#                  GitLab API. `develop` is a protected branch, so the variable is
+#                  already exposed here with no further GitLab-side change. The
+#                  `changeset-release/*` branches must NOT be protected, otherwise
+#                  the force-push is rejected.
 ###############################################################################
 
 stages:
@@ -49,7 +50,9 @@ stages:
   - approval
 
 # MR events, plus a push/web pipeline on develop and release/* (needed for
-# changeset-release — see above — and for the manual sync-github job). Such a
+# changeset-release — see above; release/11.15.0 shares this instance with develop
+# since the rupture that gave it develop's content and Angular/galactik stack — see
+# CONTRIBUTING-changesets.md §F — and for the manual sync-github job). Such a
 # pipeline only ever runs those two jobs: every other job keeps its own
 # `merge_request_event`-only rule, so nothing else doubles up.
 workflow:
@@ -88,6 +91,7 @@ default:
         - package-lock.json
     paths:
       - .npm/
+
 
 # Docker cleanup at the end of a job, pulled in with `!reference [.docker_cleanup, after_script]`
 # (YAML anchors don't cross `include:` files).

@@ -1,0 +1,11 @@
+{
+  "title": "Customising",
+  "pages": [
+    "branding",
+    "routes-and-tabs",
+    "translations",
+    "adding-a-page"
+  ],
+  "defaultOpen": false,
+  "pagesIndex": "index"
+}

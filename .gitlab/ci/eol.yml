@@ -9,8 +9,8 @@
 # Talks to nothing external: no `.egress` needed.
 eol-check:
   stage: validate
-  # No node/npm needed (git/grep only) — overrides the docker tag from `default:`
-  # so this doesn't spin up a container on every single MR pipeline.
+  # No node/npm needed (git/grep only) — swaps the docker tag from `default:` for shell
+  # (no container per MR pipeline). `sinequa` is required: a bare `shell` tag can land on the old runner (runner_system_failure, pipeline 677380).
   tags: [sinequa, shell]
   rules:
     - if: $CI_PIPELINE_SOURCE == "merge_request_event"
@@ -24,7 +24,7 @@ eol-check:
       set -eu
       BRANCH="$CI_MERGE_REQUEST_TARGET_BRANCH_NAME"
       # Same extension list as .gitattributes' eol=lf rules.
-      PATTERNS='*.ts *.js *.css *.scss *.json *.html *.md'
+      PATTERNS='*.ts *.js *.css *.scss *.json *.html *.md *.mdx'
 
       git fetch --no-tags origin "+refs/heads/$BRANCH:refs/remotes/origin/$BRANCH"
 

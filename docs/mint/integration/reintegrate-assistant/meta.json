@@ -1,0 +1,14 @@
+{
+  "title": "Reintegrate the assistant",
+  "pages": [
+    "manual-procedure",
+    "setup",
+    "route-and-sidebar",
+    "ai-overview",
+    "ask-ai-and-result-menu",
+    "preview-tabs",
+    "angular-json",
+    "maintaining-the-kit"
+  ],
+  "defaultOpen": false
+}

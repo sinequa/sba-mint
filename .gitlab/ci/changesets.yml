@@ -1,6 +1,6 @@
 # Release changelog automation (changesets). See CONTRIBUTING-changesets.md.
-#   changeset-check   (validate stage, MRs targeting a release branch)
-#   changeset-release (release stage, push to release/*)
+#   changeset-check   (validate stage, MRs targeting develop or release/11.15.0)
+#   changeset-release (release stage, push to develop or release/11.15.0)
 
 # ─── changeset-check ─────────────────────────────────────────────────────────
 # Verifies that at least one .changeset/*.md file was added in this MR.
@@ -9,17 +9,19 @@
 # the title does not by itself re-trigger anything and a job retry reuses the
 # frozen title. The "version packages" MR is excluded by source branch: it
 # legitimately carries no changeset (they were just consumed).
-# Scoped to release/11.14.0 only for now — see CONTRIBUTING-changesets.md.
+# Independent instance from the one on release/11.14.0 — shared between develop
+# and release/11.15.0 (same content, same Angular/galactik stack since the
+# rupture — see CONTRIBUTING-changesets.md §F).
 # Talks to gitlab.chapsvision.in only: no `.egress` needed.
 changeset-check:
   stage: validate
-  # No node/npm needed (git/grep only) — overrides the docker tag from `default:`
-  # so this doesn't spin up a container on every single MR pipeline.
+  # No node/npm needed (git/grep only) — swaps the docker tag from `default:` for shell
+  # (no container per MR pipeline). `sinequa` is required: a bare `shell` tag can land on the old runner (runner_system_failure, pipeline 677380).
   tags: [sinequa, shell]
   rules:
     - if: >-
         $CI_PIPELINE_SOURCE == "merge_request_event" &&
-        $CI_MERGE_REQUEST_TARGET_BRANCH_NAME == "release/11.14.0" &&
+        $CI_MERGE_REQUEST_TARGET_BRANCH_NAME =~ /^(develop|release\/11\.15\.0)$/ &&
         $CI_MERGE_REQUEST_TITLE !~ /#skip-changeset/ &&
         $CI_MERGE_REQUEST_SOURCE_BRANCH_NAME !~ /^changeset-release\//
   variables:
@@ -50,8 +52,8 @@ changeset-check:
       echo "$ADDED"
 
 # ─── changeset-release ───────────────────────────────────────────────────────
-# On push to a release/* branch: if changesets are pending, consumes them into
-# CHANGELOG.md and opens/updates a "version packages" MR
+# On push to develop or release/11.15.0: if changesets are pending, consumes
+# them into CHANGELOG.md and opens/updates a "version packages" MR
 # (branch changeset-release/<branch> → <branch>).
 #
 # Mint is an application, not a published lib — the version is not ours to set
@@ -67,16 +69,18 @@ changeset-check:
 # N to 0. It becomes the CHANGELOG.md section heading, replacing the throwaway
 # semver `changeset version` computed.
 #
-# Enabled on release/11.14.0 only for now — see CONTRIBUTING-changesets.md.
+# Independent instance from the one on release/11.14.0 — shared script/rule
+# between develop and release/11.15.0, each still getting its own
+# changeset-release/<branch> MR and its own CHANGELOG.md / buildVersion counter
+# (they only share the GITLAB_TOKEN CI/CD variable, see this file's header, and
+# reconcile through the usual forward merges — CONTRIBUTING-changesets.md §F).
 changeset-release:
   extends: .npm
   stage: release
   rules:
-    - if: $CI_COMMIT_BRANCH =~ /^release\// && $CI_PIPELINE_SOURCE == "push"
-  # Serialises concurrent runs: two close pushes to the same release branch
-  # would otherwise race on the same force-pushed branch.
-  # CI_COMMIT_REF_SLUG, not CI_COMMIT_BRANCH: resource_group names reject "/",
-  # which every release/* branch contains.
+    - if: $CI_COMMIT_BRANCH =~ /^(develop|release\/11\.15\.0)$/ && $CI_PIPELINE_SOURCE == "push"
+  # Serialises concurrent runs: two close pushes to develop would otherwise
+  # race on the same force-pushed branch.
   resource_group: changeset-release-$CI_COMMIT_REF_SLUG
   interruptible: false
   variables:
