@@ -1,5 +1,35 @@
 # sinequa-mint
 
+## 11.14.0-9
+
+_Dernier build ES connu à la génération : es-11.14.0.2199 (indicatif, non garanti pour ce commit précis)._
+
+### Patch Changes
+
+- 3a5211c: Fix the document preview opening on page 1 when an image reference from the agent answer is clicked: the preview now scrolls to the page of the image, even when the document has no page navigator.
+- 7a13e31: Fix the search field not being focused after clicking its clear button (or pressing Enter or Space on it): the field now keeps the focus, so typing can resume right away, and pressing Enter on the clear button no longer risks opening the saved-search popover.
+
+## 11.14.0-8
+
+_Dernier build ES connu à la génération : es-11.14.0.2197 (indicatif, non garanti pour ce commit précis)._
+
+### Patch Changes
+
+- 40f8dda: Center the assistant "Available updates" dialog and stop its buttons from overlapping.
+- e727de8: Fix 3D (3DtoHTML / HOOPS) document previews staying blank: the off-screen skipping rule of the preview stylesheet no longer applies to previews that draw into a canvas, so the 3D model renders as soon as the preview opens.
+
+## 11.14.0-7
+
+_Dernier build ES connu à la génération : es-11.14.0.2196 (indicatif, non garanti pour ce commit précis)._
+
+### Patch Changes
+
+- e0393db: Fix the bookmark button tooltip in the document preview showing the raw `bookmark.bookmarkDocument` key instead of its translation.
+- 6be3911: Fix unreadable chat titles in the "Search chats" dialog in dark mode.
+- 6be3911: Fix the Rename and Delete confirmation prompts not showing when opened from the "Search chats" dialog.
+- 28d8722: Fix the "Chats" sidebar link disappearing for good after overriding a user (or reverting the override) from the Chats page.
+- 03bea46: Show the bookmark button on hover for slide (PowerPoint) result cards, like other document types.
+
 ## 11.14.0-6
 
 _Dernier build ES connu à la génération : es-11.14.0.2193 (indicatif, non garanti pour ce commit précis)._

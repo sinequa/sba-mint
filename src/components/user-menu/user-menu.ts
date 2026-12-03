@@ -6,6 +6,7 @@ import { provideTranslocoScope, TranslocoPipe, TranslocoService } from "@jsverse
 import { getState } from "@ngrx/signals";
 
 import { error, globalConfig, logout, setGlobalConfig } from "@sinequa/atomic";
+import { notifyLogout } from "../../utils/audit";
 import {
   AppStore,
   OverrideUserDialogComponent,
@@ -165,13 +166,15 @@ export class UserMenuComponent {
 
   handleLogout() {
     setGlobalConfig({ userOverrideActive: false, userOverride: undefined });
-    logout().then(redirectUrl => {
-      if (redirectUrl) {
-        window.location.href = redirectUrl;
-      } else {
-        this.router.navigate(["/logout"]);
-      }
-    });
+    notifyLogout()
+      .then(() => logout())
+      .then(redirectUrl => {
+        if (redirectUrl) {
+          window.location.href = redirectUrl;
+        } else {
+          this.router.navigate(["/logout"]);
+        }
+      });
   }
 
   handleOverride() {

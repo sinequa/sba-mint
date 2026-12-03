@@ -5,10 +5,11 @@ import { TranslocoService } from "@jsverse/transloco";
 import { HubConnection } from "@microsoft/signalr";
 import { getState } from "@ngrx/signals";
 import { SavedChat } from "@sinequa/assistant/chat";
-import { CCApp, error, fetchQuery, globalConfig, Query, warn } from "@sinequa/atomic";
+import { AuditEventType, CCApp, error, fetchQuery, globalConfig, notify, Query, warn } from "@sinequa/atomic";
 import { AggregationsStore, ApplicationService, AppStore, PrincipalStore, QueryParamsStore, SelectionStore } from "@sinequa/atomic-angular";
 import { injectCurrentUrl } from "@utils/routing";
 import { filter, firstValueFrom, skip, take } from "rxjs";
+import { injectExpandSelectedTreePaths } from "./expand-selected-tree-paths";
 import { focusWhenReady } from "./focus-when-ready";
 import { injectUrlQueryParamsSync, UrlQueryParamInputs } from "./url-query-params-sync";
 
@@ -35,6 +36,7 @@ export function injectAssistantLayout(chat: Signal<AssistantRef | undefined>, in
   const destroyRef = inject(DestroyRef);
   const principalStore = inject(PrincipalStore);
   const transloco = inject(TranslocoService);
+  const expandSelectedTreePaths = injectExpandSelectedTreePaths();
   const currentUrl = injectCurrentUrl();
   // Translated tab title via the service's selectTranslate — NOT the translateSignal helper, which
   // auto-injects this component's provideTranslocoScope ("filters") and would resolve the key in the
@@ -43,6 +45,9 @@ export function injectAssistantLayout(chat: Signal<AssistantRef | undefined>, in
 
   const STORAGE_KEY = "assistant_current_chat_id";
   const appFeatures = appStore.general()?.features;
+
+  // Bumped on every first-page load, so a slower, older load never overwrites a newer one's tree
+  let firstPageLoadId = 0;
 
   // Cancels the pending focus attempts, so two consecutive navigations don't compete
   let cancelFocusChatInput: (() => void) | undefined;
@@ -156,8 +161,20 @@ export function injectAssistantLayout(chat: Signal<AssistantRef | undefined>, in
   async function getFirstPageQuery() {
     const q = appStore.getDefaultQuery();
     if (!q) return;
-    const response = await fetchQuery({ isFirstPage: true, name: q.name });
+    const loadId = ++firstPageLoadId;
+    const response = await fetchQuery({ isFirstPage: true, name: q.name }, { type: AuditEventType.Search_FirstPage });
+    if (loadId !== firstPageLoadId) return;
     aggregationStore.update(response.aggregations);
+
+    // ES-33174: the first-page query is unfiltered, so its "Sources" tree only holds the first
+    // level(s) — a deep filter carried over from /search (e.g. a SharePoint document library)
+    // left the tree collapsed, with nothing showing where it applies. Load the branch leading to
+    // each selected node, then push the tree again: enrichAggregation() selects the node and opens
+    // its parents. Done after the first update so the panel renders right away, then expands.
+    const expanded = await expandSelectedTreePaths(response.aggregations, { name: q.name });
+    if (expanded && loadId === firstPageLoadId) {
+      aggregationStore.update([...(response.aggregations ?? [])]);
+    }
   }
 
   function startNewChat() {
@@ -243,7 +260,20 @@ export function injectAssistantLayout(chat: Signal<AssistantRef | undefined>, in
       cdr.detectChanges();
     } catch (err) {
       error("Error loading saved chat:", err);
+      notifySavedChatLoadError(err);
     }
+  }
+
+  /**
+   * ES-32173: a failed saved-chat load (e.g. the session timed out → 401) used to be silent — the
+   * click did nothing and the error only showed in the console. Surface it to the user: the API
+   * error message when there is one (for a 401 the server's "An authentication is mandatory to
+   * access this endpoint"), otherwise the library's generic "error while loading the conversation"
+   * copy (`saved-chats` scope, loaded by `<sq-saved-chats-v3>` which emitted the click).
+   */
+  function notifySavedChatLoadError(err: unknown) {
+    const apiMessage = err instanceof Error && err.message ? err.message : undefined;
+    notify.error(apiMessage ?? transloco.translate("savedChats.loadFail"));
   }
 
   // ── Initialize on construction ────────────────────────────────────────────

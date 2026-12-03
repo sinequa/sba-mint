@@ -33,6 +33,7 @@
               [attr.aria-label]="documentUrl() ? plainTitle() + ' ' + ('opensInNewWindow' | transloco) : null"
               (click)="openExternal($event)"
               class="truncate text-base font-bold empty:hidden {{ !!article().url1 ? 'hover:underline' : '' }}"
+              [attr.title]="article().title || article().id"
               [innerHTML]="title() || '...'"></a>
 
             <bookmark-button size="sm" class="invisible group-hover/article:visible [@media(hover:none)]:visible" [article]="article()" />
@@ -66,7 +67,23 @@
   </CardHeader>
 
   <CardContent class="flex grow flex-col gap-2 overflow-auto wrap-anywhere">
-    <p [class]="cn(isLineClamped() && 'line-clamp-2')" [innerHTML]="extract()"></p>
+    <p #extractEl [class]="cn(isLineClamped() && 'line-clamp-2')" [innerHTML]="extract()"></p>
+    @if (!isLineClamped() || isExtractTruncated()) {
+      <button
+        type="button"
+        class="flex items-center gap-1 self-start text-xs text-primary hover:underline"
+        [attr.aria-expanded]="!isLineClamped()"
+        (click)="toggleExtract($event)"
+        (keydown.enter)="$event.stopPropagation()">
+        @if (isLineClamped()) {
+          <ChevronDownIcon />
+          {{ "article.showFullPassage" | transloco }}
+        } @else {
+          <ChevronUpIcon />
+          {{ "article.showLessPassage" | transloco }}
+        }
+      </button>
+    }
 
     @if (customMetadata()?.length && article()) {
       @for (metadata of customMetadata(); track $index) {

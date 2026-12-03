@@ -30,6 +30,7 @@ import {
   UserIcon
 } from "@sinequa/ui";
 
+import { injectMetadataFilter } from "../../../../composables/inject-metadata-filter";
 import { CardMenuComponent } from "../menu";
 
 type Tab = "attachments" | "similars";
@@ -78,9 +79,7 @@ const HIDDEN_METADATA = ["web", "htm", "html", "xhtm", "xhtml", "mht", "mhtml", 
 })
 export class RecordCard {
   cn = cn;
-  public readonly customMetadata = input<CustomMetadata[] | undefined>([
-    { title: "labels", fields: ["public_label", "private_label"] }
-  ]);
+  public readonly customMetadata = input<CustomMetadata[] | undefined>([{ title: "labels", fields: ["public_label", "private_label"] }]);
   public readonly article = model<Article>({} as Article);
   public readonly strategy = input<SelectionStrategy>();
 
@@ -91,15 +90,15 @@ export class RecordCard {
   sanitize = inject(DomSanitizer);
   selectionStore = inject(SelectionStore);
   queryParamStore = inject(QueryParamsStore);
+  private readonly applyMetadataFilter = injectMetadataFilter();
   previewService = inject(PreviewService);
 
-  showBookmark = signal(false);
   isLineClamped = signal<boolean>(true);
 
   selected = computed(() => this.article()?.id === getState(this.selectionStore).id);
   // state of checkbox for multi-select
   checked = signal<boolean>(false);
-  multiSelected = computed(() => getState(this.selectionStore).multiSelection.find((a) => a.id === this.article().id));
+  multiSelected = computed(() => getState(this.selectionStore).multiSelection.find(a => a.id === this.article().id));
 
   protected extract = computed(() => {
     if (!this.article().matchingpassages) return this.article().relevantExtracts;
@@ -121,8 +120,7 @@ export class RecordCard {
     if (this.article().docformat && !HIDDEN_METADATA.includes(this.article().docformat.toLowerCase()))
       return { field: "docformat", value: this.article().docformat! };
 
-    if (this.article().doctype && !HIDDEN_METADATA.includes(this.article().doctype!.toLowerCase()))
-      return { field: "doctype", value: this.article().doctype! };
+    if (this.article().doctype && !HIDDEN_METADATA.includes(this.article().doctype!.toLowerCase())) return { field: "doctype", value: this.article().doctype! };
 
     return undefined;
   });
@@ -163,7 +161,7 @@ export class RecordCard {
 
   onMetadataClick({ filter, event }: { filter: LegacyFilter; event: Event }): void {
     event.stopImmediatePropagation();
-    this.queryParamStore.updateFilter(filter);
+    this.applyMetadataFilter(filter);
   }
 
   onMultiSelectToggle(event: Event): void {

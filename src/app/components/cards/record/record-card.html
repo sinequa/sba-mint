@@ -9,13 +9,13 @@
     <!-- Cascading overflow-auto to the title so it gets truncated -->
     <header class="flex grow items-center gap-3 overflow-auto">
       <div class="flex size-10 min-w-10 items-center justify-center rounded-full bg-muted" (click)="onMultiSelectToggle($event)">
-        <input class="peer/checkbox hidden" title="{{ 'toggleDocumentSelection' | transloco }}" type="checkbox" [checked]="checked()" />
+        <input class="group/checkbox hidden" title="{{ 'toggleDocumentSelection' | transloco }}" type="checkbox" [checked]="checked()" />
         @if (checked()) {
           <SquareCheckBig class="text-lg" />
         } @else {
-          <SquareIcon class="hidden text-lg group-hover/article:block peer-checked/checkbox:hidden" />
+          <SquareIcon class="hidden text-lg group-checked/checkbox:hidden group-hover/article:block" />
           <source
-            class="text-lg group-hover/article:hidden peer-checked/checkbox:hidden"
+            class="text-lg group-checked/checkbox:hidden group-hover/article:hidden"
             [collection]="article().collection"
             [connector]="article().connector" />
         }
@@ -28,6 +28,7 @@
             <a
               (click)="openExternal($event)"
               class="truncate text-base font-bold empty:hidden {{ !!article().url1 ? 'hover:underline' : '' }}"
+              [attr.title]="article().title || article().id"
               [innerHTML]="title() || '...'"></a>
 
             <bookmark-button size="sm" class="invisible group-hover/article:visible [@media(hover:none)]:visible" [article]="article()" />

@@ -235,3 +235,22 @@ code-block-reference {
 pre[class*="language-"] {
   width: 100%;
 }
+
+/* "Available updates" dialog (@sinequa/assistant DialogUpdatesComponent), opened on top of the
+   assistant when the default configuration changed. */
+sq-dialog-updates > dialog {
+  /* Tailwind's preflight resets every margin to 0, which cancels the UA `margin: auto` that centres
+     a modal <dialog> — without this it sits in the top-left corner of the window. */
+  margin: auto;
+
+  /* The library hard-codes `w-24` on "See no more" and "Update"; with the .btn padding and
+     `white-space: nowrap` the labels overflow their box and run into the neighbouring button.
+     Let each button size to its label, and wrap the row when translations are long. */
+  .btn {
+    width: auto;
+  }
+
+  .justify-end {
+    flex-wrap: wrap;
+  }
+}

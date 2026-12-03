@@ -1,4 +1,4 @@
-import { Component, computed, DestroyRef, effect, inject, input, model, signal } from "@angular/core";
+import { afterRenderEffect, Component, computed, DestroyRef, effect, ElementRef, inject, input, model, signal, viewChild } from "@angular/core";
 import { DomSanitizer } from "@angular/platform-browser";
 import { TranslocoPipe } from "@jsverse/transloco";
 import { getState } from "@ngrx/signals";
@@ -23,12 +23,15 @@ import {
   CardContentComponent,
   CardFooterComponent,
   CardHeaderComponent,
+  ChevronDownIcon,
+  ChevronUpIcon,
   cn,
   SquareCheckBigIcon,
   SquareIcon,
   UserIcon
 } from "@sinequa/ui";
 
+import { injectMetadataFilter } from "../../../composables/inject-metadata-filter";
 import { CardMenuComponent } from "../menu";
 
 type Tab = "attachments" | "similars";
@@ -62,7 +65,9 @@ const HIDDEN_METADATA = ["web", "htm", "html", "xhtm", "xhtml", "mht", "mhtml", 
     SquareCheckBigIcon,
     SquareIcon,
     UserIcon,
-    CalendarDayIcon
+    CalendarDayIcon,
+    ChevronDownIcon,
+    ChevronUpIcon
   ],
   templateUrl: "./record-card.html",
   host: {
@@ -88,10 +93,14 @@ export class RecordCard {
   sanitize = inject(DomSanitizer);
   selectionStore = inject(SelectionStore);
   queryParamStore = inject(QueryParamsStore);
+  private readonly applyMetadataFilter = injectMetadataFilter();
   previewService = inject(PreviewService);
 
-  showBookmark = signal(false);
   isLineClamped = signal<boolean>(true);
+
+  // true when the clamped top passage has hidden content, so the "show full passage" button is worth displaying
+  protected readonly isExtractTruncated = signal<boolean>(false);
+  private readonly extractEl = viewChild<ElementRef<HTMLElement>>("extractEl");
 
   selected = computed(() => this.article()?.id === getState(this.selectionStore).id);
   // state of checkbox for multi-select
@@ -139,6 +148,38 @@ export class RecordCard {
       this.checked.set(!!this.multiSelected());
       this.article().$selected = !!this.multiSelected();
     });
+
+    // re-measure once the passage is rendered or the clamp is toggled
+    afterRenderEffect(() => {
+      this.extract();
+      this.isLineClamped();
+      this.measureExtract();
+    });
+
+    // re-measure when the card width changes (window resize, preview panel opened, ...)
+    effect(onCleanup => {
+      const el = this.extractEl()?.nativeElement;
+      if (!el || typeof ResizeObserver === "undefined") return;
+      const observer = new ResizeObserver(() => this.measureExtract());
+      observer.observe(el);
+      onCleanup(() => observer.disconnect());
+    });
+  }
+
+  /**
+   * Expand or collapse the top passage of this card.
+   * Same behavior as the SHIFT+T shortcut, but scoped to this card only.
+   */
+  toggleExtract(event: Event): void {
+    event.stopPropagation();
+    this.isLineClamped.set(!this.isLineClamped());
+  }
+
+  private measureExtract(): void {
+    const el = this.extractEl()?.nativeElement;
+    // only measurable while clamped: once expanded, keep the last value so the button stays visible
+    if (!el || !this.isLineClamped()) return;
+    this.isExtractTruncated.set(el.scrollHeight > el.clientHeight + 1);
   }
 
   public toggleTab(tab: Tab): void {
@@ -170,7 +211,7 @@ export class RecordCard {
 
   onMetadataClick({ filter, event }: { filter: LegacyFilter; event: Event }): void {
     event.stopImmediatePropagation();
-    this.queryParamStore.updateFilter(filter);
+    this.applyMetadataFilter(filter);
   }
 
   onMultiSelectToggle(event: Event): void {

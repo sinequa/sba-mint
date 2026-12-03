@@ -413,25 +413,36 @@ document.addEventListener("DOMContentLoaded", function () {
         {
           if (!data || !data.page) return;
           pg = data.page;
-          SetPage(pg);
-          Go();
+          // SetPage/Go only exist in a paginated preview. A continuous one marks each page with an
+          // sq-page-start-N element (1-based) instead, which may live in a nested frame's document.
+          if (typeof SetPage === "function") {
+            SetPage(pg);
+            Go();
+          } else {
+            var previewBody = getPreviewBody();
+            var pageDocument = previewBody ? previewBody.ownerDocument : document;
+            var pageStart = pageDocument.getElementById("sq-page-start-" + pg);
+            // Not scrollIntoView(): it also scrolls the host application (ES-31920).
+            if (pageStart) scrollAnchorIntoView(pageStart, "start");
+          }
         }
         break;
 
+      // A continuous preview has no page navigator: these are then no-ops instead of a ReferenceError.
       case "next-page":
-        GoN();
+        if (typeof GoN === "function") GoN();
         break;
 
       case "prev-page":
-        GoP();
+        if (typeof GoP === "function") GoP();
         break;
 
       case "first-page":
-        GoF();
+        if (typeof GoF === "function") GoF();
         break;
 
       case "last-page":
-        GoL();
+        if (typeof GoL === "function") GoL();
         break;
 
       default:
@@ -688,6 +699,8 @@ document.addEventListener("DOMContentLoaded", function () {
     var contentBody = getPreviewBody();
     var contentDocument = contentBody ? contentBody.ownerDocument : document;
     var contentView = contentDocument.defaultView || window;
+    contentDocument.addEventListener("click", onFragmentLinkClick);
+    if (contentDocument !== document) document.addEventListener("click", onFragmentLinkClick);
     var pages = Array.prototype.slice.call(contentDocument.querySelectorAll('[id^="sq-page-start"]'));
     observePageAnchors(contentView, pages);
 
@@ -754,6 +767,45 @@ document.addEventListener("DOMContentLoaded", function () {
     if (contentDocument !== document) document.addEventListener("wheel", onWheel, { passive: false });
     contentDocument.addEventListener("mousedown", onPanStart);
     if (contentDocument !== document) document.addEventListener("mousedown", onPanStart);
+  }
+
+  /**
+   * Follows in-document links (a Word TOC's `#_Toc...` entries, footnotes...) without
+   * the browser's own fragment navigation. That navigation scrolls every ancestor
+   * scroll container up to the top window, so it also scrolls the host application:
+   * its header slides out of view and empty space appears under the preview
+   * (ES-31920). Only the preview document is scrolled here.
+   */
+  function onFragmentLinkClick(e) {
+    if (e.defaultPrevented || e.button !== 0 || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
+    var link = e.target && e.target.closest ? e.target.closest("a[href]") : null;
+    if (!link) return;
+    var doc = link.ownerDocument;
+    var view = doc.defaultView || window;
+    var url;
+    try {
+      url = new URL(link.getAttribute("href"), doc.baseURI);
+    } catch {
+      return;
+    }
+    if (!url.hash || url.hash === "#") return;
+    // Only links to the document they live in: anything else is a real navigation.
+    var here = view.location;
+    if (url.origin !== here.origin || url.pathname !== here.pathname || url.search !== here.search) return;
+    var target = findFragmentTarget(doc, url.hash.substring(1));
+    if (!target) return;
+    e.preventDefault();
+    scrollAnchorIntoView(target, "start");
+  }
+
+  function findFragmentTarget(doc, fragment) {
+    var name;
+    try {
+      name = decodeURIComponent(fragment);
+    } catch {
+      name = fragment;
+    }
+    return doc.getElementById(name) || doc.getElementsByName(name)[0] || null;
   }
 
   // ----------------------
@@ -1078,8 +1130,11 @@ document.addEventListener("DOMContentLoaded", function () {
    * (a plain-text pane with `overflow-y: auto`) while skipping the ones that only
    * clip. The preview viewport comes last, once the ancestors have settled and
    * the anchor rect is final.
+   *
+   * `align` is "center" (the default, for citations) or "start", which puts the
+   * anchor at the top of the viewport like a native fragment navigation does.
    */
-  function scrollAnchorIntoView(anchor) {
+  function scrollAnchorIntoView(anchor, align) {
     // No layout box means no position to scroll to, and computing a delta from an
     // all-zero rect would jump to the top of a document the user was reading.
     // Staying put is also what scrollIntoView did on a hidden element.
@@ -1089,7 +1144,7 @@ document.addEventListener("DOMContentLoaded", function () {
     var view = contentDocument.defaultView || window;
 
     for (var node = anchor.parentElement; node; node = node.parentElement) {
-      if (isScrollable(node, view)) scrollElementToAnchor(node, anchor);
+      if (isScrollable(node, view)) scrollElementToAnchor(node, anchor, align);
     }
 
     // Quirks mode -- which is what the converters emit, no doctype -- makes
@@ -1100,7 +1155,7 @@ document.addEventListener("DOMContentLoaded", function () {
     var width = (scroller && scroller.clientWidth) || view.innerWidth;
     var box = anchor.getBoundingClientRect();
     view.scrollBy({
-      top: centerDelta(box.top, box.height, height),
+      top: blockDelta(align, box.top, box.height, height),
       left: nearestDelta(box.left, box.right, width),
       behavior: "instant"
     });
@@ -1126,13 +1181,18 @@ document.addEventListener("DOMContentLoaded", function () {
     return scrollableY || scrollableX;
   }
 
-  function scrollElementToAnchor(element, anchor) {
+  function scrollElementToAnchor(element, anchor, align) {
     // getBoundingClientRect() gives the border box, clientHeight/Width the padding
     // box, hence clientTop/clientLeft (the border widths) to line the two up.
     var host = element.getBoundingClientRect();
     var box = anchor.getBoundingClientRect();
-    element.scrollTop += centerDelta(box.top - host.top - element.clientTop, box.height, element.clientHeight);
+    element.scrollTop += blockDelta(align, box.top - host.top - element.clientTop, box.height, element.clientHeight);
     element.scrollLeft += nearestDelta(box.left - host.left - element.clientLeft, box.right - host.left - element.clientLeft, element.clientWidth);
+  }
+
+  /** Vertical scroll delta for `align`: "start" puts the target at the top, anything else centres it. */
+  function blockDelta(align, top, targetHeight, viewportHeight) {
+    return align === "start" ? top : centerDelta(top, targetHeight, viewportHeight);
   }
 
   /** Scroll delta that centres the target, matching `block: "center"`. */

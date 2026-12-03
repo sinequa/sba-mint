@@ -1,5 +1,5 @@
 import { Component, computed, inject, signal } from "@angular/core";
-import { Router, RouterLink, RouterLinkActive } from "@angular/router";
+import { RouterLink, RouterLinkActive } from "@angular/router";
 import { TranslocoPipe } from "@jsverse/transloco";
 import { AppStore } from "@sinequa/atomic-angular";
 import { CommentIcon, SidebarMenuButtonComponent, SidebarMenuComponent, SidebarMenuItemComponent, TooltipDirective, useSidebar } from "@sinequa/ui";
@@ -46,7 +46,6 @@ import { CommentIcon, SidebarMenuButtonComponent, SidebarMenuComponent, SidebarM
   ]
 })
 export class SidebarGroupAssistantComponent {
-  private readonly router = inject(Router);
   private readonly appStore = inject(AppStore);
 
   readonly sidebar = useSidebar();
@@ -54,7 +53,8 @@ export class SidebarGroupAssistantComponent {
 
   readonly instanceId = signal("standalone-assistant");
 
-  protected readonly allowAI = computed(() => {
-    return !this.router.url.startsWith("/assistant") && !!this.appStore.isAssistantAllowed(this.instanceId());
-  });
+  // Signals only: a non-reactive `router.url` check here made the computed drop its store dependency
+  // when re-evaluated on /assistant (user override), so "Chats" never came back. On /assistant the item
+  // stays visible, highlighted by `routerLinkActive`.
+  protected readonly allowAI = computed(() => !!this.appStore.isAssistantAllowed(this.instanceId()));
 }

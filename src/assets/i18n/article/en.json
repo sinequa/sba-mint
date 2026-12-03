@@ -5,5 +5,7 @@
   "addToAIOverview": "Add to the AI Overview",
   "missingTerms": "Missing terms:",
   "mustInclude": "Must include:",
-  "jobTitles": "Job Titles"
+  "jobTitles": "Job Titles",
+  "showFullPassage": "Show full passage",
+  "showLessPassage": "Show less"
 }

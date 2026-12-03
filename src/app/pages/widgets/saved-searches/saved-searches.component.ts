@@ -59,9 +59,15 @@ export class SavedSearchesComponent {
   }
 
   public onClick(savedSearch: SearchItem): void {
+    // keep the collection (`b`), tab, sort and query name, not only text and filters: a search saved
+    // from a collection page has no text, and replaying it without `b` returns nothing (ES-28520)
     const queryParams = {
-      q: savedSearch.queryParams?.text
-    } as { q: string; f?: string };
+      q: savedSearch.queryParams?.text,
+      t: savedSearch.queryParams?.tab,
+      b: savedSearch.queryParams?.basket,
+      s: savedSearch.queryParams?.sort,
+      n: savedSearch.queryParams?.name
+    } as { q: string; f?: string; t?: string; b?: string; s?: string; n?: string };
 
     if (savedSearch.queryParams?.filters && savedSearch.queryParams?.filters?.length > 0) queryParams.f = JSON.stringify(savedSearch.queryParams?.filters);
 

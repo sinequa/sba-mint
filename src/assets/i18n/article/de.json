@@ -5,5 +5,7 @@
   "addToAIOverview": "Zur KI-Übersicht hinzufügen",
   "missingTerms": "Fehlende Begriffe:",
   "mustInclude": "Muss enthalten:",
-  "jobTitles": "Berufsbezeichnungen"
+  "jobTitles": "Berufsbezeichnungen",
+  "showFullPassage": "Vollständige Passage anzeigen",
+  "showLessPassage": "Weniger anzeigen"
 }
