@@ -17,14 +17,5 @@
   "printWidth": 160,
   "endOfLine": "lf",
   "experimentalSortPackageJson": false,
-  "ignorePatterns": [
-    "src/assets/vendors/**/*",
-    "tools/sinequa-docs-mcp.mjs",
-    "*.html",
-    "**/package-lock.json",
-    "docs/**/*",
-    "docs-site/content/**/*",
-    "docs-site/build/**/*",
-    "docs-site/app/components/docs/**/*"
-  ]
+  "ignorePatterns": ["src/assets/vendors/**/*", "tools/sinequa-docs-mcp.mjs", "*.html", "**/package-lock.json", "docs/**/*"]
 }

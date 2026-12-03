@@ -139,10 +139,10 @@ There is no test suite.
 
 - [Full Documentation](https://sinequa.github.io/sba-mint/)
 
-The documentation source lives in `docs/`; the site that renders it lives in `docs-site/`
-(Fumadocs on React Router, built as a static SPA). `npm run start:docs` serves it locally
-and `npm run docs:build` produces the static output. The site also aggregates the `atomic`
-and `atomic-angular` documentation — see `docs-site/scripts/sync-docs.mjs`.
+The documentation source lives in `docs/`. The site that renders and publishes it (Fumadocs on React
+Router, built as a static SPA) lives in its own repository, `mint-docs`, which fetches `docs/` from here
+at build time, together with the `atomic`, `atomic-angular` and `galactik` documentation. `npm run docs:check`
+runs the content and link checks on `docs/`.
 
 Useful entry points in the source:
 

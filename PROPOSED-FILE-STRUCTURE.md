@@ -8,7 +8,7 @@ Après la migration Angular 22, `src/app` a été vidé de l'essentiel de son co
 
 Cette proposition applique le pattern **core / pages / shared** (recommandé pour Angular v20+) au contexte réel de Mint (domaines déjà identifiés : agent, assistant, search, home, sitemap, widgets), résout les points de friction actuels, et fournit une stratégie de migration incrémentale sûre — le repo n'ayant **aucun test** (`0` fichier `*.spec.ts`), le risque dominant est de tout casser sans filet.
 
-`spfx-host/` et `docs-site/` restent hors périmètre.
+`spfx-host/` reste hors périmètre (le site de documentation, ex-`docs-site/`, a quitté ce dépôt).
 
 ## Arborescence cible
 
