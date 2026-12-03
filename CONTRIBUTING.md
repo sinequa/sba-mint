@@ -44,13 +44,9 @@ Useful background documents at the repository root:
 1. **Git, on Windows — before your first commit:** `git config --global core.autocrlf false`
    (or `input`). The repo is LF-only; with `autocrlf=true` your checkout and commits reintroduce CRLF
    and the `eol-check` CI job fails your MR (ES-33695). See the "Windows setup" section of `README.md`.
-2. **Registry access.** `@sinequa/*` packages come from `https://npm.sinequa.com` (`.npmrc`,
-   helper scripts in `scripts/get-npmrc*.ps1`). Without access, `npm ci` fails.
-3. `npm ci` (or `npm install`). The `postinstall` does two things you should know about:
-   - it **re-installs `@sinequa/agent` from the dist-tag `latest_11.15.0`**, with `--no-save` — so the
-     range in `package.json` is **not** the installed version, and any later `npm install --no-save` /
-     `npm update` undoes it (just run `npm install` again);
-   - it extracts the scoped i18n files of the Sinequa libs (`transloco-scoped-libs`).
+2. **Registry access.** All packages, `@sinequa/*` included, come from `registry.npmjs.org`. The `@sinequa/*`
+   versions are pinned (exact) in `package.json`: bump them deliberately, never through a floating range.
+3. `npm ci` (or `npm install`). The `postinstall` extracts the scoped i18n files of the Sinequa libs (`transloco-scoped-libs`).
 4. Node: CI builds on `node:22`; Node 24 works locally. There is no `engines` field, and a wrong Node
    fails without naming Node as the cause.
 5. `npm start` — **HTTPS** (`ssl: true`, self-signed certificate) on `https://localhost:4200/`. Routes
@@ -239,7 +235,7 @@ There are **no tests** (no `*.spec.ts`), and `ng lint` cannot run (its builder w
   lock instead of editing the range.
 - `ngx-sonner` resolves to `shims/ngx-sonner` (committed, fine for CI).
 - `transloco-scoped-libs` reads the `i18n` array of each Sinequa lib's `package.json`.
-- Libraries ship from Verdaccio / `npm.sinequa.com`; a lib change can be tested locally by consuming its
+- Libraries ship from `registry.npmjs.org` (Verdaccio for pre-releases); a lib change can be tested locally by consuming its
   `dist` (the lib runs in `--watch`) — no publish needed.
 
 ---

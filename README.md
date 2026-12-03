@@ -74,9 +74,8 @@ git config --global core.autocrlf false
 npm ci
 ```
 
-`@sinequa/*` packages come from `https://npm.sinequa.com` (see `.npmrc`). The `postinstall` script also
-installs `@sinequa/agent` from the `latest_11.15.0` dist-tag (without saving it in `package.json`) and
-extracts the scoped translations of the Sinequa libraries.
+`@sinequa/*` packages come from `registry.npmjs.org`, pinned to exact versions in `package.json`. The
+`postinstall` script extracts the scoped translations of the Sinequa libraries.
 
 ### Development Server
 
