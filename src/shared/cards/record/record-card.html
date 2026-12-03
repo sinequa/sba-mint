@@ -1,0 +1,198 @@
+<!-- No role and no tabindex on the card itself: `role="option"` demanded a listbox parent it never
+     had, and a focusable card holding a link, a menu and two buttons is exactly the nested
+     interactive control screen readers cannot announce. The card stays clickable for the mouse
+     (SelectArticleDirective on the host); the keyboard reaches it through the grid cell that wraps
+     it in search-all.html — ↑↓ from one card to the next, Tab into this card's own controls.
+
+     A plain `div`, since galactik provides no Card directive
+     — and a `div` rather than an `article` or a `section`: the card fills a grid cell, and a node
+     with a role of its own would be a child the row is not allowed to contain.
+
+     The colours are those of a list row, since that is what a result is: transparent at rest,
+     `--bg-primary-lighter` under the pointer, `--bg-primary-light` for the document currently open
+     in the preview. It is the grammar of `listItemVariants` in galactik. The card used to carry
+     none of this: its `cva` painted with `bg-foreground`, a token only the agent theme defines, so
+     the card had no background, no hover and no visible selection at all.
+
+     `cursor-default` on the card, and the pointer left to the controls alone. The card as a whole
+     does open the preview, but `cursor-pointer` on it was inherited by everything inside — the
+     abstract, the date, the author — so nothing told the reader which parts actually do something.
+     The dedicated preview button carries that affordance instead.
+
+     That selected state is styled from ARIA rather than from a class of its own: the title link
+     carries `aria-current="true"`, so `has-[a[aria-current]]` reads the single state assistive
+     technologies are told about. `aria-selected` — what galactik's list rows use — is unavailable
+     here, being valid on a handful of roles only, which is also why it moved to the link in the
+     first place. The hover is repeated on the selected state so that pointing at the open document
+     does not lighten it back.
+
+     The title link darkens on that background: galactik's Link is `--font-secondary-base-alt`, 4.43:1 on
+     `--bg-primary-light` in the light theme (6:1 on white), where `--font-secondary-base` is 7.7:1. The Link only
+     reacts to `aria-current="page"`, and this one is `"true"`. -->
+<div
+  [class]="
+    cn(
+      'group/article group flex cursor-default items-center gap-(--spacing-2xs) rounded-(--radius-md) p-(--spacing-xs) text-(--font-primary-base) transition-[background-color] duration-100 ease-out hover:bg-(--bg-primary-lighter) active:bg-(--bg-primary-light) has-[a[aria-current]]:bg-(--bg-primary-light) has-[a[aria-current]]:hover:bg-(--bg-primary-light) has-[a[aria-current]]:[&_a[link]]:text-(--font-secondary-base)',
+      selectMode() && checked() && 'bg-(--bg-primary-lightest)'
+    )
+  "
+  (keydown.control.enter)="onCtrlEnter()">
+  <!-- Select mode, as in the prototype: a checkbox on the left of the card, centered on it. Galactik's Checkbox, whose
+       inner input is a real one, so multi-selection stays reachable from the keyboard. It stops the click itself,
+       which is what keeps the card's own click from ticking the document a second time. -->
+  @if (selectMode()) {
+    <Checkbox [checked]="checked()" [aria-label]="'selectDocument' | transloco: { title: plainTitle() }" (checkedChange)="onSelectToggle()" />
+  }
+
+  <div class="flex min-w-0 grow flex-col gap-(--spacing-3xs)">
+    <!-- was CardHeader, whose only class was a `flex gap-1.5` that applied to nothing: the slot holds
+       a single child. -->
+    <div class="shrink-0 grow">
+      <!-- `overflow-auto` borne l'en-tête à la largeur de la carte. Il ne tronque plus le titre : celui-ci
+         s'enveloppe désormais (voir le <span> du titre plus bas). -->
+      <header class="flex grow items-center gap-(--spacing-xs) overflow-auto">
+        <!-- the overflow-hidden here constraints the flex to be inside it's parent -->
+        <div class="flex grow flex-col gap-(--spacing-3xs) overflow-hidden">
+          <!-- Controls carry the card's shared tab index (see `controlTabIndex`): the focus lands on
+             the card, and Tab then walks its own controls, those of the other cards staying out of
+             the way. ↑↓ move from one result to the next, handled by the grid. -->
+          <section class="flex h-6 items-center justify-between gap-(--spacing-2xs)">
+            <!-- Le titre s'enveloppe, il ne se coupe pas (RGAA 10.12) : une troncature à l'ellipse perd
+               du contenu dès que l'utilisateur redéfinit ses espacements, et l'infobulle `title` n'y
+               change rien — elle exige un survol et ne rend service à aucun clavier. `min-w-0` laisse
+               l'élément flex se réduire, sans quoi il refuse de descendre sous sa largeur min-content. -->
+            <span class="inline-flex min-w-0 grow items-center gap-(--spacing-2xs) text-(--font-neutral-black)">
+              <!-- The type of the source, as the prototype shows it: a plain icon before the title. Picking documents
+                 is the select mode's job (the checkbox on the left of the card). -->
+              <source class="shrink-0 text-(length:--icon-sm)" [collection]="article().collection" [connector]="article().connector" />
+
+              <!-- `aria-current` on the link, not on the card: it marks the document currently
+                   shown in the preview, and on the card it made an exposed element out of a node
+                   the grid row may not contain. The card also reads it to paint its selected
+                   background — removing it would take the visible state away too. -->
+              @if (documentUrl()) {
+                <!-- Galactik's Link: `openWindow` owns target and rel, adds the external-link icon and the text that
+                     announces it. The title carries highlighting markup, so it sits in its own span: setting
+                     innerHTML on the link itself would wipe the icon the component renders. -->
+                <a
+                  link
+                  [openWindow]="true"
+                  [openWindowLabel]="'opensInNewWindow' | transloco"
+                  [attr.tabindex]="controlTabIndex()"
+                  [attr.aria-current]="selected() ? 'true' : null"
+                  [title]="plainTitle()"
+                  [attr.href]="documentUrl()"
+                  (click)="openExternal($event)"
+                  class="min-w-0 text-(length:--size-lg) leading-(--line-height-4) font-normal">
+                  <span class="truncate" [innerHTML]="title() || '...'"></span>
+                </a>
+              } @else {
+                <!-- Nothing to open: a plain title. The anchor stays only to carry `aria-current` (the card reads it to
+                     paint its selected background) and the shared tab index. -->
+                <a
+                  [attr.tabindex]="controlTabIndex()"
+                  [attr.aria-current]="selected() ? 'true' : null"
+                  [title]="plainTitle()"
+                  class="min-w-0 truncate text-(length:--size-lg) leading-(--line-height-4) font-normal empty:hidden"
+                  [innerHTML]="title() || '...'"></a>
+              }
+
+              <!-- `group-focus-within` alongside `group-hover`: a control revealed by hover alone is
+                 invisible, and therefore unfocusable, for anyone navigating with a keyboard. -->
+              @if (!selectMode()) {
+                <bookmark-button
+                  size="sm"
+                  target="collections"
+                  [tabIndex]="controlTabIndex()"
+                  class="invisible group-focus-within/article:visible group-hover/article:visible [@media(hover:none)]:visible"
+                  [article]="article()" />
+              }
+            </span>
+
+            <!-- The card's own click opens the preview; this button is that same action made
+               reachable, since the card is no longer a focus stop of its own. Out of sight (sr-only) until
+               the keyboard lands on it: it is for the keyboard and screen readers, the prototype shows
+               no such button. -->
+            <button
+              variant="tertiary"
+              size="sm"
+              [iconOnly]="true"
+              [attr.tabindex]="controlTabIndex()"
+              class="sr-only shrink-0 focus-visible:not-sr-only"
+              [tooltip]="'openPreview' | transloco"
+              aria-haspopup="dialog"
+              aria-controls="preview-panel"
+              [attr.aria-expanded]="selected()"
+              (click)="openPreview($event)">
+              <eye-icon />
+              <!-- real text, not only an aria-label: the name must survive without CSS (RGAA 10.2) -->
+              <span class="sr-only">{{ "openPreview" | transloco }}</span>
+            </button>
+          </section>
+
+          <!-- Date, then where the document lives, as in the prototype: "12 Mar 2024 | (logo) Source › Folder".
+             Plain text for the path, one line, ellipsis. The document type tag and the author of the former
+             card are gone from here — the preview lists both. -->
+          <section
+            class="flex items-center gap-(--spacing-3xs) text-(length:--size-base) leading-(--line-height-3) text-(--font-primary-base) group-hover/article:text-(--font-primary-hovered) group-active/article:text-(--font-primary-pressed)">
+            @if (article().modified) {
+              @let modifiedDate = article()!.modified!.split(" ")[0] | translocoDate: "dd MMM y";
+              <span class="shrink-0 whitespace-nowrap">{{ modifiedDate }}</span>
+              <span aria-hidden="true">|</span>
+            }
+            <span class="flex size-4 shrink-0 items-center justify-center rounded-full bg-(--bg-primary-lightest)">
+              <source class="text-(length:--icon-xs)" [collection]="article().collection" [connector]="article().connector" />
+            </span>
+            <span class="min-w-0 flex-1 truncate" [title]="locationPath()">{{ locationPath() }}</span>
+          </section>
+        </div>
+      </header>
+    </div>
+
+    <!-- was CardContent, a directive that posed no class at all -->
+    <div class="flex grow flex-col overflow-auto wrap-anywhere">
+      <p
+        #extractEl
+        class="text-(length:--size-base) leading-(--line-height-3) group-hover/article:text-(--font-primary-hovered) group-active/article:text-(--font-primary-pressed)"
+        [class]="cn(isLineClamped() && 'line-clamp-2')"
+        [innerHTML]="extract()"></p>
+      @if (!isLineClamped() || isExtractTruncated()) {
+        <!-- Same state as Shift+T (`isLineClamped`): the key and the button fold the very same extract, so there is nothing to keep in sync.
+             Stays once unfolded, otherwise a card could never be folded back by the mouse. -->
+        <button
+          type="button"
+          variant="tertiary"
+          size="sm"
+          class="self-start"
+          [attr.tabindex]="controlTabIndex()"
+          [attr.aria-expanded]="!isLineClamped()"
+          (click)="toggleExtract($event)">
+          @if (isLineClamped()) {
+            <chevron-down-icon />
+            {{ "article.showFullPassage" | transloco }}
+          } @else {
+            <chevron-up-icon />
+            {{ "article.showLessPassage" | transloco }}
+          }
+        </button>
+      }
+
+      @if (customMetadata()?.length && article()) {
+        @for (metadata of customMetadata(); track $index) {
+          @if (metadata.fields) {
+            <div class="mt-(--spacing-2xs) flex items-center gap-(--spacing-3xs) text-(length:--size-sm) [&:not(:has(metadata:not(:empty)))]:hidden">
+              @for (field of metadata.fields; track $index) {
+                <Metadata size="xs" [article]="article()" [metadata]="field" class="peer" (click)="onMetadataClick($event)" />
+              }
+            </div>
+          }
+        }
+      }
+    </div>
+
+    <!-- was CardFooter -->
+    <div class="flex items-center has-[missing-terms:empty]:hidden">
+      <missing-terms [article]="article()" />
+    </div>
+  </div>
+</div>

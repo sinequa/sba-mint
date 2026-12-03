@@ -1,18 +1,4 @@
 {
   "aboutSinequa": "About Sinequa",
-  "administration": "Administration",
-  "contactAdmin": "Contact administrator",
-  "english": "English",
-  "french": "French",
-  "deutsch": "German",
-  "overrideUser": "Override user",
-  "resetUserSettings": "Reset user settings",
-  "revertOverride": "Revert override user",
-  "selectLanguage": "Select language",
-  "manageProfile": "Manage profile",
-  "selectTheme": "Select theme",
-  "lightMode": "Light",
-  "darkMode": "Dark",
-  "systemMode": "System",
-  "changePassword": "Change password"
+  "settings": "Settings"
 }

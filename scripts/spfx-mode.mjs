@@ -36,13 +36,13 @@ const GUARDED = [join(ROOT, "package.json"), join(ROOT, "package-lock.json")];
 const log = message => console.log(`[spfx] ${message}`);
 
 /**
- * `postinstall` overrides @sinequa/agent / @sinequa/assistant with `npm add <specs> --no-save`
+ * `postinstall` overrides @sinequa/agent with `npm add <specs> --no-save`
  * (package.json's own ranges resolve to versions that lack the exports mint needs). That override
  * lives in node_modules only, so ANY other `npm install --no-save` re-reifies the tree and silently
  * reverts it — which used to downgrade the agent lib as soon as one enabled the spfx mode.
  *
  * We therefore replay it inside the same npm command, reading the specs straight from `postinstall`
- * so there is a single source of truth (the assistant dist-tag changes on every release branch).
+ * so there is a single source of truth.
  */
 function sinequaOverride() {
   const { scripts } = JSON.parse(readFileSync(join(ROOT, "package.json"), "utf8"));

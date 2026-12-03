@@ -9,12 +9,11 @@
   "delete": "Delete",
   "extracts": "Extracts",
   "export": "Export",
+  "filterOnValue": "Filter on {value}",
+  "renameCollection": "Rename collection",
   "filters": "Filters",
   "from": "From",
-  "myCollections": "My collections",
-  "myBookmarks": "My bookmarks",
-  "mySavedSearches": "My saved searches",
-  "history": "History",
+  "history": "History search",
   "in": "In",
   "labels": "Labels",
   "lastUpdatedBy": "Last updated by",
@@ -65,20 +64,35 @@
     "geo": "Place",
     "modified": "Date",
     "persons": "People",
-    "person": "People"
+    "person": "People",
+    "money": "Money",
+    "entity12": "Entity",
+    "matchlocations": "Search terms",
+    "matchingpassages": "Matching passages",
+    "extractslocations": "Extracts locations"
   },
   "nextPage": "Next page",
   "open": "Open",
+  "openPreview": "Open preview",
   "opensInNewWindow": "(opens in a new window)",
-  "moveTo": "Move to {target}",
   "people": "People",
   "previewUnavailable": "Sorry, preview is not available for this file.",
   "previousPage": "Previous page",
+  "resultCount": "{count} results",
+  "searchInProgress": "Searching…",
+  "searchResults": "Search results",
   "save": "Save",
   "search": "Search",
+  "sitemap": "Site map",
   "home": "Home",
-  "chats": "Chats",
   "agent": "Agent",
+  "agents": "Agents",
+  "agentBuilder": "Agent Builder",
+  "agentUnavailable": "This page is temporarily unavailable.",
+  "newSearch": "New search",
+  "workspaces": "Workspaces",
+  "comingSoon": "Coming soon",
+  "collections": "Collections",
   "newChat": "New chat",
   "searchChats": "Search chats",
   "seeMore": "See all",
@@ -102,32 +116,23 @@
   "saved-search": "Saved searches",
   "help": "Help",
   "administration": "Administration",
-  "askAI": "Ask AI",
   "pageTitle": {
+    "workspaces": "Workspaces",
+    "collections": "Collections",
+    "sitemap": "Site map",
     "home": "Home",
     "search": "Search",
-    "assistant": "Assistant",
-    "agent": "Agent",
-    "preview": "Preview"
+    "agents": "Agents",
+    "agentBuilder": "Agent Builder",
+    "preview": "Preview",
+    "unavailable": "Service unavailable"
   },
-  "assistant": {
-    "userPrompt": "Hi, my name is [[principal.fullName]].",
-    "connectionErrorMessage": "Connection lost! Please check your network connection and try again.",
-    "genericChatErrorMessage": "Sorry, an error happened while processing your request… 🥺",
-    "searchWarningMessage": "You must perform a full text search to retrieve some results.",
-    "disclaimer": "This content is AI-generated and may contain errors. Please verify the citations for accuracy.",
-    "panel": "Panel",
-    "workspace": "Workspace",
-    "saved-chats": "Discussions",
-    "new-discussion": "New discussion",
-    "my-documents": "My Documents",
-    "upload": "Upload",
-    "uploaded": "Uploaded",
-    "delete-all": "Delete All",
-    "refresh": "Refresh"
-  },
-  "toggleDocumentSelection": "Toggle document selection",
-  "homeWidgetTabs": "Home page widget list",
+  "skipToContent": "Skip to main content",
+  "logoAlt": "Logo",
+  "logoAltNamed": "Logo {name}",
+  "logoAltDefault": "Logo Sinequa by Argonos",
+  "navigation": "Main navigation",
+  "selectDocument": "Select {{title}}",
   "msg#sort": {
     "date": "Date",
     "filename": "Filename",
@@ -149,16 +154,94 @@
   },
   "previewDialog": {
     "expand": "Expand",
-    "chat": "Chat",
-    "summary": "Summary",
+    "collapse": "Back to the page",
     "find": "Find",
     "collapseSidebar": "Collapse sidebar",
     "expandSidebar": "Expand sidebar"
+  },
+  "previewNavbar": {
+    "copyPreviewLink": "Copy preview link",
+    "linkCopiedToClipboard": "Link copied to clipboard"
   },
   "userMenu": {
     "tryNewLayout": "Try the new UI"
   },
   "closeSidebar": "Close sidebar",
   "openSidebar": "Open sidebar",
-  "all": "all"
+  "all": "all",
+  "searchFailed": "The search could not be completed.",
+  "searchFailedSuggestion": "The server refused the query. Try again, and contact your administrator if the problem persists.",
+  "retry": "Try again",
+  "searchZones": {
+    "query": "Search query",
+    "categories": "Result categories",
+    "filters": "Filters",
+    "options": "Result options",
+    "results": "Results",
+    "selection": "Selection actions",
+    "selectionHint": "Press F6 to reach the actions on the selection",
+    "filtersPanel": "Filters panel"
+  },
+  "searchPage": {
+    "width": {
+      "title": "Content width",
+      "description": "How wide the home search field, the search results, the collections and the workspaces may grow on a large screen.",
+      "default": "Default",
+      "wider": "Wider"
+    },
+    "resultsOne": "{{count}} result",
+    "resultsOther": "{{count}} results",
+    "selectedOne": "{{count}} document selected",
+    "selectedOther": "{{count}} documents selected",
+    "selectFilters": "Select Filters",
+    "noActiveFilters": "No filters currently active",
+    "clearAll": "Clear all ({{count}})",
+    "unselectAll": "Unselect all",
+    "select": "Select",
+    "unselect": "Clear selection",
+    "appliedFilters": "Applied filters",
+    "collection": "Collection",
+    "removeCollection": "Remove collection filter"
+  },
+  "shortcuts": {
+    "title": "Keyboard shortcuts",
+    "settings": "Open the settings",
+    "help": "Show keyboard shortcuts",
+    "featureFlags": "Open feature flags",
+    "navigation": "Navigation",
+    "results": "Results",
+    "toggleExtract": "Unfold or fold the extract of the focused result",
+    "toggleSidebar": "Toggle the navigation sidebar"
+  },
+  "pageZones": {
+    "title": "Page zones",
+    "skipTo": "Skip to a zone",
+    "skipToZone": "Skip to: {{zone}}",
+    "nextZone": "Next page zone",
+    "previousZone": "Previous page zone"
+  },
+  "homeZones": {
+    "query": "Search query",
+    "filters": "Filters"
+  },
+  "clearSearch": "Clear search",
+  "previewTabs": "Document preview tabs",
+  "toggleSidebar": "Toggle sidebar",
+  "toast": {
+    "region": "Notifications",
+    "close": "Close notification",
+    "action": "Action",
+    "type": {
+      "success": "Success",
+      "error": "Error",
+      "info": "Information",
+      "warning": "Warning",
+      "loading": "Loading"
+    }
+  },
+  "unavailable": {
+    "title": "Service unavailable",
+    "description": "The service is temporarily unavailable. Please try again in a few moments.",
+    "retry": "Try again"
+  }
 }

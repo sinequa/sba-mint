@@ -1,0 +1,34 @@
+# Required CI/CD variable (masked, in project settings):
+#   GITLAB_TOKEN — a Project Access Token with 'api' scope, used for:
+#     - posting/deleting MR notes
+#     - adding/removing MR labels
+#     - creating commit statuses
+#   The token must have at least Developer role on the project.
+#   CI_JOB_TOKEN is used for git clone operations.
+
+conflict-check:
+  stage: validate
+  extends: .egress
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+  image: python:3.12
+  interruptible: true
+  variables:
+    GIT_STRATEGY: none
+    GITLAB_API_URL: $CI_API_V4_URL
+    GITLAB_SERVER_URL: $CI_SERVER_URL
+    PROJECT_ID: $CI_PROJECT_ID
+    PROJECT_PATH: $CI_PROJECT_PATH
+    MR_IID: $CI_MERGE_REQUEST_IID
+    # GITLAB_TOKEN must be set as a masked project CI/CD variable
+    # No checkout: the script is downloaded below (from develop, else from the MR commit
+    # so the job also works before develop has the file).
+  script:
+    - pip3 install --user -q --break-system-packages requests pyyaml
+    - |
+      url="$CI_API_V4_URL/projects/$CI_PROJECT_ID/repository/files/.gitlab%2Fforward_merge_check.py/raw"
+      curl -fsS --header "PRIVATE-TOKEN: $GITLAB_TOKEN" "$url?ref=develop" -o "$CI_BUILDS_DIR/forward_merge_check.py" \
+        || curl -fsS --header "PRIVATE-TOKEN: $GITLAB_TOKEN" "$url?ref=$CI_COMMIT_SHA" -o "$CI_BUILDS_DIR/forward_merge_check.py"
+    - python3 "$CI_BUILDS_DIR/forward_merge_check.py"
+  after_script:
+    - !reference [.docker_cleanup, after_script]

@@ -1,0 +1,11 @@
+{
+  "title": "User data",
+  "pages": [
+    "storage",
+    "home-and-widgets",
+    "bookmarks-and-collections",
+    "saved-and-recent-searches"
+  ],
+  "defaultOpen": false,
+  "pagesIndex": "index"
+}

@@ -1,0 +1,1 @@
+export { CollectionsPageComponent } from "./collections";

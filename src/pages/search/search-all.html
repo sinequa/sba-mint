@@ -1,0 +1,145 @@
+<!-- Skip-link bar, rendered once above both branches: the zone ids live inside the branches, but only
+     one branch is ever instantiated, so duplicating the bar would duplicate the ids. The bar and the
+     F6 cycle both come from the shared zone plumbing — see `page-zones.ts`. -->
+<ng-template #zoneSkipLinks>
+  <page-zone-skip-links [zones]="zones.available()" (jump)="zones.focus($event.id, $event.event)" />
+</ng-template>
+
+<!-- <search> is the native landmark (role=search), carried by the page rather than by
+     search-box: that component also serves the home page, and putting the landmark inside it
+     would leave two nested containers here — the landmark in the component, the jump target in the
+     page. One element owns the role, the id and the tabindex — wherever this template is outlet'd
+     to (inline, or projected into the global fixed mobile header via HeaderExtrasService, see
+     search-all.ts), it stays that single element. -->
+<ng-template #headerSearch>
+  <search id="search-zone-query" data-page-zone="query" tabindex="-1" class="block w-full" [attr.aria-label]="'searchZones.query' | transloco">
+    <search-box class="w-full" [size]="breakpointService.isMobile() ? 'medium' : 'hero'" />
+  </search>
+</ng-template>
+
+<!-- Result categories, shared by both branches: same markup.
+     <nav> is defensible rather than excessive — activating a tab is a real router.navigate, and the
+     overflow menu holds routerLink anchors. A tablist inside a nav is legal: nav constrains no
+     children. -->
+<ng-template #categoriesZone>
+  @if (hasCategoriesZone()) {
+    <nav id="search-zone-categories" class="pb-3" data-page-zone="categories" tabindex="-1" [attr.aria-label]="'searchZones.categories' | transloco">
+      <!-- No `ariaLabel` passed on purpose: the <nav> above already carries "Result categories", and
+           repeating it on the tablist has a screen reader announce the same words twice in a row.
+           The library's own translated default names the tab list. Same reasoning as the results
+           zone, whose region is named "Results" while the grid inside says "Search results". -->
+      <navbar-tabs variant="inner" noTruncate="true" />
+    </nav>
+  }
+</ng-template>
+
+<!-- results list template — defined once, used in both mobile and desktop branches -->
+<ng-template #resultsList>
+  <!-- The region wraps the WHOLE template, not just row-feed, for three reasons: one edit covers
+       both branches; it takes in the status message, the skeleton, the error and NoResult, so the
+       target of Alt+5 exists even with zero results — otherwise the shortcut becomes a trap; and
+       row-feed already owns a roving [tabindex], which a literal tabindex="-1" would collide with.
+       Named "results" rather than reusing "searchResults": the feed inside already announces that,
+       and two identical names in one announcement read as a bug. -->
+  <!-- Nothing to render for a search that never ran: the skeleton, the status message, the
+       error box and "no results" all describe a search, and the last of them would blame the
+       user's query for a request the server was never sent (see `canSearch`). -->
+  @if (canSearch()) {
+    <section id="search-zone-results" data-page-zone="results" tabindex="-1" class="block" [attr.aria-label]="'searchZones.results' | transloco">
+      <!-- The skeleton is hidden from assistive technology, so loading and result count are announced
+         here instead — without it, running a search, filtering or sorting replaces the list in
+         complete silence (WCAG 4.1.3). -->
+      <p role="status" class="sr-only">
+        @if (query.isPending()) {
+          {{ "searchInProgress" | transloco }}
+        } @else if (hasRowCount()) {
+          {{
+            (result()?.rowCount === 1 ? "searchPage.resultsOne" : "searchPage.resultsOther") | transloco: { count: result()?.rowCount ?? 0 | localizedNumber }
+          }}
+        }
+      </p>
+
+      <!-- skeleton part -->
+      @if (query.isPending()) {
+        <ul class="flex flex-col gap-2 overflow-auto" aria-hidden="true">
+          @for (n of [1, 2, 3]; track $index) {
+            <li><CardSkeleton /></li>
+          }
+        </ul>
+      }
+      <!-- if results have been found -->
+      @else if (hasRowCount()) {
+        <!-- A feed of articles, not a list and not a grid: results hold several controls each (select,
+           bookmark, preview, menu), which a `listbox` forbids, and a grid without headers reads as a
+           layout table (RGAA 5.3). `role="feed"` is the ARIA pattern for a list of articles filled as
+           the user scrolls: ↑↓ / PageUp / PageDown move from one article to the next, Tab walks the
+           controls of the focused one. It lives in `row-feed`, a galactik component; `aria-setsize` is the total (`rowCount`)
+           because what is rendered is only the part loaded so far, and `busy` says when the next
+           part is on its way. -->
+        <row-feed
+          class="block [&>div]:gap-(--spacing-3xs)"
+          [busy]="query.isFetchingNextPage()"
+          [items]="allRows()"
+          [ariaLabel]="'searchResults' | transloco"
+          [ariaRowCount]="result()?.rowCount ?? null"
+          [trackBy]="trackArticle"
+          (rowActivate)="openArticle($event)"
+          (endApproached)="nextPage()">
+          <ng-template let-article>
+            <ng-container *ngComponentOutlet="cardType; inputs: { article, strategy: selectMode() ? 'emit' : 'replace', selectMode: selectMode() }" />
+          </ng-template>
+        </row-feed>
+
+        <!-- infinite scroll trigger -->
+        @if (query.hasNextPage()) {
+          <div class="h-3.75" infinity-scroll (onScroll)="nextPage()"></div>
+        }
+      }
+      <!-- if the search itself failed — checked before the "no results" fallback, which would otherwise
+         blame the query for a backend that refused it -->
+      @else if (query.isError()) {
+        <div
+          class="flex flex-col items-start gap-2 rounded-md border border-(--stroke-error-muted) bg-(--bg-error-lightest) p-4 text-(--font-error-base)"
+          role="alert">
+          <header class="flex items-center gap-2 text-xl font-semibold">
+            <frown-icon class="text-3xl" />
+            <p>{{ "searchFailed" | transloco }}</p>
+          </header>
+          <p>{{ "searchFailedSuggestion" | transloco }}</p>
+          <button variant="secondary" size="sm" (click)="query.refetch()">{{ "retry" | transloco }}</button>
+        </div>
+      }
+      <!-- if no results have been found -->
+      @else {
+        <NoResult class="bg-(--bg-warning-base-alt) text-(--font-warning-base)" />
+      }
+    </section>
+  }
+</ng-template>
+
+<!-- One layout for every width: the columns, the sheets and the thresholds between them come from the
+     state (see `search-layout-state.ts`), not from a mobile/desktop pair of components. The templates
+     above stay declared here — a template ref can only be obtained by lexical declaration, never by
+     dependency injection — and everything else flows through `injectSearchLayoutState()`. -->
+<app-search-page-layout
+  [zoneSkipLinksTemplate]="zoneSkipLinks"
+  [headerSearchTemplate]="headerSearch"
+  [categoriesZoneTemplate]="categoriesZone"
+  [resultsListTemplate]="resultsList" />
+
+<!-- Selection actions, as in lexiQ: detached buttons in the bottom-right corner of the page. Mounted once
+     for both layouts and only on this page: it used to sit in the application shell, where — invisible
+     but still tabbable — it opened "Add to collection" on an empty selection from the home page
+     (ES-31356). The host carries the F6 zone attributes: it is the one element the bar owns that is laid
+     out (the toolbar inside is named by the library), and a zone with no box is skipped by the cycle.
+     No aria-label here: the host has no role, where ARIA forbids it. -->
+<MultiSelectionToolbar
+  id="search-zone-selection"
+  data-page-zone="selection"
+  tabindex="-1"
+  class="z-(--z-multiselection)"
+  variant="floating"
+  [hint]="'searchZones.selectionHint' | transloco"
+  (updatedCollections)="onUpdatedCollections()"
+  (cleared)="onSelectionCleared()"
+  (addedToCollection)="onAddedToCollection()" />

@@ -1,19 +1,4 @@
 {
   "aboutSinequa": "Über Sinequa",
-  "administration": "Verwaltung",
-  "contactAdmin": "Administrator kontaktieren",
-  "english": "Englisch",
-  "french": "Französisch",
-  "deutsch": "Deutsch",
-  "overrideUser": "Benutzer überschreiben",
-  "resetUserSettings": "Benutzereinstellungen zurücksetzen",
-  "revertOverride": "Benutzerüberschreibung zurücknehmen",
-  "selectLanguage": "Sprache auswählen",
-  "manageProfile": "Profil verwalten",
-  "selectTheme": "Thema auswählen",
-  "lightMode": "Licht",
-  "darkMode": "Dunkel",
-  "systemMode": "System",
-  "help": "Hilfe",
-  "changePassword": "Passwort ändern"
+  "settings": "Einstellungen"
 }
