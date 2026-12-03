@@ -27,5 +27,5 @@
     "builtin": true
   },
   "globals": {},
-  "ignorePatterns": ["tools/sinequa-docs-mcp.mjs", "docs/**/*", "docs-site/content/**/*", "docs-site/app/components/docs/**/*"]
+  "ignorePatterns": ["tools/sinequa-docs-mcp.mjs", "docs/**/*"]
 }

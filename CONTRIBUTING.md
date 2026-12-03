@@ -5,7 +5,7 @@ map, not a manual: each section points to the file that holds the detail.
 
 - Rules you must not break, in a short form: [`CLAUDE.md`](CLAUDE.md)
 - Changelog / changeset procedure: [`CONTRIBUTING-changesets.md`](CONTRIBUTING-changesets.md)
-- Published documentation (source in `docs/mint/`, with a `contributing/` section): `npm run start:docs`
+- Published documentation (source in `docs/mint/`, with a `contributing/` section): the site is built from the `mint-docs` repository
 
 > **Trust order when two sources disagree:** the code and `package.json` / `.gitlab-ci.yml`, then
 > this file, then `docs/mint/contributing/*` (parts of it pre-date the `core/pages/shared` split and
@@ -250,12 +250,11 @@ There are **no tests** (no `*.spec.ts`), and `ng lint` cannot run (its builder w
 
 ## 9. Documentation
 
-- Source: `docs/mint/**/*.mdx` (Fumadocs). Site: `docs-site/`. `npm run start:docs` to preview,
-  `npm run docs:build` to build, `npm run docs:check` for the checks (content, links; `docs:check:api` for
-  imports/types). `docs/**` is excluded from oxfmt/oxlint.
-- The `atomic` / `atomic-angular` / `galactik` docs are aggregated by `docs-site/scripts/sync-docs.mjs`.
-  Their copies are committed; `npm run docs:sync:libs` refreshes them from the `develop` branch
-  of the libraries' GitLab repositories (see `docs-site/README.md`).
+- Source: `docs/mint/**/*.mdx` (Fumadocs). The site that renders and publishes it is **not** in this repository:
+  it lives in `mint-docs`, which fetches `docs/` from here (and the libraries' documentation from their own
+  repositories) at build time. `npm run docs:check` runs the checks on `docs/` (content, links;
+  `docs:check:api` for imports/types). `docs/**` is excluded from oxfmt/oxlint.
+- To preview a page, point `mint-docs` at this checkout with `DOCS_MINT_DIR` (see its README).
 - Do not put raw HTML snippets in notes synced to external tools: some strip them.
 
 ---

@@ -1,5 +1,0 @@
-{
-  "title": "Form",
-  "pages": ["checkbox", "radio", "switch", "input", "textarea", "search-input", "search-bar", "select", "autocomplete", "tag-input"],
-  "pagesIndex": "index"
-}

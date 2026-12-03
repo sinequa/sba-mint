@@ -7,10 +7,10 @@ icon: BookOpen
 The site serves three documentations from one build: Mint's, and the two libraries' — each with its own
 accent colour, derived from the first URL segment.
 
-<Callout type="warn" title="Edit `docs/`, never `docs-site/content/`">
+<Callout type="warn" title="Edit `docs/` here, never the copy in `mint-docs`">
 
-The source of truth for these pages is **`docs/` at the repository root**. A script copies it verbatim into
-`docs-site/content/docs/` on every `predev` and `prebuild`.
+The source of truth for these pages is **`docs/` at the repository root**. The site lives in its own
+repository, `mint-docs`, whose sync script copies `docs/` verbatim from this one on every build.
 
 It is a copy, not a symlink. **Editing the copy is lost** on the next sync.
 
@@ -101,8 +101,10 @@ It escapes every other check because the syntax is perfectly valid Markdown — 
 
 <Accordion title="What check 8 costs to run">
 
-It is the only check that needs `docs-site/node_modules`, because it reads Lucide's own alias table rather
-than a hardcoded list. It announces that dependency instead of skipping silently.
+It is the only check that needs `lucide-react`, because it reads Lucide's own alias table rather than a
+hardcoded list. That package is no longer a dependency of this repository, so the icon names are **not**
+checked here unless you install it yourself (`npm i --no-save lucide-react`); the check announces that it
+skipped them instead of skipping silently.
 
 </Accordion>
 

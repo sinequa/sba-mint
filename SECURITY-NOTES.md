@@ -57,36 +57,13 @@ required versions. Here they would become **active** and force a `vite` that
 `@angular/build@22.0.4` was never validated against. None of the three is reported by `npm audit`
 on this tree.
 
-## `docs-site/`
+## Documentation site
 
-The documentation site runs on Fumadocs and React Router. It has its own lockfile and reports
-`found 0 vulnerabilities` for both its production and its development dependency trees.
+The documentation site (Fumadocs, React Router) lives in its own repository, `mint-docs`, with its own
+lockfile and its own audit. The findings that were tracked here for it (`picomatch`, CVE-2026-112366,
+ES-34607 and ES-34606: no upstream fix) follow it there.
 
-### `picomatch` — CVE-2026-112366 (ES-34607, ES-34606): no upstream fix
-
-Dependency-Track flags `picomatch` (ReDoS via single-branch repeated extglobs such as `+(*)`)
-"through 4.0.7". 4.0.7 is the latest 4.x release, so **no patched version exists** and
-`npm audit` does not report it. Both trees resolve `picomatch@4.0.7`; the finding stays open
-until upstream ships a fix. The package only runs at build time on globs we control, so the flaw
-is not reachable with untrusted input. Bump it as soon as a release newer than 4.0.7 appears.
-
-### Audit findings fixed in the lockfile
-
-`npm audit fix` (no `--force`) cleared 7 high findings that had crept back in: `brace-expansion`,
-`compression`, `fast-uri`, `serve`, `source-map-js`, `vite` and `zod`. `fumadocs-*` itself was
-never flagged.
-
-`docusaurus/` and its separate lockfile are gone, which resolves
-[GHSA-mh99-v99m-4gvg](https://github.com/advisories/GHSA-mh99-v99m-4gvg) (CVE-2026-14257),
-high severity, 20 alerts — all one root cause reaching us through the `@docusaurus/*`
-dependency graph. **Resolved by removal, not by an upgrade.** No upstream fix existed and none
-was coming: `serve-handler@6.1.7` was the latest published version and hard-pinned
-`minimatch: 3.1.5`, an exact version rather than a range, and `@docusaurus/core` still depended
-on it up to 3.10.2. `minimatch@3` calls `brace-expansion` as a default function export, which
-the patched 5.x releases no longer provide, so an override could not reach it either. The risk
-was accepted on the grounds that it was unreachable — a build-time-only dependency, on trusted
-local input. Those alerts now have no chain left to travel and can be closed as fixed rather
-than dismissed.
-
-Keeping the note rather than deleting it: an alert closed without an explanation invites the
-same analysis a second time.
+The `docusaurus/` tree and its lockfile were removed earlier, which resolved
+[GHSA-mh99-v99m-4gvg](https://github.com/advisories/GHSA-mh99-v99m-4gvg) (CVE-2026-14257, 20 alerts):
+resolved by removal, not by an upgrade, since `serve-handler` hard-pinned `minimatch: 3.1.5` and no
+override could reach it. Those alerts have no chain left and can be closed as fixed rather than dismissed.

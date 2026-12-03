@@ -1,7 +1,0 @@
-{
-  "title": "Galactik",
-  "description": "Presentation components, styled by design tokens",
-  "icon": "Orbit",
-  "root": true,
-  "pages": ["index", "start", "buttons", "form", "display", "navigation", "overlay", "layout", "integration"]
-}

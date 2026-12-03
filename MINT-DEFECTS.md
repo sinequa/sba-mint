@@ -19,7 +19,7 @@ comme « quarante choses sont cassées ».
 
 ## 1. `FlagGermanIconComponent` n'existe pas
 
-**Trouvé par** `docs-site/scripts/check-imports.mjs`, premier lancement.
+**Trouvé par** `tools/docs/check-imports.mjs`, premier lancement.
 
 **Symptôme observable** — un lecteur qui suit `how-to/localisation/localization.mdx` pour ajouter
 l'allemand obtient une erreur de compilation :
@@ -45,12 +45,12 @@ troisième langue.
 
 ## 2. Six admonitions `:::` rendues en texte brut sur le site publié
 
-**Trouvé par** lecture des sources, confirmé par `docs-site/scripts/check-content.mjs` (8 lignes).
+**Trouvé par** lecture des sources, confirmé par `tools/docs/check-content.mjs` (8 lignes).
 
 **Symptôme observable** — sur `/mint/configurations/customization/routes`, les caractères `:::tip`,
 `:::warning` et `:::note` s'affichent littéralement dans la page.
 
-**Cause** — le contenu de Mint est recopié **verbatim** par `sync-docs.mjs` (`transform: false`) ; seules
+**Cause** — le contenu de Mint est recopié **verbatim** par `sync-docs.mjs` (dépôt `mint-docs`, `transform: false`) ; seules
 les librairies passent par `convertAdmonitions`. Ces six blocs, restés en syntaxe Docusaurus, n'ont donc
 jamais été convertis, et rien ne le signalait.
 
@@ -65,7 +65,7 @@ reste.
 **Symptôme observable** — une carte « What's next » avec un `href` relatif mène à un 404 ; l'URL visée
 est celle de la page courante avec le href accolé (`/mint/core/state/errors.mdx`).
 
-**Cause** — `lib/remark-doc-links.ts` ne visitait que les nœuds `link` du mdast. Un `href` porté par un
+**Cause** — `lib/remark-doc-links.ts` (dépôt `mint-docs`, comme `postbuild.mjs` ci-dessous) ne visitait que les nœuds `link` du mdast. Un `href` porté par un
 composant JSX n'en est pas un. Et `postbuild.mjs` ne le voyait pas non plus : son contrôle de liens
 ignorait tout href ne commençant pas par `/`. Contenu valide, build vert, 404 pour le lecteur.
 
@@ -80,7 +80,7 @@ que personne l'ait noté comme tel.
 
 ## 4. Des fragments présentés comme des fichiers complets
 
-**Trouvé par** `docs-site/scripts/check-types.mjs`, premier lancement : **54 erreurs sur 46 fichiers,
+**Trouvé par** `tools/docs/check-types.mjs`, premier lancement : **54 erreurs sur 46 fichiers,
 dans 40 groupes d'exemples**.
 
 **Symptôme observable** — un lecteur copie un bloc de code dans le fichier que son en-tête désigne, et
@@ -111,7 +111,7 @@ copiable.
 
 ## 5. 18 marqueurs de mise en évidence inertes
 
-**Trouvé par** `docs-site/scripts/check-content.mjs`.
+**Trouvé par** `tools/docs/check-content.mjs`.
 
 **Symptôme observable** — dans un bloc de code, la ligne `// highlight-next-line` s'affiche telle
 quelle, en commentaire, sans que rien ne soit mis en évidence. Elle se lit comme une consigne adressée
@@ -185,7 +185,7 @@ annexes y sont un mécanisme à part plutôt qu'une ligne d'une liste.
 
 ## 9. Un diagramme de séquence illisible
 
-**Trouvé par** `docs-site/scripts/check-content.mjs`, dès sa réintroduction.
+**Trouvé par** `tools/docs/check-content.mjs`, dès sa réintroduction.
 
 **Symptôme observable** — sur `/mint/how-to/authentication/flow`, la note du diagramme de séquence se
 dessine par-dessus les flèches : deux lignes de texte superposées au tracé.
@@ -642,7 +642,7 @@ personne ne la cherche du mauvais côté.
 
 ## 30. Le prerender de `/` échoue par intermittence, et le message est vide
 
-**Symptôme observable** — `npm run build` dans `docs-site/` s'arrête sur
+**Symptôme observable** — `npm run build` dans `docs-site/` (aujourd'hui le dépôt `mint-docs`) s'arrête sur
 `Error: Prerender: Request failed for /:` sans message, avant toute page. Aucun fichier produit. Relancer
 suffit.
 

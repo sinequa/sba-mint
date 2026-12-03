@@ -94,8 +94,6 @@ Under `src/`: 142 files stored LF, **38 stored CRLF**, 27 binary, 3 unset. Thirt
 the `eol=lf` attribute without it having been applied yet — the attribute takes effect on the next commit
 of each file.
 
-Under `docs-site/`: 232 LF, **zero** CRLF.
-
 <Callout type="warn" title="Re-adding a file from the worktree renormalises it">
 
 Because of `text=auto`, staging a file again converts it. If you need to preserve CRLF for a specific file
@@ -103,14 +101,6 @@ Because of `text=auto`, staging a file again converts it. If you need to preserv
 directly; a plain `git add` will not do it.
 
 </Callout>
-
-## `docs-site/` has no chain of its own
-
-No lint or format configuration, and no script. Its content is explicitly excluded from oxlint and oxfmt,
-and it falls outside biome's `src/` scope.
-
-That exclusion is not an oversight: the synced copies of the libraries' documentation live there, and
-formatting them produced a perpetual loop of reformat-and-resync.
 
 ## What's next
 
