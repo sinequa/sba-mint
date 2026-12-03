@@ -17,8 +17,7 @@
 #      on every single MR pipeline don't spin up a container each time.
 #   2. Containers reach the internal network directly (gitlab.chapsvision.in) but
 #      have NO direct internet access and NO proxy variables of their own.
-#      Everything external must go through the Squid proxy — registry.npmjs.org,
-#      and npm.sinequa.com which the postinstall pulls @sinequa/agent from.
+#      Everything external must go through the Squid proxy — registry.npmjs.org.
 #
 # Same conventions as sba-atomic-js and sba-atomic-angular, whose pipelines pass.
 #

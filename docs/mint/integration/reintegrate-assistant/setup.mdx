@@ -11,17 +11,15 @@ icon: Package
 Run these from the repository root. Each is a single line, so it works in any shell:
 
 ```bash
-npm install --save "@sinequa/assistant@^4.0.4" "@flowjs/flow.js@^2.14.1" "@flowjs/ngx-flow@^0.6.0" "date-fns@^2.29.3" "prismjs@^1.29.0" "prismjs-components-importer@^0.2.0" "safecolor@^1.0.1" --@sinequa:registry=https://registry.npmjs.org/
-npm install --save-dev "@types/flowjs@^2.13.14" --@sinequa:registry=https://registry.npmjs.org/
+npm install --save "@sinequa/assistant@^4.0.4" "@flowjs/flow.js@^2.14.1" "@flowjs/ngx-flow@^0.6.0" "date-fns@^2.29.3" "prismjs@^1.29.0" "prismjs-components-importer@^0.2.0" "safecolor@^1.0.1"
+npm install --save-dev "@types/flowjs@^2.13.14"
 ```
 
-`.npmrc` maps the whole `@sinequa` scope to the Sinequa registry, hence the `--@sinequa:registry=…`
-override: the assistant is on the public registry. The version ranges are the ones Mint had before the removal; npm records the latest
+The version ranges are the ones Mint had before the removal; npm records the latest
 version each range allows (for example `^4.0.4` may become `^4.1.0`).
 
-npm then runs the project's `postinstall`, as it does after any install: it fetches `@sinequa/agent` from the
-Sinequa registry (`npm.sinequa.com`) and extracts the translation scopes. If you cannot reach that registry,
-add `--ignore-scripts` to both commands and run the extraction yourself (the
+npm then runs the project's `postinstall`, as it does after any install: it extracts the translation scopes.
+To skip it, add `--ignore-scripts` to both commands and run the extraction yourself (the
 [Translations](#step-3-translations) step does):
 
 ```bash

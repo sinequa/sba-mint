@@ -33,9 +33,7 @@ See [Assistant and agent](../../assistant/index.mdx).
   ```
 
 - the Node.js and npm versions Mint already requires; access to the public registry `registry.npmjs.org`
-  (the assistant's packages) **and** to `npm.sinequa.com`, which the project's `postinstall` uses for
-  `@sinequa/agent` on every install — the access you already need to work on Mint. Without it, see the
-  note in [Install the dependencies](./setup.mdx#step-1-install-the-dependencies);
+  (the assistant's packages and every other dependency);
 - **an assistant configured on your Sinequa backend**. Without it everything comes back but nothing is
   displayed: see [What the backend must provide](#what-the-backend-must-provide).
 
@@ -279,10 +277,6 @@ the script printed, or skip the install in the script and do it yourself:
 ```bash
 npm run assistant:enable -- --skip-install
 ```
-
-The
-`@sinequa` scope must be resolved from `registry.npmjs.org` for the assistant, which is why the command
-carries `--@sinequa:registry=https://registry.npmjs.org/`.
 
 </Accordion>
 

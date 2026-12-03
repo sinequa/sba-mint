@@ -20,8 +20,7 @@ assistant-kit-check:
 
 # ─── build ───────────────────────────────────────────────────────────────────
 # Equivalent: .github/workflows/pull-request.yml
-# `npm ci` runs the postinstall, which pulls @sinequa/agent from npm.sinequa.com —
-# reachable through the proxy above.
+# `npm ci` fetches every package from registry.npmjs.org, reachable through the proxy above.
 #
 # Runs on the `sinequa` docker runners again (the former runners had 1.9GB RAM and OOM-killed or
 # hung this build — it had been made manual on 2026-09-03). The memory diagnostics in `script:`
