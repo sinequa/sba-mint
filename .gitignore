@@ -64,3 +64,9 @@ proxy.conf.spfx.json
 proxy.conf.backend.json
 /src/environments/environment.backend.ts
 backends.local.json
+
+# Internal working notes: kept locally, not versioned (root only)
+/MINT-DEFECTS.md
+/PROPOSED-FILE-STRUCTURE.md
+/SECURITY-NOTES.md
+/MIGRATION-11.14.0.md
