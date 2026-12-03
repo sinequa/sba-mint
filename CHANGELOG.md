@@ -1,5 +1,14 @@
 # sinequa-mint
 
+## 11.15.0-23
+
+_Dernier build ES connu à la génération : es-11.15.0.2000 (indicatif, non garanti pour ce commit précis)._
+
+### Patch Changes
+
+- c694dcc: Fix the workspace document preview not scrolling to the current match when stepping through the find-in-text results with next / previous, in documents such as converted PDFs.
+- 46c3f80: Use the inbox icon for the Collections sidebar entry and let the Collections and Workspaces pages use the full content width without extra padding.
+
 ## 11.15.0-22
 
 _Dernier build ES connu à la génération : es-11.15.0.1065 (indicatif, non garanti pour ce commit précis)._
