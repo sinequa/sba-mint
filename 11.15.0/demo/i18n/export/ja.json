@@ -1,0 +1,14 @@
+{
+  "title": "エクスポート",
+  "outputFormat": "出力形式",
+  "exportColumns": "エクスポートする列",
+  "selectColumns": "列を選択…",
+  "maxLines": "最大行数",
+  "download": "ダウンロード",
+  "downloading": "ダウンロード中…",
+  "error": "エクスポートに失敗しました。設定を確認して、もう一度お試しください。",
+  "from": "エクスポート元",
+  "fromQuery": "クエリ",
+  "fromSelection": "選択",
+  "close": "閉じる"
+}

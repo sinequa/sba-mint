@@ -1,0 +1,1 @@
+export{t as fetchClient}from"./fetch-9jUjGup1.js";

@@ -1,0 +1,1 @@
+export{t as oramaStaticClient,n as staticClient}from"./orama-static-6NLeYJ7t.js";

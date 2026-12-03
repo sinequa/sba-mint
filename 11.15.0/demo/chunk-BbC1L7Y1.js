@@ -1,0 +1,1 @@
+import{B as ia}from"./chunk-xkMyVu9-.js";import{si as x}from"./chunk-BrL-1oot.js";var m=new x(`ATOMIC_CLIENT`,{providedIn:`root`,factory:()=>ia()});export{m as t};

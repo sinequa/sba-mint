@@ -1,0 +1,1 @@
+import{r as e}from"./rolldown-runtime-XKyaHtl9.js";import{I as t,a as n}from"./components-CyRUoOF9.js";import{t as r}from"./docs-view-B8s1kSnx.js";import{t as i}from"./jsx-runtime-LKYXHABd.js";var a=e(i(),1);function o(e){return(e??``).split(`/`).filter(e=>e.length>0)}var s=n(function(){return(0,a.jsx)(r,{slugs:o(t()[`*`])})});export{s as default};

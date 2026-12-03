@@ -1,0 +1,26 @@
+{
+  "overrideUser": {
+    "title": "ユーザーを上書き",
+    "domainToOverride": "ドメイン",
+    "usernameToOverride": "ユーザー名",
+    "domainPlaceholder": "上書きするドメインを入力",
+    "usernamePlaceholder": "上書きするユーザー名を入力",
+    "override": "上書き",
+    "welcomeBack": "お帰りなさい"
+  },
+  "errors": {
+    "required": "このフィールドは必須です。"
+  },
+  "resetUserSettings": {
+    "title": "ユーザー設定をリセット",
+    "message": "最近のクエリ、コレクション、アラート、設定など、すべてのユーザーデータをリセットしようとしています。続行しますか？",
+    "success": "ユーザー設定が正常にリセットされました。"
+  },
+  "keyboardShortcuts": {
+    "title": "キーボードショートカット",
+    "empty": "このページで使用できるキーボードショートカットはありません。",
+    "or": "または",
+    "close": "閉じる"
+  },
+  "close": "閉じる"
+}

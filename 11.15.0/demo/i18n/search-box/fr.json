@@ -1,0 +1,34 @@
+{
+  "placeholder": "Rechercher par mot-clé ou poser une question",
+  "clearSearch": "Effacer la recherche",
+  "sendSearch": "Rechercher",
+  "suggestions": "Suggestions de recherche",
+  "noSuggestions": "Aucune suggestion pour votre recherche. Essayez un autre terme ou lancez votre recherche.",
+  "allowEmptySearch": "La recherche vide n'est pas autorisée.",
+  "saveSearch": "Enregistrer la recherche",
+  "shortcutHint": "Appuyez sur Contrôle plus Entrée pour enregistrer la recherche en surbrillance, ou la retirer des recherches enregistrées.",
+  "announceSaved": "Enregistrée : {{text}}",
+  "announceRemoved": "Retirée des recherches enregistrées : {{text}}",
+  "refinePlaceholder": "Ajouter un terme pour affiner la recherche",
+  "refineToggle": "Affiner la recherche en cours",
+  "refineWith": "Affiner avec « {{text}} » (Maj+Entrée)",
+  "announceRefineOn": "Mode affiner activé : ce que vous validez restreint la recherche en cours.",
+  "announceRefineOff": "Mode affiner désactivé : ce que vous validez remplace la recherche.",
+  "announceRefined": "Recherche affinée avec {{text}}",
+  "tabs": {
+    "label": "Suggestions ou recherches sauvegardées",
+    "suggestions": "Suggestions",
+    "saved": "Sauvegardées"
+  },
+  "categories": {
+    "full-text": "Texte intégral",
+    "recent-search": "Recherches récentes",
+    "saved-search": "Recherches sauvegardées",
+    "bookmark": "Favoris",
+    "title": "Titres",
+    "concepts": "Concepts",
+    "people": "Personnes",
+    "company": "Sociétés",
+    "location": "Lieux"
+  }
+}

@@ -1,0 +1,18 @@
+{
+  "title": "クイックフィルター",
+  "search": "クイックフィルターを検索",
+  "clearSearch": "検索をクリア",
+  "list": "あなたのクイックフィルター",
+  "countOne": "{{count}}件のフィルター",
+  "countOther": "{{count}}件のフィルター",
+  "empty": "クイックフィルターはまだありません",
+  "emptyHint": "検索結果ページのフィルターから保存したクイックフィルターがここに表示されます。",
+  "noMatch": "検索に一致するクイックフィルターがありません",
+  "applied": "クイックフィルターを適用しました：{{name}}",
+  "resize": "クイックフィルターリストの高さ。上下の矢印キーを使用してください。",
+  "delete": "クイックフィルター{{name}}を削除",
+  "deleteShortcut": "Del",
+  "deleteDescription": "{{key}}キーで削除",
+  "deleted": "クイックフィルターを削除しました：{{name}}",
+  "swipeDelete": "削除"
+}

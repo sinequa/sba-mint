@@ -1,0 +1,1 @@
+import{yi as zr}from"./chunk-BrL-1oot.js";var c=(()=>{class t{last;clear(){this.last=void 0}static ɵfac=function(r){return new(r||t)};static ɵprov=zr({token:t,factory:t.ɵfac})}return t})();export{c as t};

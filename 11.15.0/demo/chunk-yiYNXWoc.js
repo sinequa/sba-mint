@@ -1,0 +1,1 @@
+import{s as ge}from"./chunk-B5Q-f-We.js";function o(r){if(ge(r))return r;throw new Error(`@ngrx/signals: The provided source is not writable.`)}export{o as t};

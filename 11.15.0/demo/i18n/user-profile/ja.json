@@ -1,0 +1,55 @@
+{
+  "title": "ユーザープロファイル",
+  "notDefined": "未定義",
+  "profileFields": "プロフィール項目",
+  "changePhoto": "プロフィール写真を変更",
+  "loading": "プロフィールを読み込み中…",
+  "loadError": "ユーザープロフィールを作成するには、管理者に連絡してください。",
+  "deleteProperty": "プロパティを削除",
+  "editProperty": "プロパティを編集",
+  "saveProperty": "プロパティを保存",
+  "cancelEdit": "編集をキャンセル",
+  "deletePropertyNamed": "{{property}}を削除",
+  "editPropertyNamed": "{{property}}を編集",
+  "savePropertyNamed": "{{property}}を保存",
+  "cancelEditNamed": "{{property}}の編集をキャンセル",
+  "status": {
+    "editing": "{{property}}を編集中。Esc キーでキャンセルします。",
+    "saved": "{{property}}を保存しました。",
+    "editCancelled": "{{property}}の編集をキャンセルしました。",
+    "deleted": "{{property}}を削除しました。"
+  },
+  "errors": {
+    "required": "このフィールドは必須です。",
+    "invalidJson": "有効な JSON 配列ではありません。"
+  },
+  "sections": {
+    "information": "情報",
+    "informationHint": "組織内であなたを検索した人に表示されます。",
+    "preferences": "設定",
+    "preferencesHint": "値は変更できますが、構造は管理者が設定します。",
+    "private": "非公開",
+    "privateHint": "これらの値はあなただけが閲覧でき、他のユーザーには表示されません。"
+  },
+  "visibility": {
+    "public": "公開",
+    "private": "非公開",
+    "publicHint": "他のユーザーに表示されます",
+    "privateHint": "あなただけが閲覧できる情報です"
+  },
+  "defaultValue": "デフォルト値",
+  "saved": "保存しました",
+  "editHint": "Enter で保存 · Esc でキャンセル",
+  "editJsonHint": "JSON 配列を編集 · Esc でキャンセル",
+  "data": {
+    "mail": "メール",
+    "fullName": "氏名",
+    "jobTitle": "役職",
+    "group": "グループ",
+    "organisation": "組織",
+    "location": "所在地",
+    "profilePhoto": "プロフィール写真",
+    "skills": "スキル"
+  },
+  "close": "閉じる"
+}

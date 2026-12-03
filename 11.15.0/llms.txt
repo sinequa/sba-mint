@@ -1,0 +1,329 @@
+# Docs
+
+- Mint: The application boilerplate
+  - [Mint](/): The Angular application you start from to build a Sinequa search interface — what it gives you, what it does not, and where to begin.
+  - Getting started
+    - [Getting started](/mint/start): Run Mint against a live Sinequa server, point it at your own, and make your first visible change — in that order.
+    - [Install and run](/mint/start/install-and-run): Get Mint running in a browser against a live demo server, with two commands and no configuration of your own.
+    - [Connect a backend](/mint/start/connect-a-backend): Point Mint at your own Sinequa server — the four things that decide which server it talks to, why a development build needs a proxy, and how it signs the user in.
+    - [Your first change](/mint/start/first-customization): Replace Mint's logo, and learn the fallback layering that every other customisation in the application follows.
+    - [Glossary](/mint/start/glossary): The terms this documentation uses that belong to Mint rather than to the Sinequa platform.
+  - Core
+    - [Core](/mint/core): What happens before the first pixel — the startup sequence, the two planes of configuration and state, how requests leave and come back, routing, theming, and where errors go.
+    - [Bootstrap](/mint/core/bootstrap): The startup sequence in the order it actually runs, what blocks the first render, the three things that re-run it, and where a failure lands.
+    - [Configuration and state](/mint/core/configuration): Two planes that look alike and never talk — the live configuration object and the signal stores — plus the precedence rules that decide whether your build or the server wins.
+    - [Request channels](/mint/core/request-channels): Two disjoint HTTP channels, the interceptor chain, how each one recovers from a 401, the four statuses that produce a toast, and the endpoints that are deliberately silent.
+    - [Routing](/mint/core/routing): Why the route table you read is not the route table that runs, what hash routing costs, how query parameters reach components without a subscription, and the reuse strategy.
+    - [Theming](/mint/core/theming): How Mint supplies a theme to two libraries that do not ship one, why a single Tailwind pass is a constraint rather than a choice, and the gating mechanism that follows from it.
+    - [Errors](/mint/core/errors): Where an error surfaces, where it is swallowed on purpose, the four HTTP statuses anyone actually hears about, and the optimistic success toasts that fire before the write succeeds.
+  - Searching
+    - [Searching](/mint/search): How a search runs in Mint — from the URL to the rendered results — and the parts of it you configure rather than write.
+    - [Query and results](/mint/search/query-and-results): What happens between a URL and a rendered result list — the gate that decides whether the server is asked at all, the infinite query, and the two failures that used to look like success.
+    - [The URL as state](/mint/search/url-state): The eight query parameters that describe a search in Mint, how they reach the store and come back, and what breaks when a change bypasses them.
+    - [Filters and facets](/mint/search/filters-and-facets): Declare which columns the user can narrow results by, choose whether each one sits in the filter bar or the left drawer, and understand why a declared filter sometimes renders nothing.
+    - [Tabs and sorting](/mint/search/tabs-and-sorting): Where the tab bar comes from, what a tab click does to the URL, and how sort options are chosen — including the flag that decides whether your filters survive.
+    - [Result cards](/mint/search/result-cards): How a search result is rendered, which file decides that, and the one rule that explains most of a card's markup.
+    - [Multi-selection](/mint/search/multi-selection): Select several results and act on them — where the state lives, why it is not the same as opening a preview, and the ways a selection outlives the page you made it on.
+  - Documents
+    - [Documents](/mint/documents): Opening a document beside the results — what the server actually returns, how highlights get their colours, and the message protocol that makes the panel work.
+    - [The preview panel](/mint/documents/preview): How a document opens beside the results, the deep link that only half works, the one component that renders as a panel or a sheet, and expands at two different breakpoints, and the conversion that never creates an iframe.
+    - [Highlights](/mint/documents/highlights): Declaring highlight categories for the preview, where their CSS is actually generated, why only half of each declaration is read, and why entities in the document are not clickable.
+    - [The iframe protocol](/mint/documents/iframe-protocol): Where preview.js comes from and why nothing in the repository references it, every message crossing the iframe boundary in both directions, the three different origin postures, and what the web-worker flag really switches.
+    - [Internals and performance](/mint/documents/internals): The measured parts of the preview — zoom fitting, size containment, passage frames — and the constraints the converters impose that make the obvious implementations wrong.
+  - User data
+    - [User data](/mint/user-data): Bookmarks, collections, saved and recent searches — where they live, which surface shows each one, and why the same feature can behave differently in two places.
+    - [Where user data lives](/mint/user-data/storage): One endpoint, one write path, scoped per user and per application — and the three cases where the interface reports a success that never reached the server.
+    - [The home page](/mint/user-data/home-and-widgets): What the home page (the root route) actually contains, where the four personal lists went when its widget tabs disappeared, the one flag that puts a facet there, and what an integrator can change without rebuilding.
+    - [Bookmarks and collections](/mint/user-data/bookmarks-and-collections): Setting a document aside — one at a time as a bookmark, or in a named set the server resolves — and the vocabulary mismatch between the code and the interface.
+    - [Saved and recent searches](/mint/user-data/saved-and-recent-searches): Automatic versus deliberate, where each list is shown (the History panel, the search field), what favorites and quick filters add, and how much of a search survives being replayed.
+  - Assistant and agent
+    - [Assistant and agent](/mint/assistant): Two generations of the same feature — the agent, shipped with Mint, and the deprecated assistant, which is opt-in. What each one reads, and what they do not share.
+    - [The assistant page](/mint/assistant/assistant-page): One wrapper component serving four places, the full search context that reaches the assistant, the chain that opens a cited document, and the settings dialog that cannot be opened.
+    - [The agent page](/mint/assistant/agent-page): A separate product at /chat — its own configuration JSON, its own theme gate, a resizable split instead of a sheet, and the connection toasts Mint wires by hand.
+    - [Attachments and upload](/mint/assistant/attachments-and-upload): Three mechanisms that share a name and nothing else — attaching an already-indexed document, uploading a file into the index, and the Sources facet that attaches nothing.
+  - Customising
+    - [Customising](/mint/customize): What you can change in the Sinequa administration without rebuilding, what needs a code change, and the dialog that shows you every feature flag at once.
+    - [Branding](/mint/customize/branding): The logos and title an administrator can change without a rebuild, and everything else — colours, fonts, the sidebar — that needs the token sheets.
+    - [Routes and tabs](/mint/customize/routes-and-tabs): What the routes customisation JSON really controls — the result tabs and nothing else — how it renames, reorders and iconifies them, and why no page can be added without a rebuild.
+    - [Translations](/mint/customize/translations): Three languages, thirty-eight translation scopes, the one label format an administrator can translate without a rebuild, and the override mechanism that lets you change a library string without touching the generated files.
+    - [Adding a page](/mint/customize/adding-a-page): A checklist for adding a page to Mint — the two steps that are mandatory, the five optional ones, and the observable symptom for each one you forget.
+  - Integration
+    - [Integration](/mint/integration): Hosting Mint inside SharePoint, what reaches the user when something fails, what the application reports to the audit log, and where it renders HTML it did not sanitise.
+    - [SharePoint Framework](/mint/integration/spfx): SPFx support is provisioned on demand rather than shipped — the script that does it, the two Angular configurations, the web part that lives outside this repository, and the Node version that only matters for packaging.
+    - Reintegrate the assistant
+      - [Reintegrate the assistant](/mint/integration/reintegrate-assistant): The assistant is no longer part of Mint's default build — the one command that puts it back and takes it out again, what it changes, and the manual procedure when your fork has diverged.
+      - [Reintegrate the assistant by hand](/mint/integration/reintegrate-assistant/manual-procedure): When the script refuses: which step matches which file, which steps give which feature, and how to read the code blocks.
+      - [Manual steps 1 to 5, the base](/mint/integration/reintegrate-assistant/setup): Install the dependencies, restore the files, translations, styles and providers — the part of the manual procedure every feature needs.
+      - [Manual step 6 - route, sidebar and shortcut](/mint/integration/reintegrate-assistant/route-and-sidebar): Put back the /assistant route, its sidebar entry and its keyboard shortcut.
+      - [Manual step 7 - AI Overview on the search page](/mint/integration/reintegrate-assistant/ai-overview): Put the AI Overview block, its switch and its F6 zone back on the search page.
+      - [Manual steps 8 and 9 - Ask AI and the result menu](/mint/integration/reintegrate-assistant/ask-ai-and-result-menu): How to put the "Ask AI" button of the search bar back, and how to put the "Add to the AI Overview" entry of the result menu back.
+      - [Manual step 10 - preview tabs](/mint/integration/reintegrate-assistant/preview-tabs): Put the summary and discussion tabs of the preview back.
+      - [Manual step 11 - angular.json](/mint/integration/reintegrate-assistant/angular-json): The build options the assistant needs.
+      - [Maintaining the assistant kit](/mint/integration/reintegrate-assistant/maintaining-the-kit): For the people who maintain Mint: how the reintegration kit is generated and kept in step with the files it patches.
+    - [Notifications](/mint/integration/notifications): How a toast reaches the screen, the local shim that lets the agent raise one without going through the channel, why theming has to go through custom properties, and the failures nobody hears about.
+    - [Audit](/mint/integration/audit): What Mint actually reports to the audit log, by which transport, with what enrichment — plus four things that look like audit machinery and are not, and one event that fires twice per tab round-trip.
+    - [Trusted HTML](/mint/integration/trusted-html): Four places where Angular's sanitisation is deliberately turned off, where the trust boundary actually sits, and the three Markdown engines that share no configuration.
+  - Contributing
+    - [Contributing](/mint/contributing): For changing Mint itself rather than integrating it — the shape of the source tree, the idioms actually followed, how to verify a change when there are no tests, and the release lines.
+    - [Project structure](/mint/contributing/project-structure): What lives where under src/, which way the dependencies point, why the application folder is called app2 — and the three declared things that do not work.
+    - [Conventions](/mint/contributing/conventions): The idioms this codebase actually follows — signals throughout, zoneless, inline templates, static attribute bindings — and the galactik migration that cannot be completed from here.
+    - [Verifying a change](/mint/contributing/verifying-a-change): There are no tests, so verification is manual and the details matter — the five build configurations, the HTTPS dev server, the flag that unblocks the keyboard, and what the pre-commit hook does and does not check.
+    - [Accessibility](/mint/contributing/accessibility): The audit harness that lives in this repository, the idioms it exists to protect, how much of the application is actually covered — and the fact that none of it is enforced automatically.
+    - [Lint and format](/mint/contributing/lint-and-format): Four tools with a clean division of labour, one of them configured and never run, nothing enforced server-side — and why 34 files look unformatted and are not.
+    - [Dependencies](/mint/contributing/dependencies): One Sinequa library that escapes the lock file, one that is a symlink to a local checkout, the overrides that keep the audit at zero, and the commands that quietly undo all of it.
+    - [Branches and releases](/mint/contributing/branches-and-releases): Two remotes, a default branch nobody works on, release lines that share a commit, and backports that are rewritten by hand rather than cherry-picked.
+    - [Writing docs](/mint/contributing/writing-docs): Where the pages really live, the frontmatter contract, the components available without an import, the ten checks, and the distinction that matters most — what fails the build and what does not.
+  - Reference
+    - [Reference](/mint/reference): Five inventories — the admin JSON files, the CSS token layers, the injection tokens Mint sets, the environment keys and the library versions — each listing what is actually read or used.
+    - [Admin JSON files](/mint/reference/admin-json-files): The six customisation files Mint reads from the Sinequa administration, the keys each one actually uses, what the routes file produces — and the typed keys that nothing reads.
+    - [CSS token layers](/mint/reference/css-tokens): Layered CSS custom properties — the design-system mirror, Mint's defaults, your brand overrides, and library bridges — which one is yours, and the theme engine the library ships that Mint does not use.
+    - [Injection tokens](/mint/reference/injection-tokens): The tokens Mint sets and how each differs from its default, the ones worth overriding in your own application, and three that nothing injects.
+    - [Environment keys](/mint/reference/environment-keys): The four environment files, and for each key the fallback that applies when you leave it out — which is most of them.
+    - [Library versions](/mint/reference/library-versions): Which version of each Sinequa library each Mint release line uses, which Angular it targets, and which of the surrounding projects are deprecated.
+  - Tutorial
+    - [Introduction](/mint/tutorial/introduction)
+    - [Updating an Angular Application](/mint/tutorial/updating)
+    - [Connecting to Sinequa](/mint/tutorial/connection)
+    - [Changing Logos and Colors](/mint/tutorial/logosandcolors)
+    - [Adding a Filter](/mint/tutorial/filters)
+    - [Tabs and Internationalization](/mint/tutorial/tabs-international)
+    - [Highlighting Entities in the Preview](/mint/tutorial/highlighting)
+    - [Modifying Preview Metadata](/mint/tutorial/preview-metadata)
+    - [Adding Result Metadata](/mint/tutorial/result-metadata)
+    - [Set Up Multi-Selection Toolbar](/mint/tutorial/setup-multi-selection)
+    - [Including a Filter on the Left Side](/mint/tutorial/filter-left-side)
+- Atomic: The framework-agnostic core
+  - [Introduction](/atomic): A TypeScript SDK for the Sinequa REST API — authentication, search, aggregations, preview — with no framework and no runtime dependencies.
+  - Getting started
+    - [Getting started](/atomic/start): Install the package, understand the backend it talks to, and get a working search running.
+    - [Sinequa in 5 minutes](/atomic/start/sinequa-in-5-minutes): The seven backend concepts every example in this documentation relies on, for developers who have never touched Sinequa.
+    - [Install](/atomic/start/install): Add the package, pick the right entry point, and know which module format you are getting.
+    - [Developing against a remote server](/atomic/start/proxy): Why a cross-origin backendUrl fails in development, and the proxy configuration that fixes it — for Vite and for Angular.
+    - [Prerequisites](/atomic/start/prerequisites): The four things that must exist on the server before your first request can succeed, and how to verify each one.
+    - [Your first search](/atomic/start/first-search): From an empty file to rendered results with a working facet, in JavaScript, Angular or React.
+    - [Glossary](/atomic/start/glossary): Every Sinequa term used in this documentation, defined once, with a link to where it matters.
+  - Core concepts
+    - [Core concepts](/atomic/core): The client, the configuration, the two types you handle constantly, and how failures surface.
+    - [The client](/atomic/core/client): Create a client, understand what it owns, and know when the free-function form is the right one instead.
+    - [Configuration](/atomic/core/configuration): Which keys matter, what the server resolves for you, and the three keys that are not what they look like.
+    - [Query anatomy](/atomic/core/query): The object you send on every search — what each property does, and which one changes the shape of the response.
+    - [Result anatomy](/atomic/core/result): What a search returns — the documents, the facet counts, and how a failed request differs from an empty result.
+    - [Server configuration](/atomic/core/server-config): What the administrator decided — facets, tabs, sorting, column aliases — and how your interface reads it instead of hardcoding it.
+    - [Errors](/atomic/core/errors): The four error classes, what the server puts in cause, and the two events that let you react without wrapping every call.
+  - Authentication
+    - [Authentication](/atomic/auth): Which mode your deployment uses, why you rarely choose it, and what your interface has to render in each case.
+    - [How it works](/atomic/auth/how-it-works): The cookie, the CSRF token, the sliding refresh — the four moving parts behind login(), and the two that leak into your code.
+    - [Username and password](/atomic/auth/credentials): A sign-in form wired to login(), including what to do with a refused password and why the form owns the flow.
+    - [Windows and reverse-proxy SSO](/atomic/auth/sso): When the transport authenticates every request by itself — and why this mode is the only one that lets the server run its challenge.
+    - [OAuth and SAML](/atomic/auth/oauth-saml): Redirecting to an identity provider, coming back correctly, and the loop guard that stops a misconfigured callback from cycling forever.
+    - [Bearer token](/atomic/auth/bearer): Authenticating with a configured access token — for a service, a script or a plugin — and why previews need a cookie anyway.
+    - [Auto-detection](/atomic/auth/auto-detect): What happens when you leave the mode unset — the precedence rules, the ambient probe, and how an ambiguous session is resolved.
+    - [Session lifecycle](/atomic/auth/session): Knowing whether you are signed in, signing out cleanly, and reacting to both through typed events.
+    - [Handling a 401](/atomic/auth/handling-401): Recovering an expired session with one hook, the requests that must never use it, and the deadlock the naive version produces.
+  - Searching
+    - [Searching](/atomic/search): Everything a search interface does — text, paging, filters, facets, tabs, autocomplete and the language features on top.
+    - [Text and paging](/atomic/search/text-and-paging): The search box and the pager — with the pagination fields the library computes for you, and the arithmetic not to write.
+    - [Query syntax](/atomic/search/query-syntax): What a user can type in the search box — exact phrases, concepts, exclusions — and the helpers that manipulate it as data.
+    - [Filtering results](/atomic/search/filters): Turn facet clicks, checkboxes and date ranges into a query's filters, without writing filter objects by hand.
+    - [Aggregations](/atomic/search/aggregations): Rendering facets, loading more items, expanding tree facets, and knowing which kind of aggregation you are holding.
+    - [Tabs, scopes and sorting](/atomic/search/tabs-scopes-sorting): The three selectors the server configures for you — what each one restricts, and why their options should never be hardcoded.
+    - [Autocomplete](/atomic/search/autocomplete): Search-as-you-type suggestions, grouped by category, with the debouncing and cancellation that keep them in order.
+    - [Language features](/atomic/search/nlp-features): Answers, passages, spelling correction, query analysis and query intents — what the engine adds beyond a list of documents.
+    - [Datasets and bulk queries](/atomic/search/datasets): Named, parameterised queries for dashboards — and running several searches in one round trip.
+    - [URL state](/atomic/search/url-state): Making a search shareable and navigable through the address bar — with the helpers' short keys, and their rough edges.
+    - [Export](/atomic/search/export): Handing the user a CSV, XLSX or JSON of a result set — and dealing with the Blob the call resolves to, which its declared type calls a Response.
+  - Documents
+    - [Documents](/atomic/documents): Going beyond the hit list — previewing a document, extracting its text, finding similar ones, and tagging it.
+    - [Preview](/atomic/documents/preview): Showing a document with its highlights — the two views of the highlight data, and why the iframe needs a cookie.
+    - [Text chunks](/atomic/documents/text-chunks): Extracting spans of a document's text by offset, with surrounding sentences — the retrieval step of a RAG pipeline.
+    - [Similar documents](/atomic/documents/similar-documents): Finding documents close to one you already have — "more like this" — and cancelling the request when the user moves on.
+    - [Sponsored links](/atomic/documents/sponsored-links): Editorially promoted links returned outside the engine's ranking — what they are for, and how to present them honestly.
+    - [Labels](/atomic/documents/labels): User-applied tags on documents — public and private, with a rights model that decides what your interface may offer.
+  - Users
+    - [Users](/atomic/users): Who is signed in, what they have configured, and how to look up other people in the directory.
+    - [The current user](/atomic/users/principal): Reading who is signed in, their administrative flags, and understanding why security never needs checking client-side.
+    - [User settings](/atomic/users/user-settings): Per-user preferences stored on the server, with a shape you extend yourself — and the difference between save and patch.
+    - [User profile](/atomic/users/user-profile): The business profile — job title, organisation, skills — which is a different store from user settings, with a per-property API.
+    - [Passwords](/atomic/users/passwords): Changing a password, the forgotten-password flow, and warning a user before theirs expires.
+    - [Impersonation](/atomic/users/impersonation): Running requests as another user — the two configuration keys, the headers they produce, and what it changes about signing out.
+    - [Finding principals](/atomic/users/security-principals): Search-as-you-type over users and groups — for assigning owners and readers, with pagination and cancellation.
+  - Integration
+    - [Integration](/atomic/integration): Fitting the library into a host — transports, logging, localisation, telemetry, and testing it without module mocks.
+    - [The HTTP layer](/atomic/integration/http-layer): Calling an endpoint that has no typed wrapper, and the six per-request options every call accepts.
+    - [Multiple backends](/atomic/integration/multiple-backends): Two Sinequa servers on one page, each with its own session — and the one setting that keeps them from overwriting each other.
+    - [Several apps, one backend](/atomic/integration/multiple-apps): Two Sinequa applications on the same server — two configurations, one session, and why isolating them is the mistake.
+    - [SharePoint Framework](/atomic/integration/spfx): Routing every request through the host's AadHttpClient, so a web part is authenticated by SharePoint rather than asking for a password.
+    - [A custom transport](/atomic/integration/custom-transport): Replacing what actually sends the requests — for retries, tracing, or a host that owns the network.
+    - [Localization](/atomic/integration/localization): Telling the server which language to answer in, and decoding the multilingual labels it returns.
+    - [Notifications](/atomic/integration/notifications): The event contract the library uses to surface a message, without importing a UI it has no business knowing about.
+    - [Logging](/atomic/integration/logging): Setting the log level, and the reason DevTools links every entry to your code instead of to the library.
+    - [Audit](/atomic/integration/audit): Usage telemetry — what it records, what it feeds back into relevance, and the two ways to send it.
+    - [Agent Workspace](/atomic/integration/agent-workspace): Workspaces of user-uploaded documents — their roles, their locks, and the delete call that reports per-id results.
+    - [AI agent skill](/atomic/integration/agent-skill): Teaching a coding agent how to use the library — what the skill contains, how to install it, and what it needs.
+    - [Testing](/atomic/integration/testing): Testing code that uses the library by injecting fetch, storage and a logger — with no module mocks at all.
+  - Reference
+    - [Reference](/atomic/reference): Lookup tables — endpoints, the client API, configuration keys, the type map, helpers, and the upgrade from 1.x.
+    - [Endpoints](/atomic/reference/endpoints): Every Sinequa endpoint the library covers, the client method that reaches it, and the free function behind it.
+    - [The client surface](/atomic/reference/client-api): Every property and method of an AtomicClient, in one place — config, auth, http, api.
+    - [Configuration keys](/atomic/reference/config-keys): Every key of AppGlobalConfig — what reads it, what it defaults to, and the three that do not do what their name suggests.
+    - [Map of the types](/atomic/reference/types-map): Which family a type belongs to, what it relates to, and where the guide that explains it is — for the 130-odd types the library exports.
+    - [Helpers and utilities](/atomic/reference/helpers): The functions that build queries, read results and parse URLs — grouped by what they are for, with the ones to avoid marked as such.
+    - [Migrating from 1.x](/atomic/reference/migrating-from-1x): The one breaking change between 1.x and 2.x, the type changes that surface as compile errors, and what is worth rewriting even though it still runs.
+- Atomic Angular: Search features built on atomic and galactik
+  - [@sinequa/atomic-angular](/atomic-angular): The business layer of Sinequa's Angular front-end stack — search features (auth, filters, preview, collections) composed from atomic and galactik.
+  - [Getting started](/atomic-angular/start): Install @sinequa/atomic-angular, connect a client, sign a user in, and render a first authenticated search screen with a facet.
+  - Authentication
+    - [Authentication](/atomic-angular/auth): Sign-in, password reset and change, session guards and interceptors, and the principal store.
+    - [Sign In](/atomic-angular/auth/sign-in): Render the credentials form or drive the SSO/OAuth/SAML/bearer handshake automatically, with declarative Signal Forms validation and safe post-login navigation.
+    - [Authentication flows](/atomic-angular/auth/authentication-flows): How AuthGuard, the auth interceptor, SignIn and logout fit together end to end — the Angular-side orchestration on top of @sinequa/atomic's core authentication state machine.
+    - [AuthGuard](/atomic-angular/auth/auth-guard): A functional route guard that checks authentication, loads the principal, and redirects to change-password when a credentials session's password has expired.
+    - [Principal store](/atomic-angular/auth/principal-store): The signed-in user's data, loaded once and shared through a signal store — initials, admin status, and user-override state.
+    - [Auth interceptor](/atomic-angular/auth/auth-interceptor): Attaches the CSRF token, bearer authorization and impersonation headers to every request built with Angular's HttpClient — the one channel the atomic client itself never sees.
+    - [Change Password](/atomic-angular/auth/change-password): A current/new/confirm password form that signs the user back in on success, so the session is never left stale — used both as the /login?mode=changepassword route and embedded in a profile panel.
+    - [Forgot Password](/atomic-angular/auth/forgot-password): A one-field form that requests a password-reset email — no router, no navigation, safe to drop into a dialog or a wizard step as-is.
+    - [Signed Out](/atomic-angular/auth/signed-out): The post-logout confirmation shown on /logout — breaks the re-authentication loop that rendering the sign-in form there would cause in external auth modes.
+  - Filtering results
+    - [Filtering results](/atomic-angular/filters): Rendering facets over a query's aggregations, and turning clicks into filters — the aggregation family, the filters bar and its overflow, and what ends up applied.
+    - [Aggregation](/atomic-angular/filters/aggregation): Render a facet as a list, a tree or a date range from a query's aggregations, and turn a click into an applied filter — with a custom item template or full control over the data.
+    - [Aggregation date](/atomic-angular/filters/aggregation-date): Render a date facet as preset ranges plus an optional custom range, and turn a pick into an applied filter — live or deferred, controlled or not.
+    - [Filters bar](/atomic-angular/filters/filters-bar): A toolbar listing the facets a user can filter on — one popover button per aggregation, with overflow handled by a "More" button.
+    - [Quick filters](/atomic-angular/filters/quick-filters): A pill that opens the user's named sets of filters, to apply them again in one click.
+    - [Filter button](/atomic-angular/filters/filter-button): The single-facet popover button rendered by the filters bar — one Aggregation per button, sized to fit the viewport.
+    - [More](/atomic-angular/filters/more): The overflow surface for filters beyond the filters bar's visible count — a popover on desktop, escalating to a Dialog or a mobile Sheet.
+    - [Aside filters](/atomic-angular/filters/aside-filters): A collapsible accordion of facets for a sidebar or drawer, with keyboard navigation jumping directly between facet headers.
+    - [Filters panel](/atomic-angular/filters/filters-panel): The filters column of a search page in one piece — facets with a search field, and the user's quick filters.
+    - [Applied filters](/atomic-angular/filters/applied-filters): Show what the query is currently filtered by, as one removable chip per value — the counterpart of the filters bar, which shows what a user can filter on.
+    - [Refine](/atomic-angular/filters/refine): Narrow the current search by adding a mandatory term to it, with one removable chip per refine and an automatic "strict refine" when the query is configured for it.
+  - Data visualization
+    - [Data visualization](/atomic-angular/dataviz): Render a Sinequa aggregation as a heatmap, a tag or word cloud, or a Chart.js bar/pie/doughnut/timeline — all in controlled mode, like <Aggregation>.
+    - [Heatmap](/atomic-angular/dataviz/heatmap): Render a two-dimensional aggregation as a grid of intensity-shaded cells — no charting dependency, real clickable buttons for cells and axis labels, readable by a screen reader.
+    - [Tag Cloud](/atomic-angular/dataviz/tag-cloud): Aggregation values rendered as a wrapping list of tags sized by count — the lightweight default, with no layout algorithm and no canvas.
+    - [Word Cloud](/atomic-angular/dataviz/word-cloud): Aggregation values packed into a compact spiral layout — large words centered, smaller ones tucked into the gaps, some rotated.
+    - [Aggregation Chart](/atomic-angular/dataviz/aggregation-chart): A Sinequa aggregation as a bar, pie or doughnut chart, on Chart.js — an optional peer dependency, from a separate entry point.
+    - [Aggregation Timeline](/atomic-angular/dataviz/aggregation-timeline): A time series with a drag-to-select range brush, on Chart.js — no d3, no date adapter, gap-filled buckets.
+    - [Aggregation Heatmap](/atomic-angular/dataviz/aggregation-heatmap): The canvas sibling of Heatmap, for a two-dimensional distribution too large for the DOM — same inputs, same output payloads, one import change.
+  - Preview
+    - [Preview](/atomic-angular/preview): Rendering a document's converted preview — the iframe surface, its action bar, a metadata header, and the directives that open or select an article into it.
+    - [Preview Content](/atomic-angular/preview/preview-content): Render a document's converted preview in an iframe — with zoom, search-in-document, highlights, an AI-description toggle, and a Markdown fallback — from a single drop-in component.
+    - [Preview Actions](/atomic-angular/preview/preview-actions): The action bar above a document preview — a find field with its results panel, a converter select, a highlights popover, zoom buttons and page navigation — plus a slot for app-specific actions.
+    - [Preview Header](/atomic-angular/preview/preview-header): The header of a document preview — a title (a link when it has an href), the document's actions, always-visible metadata lines and a More details section — you provide the content, the component owns the layout.
+    - [Loading Dots](/atomic-angular/preview/loading-dots): Three dots that wave one after the other — a quiet loader for a control or a panel that is waiting for its content, used by the preview and by the Load more button of the facets.
+    - [Overflow Actions](/atomic-angular/preview/overflow-actions): The row of secondary actions of a document — bookmark, copy the link, expand — as aligned icon buttons, with a "…" menu for the ones that do not fit.
+    - [Preview service](/atomic-angular/preview/preview): Fetch a document's preview data, drive its zoom and pagination, and toggle its highlights — the service every preview component delegates to.
+    - [Text Chunk](/atomic-angular/preview/text-chunk): Fetch surrounding-context text chunks for a document's highlight locations, from the Sinequa backend.
+    - [SelectArticle](/atomic-angular/preview/select-article): Select an article on click or Enter — replace it as the current selection, redirect to a preview route, or emit it — from a single directive.
+    - [OpenArticleOnCtrlEnter](/atomic-angular/preview/open-article-on-ctrl-enter): Open an article in a new browser tab when the user presses Ctrl+Enter while the host element is focused.
+    - [ChildMarker](/atomic-angular/preview/child-marker): Mark a projected <ng-template> so a parent component can discover and render it dynamically, for structural composition patterns like a @for loop over projected children.
+  - Collections & labels
+    - [Collections & labels](/atomic-angular/collections-and-labels): Grouping documents into a user-managed collection, and tagging them with shared or personal labels.
+    - [Collections](/atomic-angular/collections-and-labels/collections): A paginated list of the user's saved collections (baskets), with an add-to-collection dialog and a delete confirmation — built on the shared ListPanel primitives.
+    - [Collections manager](/atomic-angular/collections-and-labels/collections-manager): A page to manage the user's collections — grid or list, filter, create, delete — with a detail view of one collection (rename it, preview its documents) and an action that applies it to the filters.
+    - [Labels](/atomic-angular/collections-and-labels/labels): Public and private labels on a document — an autosuggest multi-select field, and a bulk-edit dialog that shows both fields side by side, gated by the labels web service's own configuration.
+  - Bookmarks & saved searches
+    - [Bookmarks & saved searches](/atomic-angular/bookmarks-and-searches): Bookmarking individual documents, saving or recalling whole searches, and acting on a multi-document selection.
+    - [Bookmarks](/atomic-angular/bookmarks-and-searches/bookmarks): A starred toggle button on any document, and a paginated list of the user's bookmarks — reopening one re-runs the query it came from to land back on the exact record.
+    - [Saved searches](/atomic-angular/bookmarks-and-searches/saved-searches): Name and store a whole search — text, filters, sort, everything the URL carries — behind a starred toggle button, and reopen it later from a paginated list.
+    - [Recent searches](/atomic-angular/bookmarks-and-searches/recent-searches): An automatically populated, paginated list of the user's past searches — the same shape as saved searches, with nothing to save explicitly.
+    - [History panel](/atomic-angular/bookmarks-and-searches/history-panel): A side panel listing the user's recent searches, with a switch to show only the ones marked as favorite.
+    - [Search box](/atomic-angular/bookmarks-and-searches/search-box): The search field of an application, with a popup of suggestions and saved searches.
+    - [Multi-selection toolbar](/atomic-angular/bookmarks-and-searches/multi-selection-toolbar): A floating action bar that appears once the user has multi-selected documents — add to a collection, export, or attach to an AI assistant — backed by the shared SelectionStore.
+  - Theming & app shell
+    - [Theming & app shell](/atomic-angular/theming-and-shell): Register and switch color themes per scope, and the small components an application shell is built from — tabs, a dimming backdrop, error and loading states.
+    - [Theme](/atomic-angular/theming-and-shell/theme): Register one or more color themes at bootstrap, then switch a scope between them (and between light/dark) at runtime through ThemeStore.
+    - [ThemeProvider](/atomic-angular/theming-and-shell/theme-provider): Apply a scope's active theme to one element and everything under it, as CSS custom properties — nestable, so a page can mix several themes.
+    - [ThemeSelector](/atomic-angular/theming-and-shell/theme-selector): A menu, opened from your own trigger content, listing every registered theme for a scope and switching it on click.
+    - [ThemeToggle](/atomic-angular/theming-and-shell/theme-toggle): A labeled light/dark switch for one ThemeStore scope, built on Signal Forms' checkbox contract.
+    - [Navbar Tabs](/atomic-angular/theming-and-shell/navbar-tabs): A tab bar generated from the Angular Router's own child-route configuration, with automatic overflow into a dropdown and optional per-tab result counts.
+    - [Backdrop](/atomic-angular/theming-and-shell/backdrop): A full-screen dimming overlay, shown and hidden through BackdropService — not a settable input.
+    - [Error](/atomic-angular/theming-and-shell/error): A full-page error state with an optional detail message read from the "message" query param, and a way back to a fresh sign-in attempt.
+    - [Loading](/atomic-angular/theming-and-shell/loading): Deprecated — three waving dots shown while the application initialized at a dedicated /loading route. Authentication now happens at bootstrap instead.
+    - [Welcome Message](/atomic-angular/theming-and-shell/welcome-message): The greeting of a landing page — "Hi, Jane." with the name in an animated gradient — for a search home page or an agent's empty chat. It speaks to the signed-in user by itself.
+    - [Settings dialog](/atomic-angular/theming-and-shell/settings-dialog): Open the user settings (account, appearance, alerts, keyboard shortcuts) and add your own panels — from the application or from another library — to its navigation.
+  - Notifications & feedback
+    - [Notifications & feedback](/atomic-angular/notifications): Saved search alerts the server re-runs on a schedule, and the toast interceptor that surfaces a failed HttpClient request to the user.
+    - [Alerts](/atomic-angular/notifications/alerts): List a user's search alerts with their schedule, switch, reorder and delete them, and create or edit one through a callable Signal Forms dialog.
+    - [Toast interceptor](/atomic-angular/notifications/toast): An HttpInterceptorFn that turns a failed HttpClient request into a toast for the status codes worth telling the user about, without wrapping HttpClient itself.
+    - [Feedback button](/atomic-angular/notifications/feedback): A menu button that lets the user like or dislike the current results, or send a typed message about content, interface, language or anything else, audited for the administrators.
+  - Integration
+    - [Integration](/atomic-angular/integration): Wiring the client, bootstrap, and cross-cutting interceptors, pipes, services and utilities into a host application.
+    - [Provide a client](/atomic-angular/integration/atomic-client): Give an application its own Sinequa client — its own configuration, session and event subscribers — instead of the default one backing the free functions.
+    - [Serve a second backend](/atomic-angular/integration/atomic-scope): Give a route or component subtree its own Sinequa client plus a self-contained copy of the library's stores and services, so two backends never leak into each other.
+    - [Notify failed requests as toasts](/atomic-angular/integration/atomic-notifications): Surface a failed request of the Sinequa client as a toast notification, with the failures it stays silent about.
+    - [Warn before the session expires](/atomic-angular/integration/session-expiry): Tell the user shortly before their session expires, and when it already has, whatever way they signed in.
+    - [Bootstrap the application](/atomic-angular/integration/bootstrap-app): Sign the user in and initialize the application's stores — and, optionally, its dynamic routes — before the first view renders.
+    - [Document language](/atomic-angular/integration/document-lang): Keep the page's lang attribute on the language the interface is displayed in, so screen readers pronounce it correctly.
+    - [Cross-cutting interceptors](/atomic-angular/integration/interceptors): Three Angular HttpInterceptorFn covering requests the atomic client never sees — the ui-language body field, audit metadata, and 401 recovery on the HttpClient channel.
+    - [Cross-cutting pipes](/atomic-angular/integration/pipes): Seven template pipes with no search-specific meaning of their own — legacy filter display, a translated system string, locale-aware dates and numbers, file sizes, and search-term highlighting.
+    - [Cross-cutting utilities](/atomic-angular/integration/utils): Loose functions with no search-specific meaning — building a query from the current route, reading route metadata, running code in a Web Worker, and a fetch wrapper with baseline error handling.
+    - [Cross-cutting services](/atomic-angular/integration/services): Registering your own route components, sending custom audit events, calling a JsonMethod plugin, and reading the route the user navigated away from.
+    - [Default query name resolver](/atomic-angular/integration/query-name-resolver): An Angular route resolver that supplies the application's default query name to a route with no explicit one.
+  - Results
+    - [Results](/atomic-angular/results): Running a query and rendering what comes back — the query service, autocomplete, spelling correction, sorting, empty states, and the small display components a result list is built from.
+    - [Query](/atomic-angular/results/query): Run a search, tell a failed request apart from a genuine zero results, and page through a result — the service every result-rendering component in this library sits on top of.
+    - [Autocomplete](/atomic-angular/results/autocomplete): Suggestions as the user types — from configured suggest queries on the server, and from the user's own recent/saved searches and bookmarks.
+    - [Did You Mean](/atomic-angular/results/did-you-mean): Turn a result's spelling correction into the right message — the engine corrected the query, expanded it, or only suggests a correction — and let the user switch between the two spellings.
+    - [Sort Selector](/atomic-angular/results/sort-selector): A dropdown listing the sort choices a tab or query configuration actually offers, resolved from the current result rather than passed in by hand.
+    - [No Result](/atomic-angular/results/no-result): The stylized zero-match message — and where pagination for a result list actually lives, since the old Pager component is deprecated.
+    - [Missing Terms](/atomic-angular/results/missing-terms): Which of the query's terms this particular document doesn't contain, struck through, each a link to re-run the search requiring all of them.
+    - [Document Locator](/atomic-angular/results/document-locator): A document's place in a hierarchy, as clickable breadcrumb segments that navigate through an aggregation — and overflow into a dropdown when the container is too narrow.
+    - [Metadata & Source](/atomic-angular/results/metadata-and-source): Two small, read-only display components for a result row — an article field rendered as a row of tags, and the icon identifying which source or collection a document came from.
+    - [Sponsored Results](/atomic-angular/results/sponsored-results): Up to three promoted links relevant to the current query, each opening in a new window with a "PROMOTED" badge — customizable, and query-parameter overridable for testing.
+    - [Converter Select](/atomic-angular/results/converter-select): The dropdown that lets a user pick which converted format previews a document, built from the app's configured converters and hidden entirely when only one applies.
+    - [Infinite Scroll & Overflow](/atomic-angular/results/infinite-scroll-and-overflow): Two small layout directives with no visual output of their own — load more when an element enters the viewport, and count how many items actually fit before a "more" trigger.
+  - Reference
+    - [Reference](/atomic-angular/reference): Feature flags, keyboard shortcuts and user settings/profile — looked up, not learned.
+    - [Feature flags](/atomic-angular/reference/feature-flags): Every key of the app's general.features/feedback configuration, which ones actually gate behavior, and the live admin editor for testing them.
+    - [Keyboard shortcuts](/atomic-angular/reference/keyboard-shortcuts): Register a global or page-scoped keyboard shortcut that works on every layout, with a self-documenting help dialog and no manual cleanup.
+    - [User settings](/atomic-angular/reference/user-settings): The signal store that persists a signed-in user's preferences — language, theme, bookmarks, recent and saved searches, baskets, alerts — to the backend.
+    - [User profile](/atomic-angular/reference/user-profile): Load and edit the signed-in user's profile, one property at a time, in the Account panel of the settings dialog — and how the administrator's custom JSON decides what the form shows.
+    - [Highlights](/atomic-angular/reference/highlights): The injection token configuring the five preview highlight categories — company, geo, person, extract locations, match locations — and how to override their colors.
+- Galactik: Presentation components, styled by design tokens
+  - [@sinequa/galactik](/galactik): A pure Angular presentation library of tokens-only components — buttons, forms, overlays, navigation — for building Sinequa search UIs.
+  - [Getting started](/galactik/start): Install @sinequa/galactik, wire up its design tokens, and render a first form that opens a confirmation dialog.
+  - Buttons
+    - [Buttons](/galactik/buttons): The button family — Button and the Toggle/ToggleGroup segmented control — and the variants they share.
+    - [Button](/galactik/buttons/button): Restyle native <button> elements as a Galactik button — six variants, four sizes, icon-only mode — with no wrapper component and no change to native button behavior.
+    - [Toggle](/galactik/buttons/toggle): A pill-shaped pressed/unpressed button, standalone or grouped into a segmented control built on @angular/aria/toolbar.
+  - Form
+    - [Form](/galactik/form): Form controls — Checkbox, Radio, Switch, Input, Textarea, Search fields, Select and Autocomplete — and how they compose with Angular Signal Forms.
+    - [Checkbox](/galactik/form/checkbox): A native checkbox wrapped in an accessible label, with an indeterminate visual state and Signal Forms integration.
+    - [Radio](/galactik/form/radio): A native radio input wrapped in an accessible label, grouped by a shared name and a derived selection signal rather than a container component.
+    - [Switch](/galactik/form/switch): A native checkbox styled as an on/off track-and-thumb toggle, with the same Signal Forms shape as Checkbox.
+    - [Input](/galactik/form/input): A native input wrapped in a styled flex container that drives its focus, disabled and read-only look purely from the input's own state, with optional icon slots and a character counter.
+    - [Textarea](/galactik/form/textarea): A native textarea wrapped like Input, with three height strategies and a rows-independent min/max bound for content-driven auto-sizing.
+    - [Search Input](/galactik/form/search-input): A search field styled like InputGroup, meant to sit inline among other form fields rather than standing alone as a pill.
+    - [Search Bar](/galactik/form/search-bar): A self-contained, pill-shaped search field with a leading icon and built-in clear/send controls, meant to stand on its own rather than inside a form.
+    - [Select](/galactik/form/select): A single- or multiple-choice dropdown built on the accessible @angular/aria combobox/listbox primitives, with a fully custom trigger and option rendering when the default chrome doesn't fit.
+    - [Autocomplete](/galactik/form/autocomplete): An editable combobox for debounced backend search with multi-selection — labels, filter facets, people pickers — where picked values render as removable chips inside the field.
+    - [Tag Input](/galactik/form/tag-input): A free-text field that turns what is typed into removable tags — comma or Enter adds one, Backspace removes the last, duplicates are ignored.
+  - Display
+    - [Display](/galactik/display): Presentation primitives — Tag, Badge, Bullet, Kbd, Avatar, List, RowGrid, RowFeed — with no business logic of their own.
+    - [Tag](/galactik/display/tag): A static, read-only chip for categorizing content — a document type, an applied filter shown for reference, a status label.
+    - [Badge](/galactik/display/badge): A small pastille apposed on another element — a numeric counter or a status icon — glued on with your own positioning.
+    - [Bullet](/galactik/display/bullet): A colored dot showing a status, category or priority next to a label — the dot half of Badge, without the content.
+    - [Kbd](/galactik/display/kbd): Render a single keyboard key, or a whole combination, as a visual hint — it shows the shortcut, it does not bind it.
+    - [Avatar](/galactik/display/avatar): Represent a user or entity as a picture or initials, with an automatic fallback when the image hasn't loaded yet or fails to load.
+    - [List](/galactik/display/list): An accessible list of selectable rows built on @angular/aria/listbox, with composable slots for content lists, action menus and navigation lists.
+    - [RowGrid](/galactik/display/row-grid): A keyboard-navigable ARIA grid shell for a list of rows that hold more than one focusable control — reach for it instead of List/ListItem in that case.
+    - [RowFeed](/galactik/display/row-feed): A WAI-ARIA feed of articles for a list of cards that grows as the user scrolls — reach for it instead of RowGrid when the list is not a table.
+  - Navigation
+    - [Navigation](/galactik/navigation): Navigation components — Link, Tabs, Sidebar — for moving between views inside an application shell.
+    - [Link](/galactik/navigation/link): Style a native anchor as a navigation link, internal or external, while keeping every native and router semantic intact.
+    - [Tabs](/galactik/navigation/tabs): A thin Tailwind styling layer over Angular's official @angular/aria/tabs primitives — roles, focus and keyboard navigation come entirely from Angular.
+    - [Sidebar](/galactik/navigation/sidebar): An app navigation panel — collapsible to an icon rail on desktop, a native-dialog drawer below the mobile breakpoint — with no rail and no nested submenus.
+  - Overlay
+    - [Overlay](/galactik/overlay): Components that float above the page — Dialog, Sheet, Menu, Popover, Tooltip — and the tokens and layering rules they share.
+    - [Dialog](/galactik/overlay/dialog): Open a modal or non-modal window on the native <dialog> element, and get a typed result back from an imperative call() without wiring a viewChild by hand.
+    - [Sheet](/galactik/overlay/sheet): A modal panel anchored to one edge of the viewport — the drawer pattern — built on the same native <dialog> as Dialog, with its own slide-in/out animation and scroll lock.
+    - [Menu](/galactik/overlay/menu): An accessible dropdown or contextual menu built on @angular/aria — roving focus, typeahead, unlimited nested submenus, and checkable items with no interactive control inside a menuitem.
+    - [Popover](/galactik/overlay/popover): Enhance the native HTML Popover API with Floating UI positioning — the bare primitive Menu and every other floating panel in this library are built from.
+    - [Floating panel](/galactik/overlay/floating-panel): injectFloatingPanel keeps a popup — a combobox's list, a submenu — under or beside an anchor with Floating UI, as wide as the anchor on request and in the top layer above a dialog.
+    - [Tooltip](/galactik/overlay/tooltip): A short description shown next to any element on hover and keyboard focus, placed in the top layer — the galactik replacement of the @sinequa/ui tooltip directive.
+  - Layout
+    - [Layout](/galactik/layout): Panel and list layout — ResizablePanelGroup, ResizablePanel, ResizableHandle, SortableDirective, SwipeAction — for user-resizable panels, user-reorderable lists and rows a finger swipes.
+    - [Resizable](/galactik/layout/resizable): Lay a row or column of panels out and let the user move the boundary between two of them, by dragging or by arrowing the handle.
+    - [Sortable](/galactik/layout/sortable): Let the user reorder a list by dragging its items, or from the keyboard with Alt and the arrow keys, with the browser's own drag and drop.
+    - [SwipeAction](/galactik/layout/swipe-action): Reveal an action when the user drags a row sideways with a finger — the touch counterpart of an action that only shows on hover.
+  - Integration
+    - [Integration](/galactik/integration): Cross-cutting utilities for wiring galactik into a host application — the breakpoint observer service.
+    - [BreakpointObserverService](/galactik/integration/breakpoint-observer): Answer one question as a signal — is the viewport narrower than the md breakpoint? — for structural choices CSS cannot express.
