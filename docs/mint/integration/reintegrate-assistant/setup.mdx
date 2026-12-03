@@ -57,7 +57,7 @@ src/
 │   ├── inject-assistant-layout.ts
 │   ├── assistant-overview.ts                  # SearchOverviewComponent, the AI overview
 │   ├── assistant-slot-adapter.ts              # mounts the assistant in a preview tab
-│   ├── sidebar-group-assistant.ts             # the "Chats" sidebar entry
+│   ├── sidebar-group-assistant.ts             # the "Assistant" sidebar entry
 │   └── document-upload/
 │       ├── assistant-upload.ts
 │       └── upload.dialog.ts
@@ -107,8 +107,6 @@ npm run transloco:extract-scoped-libs
 {
   // …
   "home": "Home",
-  // [!code ++:1]
-  "chats": "Chats",
   "agent": "Agent",
   // …
   "administration": "Administration",
@@ -217,7 +215,7 @@ Do the same in `fr.json`, `de.json`, `article/fr.json` and `article/de.json`, at
 these values. They are shown as one object, but **merge each value into the existing file**: `pageTitle`,
 `previewDialog` and `searchZones` already exist, so add the one new key inside each of them; do not paste the
 braces as new root keys (that would create duplicate keys that overwrite the existing objects). The new root
-keys go at the same places as in English: `chats` after `home`, `askAI` and `aiOverview` after
+keys go at the same places as in English: `askAI` and `aiOverview` after
 `administration`, and the `previewTabs` object after `previewNavbar`.
 
 <Accordions>
@@ -226,7 +224,6 @@ keys go at the same places as in English: `chats` after `home`, `askAI` and `aiO
 
 ```json
 {
-  "chats": "Discussions",
   "askAI": "Demander à l'IA",
   "aiOverview": "Synthèse IA",
   "pageTitle": { "assistant": "Assistant" },
@@ -262,7 +259,6 @@ and in `article/fr.json`: `"addToAIOverview": "Ajouter à l'AI Overview"`.
 
 ```json
 {
-  "chats": "Chats",
   "askAI": "KI fragen",
   "aiOverview": "KI-Übersicht",
   "pageTitle": { "assistant": "Assistent" },
