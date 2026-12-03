@@ -1,0 +1,1 @@
+export { WorkspacesPageComponent } from "./workspaces";

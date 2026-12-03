@@ -1,0 +1,121 @@
+###############################################################################
+# .gitlab-ci.yml — sba-mint
+#
+# Migrated from .github/workflows/ (kept as reference: the code is also mirrored
+# on github.com, where Actions are passive — GitLab CI is the only CI that runs).
+#   jira_check.yml   → jira-check  (validate stage, every MR)
+#   pull-request.yml → build       (build stage, MR → release/* | dev/* | develop)
+#
+# Two runner facts this file depends on — both measured on the instance, not assumed:
+#   1. The shared runners expose BOTH docker and shell executors, all accepting
+#      untagged jobs. A shell runner ignores `image:` entirely and has no
+#      node/npm, so any job that runs `npm` must pin `tags: [sinequa, docker]` — the
+#      `default:` below does this for everyone. Without it the very first
+#      pipeline of this project died on `npm: command not found`.
+#      The three jobs that need neither node nor npm (jira-check, changeset-check, eol-check
+#      — grep/git only) instead pin `tags: [sinequa, shell]`, so the jobs that run
+#      on every single MR pipeline don't spin up a container each time.
+#   2. Containers reach the internal network directly (gitlab.chapsvision.in) but
+#      have NO direct internet access and NO proxy variables of their own.
+#      Everything external must go through the Squid proxy — registry.npmjs.org.
+#
+# Same conventions as sba-atomic-js and sba-atomic-angular, whose pipelines pass.
+#
+# Jobs live in .gitlab/ci/ (one file per concern); this file keeps stages, defaults,
+# templates and the includes.
+#
+# Changesets (changelog only — see CONTRIBUTING-changesets.md):
+#   changeset-check   (validate stage, every MR targeting develop)
+#   changeset-release (release stage, on push to develop)
+#
+# This is a separate, independent instance of the same mechanism set up on
+# release/11.14.0 (own .changeset/, own CHANGELOG.md, own baseBranch) — the two
+# lines share nothing except the GITLAB_TOKEN CI/CD variable below.
+#
+# Required CI/CD variable (Settings > CI/CD > Variables), same one already used
+# by release/11.14.0 and by sba-atomic-js:
+#   GITLAB_TOKEN — project/group access token with `api` + `write_repository` scopes,
+#                  role >= Developer, flagged masked + protected.
+#                  Used by changeset-release to push branches and open MRs via the
+#                  GitLab API. `develop` is a protected branch, so the variable is
+#                  already exposed here with no further GitLab-side change. The
+#                  `changeset-release/*` branches must NOT be protected, otherwise
+#                  the force-push is rejected.
+###############################################################################
+
+stages:
+  - validate
+  - build
+  - release
+  - approval
+
+# MR events, plus a push/web pipeline on develop and release/* (needed for
+# changeset-release — see above; release/11.15.0 shares this instance with develop
+# since the rupture that gave it develop's content and Angular/galactik stack — see
+# CONTRIBUTING-changesets.md §F — and for the manual sync-github job). Such a
+# pipeline only ever runs those two jobs: every other job keeps its own
+# `merge_request_event`-only rule, so nothing else doubles up.
+workflow:
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+    - if: $CI_COMMIT_BRANCH =~ /^(develop|release\/.*)$/ && $CI_PIPELINE_SOURCE =~ /^(push|web)$/
+
+default:
+  # node:22 (Debian) ships git and curl — no package install needed, which
+  # matters because the Alpine repositories are unreachable from here.
+  image: node:22
+  # Mandatory: an untagged job can land on a shell runner that ignores `image:`.
+  tags: [sinequa, docker]
+  interruptible: true
+
+# ─── templates ───────────────────────────────────────────────────────────────
+# `rules:` are deliberately NOT factored: `extends` replaces list keys instead
+# of merging them, and each job's conditions differ.
+
+# Access to anything outside the internal network.
+.egress:
+  variables:
+    http_proxy: "http://vip-squid.infra.cloud.prod.dwadm.in:3128"
+    https_proxy: "http://vip-squid.infra.cloud.prod.dwadm.in:3128"
+    no_proxy: "localhost,127.0.0.1,chapsvision.in,.chapsvision.in"
+
+# Jobs that run `npm ci`, with a lock-file-keyed npm cache. The cache path has
+# to live inside $CI_PROJECT_DIR to be cacheable, hence `.npm/` in .gitignore.
+.npm:
+  extends: .egress
+  variables:
+    npm_config_cache: "$CI_PROJECT_DIR/.npm"
+  cache:
+    key:
+      files:
+        - package-lock.json
+    paths:
+      - .npm/
+
+
+# Docker cleanup at the end of a job, pulled in with `!reference [.docker_cleanup, after_script]`
+# (YAML anchors don't cross `include:` files).
+.docker_cleanup:
+  after_script:
+    - |
+      if ! command -v docker >/dev/null 2>&1; then
+        echo "Docker CLI not available in this job image, skipping Docker cleanup."
+      else
+        echo "Docker cleanup in progress..."
+        docker container prune -f
+        docker image prune -a -f
+        docker volume prune -f
+        docker network prune -f
+        echo "Cleanup complete."
+      fi
+
+include:
+  # One file per concern, in .gitlab/ci/.
+  - local: .gitlab/ci/jira.yml
+  - local: .gitlab/ci/eol.yml
+  - local: .gitlab/ci/changesets.yml
+  - local: .gitlab/ci/build.yml
+  - local: .gitlab/ci/forward-merge.yml
+  - local: .gitlab/ci/approval.yml
+  # GitHub mirror of develop and release/* - see the file's header.
+  - local: .gitlab/ci/sync-github.yml

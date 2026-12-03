@@ -1,0 +1,17 @@
+{
+  "name": "ngx-sonner",
+  "version": "3.1.0",
+  "description": "Local compatibility layer mapping the ngx-sonner API onto sonner-a11y, for @sinequa/agent.",
+  "license": "MIT",
+  "type": "module",
+  "main": "./index.mjs",
+  "types": "./index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./index.d.ts",
+      "default": "./index.mjs"
+    },
+    "./package.json": "./package.json"
+  },
+  "sideEffects": false
+}

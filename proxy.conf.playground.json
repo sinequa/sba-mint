@@ -1,0 +1,10 @@
+[
+  {
+    "context": ["/api", "/__mock", "/auth/redirect", "/saml/redirect", "/xdownload", "/endpoints", "/r"],
+    "target": "http://localhost:5173",
+    "secure": false,
+    "changeOrigin": true,
+    "xfwd": true,
+    "ws": true
+  }
+]

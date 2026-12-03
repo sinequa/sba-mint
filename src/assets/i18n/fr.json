@@ -9,12 +9,11 @@
   "delete": "Supprimer",
   "extracts": "Extraits",
   "export": "Export",
+  "filterOnValue": "Filtrer sur {value}",
+  "renameCollection": "Renommer la collection",
   "filters": "Filtres",
   "from": "Du",
-  "myCollections": "Mes collections",
-  "myBookmarks": "Mes marque-pages",
-  "mySavedSearches": "Mes recherches enregistrées",
-  "history": "Historique",
+  "history": "Historique des recherches",
   "in": "Dans",
   "labels": "Libellés",
   "lastUpdatedBy": "Dernière mise à jour par",
@@ -65,20 +64,35 @@
     "geo": "Lieu",
     "modified": "Date",
     "persons": "Personnes",
-    "person": "Personne"
+    "person": "Personne",
+    "money": "Argent",
+    "entity12": "Entité",
+    "matchlocations": "Termes recherchés",
+    "matchingpassages": "Passages correspondants",
+    "extractslocations": "Emplacements des extraits"
   },
   "nextPage": "Page suivante",
   "open": "Ouvrir",
+  "openPreview": "Ouvrir l'aperçu",
   "opensInNewWindow": "(nouvelle fenêtre)",
-  "moveTo": "Aller à {target}",
   "people": "Personnes",
   "previewUnavailable": "Désolé, la prévisualisation n'est pas disponible pour ce fichier.",
   "previousPage": "Page précédente",
+  "resultCount": "{count} résultats",
+  "searchInProgress": "Recherche en cours…",
+  "searchResults": "Résultats de recherche",
   "save": "Sauvegarder",
   "search": "Rechercher",
+  "sitemap": "Plan du site",
   "home": "Accueil",
-  "chats": "Discussions",
   "agent": "Agent",
+  "agents": "Agents",
+  "agentBuilder": "Agent Builder",
+  "agentUnavailable": "Cette page est momentanément indisponible.",
+  "newSearch": "Nouvelle recherche",
+  "workspaces": "Espaces de travail",
+  "comingSoon": "Bientôt",
+  "collections": "Collections",
   "newChat": "Nouveau chat",
   "searchChats": "Rechercher un chat",
   "seeMore": "Voir plus",
@@ -102,32 +116,23 @@
   "saved-search": "Recherche enregistrée",
   "help": "Aide",
   "administration": "Administration",
-  "askAI": "Demander à l'IA",
   "pageTitle": {
+    "workspaces": "Espaces de travail",
+    "collections": "Collections",
+    "sitemap": "Plan du site",
     "home": "Accueil",
     "search": "Recherche",
-    "assistant": "Assistant",
-    "agent": "Agent",
-    "preview": "Aperçu"
+    "agents": "Agents",
+    "agentBuilder": "Agent Builder",
+    "preview": "Aperçu",
+    "unavailable": "Service indisponible"
   },
-  "assistant": {
-    "userPrompt": "Bonjour, je m'appelle [[principal.fullName]].",
-    "connectionErrorMessage": "Erreur de connexion ! Veuillez vérifier votre connexion réseau et réessayer.",
-    "genericChatErrorMessage": "Désolé, une erreur s'est produite lors du traitement de votre demande… 🥺",
-    "searchWarningMessage": "Vous devez effectuer une recherche en texte intégral pour récupérer des résultats.",
-    "disclaimer": "Ce contenu est généré par l'IA et peut contenir des erreurs. Veuillez vérifier les citations pour leur exactitude.",
-    "panel": "Panneau",
-    "workspace": "Espace de travail",
-    "saved-chats": "Discussions",
-    "new-discussion": "Nouvelle discussion",
-    "my-documents": "Mes Documents",
-    "upload": "Téléverser",
-    "uploaded": "Importé",
-    "delete-all": "Tout supprimer",
-    "refresh": "Rafraîchir"
-  },
-  "toggleDocumentSelection": "Basculer la sélection du document",
-  "homeWidgetTabs": "Liste d'onglets des widgets de la page d'accueil",
+  "skipToContent": "Aller au contenu principal",
+  "logoAlt": "Logo",
+  "logoAltNamed": "Logo {name}",
+  "logoAltDefault": "Logo Sinequa by Argonos",
+  "navigation": "Navigation principale",
+  "selectDocument": "Sélectionner {{title}}",
   "msg#sort": {
     "date": "Date",
     "filename": "Nom de fichier",
@@ -149,16 +154,94 @@
   },
   "previewDialog": {
     "expand": "Étendre",
-    "chat": "Chat",
-    "summary": "Résumé",
+    "collapse": "Revenir à la page",
     "find": "Rechercher",
     "collapseSidebar": "Réduire la barre latérale",
     "expandSidebar": "Étendre la barre latérale"
+  },
+  "previewNavbar": {
+    "copyPreviewLink": "Copier le lien de la prévisualisation",
+    "linkCopiedToClipboard": "Lien copié dans le presse-papiers"
   },
   "userMenu": {
     "tryNewLayout": "Essayer la nouvelle UI"
   },
   "closeSidebar": "Fermer la barre latérale",
   "openSidebar": "Ouvrir la barre latérale",
-  "all": "tous"
+  "all": "tous",
+  "searchFailed": "La recherche n'a pas pu aboutir.",
+  "searchFailedSuggestion": "Le serveur a refusé la requête. Réessayez, et contactez votre administrateur si le problème persiste.",
+  "retry": "Réessayer",
+  "searchZones": {
+    "query": "Requête de recherche",
+    "categories": "Catégories de résultats",
+    "filters": "Filtres",
+    "options": "Options des résultats",
+    "results": "Résultats",
+    "selection": "Actions sur la sélection",
+    "selectionHint": "Appuyez sur F6 pour accéder aux actions sur la sélection",
+    "filtersPanel": "Panneau de filtres"
+  },
+  "searchPage": {
+    "width": {
+      "title": "Largeur du contenu",
+      "description": "Jusqu'où le champ de recherche de l'accueil, les résultats de recherche, les collections et les workspaces peuvent s'étendre sur un grand écran.",
+      "default": "Par défaut",
+      "wider": "Plus large"
+    },
+    "resultsOne": "{{count}} résultat",
+    "resultsOther": "{{count}} résultats",
+    "selectedOne": "{{count}} document sélectionné",
+    "selectedOther": "{{count}} documents sélectionnés",
+    "selectFilters": "Choisir des filtres",
+    "noActiveFilters": "Aucun filtre actif",
+    "clearAll": "Tout effacer ({{count}})",
+    "unselectAll": "Tout désélectionner",
+    "select": "Sélectionner",
+    "unselect": "Effacer la sélection",
+    "appliedFilters": "Filtres appliqués",
+    "collection": "Collection",
+    "removeCollection": "Retirer le filtre de collection"
+  },
+  "shortcuts": {
+    "title": "Raccourcis clavier",
+    "settings": "Ouvrir les paramètres",
+    "help": "Afficher les raccourcis clavier",
+    "featureFlags": "Ouvrir les indicateurs de fonctionnalités",
+    "navigation": "Navigation",
+    "results": "Résultats",
+    "toggleExtract": "Déplier ou replier le résumé du résultat focalisé",
+    "toggleSidebar": "Afficher ou masquer la barre de navigation"
+  },
+  "pageZones": {
+    "title": "Zones de la page",
+    "skipTo": "Aller à une zone",
+    "skipToZone": "Aller à : {{zone}}",
+    "nextZone": "Zone suivante de la page",
+    "previousZone": "Zone précédente de la page"
+  },
+  "homeZones": {
+    "query": "Requête de recherche",
+    "filters": "Filtres"
+  },
+  "clearSearch": "Effacer la recherche",
+  "previewTabs": "Liste d'onglets de l'aperçu du document",
+  "toggleSidebar": "Afficher ou masquer la barre latérale",
+  "toast": {
+    "region": "Notifications",
+    "close": "Fermer la notification",
+    "action": "Action",
+    "type": {
+      "success": "Succès",
+      "error": "Erreur",
+      "info": "Information",
+      "warning": "Avertissement",
+      "loading": "Chargement"
+    }
+  },
+  "unavailable": {
+    "title": "Service indisponible",
+    "description": "Le service est temporairement indisponible. Veuillez réessayer dans quelques instants.",
+    "retry": "Réessayer"
+  }
 }

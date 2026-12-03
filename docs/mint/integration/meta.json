@@ -1,0 +1,12 @@
+{
+  "title": "Integration",
+  "pages": [
+    "spfx",
+    "reintegrate-assistant",
+    "notifications",
+    "audit",
+    "trusted-html"
+  ],
+  "defaultOpen": false,
+  "pagesIndex": "index"
+}

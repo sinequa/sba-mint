@@ -9,24 +9,15 @@
   --color-highlighted: rgba(11, 117, 255, 0.15);
   background-color: var(--color-highlighted) !important;
 }
+/* Selected extract or entity — the `<article-highlights>` panel is what activates these.
+   Rose outline + translucent fill, kept from develop (3aff5d69) rather than the release
+   branch's dashed black border and shadowfocus animation. */
 .sq-current {
-  border: 2px dashed rgb(5, 5, 5) !important;
-  animation: 0.3s linear shadowfocus;
+  outline: 2px solid #f43f5e !important;
+  outline-offset: 1px;
+  background-color: rgba(244, 63, 94, 0.3) !important;
+  border-radius: 2px;
   z-index: 1;
-}
-@keyframes shadowfocus {
-  0% {
-    box-shadow: 0 0 50px 11px #0000008a;
-  }
-  to {
-    box-shadow: 0 0 10px 1px #0000008a;
-  }
-}
-.sq-current:not(.sq-first) {
-  border-left-color: transparent !important;
-}
-.sq-current:not(.sq-last) {
-  border-right-color: transparent !important;
 }
 rect.sinequaSVGBg {
   fill: transparent;
@@ -143,9 +134,20 @@ body.bd > div:not(.ph, .phe, #sq-passage-layer) {
    the scroll by measuring those anchors, and an anchor whose container the browser has only
    estimated cannot be found in the viewport -- the indicator then stops following at all.
    Those documents are paginated by definition, so they are also the ones with least to gain:
-   their sheets are laid out one per page and already skip through `.stl_`. */
-body:not(.bd):not(:has([id^="sq-page-start"])) > div:not(#sq-passage-layer),
-body:not(.bd):not(:has([id^="sq-page-start"])) > div:not(#sq-passage-layer) > div {
+   their sheets are laid out one per page and already skip through `.stl_`.
+
+   A document drawing into a <canvas> is excluded too: that is an application (the 3DtoHTML
+   HOOPS viewer), not a stream of text, so there is nothing off screen to skip -- and the rule
+   breaks it outright (ES-34461). `content-visibility: auto` always applies layout and paint
+   containment, even on screen, which makes each container the containing block of its
+   absolutely positioned descendants. HOOPS nests `#content` (relative, full height) >
+   `#viewerContainer` (static, only absolute children, hence 0px tall) > an absolute canvas
+   container sized at 100%: contained, it resolved against `#viewerContainer` instead of
+   `#content`, and the WebGL canvas came out 0px tall -- toolbar shown, model area blank, on
+   every opening. `:has()` is live, so the exclusion holds even though the viewer creates its
+   canvas from script. */
+body:not(.bd):not(:has([id^="sq-page-start"], canvas)) > div:not(#sq-passage-layer),
+body:not(.bd):not(:has([id^="sq-page-start"], canvas)) > div:not(#sq-passage-layer) > div {
   content-visibility: auto;
   contain-intrinsic-height: auto 1200px;
 }
@@ -192,14 +194,21 @@ html.sq-panning * {
   cursor: grabbing !important;
 }
 
+/* A finger scrolls the document (both axes) but the page itself is not pinched or double-tapped:
+   preview.js zooms the content on a two-finger pinch, and the browser's own page zoom would fight
+   it. Set on `html` too, the scroller, since the allowed actions are those of every ancestor up to it. */
+html,
+body {
+  touch-action: pan-x pan-y;
+}
+
 /* A preview is a viewer, not a navigable document.
 
    The PdfToHtml family turns any e-mail address or URL it finds in the text into a link, and on an
-   OCR'd conversion those links are invisible yet clickable: the `visibility: hidden` it writes sits
-   on the word *inside* the anchor, and hidden keeps its geometry, so the anchor still takes the
-   click. Clicking what looks like blank space on the scanned image opened a mail client, with
-   nothing on screen to suggest a link was there. An `http` link would have been worse still,
-   replacing the preview with the external site inside the iframe.
+   OCR'd conversion those links are invisible yet present: the `visibility: hidden` it writes sits
+   on the word *inside* the anchor, so nothing on screen suggests a link is there. Clicking what
+   looks like blank space on the scanned image could open a mail client, and an `http` link would
+   have been worse still, replacing the preview with the external site inside the iframe.
 
    This covers every conversion, including the ones whose links are visible: a page sheet is
    something to read, and following a link out of it is not what the reader asked for. The page
@@ -207,6 +216,13 @@ html.sq-panning * {
    pagination by calling the document's own `GoN()` / `SetPage()` rather than by clicking it. */
 a {
   pointer-events: none;
+}
+
+/* ...except the links to a place in the document itself, such as a Word table of contents
+   (`#_Toc...`): they never leave the preview, and preview.js follows them without letting the
+   browser's fragment navigation scroll the host application (ES-31920). */
+a[href^="#"]:not([href="#"]) {
+  pointer-events: auto;
 }
 
 /*  hide multi-modal description */
@@ -227,18 +243,7 @@ a {
   margin: 24px;
   padding: 1rem;
   font-family:
-    sans-serif,
-    system-ui,
-    -apple-system,
-    BlinkMacSystemFont,
-    "Segoe UI",
-    Roboto,
-    Oxygen,
-    Ubuntu,
-    Cantarell,
-    "Open Sans",
-    "Helvetica Neue",
-    sans-serif;
+    sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Oxygen, Ubuntu, Cantarell, "Open Sans", "Helvetica Neue", sans-serif;
   font-size: 12px;
   line-height: 1.5;
 

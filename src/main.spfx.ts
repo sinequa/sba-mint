@@ -4,30 +4,21 @@ import { getState } from "@ngrx/signals";
 import { error, info, setGlobalConfig, warn } from "@sinequa/atomic";
 import { initializeAadHttpClient } from "@sinequa/atomic/spfx";
 import { UserSettingsStore } from "@sinequa/atomic-angular";
-import { focusGroupKeyUX, hiddenKeyUX, hotkeyKeyUX, jumpKeyUX, pressKeyUX, startKeyUX } from "keyux";
-// datepicker i18n https://mymth.github.io/vanillajs-datepicker/#/i18n
-import Datepicker from "vanillajs-datepicker/Datepicker";
-// @ts-expect-error: missing types
-import de from "vanillajs-datepicker/locales/de";
-// @ts-expect-error: missing types
-import fr from "vanillajs-datepicker/locales/fr";
+import { buildVersion } from "../package.json";
 import agent from "../node_modules/@sinequa/agent/package.json";
 import atomic from "../node_modules/@sinequa/atomic/package.json";
 import atomicAngular from "../node_modules/@sinequa/atomic-angular/package.json";
-import { AppComponent } from "./app2/app.component";
-import { appConfig } from "./app2/app.config";
-import { AAD_RESOURCE_URI, AAD_TOKEN_PROVIDER, type MintSpfxContext } from "./config/spfx/spfx-context";
-import { createMockSpfxContext } from "./config/spfx/spfx-context.mock";
+import galactik from "../node_modules/@sinequa/galactik/package.json";
+import { AppComponent } from "./app/app";
+import { appConfig } from "./app/app.config";
+import { AAD_RESOURCE_URI, AAD_TOKEN_PROVIDER, type MintSpfxContext } from "./core/spfx/spfx-context";
+import { createMockSpfxContext } from "./core/spfx/spfx-context.mock";
 import { environment } from "./environments/environment";
 
-Object.assign(Datepicker.locales, fr, de);
-
+// Same single configuration object as the web build (see main.ts): `ATOMIC_CLIENT` resolves to the
+// client backing it, and the agent library reads it directly. Completed below with the
+// `backendUrl`/`app` the host web part supplies, and with `uiLanguage` by `bootstrapApp`.
 setGlobalConfig(environment);
-
-/**
- * keyux configuration
- */
-startKeyUX(window, [hotkeyKeyUX(), focusGroupKeyUX(), pressKeyUX("is-pressed"), jumpKeyUX(), hiddenKeyUX()]);
 
 // The SPFx host web part must set this context BEFORE loading the bundle (see spfx-context.ts).
 let spfxContext = (globalThis as unknown as { __MINT_SPFX_CONTEXT__?: MintSpfxContext }).__MINT_SPFX_CONTEXT__;
@@ -40,7 +31,9 @@ if (!spfxContext && !environment.production) {
 }
 
 if (!spfxContext) {
-  error("[spfx] Missing SPFx context: the host web part must set window.__MINT_SPFX_CONTEXT__ (AadHttpClient + AadTokenProvider + resourceUri) before loading this bundle.");
+  error(
+    "[spfx] Missing SPFx context: the host web part must set window.__MINT_SPFX_CONTEXT__ (AadHttpClient + AadTokenProvider + resourceUri) before loading this bundle."
+  );
   localStorage.setItem("errorMessage", JSON.stringify({ message: "Missing SPFx context (window.__MINT_SPFX_CONTEXT__)." }));
   window.location.href = "assets/error/500.html";
 } else {
@@ -77,7 +70,9 @@ if (!spfxContext) {
     .then(() => {
       info("atomic (spfx)", atomic.version);
       info("atomic-angular", atomicAngular.version);
+      info("galactik", galactik.version);
       info("agent", agent.version);
+      info("build", buildVersion);
     })
     .catch(err => {
       error("bootstrapApplication error:", err);

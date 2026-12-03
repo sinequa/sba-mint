@@ -1,0 +1,40 @@
+---
+title: Manual step 11 - angular.json
+description: The build options the assistant needs.
+icon: FileBraces
+---
+
+*Part of the [manual procedure](./manual-procedure.mdx). Green lines are to be added, red ones replaced; see [how to read the code blocks](./manual-procedure.mdx#how-to-read-the-code-blocks).*
+
+## Step 11: The angular.json file
+
+One item in `angular.json`, made of two edits, and **it is required**: without it the build may print many warnings about
+CommonJS modules (`prismjs`, `@flowjs/flow.js`), and the code blocks of the assistant have no highlighting
+theme. To run Mint against the assistant, `npm start` is enough: there is no dedicated configuration. The edits are all in `angular.json`, all under `projects` → `sinequa-mint` → `architect`.
+
+**1. `build` → `options`** — two edits. Add `prismjs` and `@flowjs/flow.js` to `allowedCommonJsDependencies`
+(the application builder warns about CommonJS modules that are not listed), and the Prism theme to `styles`,
+emitted as its own `highlight` bundle:
+
+```jsonc
+"build": {
+  "builder": "@angular/build:application",
+  "options": {
+    // …
+    "allowedCommonJsDependencies": ["@messageformat/core", "lodash", "is-buffer", "extend", "@statelyai/inspect"], // [!code --]
+    "allowedCommonJsDependencies": ["prismjs", "@messageformat/core", "lodash", "is-buffer", "extend", "@flowjs/flow.js", "@statelyai/inspect"], // [!code ++]
+    "index": "src/index.html",
+    // …
+    "styles": ["src/styles.css", { "input": "src/assets/preview.css", "inject": false }], // [!code --]
+    // [!code ++:4]
+    "styles": [
+      "src/styles.css",
+      { "input": "src/assets/preview.css", "inject": false },
+      { "input": "node_modules/prismjs/themes/prism-okaidia.css", "bundleName": "highlight" }
+    ],
+    "scripts": []
+  },
+```
+
+Previous: [Step 10: preview tabs](./preview-tabs.mdx)
+Next: [Verify the result](./manual-procedure.mdx#verify)

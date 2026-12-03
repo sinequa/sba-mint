@@ -1,0 +1,76 @@
+# Merge request build checks (stage: validate / build).
+#   assistant-kit-check - warning-only guard of the optional Assistant kit.
+#   build               - app build.
+
+# ─── assistant-kit-check ─────────────────────────────────────────────────────
+# The Assistant was removed from Mint but can be restored with
+# `npm run assistant:enable`, which swaps text blocks recorded in scripts/assistant/patches.json.
+# This job fails when a file touched by the kit was edited so that one of those blocks can no
+# longer be found — the kit then has to be regenerated (scripts/assistant/generate-patches.mjs).
+# Plain Node, no `npm ci`, nothing external: no `.egress` needed.
+assistant-kit-check:
+  stage: validate
+  # Warning only: this guards a deprecated opt-in feature and must not block unrelated MRs.
+  allow_failure: true
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event" &&
+          $CI_MERGE_REQUEST_TARGET_BRANCH_NAME =~ /^(release\/.*|dev\/.*|develop)$/
+  script:
+    - node scripts/assistant-mode.mjs check
+
+# ─── build ───────────────────────────────────────────────────────────────────
+# Equivalent: .github/workflows/pull-request.yml
+# `npm ci` fetches every package from registry.npmjs.org, reachable through the proxy above.
+#
+# Runs on the `sinequa` docker runners again (the former runners had 1.9GB RAM and OOM-killed or
+# hung this build — it had been made manual on 2026-09-03). The memory diagnostics in `script:`
+# are kept to check that the new runners are big enough; if the job turns flaky again, put back
+# `when: manual` on the rule and `allow_failure: true` on the job.
+build:
+  extends: .npm
+  stage: build
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event" &&
+          $CI_MERGE_REQUEST_TARGET_BRANCH_NAME =~ /^(release\/.*|dev\/.*|develop)$/
+  variables:
+    CI: "true"
+  cache:
+    # Two independent caches, both spelled out here rather than split between this job and the
+    # `.npm` template: `extends` REPLACES a hash-typed `cache:` with an array-typed one instead of
+    # merging them, so the npm entry has to be repeated alongside the new Angular one.
+    - key:
+        files:
+          - package-lock.json
+      paths:
+        - .npm/
+    # Angular's own persistent build cache (`.angular/cache/`, on by default, gitignored) was never
+    # cached by CI before this — every job started from a stone-cold cache. Keyed by branch rather
+    # than the lockfile, so it carries over between pushes on the same MR. Pure compilation cache,
+    # never a source of truth: a stale or corrupted entry can only slow a build down, never break
+    # it silently.
+    - key: "angular-cache-$CI_COMMIT_REF_SLUG"
+      paths:
+        - .angular/cache/
+  script:
+    # Two independent attempts to cap the build's resource usage from inside this job were tried
+    # and abandoned, both for the same reason: NODE_OPTIONS=--max-old-space-size (3072, then a
+    # measured 1024 — see this job's git history) and, separately, NG_BUILD_MAX_WORKERS=1 (capping
+    # Angular's own esbuild worker pool instead of one process's heap) EACH reliably turned a fast
+    # (~1-2min) OOM-kill into a multi-minute-to-77-minute hang instead ("stuck at Building..." with
+    # no further output) — different mechanisms, same failure mode. That rules out "which knob" as
+    # the fix: this runner (1.9GB RAM, no cgroup limit, already under memory pressure before the
+    # build even starts — see the diagnostics below) is simply too small for this build, and no
+    # in-job tuning has changed that outcome. `retry:` above is the practical mitigation until
+    # either the runner gets more memory (escalate to the runner's owner, cited in this file's
+    # header) or the separate shiki chunk-bloat fix (github.sinequa.com/Product/assistant#1958)
+    # lowers the actual memory the build needs. Do not re-attempt another resource-limiting env var
+    # here without new evidence — the pattern has repeated across two unrelated mechanisms.
+    #
+    # Diagnostics: informational only, never fail the job.
+    - echo "--- container memory diagnostics ---"
+    - free -h || true
+    - echo "cgroup v2 memory.max:"; cat /sys/fs/cgroup/memory.max 2>/dev/null || echo "n/a"
+    - echo "Node's own os.totalmem():"; node -p "os.totalmem()"
+    - npm ci
+    - npm run build
+

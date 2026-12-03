@@ -34,12 +34,13 @@ Thumbs.db
 # NPM resource file
 .npmrc
 
-# Docusaurus
-.docusaurus
-docusaurus/build/*
-docusaurus/node_modules/*
+# Harnais de tools/docs/check-types.mjs : un projet TypeScript par groupe
+# d'exemples, ecrit puis compile. Il vit dans le depot pour que node_modules de la
+# racine soit un ancetre de chaque projet — sinon @angular et les @sinequa ne
+# resolvent pas. Conserve seulement en cas d'echec, ou avec --keep.
+/.docs-typecheck/
 
-# Scoped translations copied from @sinequa/atomic-angular and @sinequa/assistant
+# Scoped translations copied from @sinequa/atomic-angular, @sinequa/agent (and @sinequa/assistant when enabled)
 # by `transloco-scoped-libs` (see transloco.config.ts), run from the npm postinstall.
 # Allow-list, not deny-list: everything under src/assets/i18n/ is generated EXCEPT the
 # app-owned scopes below, so a new scope published by a lib is ignored automatically.
@@ -48,14 +49,24 @@ docusaurus/node_modules/*
 /src/assets/i18n/*
 !/src/assets/i18n/*.json
 !/src/assets/i18n/article/
+!/src/assets/i18n/overrides/
 !/src/assets/i18n/preview/
-!/src/assets/i18n/search-input/
 !/src/assets/i18n/user-menu/
 
 # Insight configuration
 proxy.conf.insight.json
 /src/environments/environment.insight.ts
 
-# Insiders configuration
-proxy.conf.agent.json
+# SPFx local dev proxy (generated from proxy.conf.spfx.template.json by `npm run spfx:enable`)
 proxy.conf.spfx.json
+
+# Backend selection (`npm run start:backend`): generated files and personal backends
+proxy.conf.backend.json
+/src/environments/environment.backend.ts
+backends.local.json
+
+# Internal working notes: kept locally, not versioned (root only)
+/MINT-DEFECTS.md
+/PROPOSED-FILE-STRUCTURE.md
+/SECURITY-NOTES.md
+/MIGRATION-11.14.0.md

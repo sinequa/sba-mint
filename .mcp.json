@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "sinequa-docs": {
+      "command": "node",
+      "args": ["tools/sinequa-docs-mcp.mjs"]
+    }
+  }
+}

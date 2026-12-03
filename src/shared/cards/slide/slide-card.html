@@ -1,0 +1,182 @@
+<!-- Same reasoning as record-card: no `option` role without a listbox, the focus handled by the grid
+     cell wrapping the card, a plain `div` in place of the `Card` directive, and the colours of a
+     list row. See record-card.html for the full rationale.
+
+     No padding here — the thumbnail runs edge to edge on the left — so the hover and selected
+     backgrounds only show around the text on the right. That is intended: the thumbnail keeps its
+     own `rounded-s-lg` and covers the left half of the card. -->
+@let hasThumbnail = article().thumbnailUrl && !thumbnailFailed();
+<div
+  class="group/article group flex cursor-default flex-row rounded-(--radius-lg) text-(--font-primary-base) transition-[background-color] duration-100 ease-out hover:bg-(--bg-primary-lighter) has-[a[aria-current]]:bg-(--bg-primary-light) has-[a[aria-current]]:hover:bg-(--bg-primary-light)"
+  (keydown.control.enter)="onCtrlEnter()">
+  <div class="relative max-w-40 min-w-32 shrink-0">
+    @if (hasThumbnail) {
+      <!-- Decorative: the thumbnail repeats the title, which the link right next to it already
+           carries. An `img` role here would also be a stray child of the grid row, outside any
+           cell.
+           `ratio-video` was an app utility lost with theme.css and defined nowhere since; the
+           thumbnail is already constrained by `h-full w-full object-cover`. -->
+      <img class="h-full w-full rounded-s-lg object-cover" [src]="article().thumbnailUrl" (error)="thumbnailFailed.set(true)" alt="" />
+    } @else {
+      <div class="flex size-full items-center justify-center rounded-s-lg bg-(--bg-neutral-base) text-4xl text-(--font-primary-base) [&_img]:size-[1em]">
+        <source [collection]="article().collection" [connector]="article().connector" />
+      </div>
+    }
+
+    <!-- Covers the round slot rather than being `sr-only` — see record-card: a 1×1px target makes
+         scroll-into-view aim at a single pixel. -->
+    <label
+      class="absolute top-(--spacing-3xs) left-(--spacing-md) z-10 flex size-10 min-w-10 cursor-pointer items-center justify-center rounded-full bg-(--bg-neutral-base) group-hover/article:bg-(--bg-neutral-base)/50 has-[:focus-visible]:outline-2 has-[:focus-visible]:-outline-offset-2"
+      (click)="$event.stopPropagation()">
+      <input
+        class="peer/checkbox absolute inset-0 cursor-pointer opacity-0"
+        type="checkbox"
+        [checked]="checked()"
+        [attr.tabindex]="controlTabIndex()"
+        [attr.aria-label]="'selectDocument' | transloco: { title: plainTitle() }"
+        (change)="onMultiSelectToggle($event)" />
+      <!-- Icon sizes as a font size — see record-card.html. -->
+      @if (checked()) {
+        <SquareCheckBig class="text-(length:--icon-lg)" />
+      } @else if (hasThumbnail) {
+        <SquareIcon class="hidden text-(length:--icon-lg) group-hover/article:block peer-focus-visible/checkbox:block" />
+        <source
+          class="text-(length:--icon-lg) group-hover/article:hidden peer-focus-visible/checkbox:hidden"
+          [collection]="article().collection"
+          [connector]="article().connector" />
+      } @else {
+        <!-- No thumbnail: the source already fills the placeholder, so the badge only carries the
+             checkbox, shown on hover or focus, rather than repeating it (ES-33975). -->
+        <SquareIcon class="hidden text-(length:--icon-lg) group-hover/article:block peer-focus-visible/checkbox:block" />
+      }
+    </label>
+  </div>
+
+  <!-- was CardContent, a directive that posed no class at all -->
+  <div class="flex grow flex-col gap-(--spacing-2xs) overflow-x-auto p-(--spacing-xs) pt-(--spacing-md)">
+    <!-- `overflow-auto` borne l'en-tête à la largeur de la carte ; le titre s'enveloppe. -->
+    <header class="flex grow items-center gap-(--spacing-xs) overflow-auto">
+      <!-- the overflow-hidden here constraints the flex to be inside it's parent -->
+      <div class="flex grow flex-col overflow-hidden">
+        <!-- Controls share the card's tab index, exactly as in record-card. -->
+        <section class="flex items-baseline justify-between gap-(--spacing-2xs)">
+          <!-- Comme dans record-card : le titre s'enveloppe au lieu d'être coupé (RGAA 10.12). -->
+          <span class="inline-flex min-w-0 grow items-baseline gap-(--spacing-2xs)">
+            <!-- See record-card: `aria-current` marks the previewed document, and belongs on the
+                   link rather than on the card. -->
+            <a
+              [attr.tabindex]="controlTabIndex()"
+              [attr.aria-current]="selected() ? 'true' : null"
+              [title]="plainTitle()"
+              [attr.href]="documentUrl()"
+              [attr.target]="documentUrl() ? '_blank' : null"
+              [attr.rel]="documentUrl() ? 'noopener noreferrer' : null"
+              [attr.aria-label]="documentUrl() ? plainTitle() + ' ' + ('opensInNewWindow' | transloco) : null"
+              (click)="openExternal($event)"
+              class="text-(length:--size-lg) font-bold break-words empty:hidden {{ !!article().url1 ? 'hover:underline' : '' }}"
+              [innerHTML]="title() || '...'"></a>
+
+            <!-- Same as record-card: revealed on hover, and on focus-within so it stays reachable by keyboard. -->
+            @if (!selectMode()) {
+              <bookmark-button
+                size="sm"
+                target="collections"
+                [tabIndex]="controlTabIndex()"
+                class="invisible group-focus-within/article:visible group-hover/article:visible [@media(hover:none)]:visible"
+                [article]="article()" />
+            }
+          </span>
+
+          <!-- The card's own click opens the preview; this button is that same action made
+               reachable, since the card is no longer a focus stop of its own. -->
+          <button
+            variant="tertiary"
+            size="sm"
+            [iconOnly]="true"
+            [attr.tabindex]="controlTabIndex()"
+            class="invisible shrink-0 group-focus-within/article:visible group-hover/article:visible [@media(hover:none)]:visible"
+            [tooltip]="'openPreview' | transloco"
+            aria-haspopup="dialog"
+            aria-controls="preview-panel"
+            [attr.aria-expanded]="selected()"
+            (click)="openPreview($event)">
+            <eye-icon />
+            <!-- real text, not only an aria-label: the name must survive without CSS (RGAA 10.2) -->
+            <span class="sr-only">{{ "openPreview" | transloco }}</span>
+          </button>
+
+          <!-- card context-menu -->
+          <card-menu [tabIndex]="controlTabIndex()" [(article)]="article" />
+        </section>
+
+        <section class="flex items-center gap-(--spacing-2xs) text-(length:--size-sm)">
+          <!-- Outline tag inside a bare button — see record-card.html. -->
+          @if (docformatMetadata()) {
+            <button
+              variant="none"
+              class="flex min-h-6 cursor-pointer items-center rounded-(--radius-xs) focus-visible:outline-2 focus-visible:outline-(--stroke-focus) hover:[&_tag]:bg-(--bg-primary-base) hover:[&_tag]:text-(--font-neutral-white)"
+              [attr.tabindex]="controlTabIndex()"
+              [attr.aria-label]="'filterOnValue' | transloco: { value: docformatMetadata()!.value }"
+              (click)="setFilter(docformatMetadata()!.field, docformatMetadata()!.value, $event)">
+              <Tag variant="secondary" scheme="sage" size="xs">
+                {{ docformatMetadata()!.value }}
+              </Tag>
+            </button>
+          }
+
+          <!-- `divide-x-slash divide-xs divide-gray-200` drew nothing — see record-card.html. -->
+          <div class="flex gap-(--spacing-3xs)">
+            @if ((article().authors || { authors: [""] }).length > 0) {
+              <span>
+                <user-icon class="mr-(--spacing-3xs)" />
+                {{ article().authors[0] }}
+              </span>
+            }
+            @if (article().modified) {
+              <p class="flex items-baseline gap-(--spacing-3xs)">
+                <calendar-day-icon />
+                <span class="w-max">{{ article()!.modified!.split(" ")[0] | translocoDate: "mediumDate" }}</span>
+              </p>
+            }
+          </div>
+        </section>
+      </div>
+    </header>
+
+    <p #extractEl [class]="cn(isLineClamped() && 'line-clamp-2')" [innerHTML]="extract()"></p>
+    @if (!isLineClamped() || isExtractTruncated()) {
+      <!-- Same state as Shift+T (`isLineClamped`): the key and the button fold the very same extract, so there is nothing to keep in sync.
+           Stays once unfolded, otherwise a card could never be folded back by the mouse. -->
+      <button
+        type="button"
+        variant="tertiary"
+        size="sm"
+        class="self-start"
+        [attr.tabindex]="controlTabIndex()"
+        [attr.aria-expanded]="!isLineClamped()"
+        (click)="toggleExtract($event)">
+        @if (isLineClamped()) {
+          <chevron-down-icon />
+          {{ "article.showFullPassage" | transloco }}
+        } @else {
+          <chevron-up-icon />
+          {{ "article.showLessPassage" | transloco }}
+        }
+      </button>
+    }
+
+    @if (customMetadata()?.length && article()) {
+      @for (metadata of customMetadata(); track $index) {
+        @if (metadata.fields) {
+          <div class="flex items-center gap-(--spacing-3xs) text-(length:--size-sm)">
+            @for (field of metadata.fields; track $index) {
+              <Metadata size="xs" [article]="article()" [metadata]="field" class="peer" (click)="onMetadataClick($event)" />
+            }
+          </div>
+        }
+      }
+    }
+
+    <missing-terms [article]="article()" />
+  </div>
+</div>

@@ -1,0 +1,12 @@
+{
+  "title": "Reference",
+  "pages": [
+    "admin-json-files",
+    "css-tokens",
+    "injection-tokens",
+    "environment-keys",
+    "library-versions"
+  ],
+  "defaultOpen": false,
+  "pagesIndex": "index"
+}

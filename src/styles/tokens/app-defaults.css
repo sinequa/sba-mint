@@ -1,0 +1,168 @@
+/*
+  Application defaults — neither a galactik design-system token nor a brand override: third-party
+  library compatibility, tokens specific to the application shell (mobile header height, CDK
+  z-index), and the rare surfaces that must adjust rather than invert in dark mode (sidebar,
+  tooltip).
+
+  This file stays maintained by Mint. To customise the brand (colours, logos), edit
+  src/styles/tokens/brand.css — the last import in styles.css, it always wins the cascade over this file
+  with no need for `!important`. Never edit this file for a brand override: it evolves with Mint,
+  and an edit here would be a source of Git conflicts on every update.
+*/
+
+:root {
+  --mobile-header-height: 3.5rem;
+
+  /* consumed by styles/overrides/angular-cdk.css — CDK overlays have no z-index without it */
+  --cdk-z-index-overlay: 5000;
+
+  /* Tokens referenced by @sinequa/agent 4.1.0 but absent from the galactik design system:
+   * `bg-(--bg-success-lighter)` in its templates, `--sage-975` in the `:host` block of its
+   * SettingsModal. These are gaps in the library, hence their place here rather than in
+   * styles/tokens/galactik-tokens.css, which stays a faithful mirror of the DS. Remove if galactik ever
+   * publishes them. */
+  --sage-975: #222d30;
+  --bg-success-lighter: var(--green-100);
+
+  /* Tokens that @sinequa/agent reads (`size-(--icon-l)`, `border-(--stroke-neutral-base)`,
+   * `rounded-(--radius-full)`…) and that the agent demo gets from an older galactik release than
+   * Mint's. Without them those utilities resolve to an invalid declaration and silently do nothing:
+   * icons lose their size, borders and rings vanish, round shapes go square. Values are the demo's
+   * (css/galactik-default/galactik-token.css) — new names only, nothing already defined in
+   * galactik-tokens.css is redefined here, so the rest of the application is unaffected.
+   * `--grey-150` does not exist in Mint's grey ramp, hence the literal (#d9e2e3). */
+  --stroke-neutral-base: #d9e2e3;
+  --bg-primary-active: var(--sage-700);
+  --radius-full: 9999px;
+  --icon-2xs: 12px;
+  --icon-l: 20px;
+  --blurr-xs: 4px;
+  --blurr-sm: 8px;
+  --blurr-md: 12px;
+  --blurr-lg: 16px;
+  --blurr-xl: 24px;
+  --blurr-2xl: 40px;
+  --blurr-3xl: 64px;
+  --h3-regular: 1.14rem;
+  --scrim-strong: rgba(23, 28, 31, 0.62);
+  --shadow-search-overlay: 0px 8px 40px rgba(24, 32, 33, 0.18), 0px 2px 8px rgba(24, 32, 33, 0.08);
+  --effect-default-blur-bg: rgba(255, 255, 255, 0.3);
+  --effect-default-blur-stroke: rgba(255, 255, 255, 0.3);
+  --effect-default-blur-blur: 20px;
+
+  /* Consumed by the `.tooltip` rule in styles.css, which only had hardcoded fallback values.
+   * A tooltip is a surface *inverted* relative to the page, so the pair must invert together.
+   * Pitfall to avoid: `--font-neutral-black` / `--font-neutral-white` mean "the black text
+   * colour" / "the white text colour", which galactik each lighten independently in dark mode —
+   * using them as a pair gives light on light, unreadable. `--font-primary-dark` (sage-950 in
+   * light, grey-200 in dark) and `--bg-neutral-white` (white in light, grey-950 in dark) invert
+   * correctly as a pair: ~11:1 contrast in light, ~10:1 in dark. */
+  --tooltip: var(--font-primary-dark);
+  --tooltip-foreground: var(--bg-neutral-white);
+
+  /* Sidebar: already dark in the light theme, so it keeps these exact values in the dark theme too
+   * (no `.dark` override) — a semantic token would have flipped it. Lightening it by a step in dark
+   * mode (sage-900) made it identical to the history panel (--history-panel-bg), ES-34621. */
+  --sidebar: var(--sage-950);
+  --sidebar-foreground: var(--sage-200);
+  --sidebar-accent: oklch(from var(--sage-800) l c h / 30%);
+  --sidebar-accent-foreground: var(--sage-50);
+  --sidebar-active: var(--sage-700);
+  /* used to be `var(--white)`, which does not exist anywhere: Tailwind exposes `--color-white`,
+     not `--white`. The declaration was therefore invalid and the active label inherited its
+     colour from elsewhere. */
+  --sidebar-active-foreground: var(--absolute-pure-white);
+  /* Transparent, not removed: the Sidebar's `border-r` class stays in the DOM (galactik always
+     applies it for `side="left"`), only its colour is erased. Now that the app shell's own
+     background matches the sidebar's (`bg-(--sidebar)` on the root wrapper in app.html), a visible
+     border would read as a redundant seam between two identically-coloured surfaces. */
+  --sidebar-border: transparent;
+  /* The sidebar is dark (sage-950) in both themes, so the focus ring needs a light colour:
+     `--stroke-focus` is pink-700 in the light theme, 2.8:1 against that surface (RGAA 10.7 asks 3:1).
+     pink-300 is what `--stroke-focus` already resolves to in the dark theme. */
+  --sidebar-ring: var(--pink-300);
+  /* New in the galactik Sidebar, no equivalent in the old one: press needs its own value (a bit
+     stronger than hover, same as --sidebar-accent above, just deeper) so both stay independently
+     themed instead of one falling back to galactik's own default the moment the other is set here.
+     Radii per the already-recorded decision for "the sidebar's eventual rework" (see the radius
+     section above): --radius-sm for a floating surface, --radius-xs for a row. Group-label and
+     disabled derive from --sidebar-foreground at reduced opacity — a muted/very-muted step of the
+     SAME colour, not a colour of their own, since neither has a brand meaning beyond that. */
+  --sidebar-accent-pressed: oklch(from var(--sage-800) l c h / 45%);
+  --sidebar-radius: var(--radius-sm);
+  --sidebar-item-radius: var(--radius-xs);
+  --sidebar-group-label: oklch(from var(--sidebar-foreground) l c h / 65%);
+  --sidebar-disabled: oklch(from var(--sidebar-foreground) l c h / 40%);
+
+  /* User avatar, at the bottom of the sidebar. Galactik's Avatar paints semantic tokens by
+   * default, which invert in dark mode: `--bg-primary-light` resolves there to `--sage-900`, the
+   * close to `--sidebar`, and the badge would disappear into its own background. Like the rest of
+   * this block, the pair does not invert: light badge, dark initials, in both themes. */
+  --sidebar-avatar: var(--sage-200);
+  --sidebar-avatar-foreground: var(--sage-800);
+
+  /* History panel, beside the sidebar (`<history-panel>`, @sinequa/atomic-angular). It belongs to the
+   * sidebar, so like the sidebar it is dark in both themes and does not invert (one step lighter than the sidebar, so the two stay distinct); the
+   * values are the ones of the design prototype. The component reads every colour from these variables and
+   * falls back to semantic tokens, which would invert and put a light card beside a dark sidebar. */
+  /* The inset already has its own margin on its side, so the panel only needs one on the sidebar side. */
+  --history-panel-gap: var(--spacing-2xs);
+  --history-panel-bg: var(--sage-900);
+  --history-panel-fg: var(--absolute-pure-white);
+  --history-panel-muted: var(--sage-200);
+  --history-panel-icon: var(--sage-300);
+  --history-panel-hover: var(--sage-800);
+  --history-panel-active: var(--sage-700);
+  --history-panel-group: var(--sage-800);
+  --history-panel-toggle-active: var(--grey-950);
+  --history-panel-toggle-hover: var(--sage-600);
+  --history-panel-fav: var(--yellow-500);
+  --history-panel-fav-hover-bg: var(--yellow-100);
+  --history-panel-del-hover-bg: var(--red-950);
+  --history-panel-del-hover-fg: var(--red-400);
+
+  /* Logos
+   * `bootstrapApp()` (@sinequa/atomic-angular) sets --logo-{light,dark}-{small,large,sidebar}
+   * and --logo-alt-text on <html> from the `general` JSON config. The *-url values below are
+   * the built-in fallbacks used when that config is absent or incomplete.
+   * Consumed as `content-(--logo-large)` / `bg-(image:--logo-small)` in the templates.
+   * Paths relative to THIS file (src/styles/tokens/), hence the `../../assets/...` prefix. */
+  --logo-small-url: url("../../assets/logo/logo-small-white.svg");
+  --logo-large-url: url("../../assets/logo/logo-sinequa.svg");
+  --logo-large-alt-url: url("../../assets/logo/logo-sinequa-white.svg");
+
+  --logo-small: var(--logo-light-small, var(--logo-small-url));
+  --logo-large: var(--logo-light-large, var(--logo-large-url));
+  --logo-sidebar: var(--logo-light-sidebar, var(--logo-large-alt-url));
+  --logo-large-alt: var(--logo-large-alt-url);
+  --logo-alt-text: "Sinequa logo";
+
+  /* Home page greeting. The name in it is painted with a gradient between the two colours below, which slides while
+   * the page is open. The greeting is the <welcome-message> component of atomic-angular, which reads --welcome-message-*:
+   * these stay the knobs to turn (they are documented), and feed it. */
+  --home-greeting-size: 2rem;
+  --home-greeting-from: #1b97bf;
+  --home-greeting-to: #8a3bff;
+  --welcome-message-size: var(--home-greeting-size);
+  --welcome-message-from: var(--home-greeting-from);
+  --welcome-message-to: var(--home-greeting-to);
+}
+
+/* Dark theme — the class is toggled on <html> in app.ts.
+   Everything else flips through styles/tokens/galactik-tokens-dark.css. The sidebar has no dark override: it
+   keeps its :root values (see the comment above); only the logos and the agent gap-fillers change here. */
+.dark {
+  --logo-large-url: url("../../assets/logo/logo-sinequa-white.svg");
+
+  /* Dark values of the agent gap-fillers declared in :root above (the demo's dark theme). */
+  --stroke-neutral-base: var(--sage-800);
+  --bg-primary-active: var(--sage-600);
+  --scrim-strong: rgba(0, 0, 0, 0.72);
+  --shadow-search-overlay: 0px 8px 40px rgba(0, 0, 0, 0.55), 0px 2px 8px rgba(0, 0, 0, 0.4);
+  --effect-default-blur-bg: rgba(20, 31, 35, 0.3);
+  --effect-default-blur-stroke: rgba(244, 249, 249, 0.16);
+
+  --logo-small: var(--logo-dark-small, var(--logo-small-url));
+  --logo-large: var(--logo-dark-large, var(--logo-large-url));
+  --logo-sidebar: var(--logo-dark-sidebar, var(--logo-large-alt-url));
+}
