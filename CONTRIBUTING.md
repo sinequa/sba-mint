@@ -10,7 +10,7 @@ map, not a manual: each section points to the file that holds the detail.
 > **Trust order when two sources disagree:** the code and `package.json` / `.gitlab-ci.yml`, then
 > this file, then `docs/mint/contributing/*` (parts of it pre-date the `core/pages/shared` split and
 > still describe `src/components` and `src/config`), then `README.md` (still says "Angular 20+" and
-> "ESLint"), then `PROPOSED-FILE-STRUCTURE.md` (a proposal, partly already done).
+> "ESLint").
 
 ---
 
@@ -28,18 +28,14 @@ map, not a manual: each section points to the file that holds the detail.
 
 Where to open an MR: **`release/11.15.0`**. Fixes then reach `develop` through the usual forward merge
 (`release/11.15.0` → `develop`), never the opposite. Backports from a lower release line are rewritten by
-hand, not cherry-picked, because the folder layout differs (see the migration guide below).
+hand, not cherry-picked, because the folder layout differs (see the path note in section 10).
 
 Useful background documents at the repository root:
 
 | File | What it is |
 |---|---|
-| `MIGRATION-11.14.0.md` | What changed between 11.14.0 and this line (folders, theming, dialogs, shortcuts, build) — the table of path correspondences lives here |
 | `GALACTIK_TOKENS_MIGRATION.md` | Why legacy theme utilities (`bg-primary`, `text-foreground`…) emit no CSS any more and how to replace them |
 | `DESIGN_SYSTEM.md` | A copy of galactik's component decision guide — can lag behind the library; the library's own file wins |
-| `SECURITY-NOTES.md` | Why each `overrides` entry exists and when it can be dropped |
-| `MINT-DEFECTS.md` | Findings made while writing the docs, with their status |
-| `PROPOSED-FILE-STRUCTURE.md` | Target `src/` layout — a proposal, mostly realised already |
 
 ---
 
@@ -231,8 +227,8 @@ There are **no tests** (no `*.spec.ts`), and `ng lint` cannot run (its builder w
 ## 8. Dependencies — do not break these
 
 - **Never** run a bare `npm update` (re-resolves everything and drops the `postinstall` pins) or
-  `npm audit fix --force`. `npm audit` is at 0; the `overrides` that hold it there are explained in
-  `SECURITY-NOTES.md`. Do not port overrides from `release/11.14.0`: its tree is different.
+  `npm audit fix --force`. `npm audit` is at 0; the `overrides` in `package.json` are what holds it
+  there, so do not drop one without re-running `npm audit`. Do not port overrides from `release/11.14.0`: its tree is different.
 - **`package-lock.json` must carry the native binaries of all platforms** (Linux, Darwin, Windows). A lock
   regenerated on Windows with `node_modules` present keeps only win32 entries and the Linux CI then fails
   (`lightningcss.linux-x64-gnu`). The only reliable recipe: delete `node_modules` **and** the lock, then
@@ -274,7 +270,7 @@ Everything above applies to an agent; in addition:
 - Do not commit on `release/11.15.0` directly; work on a branch and open an MR.
 - Before restoring a fix that exists on 11.14.0, check that the lib or the new structure does not already
   carry it, and map the path: `src/app2/…` (11.14.0) became `src/app/…`, and most of the old `src/app/…`
-  content was split into `src/core`, `src/pages`, `src/shared` (see `MIGRATION-11.14.0.md` §3).
+  content was split into `src/core`, `src/pages`, `src/shared`.
 - When a task spans the app and a Sinequa library (`galactik`, `atomic-angular`, `agent`), decide first
   which side owns the fix; a library fix is not made by patching `node_modules`.
 - Never invent a Jira key, a reviewer, an MR number or a token value. Say what you could not verify.
