@@ -1,0 +1,15 @@
+{
+  "title": "Exporter",
+  "outputFormat": "Format de sortie",
+  "exportColumns": "Colonnes à exporter",
+  "selectColumns": "Sélectionner des colonnes…",
+  "maxLines": "Nb max de lignes",
+  "download": "Télécharger",
+  "downloading": "Téléchargement…",
+  "error": "L'export a échoué. Vérifiez vos réglages et réessayez.",
+  "from": "Exporter depuis",
+  "fromQuery": "Requête",
+  "fromSelection": "Sélection",
+  "manyFiles": "La sélection sera téléchargée en {count} fichiers, un par recherche dans laquelle elle a été faite : le serveur exporte une recherche à la fois.",
+  "close": "Fermer"
+}

@@ -1,0 +1,13 @@
+{
+  "title": "ラベルを追加 / 編集",
+  "info": "Enter キーを押すと、候補に存在しない新しいラベルを追加できます",
+  "startTyping": "ラベルを入力してください...",
+  "publicLabels": "公開ラベル",
+  "privateLabels": "非公開ラベル",
+  "close": "閉じる",
+  "noResults": "一致するラベルがありません",
+  "error": "エラーが発生しました。ラベルの Web サービスが正しく設定されていることを確認し、再度お試しください。",
+  "searching": "検索中…",
+  "searchFailed": "検索に失敗しました",
+  "removeLabel": "{label}を削除"
+}

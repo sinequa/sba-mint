@@ -1,0 +1,1 @@
+function i(n,e){let t=n?.getBoundingClientRect();return!!t&&e.clientX>t.left&&e.clientX<t.right&&e.clientY>t.top&&e.clientY<t.bottom}export{i as t};

@@ -1,0 +1,12 @@
+{
+  "searchInDocument": "Im Dokument suchen",
+  "findCounter": "{{current}} von {{total}}",
+  "findNoResults": "Keine Treffer",
+  "matchCase": "Groß-/Kleinschreibung beachten",
+  "matchDiacritics": "Akzente beachten",
+  "previousMatch": "Vorheriger Treffer",
+  "nextMatch": "Nächster Treffer",
+  "closeSearch": "Suche schließen",
+  "clearSearch": "Suche löschen",
+  "options": "Suchoptionen"
+}

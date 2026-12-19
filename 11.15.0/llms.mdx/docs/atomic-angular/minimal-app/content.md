@@ -1,0 +1,382 @@
+# Minimal application (/atomic-angular/minimal-app)
+
+
+
+The complete set of files for a working test application: an empty Angular 22 workspace, Tailwind CSS v4, the
+galactik tokens, the library's translations, sign-in, and one search page with a facet. Nothing is left out — copy
+each file as shown. [Getting started](/atomic-angular/start) explains each piece; this page only assembles them.
+
+<Callout title="Prerequisite — a Sinequa server">
+  The application talks to a real Sinequa server: you need its URL, an application name, and a query web service
+  with at least one aggregation. Without a server the application still builds and starts, then lands on its
+  `/error` page ("Request failed with status 404") — which is the expected result of the last step without a proxy.
+</Callout>
+
+<Steps>
+  <Step>
+    ### Create the workspace and install the packages [#create-the-workspace-and-install-the-packages]
+
+    ```bash title="terminal"
+    npx @angular/cli@22 new my-app --style=css --ssr=false --routing
+    cd my-app
+
+    # the libraries and their peer dependencies
+    npm install @sinequa/atomic-angular @sinequa/atomic @sinequa/galactik @angular/aria cn vanilla-calendar-pro
+    # translations: the library's components display Transloco keys
+    npm install @jsverse/transloco @jsverse/transloco-messageformat
+    npm install -D @jsverse/transloco-scoped-libs
+    # Tailwind CSS v4: galactik's components are styled with Tailwind utilities
+    npm install tailwindcss @tailwindcss/postcss postcss
+    ```
+
+    Up to `@sinequa/atomic-angular` 2.33.0, the main entry point imports `markdown-it`: add `npm install markdown-it`,
+    otherwise the build fails with `Could not resolve "markdown-it"`.
+
+    Delete the placeholder page that `ng new` generates: `src/app/app.html`, `src/app/app.css` and
+    `src/app/app.spec.ts`.
+  </Step>
+
+  <Step>
+    ### Wire Tailwind and the galactik styles [#wire-tailwind-and-the-galactik-styles]
+
+    Tailwind runs through PostCSS. The configuration file goes at the **root** of the project, next to `angular.json`
+    — in `src/` it is ignored, and the build then succeeds with no utility class at all.
+
+    ```json title=".postcssrc.json"
+    { "plugins": { "@tailwindcss/postcss": {} } }
+    ```
+
+    ```css title="src/styles.css"
+    @import "tailwindcss";
+    @import "@sinequa/galactik/styles/galactik-tokens.css";
+    @import "@sinequa/atomic-angular/styles/calendar.css";
+
+    /* Tailwind ignores node_modules: without these two lines the components render unstyled. */
+    @source "../node_modules/@sinequa/galactik";
+    @source "../node_modules/@sinequa/atomic-angular";
+
+    body {
+      background: var(--layer-page-layer);
+      color: var(--font-primary-base);
+    }
+    ```
+
+    `calendar.css` styles the custom range of a [date facet](/atomic-angular/filters/aggregation-date). For a dark theme, add
+    `@import "@sinequa/galactik/styles/galactik-tokens-dark.css";` after the light tokens.
+  </Step>
+
+  <Step>
+    ### Copy the library's translations [#copy-the-librarys-translations]
+
+    Each feature of the library ships its own Transloco scope. `transloco-scoped-libs` copies them into
+    `src/assets/i18n/<scope>/` at every install.
+
+    ```ts title="transloco.config.ts" partial
+    import type { TranslocoGlobalConfig } from "@jsverse/transloco-utils";
+
+    const config: TranslocoGlobalConfig = {
+      rootTranslationsPath: "src/assets/i18n/",
+      langs: ["en"],
+      keysManager: {},
+      scopedLibs: [{ src: "@sinequa/atomic-angular", dist: ["src/assets/i18n"] }],
+    };
+
+    export default config;
+    ```
+
+    ```json title="package.json" partial
+    "scripts": {
+      "t:extract": "transloco-scoped-libs --skip-gitignore",
+      "postinstall": "npm run t:extract"
+    }
+    ```
+
+    Then create your own root catalog. A few keys the library asks for live there rather than in a scope — the
+    placeholder of the facet search box, the button under a facet list, and the title of each facet, `column.<column>`:
+
+    ```json title="src/assets/i18n/en.json"
+    {
+      "search": "Search",
+      "loadMore": "Load more",
+      "column": { "treepath": "Sources" }
+    }
+    ```
+
+    Run `npm run t:extract` once.
+  </Step>
+
+  <Step>
+    ### Adjust `angular.json` [#adjust-angularjson]
+
+    In `projects.my-app.architect.build`:
+
+    ```json title="angular.json" partial
+    "options": {
+      "assets": [{ "glob": "**/*", "input": "public" }, "src/assets"],
+      "allowedCommonJsDependencies": ["@messageformat/core"]
+    },
+    "configurations": {
+      "production": {
+        "budgets": [{ "type": "initial", "maximumWarning": "2MB", "maximumError": "3MB" }]
+      }
+    }
+    ```
+
+    * `src/assets` serves the translations under `/assets/i18n/…`; keep the `public` entry (favicon, fonts).
+    * The production bundle weighs about 1.8 MB raw (370 kB transferred): the default 1 MB budget makes `ng build`
+      fail. Keep the `anyComponentStyle` budget generated by `ng new` next to the new `initial` one.
+  </Step>
+
+  <Step>
+    ### Write the application [#write-the-application]
+
+    <CodeSample id="minimal-app-files" title="The application">
+      <Lang value="angular">
+        <Tabs items="[&#x22;app.config.ts&#x22;, &#x22;transloco-loader.ts&#x22;, &#x22;app.routes.ts&#x22;, &#x22;app.ts&#x22;, &#x22;search.component.ts&#x22;]">
+          <Tab value="app.config.ts">
+            ```ts title="src/app/app.config.ts"
+            import { provideHttpClient } from "@angular/common/http";
+            import { ApplicationConfig, provideAppInitializer, provideBrowserGlobalErrorListeners } from "@angular/core";
+            import { provideRouter, withComponentInputBinding } from "@angular/router";
+            import { provideTransloco } from "@jsverse/transloco";
+            import { provideTranslocoMessageformat } from "@jsverse/transloco-messageformat";
+            import { bootstrapApp, provideAtomicClient } from "@sinequa/atomic-angular";
+            import { provideCallable } from "@sinequa/galactik";
+            import { routes } from "./app.routes";
+            import { TranslocoHttpLoader } from "./transloco-loader";
+
+            export const appConfig: ApplicationConfig = {
+              providers: [
+                provideBrowserGlobalErrorListeners(),
+                provideRouter(routes, withComponentInputBinding()),
+                provideHttpClient(),
+                provideCallable(),
+                provideTransloco({
+                  config: { availableLangs: ["en"], defaultLang: "en", fallbackLang: "en", reRenderOnLangChange: true },
+                  loader: TranslocoHttpLoader,
+                }),
+                provideTranslocoMessageformat(),
+                // "my-app" is the name of the application on the Sinequa server.
+                provideAtomicClient({ app: "my-app" }),
+                provideAppInitializer(() => bootstrapApp({ createRoutes: false })),
+              ],
+            };
+            ```
+          </Tab>
+
+          <Tab value="transloco-loader.ts">
+            ```ts title="src/app/transloco-loader.ts"
+            import { HttpClient } from "@angular/common/http";
+            import { inject, Injectable } from "@angular/core";
+            import { Translation, TranslocoLoader, TranslocoLoaderData } from "@jsverse/transloco";
+            import { catchError, of } from "rxjs";
+
+            @Injectable({ providedIn: "root" })
+            export class TranslocoHttpLoader implements TranslocoLoader {
+              private readonly http = inject(HttpClient);
+
+              getTranslation(langPath: string, data?: TranslocoLoaderData) {
+                // A library scope arrives as "<scope>/<lang>", with the scope name in data.scope.
+                const lang = langPath.split("/").pop();
+                const url = data?.scope ? `assets/i18n/${data.scope}/${lang}.json` : `assets/i18n/${lang}.json`;
+                return this.http.get<Translation>(url).pipe(catchError(() => of({})));
+              }
+            }
+            ```
+          </Tab>
+
+          <Tab value="app.routes.ts">
+            ```ts title="src/app/app.routes.ts"
+            import type { Routes } from "@angular/router";
+            import { AuthGuard, AuthPageComponent, ErrorComponent } from "@sinequa/atomic-angular";
+            import { SearchComponent } from "./search.component";
+
+            export const routes: Routes = [
+              { path: "login", component: AuthPageComponent },
+              { path: "logout", component: AuthPageComponent },
+              { path: "error", component: ErrorComponent },
+              { path: "search", component: SearchComponent, canActivate: [AuthGuard()] },
+              { path: "", redirectTo: "search", pathMatch: "full" },
+            ];
+            ```
+          </Tab>
+
+          <Tab value="app.ts">
+            ```ts title="src/app/app.ts"
+            import { Component } from "@angular/core";
+            import { RouterOutlet } from "@angular/router";
+
+            @Component({
+              selector: "app-root",
+              imports: [RouterOutlet],
+              template: `<router-outlet />`,
+            })
+            export class App {}
+            ```
+          </Tab>
+
+          <Tab value="search.component.ts">
+            ```ts title="src/app/search.component.ts"
+            import { Component, inject } from "@angular/core";
+            import { takeUntilDestroyed } from "@angular/core/rxjs-interop";
+            import { ActivatedRoute, Router } from "@angular/router";
+            import { AggregationComponent, AggregationsStore, QueryParamsStore, QueryService } from "@sinequa/atomic-angular";
+            import { InputComponent, InputControlDirective } from "@sinequa/galactik";
+
+            @Component({
+              selector: "search-page",
+              imports: [AggregationComponent, InputComponent, InputControlDirective],
+              template: `
+                <div class="mx-auto grid max-w-5xl grid-cols-[16rem_1fr] gap-6 p-6">
+                  <aside>
+                    <!-- name and column of an aggregation of YOUR query web service -->
+                    <Aggregation name="Sources" column="treepath" />
+                  </aside>
+
+                  <main class="flex flex-col gap-4">
+                    <input-group>
+                      <input
+                        input-control
+                        type="search"
+                        placeholder="Search…"
+                        aria-label="Search"
+                        (change)="search($any($event.target).value)"
+                      />
+                    </input-group>
+
+                    @if (queryService.failure(); as error) {
+                      <p>Search failed: {{ error.message }}</p>
+                    } @else {
+                      <p class="text-(--font-primary-muted)">{{ queryService.result().rowCount ?? 0 }} results</p>
+                      <ul class="flex flex-col gap-2">
+                        @for (record of queryService.result().records; track $index) {
+                          <li class="rounded-(--radius-md) bg-(--bg-primary-lighter) p-3">{{ record.title }}</li>
+                        }
+                      </ul>
+                    }
+                  </main>
+                </div>
+              `,
+            })
+            export class SearchComponent {
+              protected readonly queryService = inject(QueryService);
+              private readonly queryParams = inject(QueryParamsStore);
+              private readonly aggregations = inject(AggregationsStore);
+              private readonly route = inject(ActivatedRoute);
+              private readonly router = inject(Router);
+
+              constructor() {
+                // The URL is the query state: a facet, the search box or the back button change it,
+                // and this single subscription runs the search.
+                this.route.queryParams.pipe(takeUntilDestroyed()).subscribe(() => {
+                  this.queryParams.setFromUrl(this.router.url);
+                  // <Aggregation> reads its data from AggregationsStore: the page fills it with each result.
+                  this.queryService.search().subscribe(result => this.aggregations.update(result.aggregations ?? []));
+                });
+              }
+
+              protected search(text: string) {
+                // Writes `q` in the URL (and drops the page), which triggers the subscription above.
+                this.queryParams.patch({ text, page: undefined });
+              }
+            }
+            ```
+          </Tab>
+        </Tabs>
+      </Lang>
+    </CodeSample>
+
+    `src/main.ts` stays as `ng new` generated it. Replace `my-app` in `provideAtomicClient` with the name of your
+    application on the server, and `Sources`/`treepath` with an aggregation of its query web service. Selecting
+    facet values then clicking **Apply** writes the filter in the URL, which re-runs the search — see [Who runs the
+    search](/atomic-angular/results/query#who-runs-the-search).
+  </Step>
+
+  <Step>
+    ### Point the dev server at your Sinequa server [#point-the-dev-server-at-your-sinequa-server]
+
+    Leave `backendUrl` out of the client configuration: requests then stay relative to the page, and the dev server
+    forwards them. Serve over HTTPS — the session cookie is `Secure`.
+
+    One entry lists every path to forward, so the server address appears once:
+
+    ```json title="proxy.conf.json"
+    [
+      {
+        "context": ["/api", "/xdownload", "/auth/redirect", "/saml/redirect"],
+        "target": "https://my-sinequa-server",
+        "secure": false,
+        "changeOrigin": true
+      }
+    ]
+    ```
+
+    ```json title="angular.json" partial
+    "serve": {
+      "options": { "proxyConfig": "proxy.conf.json", "ssl": true }
+    }
+    ```
+
+    Do not proxy `/assets`: the translations are served from there by the dev server.
+
+    ```bash title="terminal"
+    npx ng serve
+    ```
+
+    Open `https://localhost:4200`: the application resolves the authentication mode, shows the sign-in form if the
+    server asks for credentials, then the search page.
+  </Step>
+</Steps>
+
+## Pitfalls [#pitfalls]
+
+<Accordions>
+  <Accordion title="The components render as unstyled HTML">
+    Check, in order: `.postcssrc.json` is at the project root (not in `src/`); the two `@source` lines are present and
+    their path is relative to `styles.css`; `galactik-tokens.css` is imported. Without the `@source` lines the
+    stylesheet drops from about 350 kB to a few dozen, and classes such as `inline-flex`, `sr-only` or `truncate` are
+    missing.
+  </Accordion>
+
+  <Accordion title="The facet does not appear at all">
+    `<Aggregation>` does not read the search result: it reads `AggregationsStore`, and nothing in the library fills
+    that store. Without `this.aggregations.update(result.aggregations)` after each search the facet counts as
+    missing and is hidden. If the store is filled, check that `name` or `column` matches an aggregation the query
+    actually returns (`queryService.result().aggregations`).
+  </Accordion>
+
+  <Accordion title="Labels show raw keys such as filters.apply">
+    The scope files were not copied or not found: check that `src/assets/i18n/filters/en.json` exists (run
+    `npm run t:extract`) and that `src/assets` is listed in the build `assets`. The loader swallows a 404 and returns
+    an empty catalog, so the network tab is the place to look.
+  </Accordion>
+
+  <Accordion title="The error page says Invalid originalUrl: https://localhost:4200/">
+    The server rejected the return address of the OAuth sign-in: the provider it announces by default does not accept
+    `localhost` as a callback. Servers used for development usually declare a second provider that does — ask its
+    administrator for the name, and set it in the client configuration:
+    `provideAtomicClient({ app: "my-app", autoOAuthProvider: "my-dev-provider" })`.
+  </Accordion>
+
+  <Accordion title="Every page lands on /error">
+    `bootstrapApp` could not reach the server or resolve the application: the message under **Details** gives the
+    status. A 404 usually means the proxy is missing or the application name in `provideAtomicClient` does not exist on
+    the server.
+  </Accordion>
+</Accordions>
+
+## What's next [#whats-next]
+
+<Cards>
+  <Card title="Getting started" href="/atomic-angular/start">
+    The same steps, one at a time, with what each provider does.
+  </Card>
+
+  <Card title="Filtering results" href="/atomic-angular/filters/aggregation">
+    Facet types, applying on select, controlled mode and custom item templates.
+  </Card>
+
+  <Card title="Authentication flows" href="/atomic-angular/auth/authentication-flows">
+    How the guard, sign-in and logout fit together.
+  </Card>
+</Cards>

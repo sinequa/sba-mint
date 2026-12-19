@@ -1,0 +1,1 @@
+import{_ as We}from"./main-MCTTUJ53.js";import{x as D}from"./chunk-Bcso2lBU.js";function f(e){let t=D(We).isTouch;return{enter:i=>{t()||e().set(i)},leave:()=>{t()||e().set(void 0)},activate:i=>{t()&&e().set(i)}}}export{f as t};

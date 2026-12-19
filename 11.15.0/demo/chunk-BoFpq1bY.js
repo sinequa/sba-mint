@@ -1,0 +1,1 @@
+import{ei as wD,p as Br,x as D}from"./chunk-Bcso2lBU.js";var s=(()=>{class e{template=D(Br);static ɵfac=function(c){return new(c||e)};static ɵdir=wD({type:e,selectors:[[``,`childMarker`,``]]})}return e})();export{s as t};

@@ -1,0 +1,1 @@
+import{t as $}from"./chunk-BjPVM5xq.js";import{ni as wt,x as D}from"./chunk-Bcso2lBU.js";function b(s){let t=D($).getLabels();return{labels:t,hasContent:wt(()=>{let e=s(),n=e[t.public],o=e[t.private];return n&&n.length>0||o&&o.length>0})}}export{b as t};

@@ -1,0 +1,12 @@
+{
+  "searchInDocument": "Search in document",
+  "findCounter": "{{current}} of {{total}}",
+  "findNoResults": "No results",
+  "matchCase": "Match case",
+  "matchDiacritics": "Match diacritics",
+  "previousMatch": "Previous match",
+  "nextMatch": "Next match",
+  "closeSearch": "Close search",
+  "clearSearch": "Clear search",
+  "options": "Search options"
+}

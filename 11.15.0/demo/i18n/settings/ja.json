@@ -1,0 +1,47 @@
+{
+  "title": "設定",
+  "close": "閉じる",
+  "account": {
+    "nav": "アカウント",
+    "title": "アカウント",
+    "description": "プロフィールとアカウントを管理します",
+    "overrideUser": {
+      "title": "ユーザーを上書き",
+      "description": "別のユーザーまたはドメインとしてプラットフォームにアクセスします",
+      "action": "上書き"
+    },
+    "revertOverride": {
+      "title": "ユーザーを上書き",
+      "description": "現在は別のユーザーとして操作しています。自分のアカウントに戻します",
+      "action": "元に戻す"
+    },
+    "clearData": {
+      "title": "データを消去",
+      "description": "アクティビティ、ワークスペース、アラート、設定を削除します",
+      "action": "すべて消去"
+    }
+  },
+  "appearance": {
+    "nav": "外観",
+    "title": "外観",
+    "description": "アプリケーションの見た目と言語を設定します",
+    "theme": "テーマ",
+    "themeDescription": "ユーザーインターフェースのテーマを選択します",
+    "lightMode": "ライト",
+    "darkMode": "ダーク",
+    "systemMode": "システム",
+    "language": "言語",
+    "languageDescription": "ユーザーインターフェースの言語を選択します"
+  },
+  "alerts": {
+    "nav": "アラート",
+    "title": "アラート",
+    "description": "検索条件に一致する新しい結果があるときに通知を受け取ります",
+    "back": "アラートに戻る"
+  },
+  "shortcuts": {
+    "nav": "ショートカット",
+    "title": "キーボードショートカット",
+    "description": "このページで使用できるショートカット"
+  }
+}

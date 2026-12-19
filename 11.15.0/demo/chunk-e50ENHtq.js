@@ -1,0 +1,1 @@
+import{t as X}from"./chunk-qjBG4dwt.js";import{g as br}from"./chunk-DdylMJIZ.js";var o=r=>!!r&&r.startsWith(`/`);function f(r,a){let t=o(a.queryParams?.path)?a.queryParams:br(a.url),s={q:t?.text,t:t?.tab,b:t?.basket,s:t?.sort,n:t?.name};t?.filters&&t.filters.length>0&&(s.f=JSON.stringify(t.filters)),r.navigate([[t?.path,a.path].find(o)??`/search`],{queryParams:s})}export{f as t};

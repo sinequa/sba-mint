@@ -1,0 +1,1 @@
+function o(t,n,a){let e=t.relatedTarget;return e instanceof Node?!n.contains(e):t.timeStamp-a<=100}function r(t){return t.key===`Tab`&&!t.altKey&&!t.ctrlKey&&!t.metaKey?t.timeStamp:void 0}export{r as n,o as t};

@@ -1,0 +1,34 @@
+{
+  "placeholder": "キーワードで検索、または質問を入力",
+  "clearSearch": "検索をクリア",
+  "sendSearch": "検索",
+  "suggestions": "検索候補",
+  "noSuggestions": "検索に対する候補が見つかりませんでした。別の語句でもう一度お試しいただくか、検索を実行してください。",
+  "allowEmptySearch": "空の検索は許可されていません。",
+  "saveSearch": "検索を保存",
+  "shortcutHint": "Control + Enter を押すと、ハイライトされた検索を保存、または保存済みから削除します。",
+  "announceSaved": "保存しました：{{text}}",
+  "announceRemoved": "保存済みの検索から削除しました：{{text}}",
+  "refinePlaceholder": "語句を追加して検索を絞り込む",
+  "refineToggle": "現在の検索を絞り込む",
+  "refineWith": "「{{text}}」で絞り込む (Shift+Enter)",
+  "announceRefineOn": "絞り込みモードをオンにしました。確定した語句で現在の検索を絞り込みます。",
+  "announceRefineOff": "絞り込みモードをオフにしました。確定した語句で検索を置き換えます。",
+  "announceRefined": "{{text}} で検索を絞り込みました",
+  "tabs": {
+    "label": "検索候補または保存した検索",
+    "suggestions": "検索候補",
+    "saved": "保存済み"
+  },
+  "categories": {
+    "full-text": "全文",
+    "recent-search": "最近の検索",
+    "saved-search": "保存された検索",
+    "bookmark": "ブックマーク",
+    "title": "タイトル",
+    "concepts": "コンセプト",
+    "people": "人物",
+    "company": "会社",
+    "location": "場所"
+  }
+}

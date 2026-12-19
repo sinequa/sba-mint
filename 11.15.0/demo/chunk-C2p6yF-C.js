@@ -1,0 +1,1 @@
+import{s as ge}from"./chunk-DSSs1Ype.js";function o(r){if(ge(r))return r;throw new Error(`@ngrx/signals: The provided source is not writable.`)}export{o as t};

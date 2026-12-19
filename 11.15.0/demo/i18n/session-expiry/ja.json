@@ -1,0 +1,9 @@
+{
+  "expiringTitle": "セッションの有効期限がまもなく切れます",
+  "expiringDescription": "あと約{{minutes}}分で期限が切れます。セッションを延長して、接続を維持してください。",
+  "expiredTitle": "セッションの有効期限が切れました",
+  "expiredDescription": "続けるには、もう一度ログインしてください。",
+  "reload": "再ログイン",
+  "extend": "セッションを延長",
+  "extendedTitle": "セッションを延長しました"
+}

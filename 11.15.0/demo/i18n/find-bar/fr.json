@@ -1,0 +1,12 @@
+{
+  "searchInDocument": "Rechercher dans le document",
+  "findCounter": "{{current}} sur {{total}}",
+  "findNoResults": "Aucun résultat",
+  "matchCase": "Respecter la casse",
+  "matchDiacritics": "Respecter les accents",
+  "previousMatch": "Occurrence précédente",
+  "nextMatch": "Occurrence suivante",
+  "closeSearch": "Fermer la recherche",
+  "clearSearch": "Effacer la recherche",
+  "options": "Options de recherche"
+}

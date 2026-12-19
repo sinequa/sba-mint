@@ -1,0 +1,1 @@
+import{t as _}from"./chunk-5pbDjrE5.js";import{$n as fe,At as Qr,x as D}from"./chunk-Bcso2lBU.js";function s(){let t=D(Qr),i=D(fe);return()=>_(()=>t.nativeElement.querySelector(`dialog input`),t.nativeElement.localName,{destroyRef:i})}export{s as t};

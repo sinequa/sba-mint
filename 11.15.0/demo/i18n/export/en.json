@@ -1,0 +1,15 @@
+{
+  "title": "Export",
+  "outputFormat": "Output format",
+  "exportColumns": "Columns to export",
+  "selectColumns": "Select columns…",
+  "maxLines": "Max number of lines",
+  "download": "Download",
+  "downloading": "Downloading…",
+  "error": "The export failed. Check your settings and try again.",
+  "from": "Export from",
+  "fromQuery": "Query",
+  "fromSelection": "Selection",
+  "manyFiles": "The selection will be downloaded as {count} files, one per search it was made in: the server exports one search at a time.",
+  "close": "Close"
+}

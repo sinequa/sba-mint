@@ -1,0 +1,2353 @@
+{
+  "$comment": "Answers of a Sinequa training backend (app 'training', query 'microsoft'), as AggregationGraphProvider received them: the three cross-distributions over 4 pages, and every expansion of the 46 nodes they give. Keyed 'Aggregation' or 'Aggregation|type:VALUE' (expansion of one node). Sentinel items removed.",
+  "query": { "name": "training_query", "text": "microsoft" },
+  "aggregations": {
+    "Geo_Person": {
+      "column": "geo/person",
+      "valuesAreExpressions": true,
+      "hasMore": true,
+      "items": [
+        { "value": "`United States/Bill Gates`:(geo:`UNITED STATES` AND person:`BILL GATES`)", "display": "United States/Bill Gates", "count": 46 },
+        { "value": "`United States/Steve Ballmer`:(geo:`UNITED STATES` AND person:`STEVE BALLMER`)", "display": "United States/Steve Ballmer", "count": 34 },
+        { "value": "`Washington/Bill Gates`:(geo:`WASHINGTON` AND person:`BILL GATES`)", "display": "Washington/Bill Gates", "count": 27 },
+        { "value": "`United States/Satya Nadella`:(geo:`UNITED STATES` AND person:`SATYA NADELLA`)", "display": "United States/Satya Nadella", "count": 26 },
+        { "value": "`New York/Eric Dupont`:(geo:`NEW YORK` AND person:`ERIC DUPONT`)", "display": "New York/Eric Dupont", "count": 23 },
+        { "value": "`New York/John Smith`:(geo:`NEW YORK` AND person:`JOHN SMITH`)", "display": "New York/John Smith", "count": 23 },
+        { "value": "`Paris/Eric Dupont`:(geo:`PARIS` AND person:`ERIC DUPONT`)", "display": "Paris/Eric Dupont", "count": 23 },
+        { "value": "`Paris/John Smith`:(geo:`PARIS` AND person:`JOHN SMITH`)", "display": "Paris/John Smith", "count": 23 },
+        { "value": "`Seattle/Bill Gates`:(geo:`SEATTLE` AND person:`BILL GATES`)", "display": "Seattle/Bill Gates", "count": 22 },
+        { "value": "`New York/Bill Gates`:(geo:`NEW YORK` AND person:`BILL GATES`)", "display": "New York/Bill Gates", "count": 21 },
+        { "value": "`Japan/Bill Gates`:(geo:`JAPAN` AND person:`BILL GATES`)", "display": "Japan/Bill Gates", "count": 20 },
+        { "value": "`Washington/Steve Ballmer`:(geo:`WASHINGTON` AND person:`STEVE BALLMER`)", "display": "Washington/Steve Ballmer", "count": 20 },
+        { "value": "`Redmond/Bill Gates`:(geo:`REDMOND` AND person:`BILL GATES`)", "display": "Redmond/Bill Gates", "count": 19 },
+        { "value": "`California/Bill Gates`:(geo:`CALIFORNIA` AND person:`BILL GATES`)", "display": "California/Bill Gates", "count": 17 },
+        { "value": "`Europe/Bill Gates`:(geo:`EUROPE` AND person:`BILL GATES`)", "display": "Europe/Bill Gates", "count": 17 },
+        { "value": "`Europe/Steve Ballmer`:(geo:`EUROPE` AND person:`STEVE BALLMER`)", "display": "Europe/Steve Ballmer", "count": 17 },
+        { "value": "`Japan/Phil Spencer`:(geo:`JAPAN` AND person:`PHIL SPENCER`)", "display": "Japan/Phil Spencer", "count": 17 },
+        { "value": "`New York/Steve Ballmer`:(geo:`NEW YORK` AND person:`STEVE BALLMER`)", "display": "New York/Steve Ballmer", "count": 17 },
+        { "value": "`United Kingdom/Bill Gates`:(geo:`UNITED KINGDOM` AND person:`BILL GATES`)", "display": "United Kingdom/Bill Gates", "count": 17 },
+        { "value": "`United States/Phil Spencer`:(geo:`UNITED STATES` AND person:`PHIL SPENCER`)", "display": "United States/Phil Spencer", "count": 17 },
+        { "value": "`Washington/Satya Nadella`:(geo:`WASHINGTON` AND person:`SATYA NADELLA`)", "display": "Washington/Satya Nadella", "count": 17 },
+        { "value": "`Canada/Bill Gates`:(geo:`CANADA` AND person:`BILL GATES`)", "display": "Canada/Bill Gates", "count": 16 },
+        { "value": "`Seattle/Steve Ballmer`:(geo:`SEATTLE` AND person:`STEVE BALLMER`)", "display": "Seattle/Steve Ballmer", "count": 16 },
+        { "value": "`UK/Bill Gates`:(geo:`UK` AND person:`BILL GATES`)", "display": "UK/Bill Gates", "count": 16 },
+        { "value": "`Canada/Steve Ballmer`:(geo:`CANADA` AND person:`STEVE BALLMER`)", "display": "Canada/Steve Ballmer", "count": 15 },
+        { "value": "`Europe/Phil Spencer`:(geo:`EUROPE` AND person:`PHIL SPENCER`)", "display": "Europe/Phil Spencer", "count": 15 },
+        { "value": "`China/Satya Nadella`:(geo:`CHINA` AND person:`SATYA NADELLA`)", "display": "China/Satya Nadella", "count": 14 },
+        { "value": "`China/Steve Ballmer`:(geo:`CHINA` AND person:`STEVE BALLMER`)", "display": "China/Steve Ballmer", "count": 14 },
+        { "value": "`Germany/Bill Gates`:(geo:`GERMANY` AND person:`BILL GATES`)", "display": "Germany/Bill Gates", "count": 14 },
+        { "value": "`Japan/Satya Nadella`:(geo:`JAPAN` AND person:`SATYA NADELLA`)", "display": "Japan/Satya Nadella", "count": 14 },
+        { "value": "`Japan/Steve Ballmer`:(geo:`JAPAN` AND person:`STEVE BALLMER`)", "display": "Japan/Steve Ballmer", "count": 14 },
+        { "value": "`United Kingdom/Steve Ballmer`:(geo:`UNITED KINGDOM` AND person:`STEVE BALLMER`)", "display": "United Kingdom/Steve Ballmer", "count": 14 },
+        { "value": "`Australia/Bill Gates`:(geo:`AUSTRALIA` AND person:`BILL GATES`)", "display": "Australia/Bill Gates", "count": 13 },
+        { "value": "`Australia/Phil Spencer`:(geo:`AUSTRALIA` AND person:`PHIL SPENCER`)", "display": "Australia/Phil Spencer", "count": 13 },
+        { "value": "`Germany/Satya Nadella`:(geo:`GERMANY` AND person:`SATYA NADELLA`)", "display": "Germany/Satya Nadella", "count": 13 },
+        { "value": "`Germany/Steve Ballmer`:(geo:`GERMANY` AND person:`STEVE BALLMER`)", "display": "Germany/Steve Ballmer", "count": 13 },
+        { "value": "`United Kingdom/Phil Spencer`:(geo:`UNITED KINGDOM` AND person:`PHIL SPENCER`)", "display": "United Kingdom/Phil Spencer", "count": 13 },
+        { "value": "`California/Steve Ballmer`:(geo:`CALIFORNIA` AND person:`STEVE BALLMER`)", "display": "California/Steve Ballmer", "count": 12 },
+        { "value": "`Canada/Satya Nadella`:(geo:`CANADA` AND person:`SATYA NADELLA`)", "display": "Canada/Satya Nadella", "count": 12 },
+        { "value": "`France/Phil Spencer`:(geo:`FRANCE` AND person:`PHIL SPENCER`)", "display": "France/Phil Spencer", "count": 12 }
+      ]
+    },
+    "Company_Person": {
+      "column": "company/person",
+      "valuesAreExpressions": true,
+      "hasMore": true,
+      "items": [
+        { "value": "`Microsoft/Bill Gates`:(company:`MICROSOFT` AND person:`BILL GATES`)", "display": "Microsoft/Bill Gates", "count": 86 },
+        { "value": "`Microsoft/Steve Ballmer`:(company:`MICROSOFT` AND person:`STEVE BALLMER`)", "display": "Microsoft/Steve Ballmer", "count": 45 },
+        { "value": "`Apple/Bill Gates`:(company:`APPLE` AND person:`BILL GATES`)", "display": "Apple/Bill Gates", "count": 39 },
+        { "value": "`Intel/Bill Gates`:(company:`INTEL` AND person:`BILL GATES`)", "display": "Intel/Bill Gates", "count": 38 },
+        { "value": "`IBM/Bill Gates`:(company:`IBM` AND person:`BILL GATES`)", "display": "IBM/Bill Gates", "count": 35 },
+        { "value": "`Microsoft/Satya Nadella`:(company:`MICROSOFT` AND person:`SATYA NADELLA`)", "display": "Microsoft/Satya Nadella", "count": 34 },
+        { "value": "`Sinequa/John Smith`:(company:`SINEQUA` AND person:`JOHN SMITH`)", "display": "Sinequa/John Smith", "count": 29 },
+        { "value": "`Apple/Steve Ballmer`:(company:`APPLE` AND person:`STEVE BALLMER`)", "display": "Apple/Steve Ballmer", "count": 26 },
+        { "value": "`Google/Bill Gates`:(company:`GOOGLE` AND person:`BILL GATES`)", "display": "Google/Bill Gates", "count": 23 },
+        { "value": "`Google/Steve Ballmer`:(company:`GOOGLE` AND person:`STEVE BALLMER`)", "display": "Google/Steve Ballmer", "count": 23 },
+        { "value": "`Microsoft/John Smith`:(company:`MICROSOFT` AND person:`JOHN SMITH`)", "display": "Microsoft/John Smith", "count": 23 },
+        { "value": "`Sinequa/Eric Dupont`:(company:`SINEQUA` AND person:`ERIC DUPONT`)", "display": "Sinequa/Eric Dupont", "count": 23 },
+        { "value": "`Google/Satya Nadella`:(company:`GOOGLE` AND person:`SATYA NADELLA`)", "display": "Google/Satya Nadella", "count": 22 },
+        { "value": "`Microsoft/Phil Spencer`:(company:`MICROSOFT` AND person:`PHIL SPENCER`)", "display": "Microsoft/Phil Spencer", "count": 21 },
+        { "value": "`Google/John Smith`:(company:`GOOGLE` AND person:`JOHN SMITH`)", "display": "Google/John Smith", "count": 20 },
+        { "value": "`Microsoft/Eric Dupont`:(company:`MICROSOFT` AND person:`ERIC DUPONT`)", "display": "Microsoft/Eric Dupont", "count": 20 },
+        { "value": "`Google/Eric Dupont`:(company:`GOOGLE` AND person:`ERIC DUPONT`)", "display": "Google/Eric Dupont", "count": 19 },
+        { "value": "`New York Times/Bill Gates`:(company:`NEW YORK TIMES` AND person:`BILL GATES`)", "display": "New York Times/Bill Gates", "count": 19 },
+        { "value": "`Apple/Satya Nadella`:(company:`APPLE` AND person:`SATYA NADELLA`)", "display": "Apple/Satya Nadella", "count": 18 },
+        { "value": "`IBM/Steve Ballmer`:(company:`IBM` AND person:`STEVE BALLMER`)", "display": "IBM/Steve Ballmer", "count": 18 },
+        { "value": "`Intel/Steve Ballmer`:(company:`INTEL` AND person:`STEVE BALLMER`)", "display": "Intel/Steve Ballmer", "count": 18 },
+        { "value": "`Sony/Phil Spencer`:(company:`SONY` AND person:`PHIL SPENCER`)", "display": "Sony/Phil Spencer", "count": 16 },
+        {
+          "value": "`New York Times/Steve Ballmer`:(company:`NEW YORK TIMES` AND person:`STEVE BALLMER`)",
+          "display": "New York Times/Steve Ballmer",
+          "count": 15
+        },
+        { "value": "`Novell/Bill Gates`:(company:`NOVELL` AND person:`BILL GATES`)", "display": "Novell/Bill Gates", "count": 15 },
+        { "value": "`Activision/Phil Spencer`:(company:`ACTIVISION` AND person:`PHIL SPENCER`)", "display": "Activision/Phil Spencer", "count": 14 },
+        { "value": "`Activision/Satya Nadella`:(company:`ACTIVISION` AND person:`SATYA NADELLA`)", "display": "Activision/Satya Nadella", "count": 13 },
+        { "value": "`Microsoft/Tom Warren`:(company:`MICROSOFT` AND person:`TOM WARREN`)", "display": "Microsoft/Tom Warren", "count": 13 },
+        { "value": "`Nokia/Steve Ballmer`:(company:`NOKIA` AND person:`STEVE BALLMER`)", "display": "Nokia/Steve Ballmer", "count": 13 },
+        { "value": "`Google/Tom Warren`:(company:`GOOGLE` AND person:`TOM WARREN`)", "display": "Google/Tom Warren", "count": 12 },
+        { "value": "`Microsoft/Joe Belfiore`:(company:`MICROSOFT` AND person:`JOE BELFIORE`)", "display": "Microsoft/Joe Belfiore", "count": 12 },
+        { "value": "`Microsoft/Paul Allen`:(company:`MICROSOFT` AND person:`PAUL ALLEN`)", "display": "Microsoft/Paul Allen", "count": 12 },
+        { "value": "`Activision/Tony Hawk`:(company:`ACTIVISION` AND person:`TONY HAWK`)", "display": "Activision/Tony Hawk", "count": 11 },
+        { "value": "`Apple/Phil Spencer`:(company:`APPLE` AND person:`PHIL SPENCER`)", "display": "Apple/Phil Spencer", "count": 11 },
+        { "value": "`Apple/Steve Jobs`:(company:`APPLE` AND person:`STEVE JOBS`)", "display": "Apple/Steve Jobs", "count": 11 },
+        { "value": "`Facebook/Steve Ballmer`:(company:`FACEBOOK` AND person:`STEVE BALLMER`)", "display": "Facebook/Steve Ballmer", "count": 11 },
+        { "value": "`Google/Phil Spencer`:(company:`GOOGLE` AND person:`PHIL SPENCER`)", "display": "Google/Phil Spencer", "count": 11 },
+        { "value": "`Microsoft/Paul Thurrott`:(company:`MICROSOFT` AND person:`PAUL THURROTT`)", "display": "Microsoft/Paul Thurrott", "count": 11 },
+        { "value": "`Microsoft/Steve Jobs`:(company:`MICROSOFT` AND person:`STEVE JOBS`)", "display": "Microsoft/Steve Jobs", "count": 11 },
+        { "value": "`Nokia/Satya Nadella`:(company:`NOKIA` AND person:`SATYA NADELLA`)", "display": "Nokia/Satya Nadella", "count": 11 },
+        { "value": "`Apple/Paul Allen`:(company:`APPLE` AND person:`PAUL ALLEN`)", "display": "Apple/Paul Allen", "count": 10 }
+      ]
+    },
+    "Geo_Company": {
+      "column": "geo/company",
+      "valuesAreExpressions": true,
+      "hasMore": true,
+      "items": [
+        { "value": "`United States/Microsoft`:(geo:`UNITED STATES` AND company:`MICROSOFT`)", "display": "United States/Microsoft", "count": 173 },
+        { "value": "`United States/Google`:(geo:`UNITED STATES` AND company:`GOOGLE`)", "display": "United States/Google", "count": 85 },
+        { "value": "`United States/Apple`:(geo:`UNITED STATES` AND company:`APPLE`)", "display": "United States/Apple", "count": 77 },
+        { "value": "`New York/Microsoft`:(geo:`NEW YORK` AND company:`MICROSOFT`)", "display": "New York/Microsoft", "count": 66 },
+        { "value": "`Europe/Microsoft`:(geo:`EUROPE` AND company:`MICROSOFT`)", "display": "Europe/Microsoft", "count": 65 },
+        { "value": "`United Kingdom/Microsoft`:(geo:`UNITED KINGDOM` AND company:`MICROSOFT`)", "display": "United Kingdom/Microsoft", "count": 65 },
+        { "value": "`China/Microsoft`:(geo:`CHINA` AND company:`MICROSOFT`)", "display": "China/Microsoft", "count": 63 },
+        { "value": "`Japan/Microsoft`:(geo:`JAPAN` AND company:`MICROSOFT`)", "display": "Japan/Microsoft", "count": 63 },
+        { "value": "`Canada/Microsoft`:(geo:`CANADA` AND company:`MICROSOFT`)", "display": "Canada/Microsoft", "count": 61 },
+        { "value": "`UK/Microsoft`:(geo:`UK` AND company:`MICROSOFT`)", "display": "UK/Microsoft", "count": 60 },
+        { "value": "`Germany/Microsoft`:(geo:`GERMANY` AND company:`MICROSOFT`)", "display": "Germany/Microsoft", "count": 55 },
+        { "value": "`Washington/Microsoft`:(geo:`WASHINGTON` AND company:`MICROSOFT`)", "display": "Washington/Microsoft", "count": 53 },
+        { "value": "`United States/Intel`:(geo:`UNITED STATES` AND company:`INTEL`)", "display": "United States/Intel", "count": 50 },
+        { "value": "`France/Microsoft`:(geo:`FRANCE` AND company:`MICROSOFT`)", "display": "France/Microsoft", "count": 46 },
+        { "value": "`United States/IBM`:(geo:`UNITED STATES` AND company:`IBM`)", "display": "United States/IBM", "count": 46 },
+        { "value": "`Australia/Microsoft`:(geo:`AUSTRALIA` AND company:`MICROSOFT`)", "display": "Australia/Microsoft", "count": 43 },
+        { "value": "`California/Microsoft`:(geo:`CALIFORNIA` AND company:`MICROSOFT`)", "display": "California/Microsoft", "count": 42 },
+        { "value": "`New York/Google`:(geo:`NEW YORK` AND company:`GOOGLE`)", "display": "New York/Google", "count": 41 },
+        { "value": "`China/Google`:(geo:`CHINA` AND company:`GOOGLE`)", "display": "China/Google", "count": 40 },
+        { "value": "`Seattle/Microsoft`:(geo:`SEATTLE` AND company:`MICROSOFT`)", "display": "Seattle/Microsoft", "count": 40 },
+        { "value": "`Redmond/Microsoft`:(geo:`REDMOND` AND company:`MICROSOFT`)", "display": "Redmond/Microsoft", "count": 38 },
+        { "value": "`Paris/Microsoft`:(geo:`PARIS` AND company:`MICROSOFT`)", "display": "Paris/Microsoft", "count": 35 },
+        { "value": "`Brazil/Microsoft`:(geo:`BRAZIL` AND company:`MICROSOFT`)", "display": "Brazil/Microsoft", "count": 34 },
+        { "value": "`India/Microsoft`:(geo:`INDIA` AND company:`MICROSOFT`)", "display": "India/Microsoft", "count": 34 },
+        { "value": "`Canada/Apple`:(geo:`CANADA` AND company:`APPLE`)", "display": "Canada/Apple", "count": 33 },
+        { "value": "`Japan/Apple`:(geo:`JAPAN` AND company:`APPLE`)", "display": "Japan/Apple", "count": 33 },
+        { "value": "`North America/Microsoft`:(geo:`NORTH AMERICA` AND company:`MICROSOFT`)", "display": "North America/Microsoft", "count": 33 },
+        { "value": "`San Francisco/Microsoft`:(geo:`SAN FRANCISCO` AND company:`MICROSOFT`)", "display": "San Francisco/Microsoft", "count": 33 },
+        { "value": "`United Kingdom/Apple`:(geo:`UNITED KINGDOM` AND company:`APPLE`)", "display": "United Kingdom/Apple", "count": 31 },
+        { "value": "`United States/Sony`:(geo:`UNITED STATES` AND company:`SONY`)", "display": "United States/Sony", "count": 31 },
+        { "value": "`Germany/Google`:(geo:`GERMANY` AND company:`GOOGLE`)", "display": "Germany/Google", "count": 30 },
+        { "value": "`Netherlands/Microsoft`:(geo:`NETHERLANDS` AND company:`MICROSOFT`)", "display": "Netherlands/Microsoft", "count": 30 },
+        { "value": "`United Kingdom/Google`:(geo:`UNITED KINGDOM` AND company:`GOOGLE`)", "display": "United Kingdom/Google", "count": 30 },
+        { "value": "`Canada/Google`:(geo:`CANADA` AND company:`GOOGLE`)", "display": "Canada/Google", "count": 29 },
+        { "value": "`Europe/Apple`:(geo:`EUROPE` AND company:`APPLE`)", "display": "Europe/Apple", "count": 29 },
+        { "value": "`Japan/Google`:(geo:`JAPAN` AND company:`GOOGLE`)", "display": "Japan/Google", "count": 29 },
+        {
+          "value": "`United States/New York Times`:(geo:`UNITED STATES` AND company:`NEW YORK TIMES`)",
+          "display": "United States/New York Times",
+          "count": 29
+        },
+        { "value": "`European Union/Microsoft`:(geo:`EUROPEAN UNION` AND company:`MICROSOFT`)", "display": "European Union/Microsoft", "count": 28 },
+        { "value": "`United States/Facebook`:(geo:`UNITED STATES` AND company:`FACEBOOK`)", "display": "United States/Facebook", "count": 28 },
+        { "value": "`Germany/Apple`:(geo:`GERMANY` AND company:`APPLE`)", "display": "Germany/Apple", "count": 27 }
+      ]
+    },
+    "Geo|geo:UNITED STATES": {
+      "column": "geo",
+      "hasMore": true,
+      "items": [
+        { "value": "ALBUQUERQUE", "display": "Albuquerque", "count": 4 },
+        { "value": "ALEPPO", "display": "Aleppo", "count": 1 },
+        { "value": "AMOL", "display": "Amol", "count": 1 },
+        { "value": "ANAHEIM", "display": "Anaheim", "count": 5 },
+        { "value": "ASIA-PACIFIC", "display": "Asia-Pacific", "count": 6 },
+        { "value": "AUSTRALIA", "display": "Australia", "count": 26 },
+        { "value": "AUSTRIA", "display": "Austria", "count": 11 },
+        { "value": "BARCELONA", "display": "Barcelona", "count": 5 },
+        { "value": "BELLEVUE", "display": "Bellevue", "count": 5 },
+        { "value": "BERMUDA", "display": "Bermuda", "count": 3 }
+      ]
+    },
+    "Person|geo:UNITED STATES": {
+      "column": "person",
+      "hasMore": true,
+      "items": [
+        { "value": "ADAM SOHN", "display": "Adam Sohn", "count": 1 },
+        { "value": "ADRIAN KINGSLEY-HUGHES", "display": "Adrian Kingsley-Hughes", "count": 2 },
+        { "value": "AMITABH SRIVASTAVA", "display": "Amitabh Srivastava", "count": 3 },
+        { "value": "AMY BARZDUKAS", "display": "Amy Barzdukas", "count": 1 },
+        { "value": "AMY HOOD", "display": "Amy Hood", "count": 4 },
+        { "value": "ANDREA LEWIS", "display": "Andrea Lewis", "count": 1 },
+        { "value": "BEATRICE DWORKIN", "display": "Beatrice Dworkin", "count": 1 },
+        { "value": "BEN KERRY", "display": "Ben Kerry", "count": 1 },
+        { "value": "BILL GATES", "display": "Bill Gates", "count": 30 },
+        { "value": "BILL VEGHTE", "display": "Bill Veghte", "count": 2 }
+      ]
+    },
+    "Company|geo:UNITED STATES": {
+      "column": "company",
+      "hasMore": true,
+      "items": [
+        { "value": "MICROSOFT", "display": "Microsoft", "count": 100 },
+        { "value": "GARTNER", "display": "Gartner", "count": 14 },
+        { "value": "BETT", "display": "Bett", "count": 3 },
+        { "value": "GUANGNAN", "display": "Guangnan", "count": 2 },
+        { "value": "ACTIVISION", "display": "Activision", "count": 17 },
+        { "value": "INTEL", "display": "Intel", "count": 42 },
+        { "value": "NUANCE COMMUNICATIONS", "display": "Nuance Communications", "count": 4 },
+        { "value": "EXPEDIA", "display": "Expedia", "count": 6 },
+        { "value": "NOVELL", "display": "Novell", "count": 13 },
+        { "value": "LINKEDIN", "display": "LinkedIn", "count": 12 }
+      ]
+    },
+    "Geo|person:BILL GATES": {
+      "column": "geo",
+      "hasMore": true,
+      "items": [
+        { "value": "ABINGDON", "display": "Abingdon", "count": 1 },
+        { "value": "ABU DHABI", "display": "Abu Dhabi", "count": 2 },
+        { "value": "ALBUQUERQUE", "display": "Albuquerque", "count": 4 },
+        { "value": "ALTAMONTE SPRINGS", "display": "Altamonte Springs", "count": 1 },
+        { "value": "AMOL", "display": "Amol", "count": 1 },
+        { "value": "ANAHEIM", "display": "Anaheim", "count": 3 },
+        { "value": "ANN ARBOR", "display": "Ann Arbor", "count": 1 },
+        { "value": "APPLETON", "display": "Appleton", "count": 1 },
+        { "value": "ASIA-PACIFIC", "display": "Asia-Pacific", "count": 3 },
+        { "value": "BANGALORE", "display": "Bangalore", "count": 1 }
+      ]
+    },
+    "Person|person:BILL GATES": {
+      "column": "person",
+      "hasMore": true,
+      "items": [
+        { "value": "AARON REYNOLDS", "display": "Aaron Reynolds", "count": 2 },
+        { "value": "ALEX KURETZ", "display": "Alex Kuretz", "count": 1 },
+        { "value": "AMITABH SRIVASTAVA", "display": "Amitabh Srivastava", "count": 5 },
+        { "value": "AMY HOOD", "display": "Amy Hood", "count": 5 },
+        { "value": "BEATRICE DWORKIN", "display": "Beatrice Dworkin", "count": 1 },
+        { "value": "BILL GATES", "display": "Bill Gates", "count": 100 },
+        { "value": "BILL VEGHTE", "display": "Bill Veghte", "count": 2 },
+        { "value": "BILL WHYMAN", "display": "Bill Whyman", "count": 1 },
+        { "value": "BOB ANTIA", "display": "Bob Antia", "count": 1 },
+        { "value": "BOB MUGLIA", "display": "Bob Muglia", "count": 3 }
+      ]
+    },
+    "Company|person:BILL GATES": {
+      "column": "company",
+      "hasMore": true,
+      "items": [
+        { "value": "MICROSOFT", "display": "Microsoft", "count": 100 },
+        { "value": "NOVELL", "display": "Novell", "count": 18 },
+        { "value": "BETT", "display": "Bett", "count": 3 },
+        { "value": "INTEL", "display": "Intel", "count": 44 },
+        { "value": "CYTATION", "display": "Cytation", "count": 1 },
+        { "value": "FORRESTER RESEARCH", "display": "Forrester Research", "count": 5 },
+        { "value": "IBM", "display": "IBM", "count": 43 },
+        { "value": "EXPEDIA", "display": "Expedia", "count": 5 },
+        { "value": "CASCADE", "display": "Cascade", "count": 1 },
+        { "value": "APPLE", "display": "Apple", "count": 47 }
+      ]
+    },
+    "Geo|person:STEVE BALLMER": {
+      "column": "geo",
+      "hasMore": true,
+      "items": [
+        { "value": "ABA", "display": "Aba", "count": 1 },
+        { "value": "ABU DHABI", "display": "Abu Dhabi", "count": 3 },
+        { "value": "ALBUQUERQUE", "display": "Albuquerque", "count": 4 },
+        { "value": "ALTAMONTE SPRINGS", "display": "Altamonte Springs", "count": 1 },
+        { "value": "AMOL", "display": "Amol", "count": 1 },
+        { "value": "APPLETON", "display": "Appleton", "count": 1 },
+        { "value": "ASIA-PACIFIC", "display": "Asia-Pacific", "count": 6 },
+        { "value": "AUCKLAND", "display": "Auckland", "count": 2 },
+        { "value": "AUGSBURG", "display": "Augsburg", "count": 1 },
+        { "value": "BANGALORE", "display": "Bangalore", "count": 2 }
+      ]
+    },
+    "Person|person:STEVE BALLMER": {
+      "column": "person",
+      "hasMore": true,
+      "items": [
+        { "value": "ADRIAN KINGSLEY-HUGHES", "display": "Adrian Kingsley-Hughes", "count": 2 },
+        { "value": "AMY HOOD", "display": "Amy Hood", "count": 4 },
+        { "value": "ANDY LEES", "display": "Andy Lees", "count": 2 },
+        { "value": "ANTHONY SHORT", "display": "Anthony Short", "count": 1 },
+        { "value": "ARVID WICKSTROM", "display": "Arvid Wickström", "count": 1 },
+        { "value": "BALLMER", "display": "Ballmer", "count": 1 },
+        { "value": "BEN KERRY", "display": "Ben Kerry", "count": 1 },
+        { "value": "BILL GATES", "display": "Bill Gates", "count": 52 },
+        { "value": "BILL VEGHTE", "display": "Bill Veghte", "count": 2 },
+        { "value": "BILL WHYMAN", "display": "Bill Whyman", "count": 1 }
+      ]
+    },
+    "Company|person:STEVE BALLMER": {
+      "column": "company",
+      "hasMore": true,
+      "items": [
+        { "value": "MICROSOFT", "display": "Microsoft", "count": 100 },
+        { "value": "SCO", "display": "SCO", "count": 7 },
+        { "value": "BETT", "display": "Bett", "count": 3 },
+        { "value": "NUANCE COMMUNICATIONS", "display": "Nuance Communications", "count": 4 },
+        { "value": "NOVELL", "display": "Novell", "count": 14 },
+        { "value": "CYGNUS", "display": "Cygnus", "count": 1 },
+        { "value": "DCAP", "display": "DCAP", "count": 1 },
+        { "value": "NOKIA", "display": "Nokia", "count": 22 },
+        { "value": "LINKEDIN", "display": "LinkedIn", "count": 12 },
+        { "value": "SUN", "display": "Sun", "count": 5 }
+      ]
+    },
+    "Geo|geo:WASHINGTON": {
+      "column": "geo",
+      "hasMore": true,
+      "items": [
+        { "value": "ALBUQUERQUE", "display": "Albuquerque", "count": 6 },
+        { "value": "ALEPPO", "display": "Aleppo", "count": 1 },
+        { "value": "ALTAMONTE SPRINGS", "display": "Altamonte Springs", "count": 1 },
+        { "value": "AMOL", "display": "Amol", "count": 1 },
+        { "value": "ANAHEIM", "display": "Anaheim", "count": 5 },
+        { "value": "BELLEVUE", "display": "Bellevue", "count": 17 },
+        { "value": "BERMUDA", "display": "Bermuda", "count": 4 },
+        { "value": "BETHESDA", "display": "Bethesda", "count": 12 },
+        { "value": "BOTHELL", "display": "Bothell", "count": 2 },
+        { "value": "BUDAPEST", "display": "Budapest", "count": 4 }
+      ]
+    },
+    "Person|geo:WASHINGTON": {
+      "column": "person",
+      "hasMore": true,
+      "items": [
+        { "value": "ADAM LEBAN", "display": "Adam Leban", "count": 1 },
+        { "value": "ALAN HARTMAN", "display": "Alan Hartman", "count": 2 },
+        { "value": "AMY HOOD", "display": "Amy Hood", "count": 5 },
+        { "value": "ANDREW CUBITT", "display": "Andrew Cubitt", "count": 1 },
+        { "value": "ANNA OLSEN", "display": "Anna Olsen", "count": 2 },
+        { "value": "BECCA OLSEN", "display": "Becca Olsen", "count": 1 },
+        { "value": "BEN KERRY", "display": "Ben Kerry", "count": 1 },
+        { "value": "BILL GATES", "display": "Bill Gates", "count": 40 },
+        { "value": "BOB MUGLIA", "display": "Bob Muglia", "count": 2 },
+        { "value": "BOBBY KOTICK", "display": "Bobby Kotick", "count": 6 }
+      ]
+    },
+    "Company|geo:WASHINGTON": {
+      "column": "company",
+      "hasMore": true,
+      "items": [
+        { "value": "MICROSOFT", "display": "Microsoft", "count": 100 },
+        { "value": "BETT", "display": "Bett", "count": 3 },
+        { "value": "ACTIVISION", "display": "Activision", "count": 18 },
+        { "value": "DATA I/O", "display": "Data I/O", "count": 2 },
+        { "value": "NUANCE COMMUNICATIONS", "display": "Nuance Communications", "count": 4 },
+        { "value": "DCAP", "display": "DCAP", "count": 1 },
+        { "value": "TEREX", "display": "Terex", "count": 2 },
+        { "value": "CASCADE", "display": "Cascade", "count": 1 },
+        { "value": "SILICON VALLEY RESEARCH", "display": "Silicon Valley Research", "count": 1 },
+        { "value": "UNIFY", "display": "Unify", "count": 1 }
+      ]
+    },
+    "Geo|person:SATYA NADELLA": {
+      "column": "geo",
+      "hasMore": true,
+      "items": [
+        { "value": "ALBUQUERQUE", "display": "Albuquerque", "count": 5 },
+        { "value": "AMES", "display": "Ames", "count": 2 },
+        { "value": "AMOL", "display": "Amol", "count": 1 },
+        { "value": "ATHENS-CLARKE COUNTY", "display": "Athens-Clarke County", "count": 1 },
+        { "value": "AYDIN", "display": "Aydin", "count": 1 },
+        { "value": "BANGALORE", "display": "Bangalore", "count": 3 },
+        { "value": "BARTLESVILLE", "display": "Bartlesville", "count": 1 },
+        { "value": "BELLEVUE", "display": "Bellevue", "count": 10 },
+        { "value": "BELOIT", "display": "Beloit", "count": 1 },
+        { "value": "BETHESDA", "display": "Bethesda", "count": 9 }
+      ]
+    },
+    "Person|person:SATYA NADELLA": {
+      "column": "person",
+      "hasMore": true,
+      "items": [
+        { "value": "ADAM PURINTON", "display": "Adam Purinton", "count": 2 },
+        { "value": "ADAM SELIPSKY", "display": "Adam Selipsky", "count": 2 },
+        { "value": "ALEKSANDER MADRY", "display": "Aleksander Mądry", "count": 2 },
+        { "value": "ALEX KARP", "display": "Alex Karp", "count": 4 },
+        { "value": "ALOK MADASANI", "display": "Alok Madasani", "count": 2 },
+        { "value": "AMY HOOD", "display": "Amy Hood", "count": 6 },
+        { "value": "ANITA BORG", "display": "Anita Borg", "count": 2 },
+        { "value": "ARVIND KRISHNA", "display": "Arvind Krishna", "count": 3 },
+        { "value": "ASHOK KRISHNAMURTHI", "display": "Ashok Krishnamurthi", "count": 3 },
+        { "value": "AUSTIN CHANG", "display": "Austin Chang", "count": 2 }
+      ]
+    },
+    "Company|person:SATYA NADELLA": {
+      "column": "company",
+      "hasMore": true,
+      "items": [
+        { "value": "MICROSOFT", "display": "Microsoft", "count": 100 },
+        { "value": "BETT", "display": "Bett", "count": 3 },
+        { "value": "LINKEDIN", "display": "LinkedIn", "count": 16 },
+        { "value": "ACCESS PLANS", "display": "Access Plans", "count": 2 },
+        { "value": "INTERSHOP COMMUNICATIONS", "display": "Intershop Communications", "count": 1 },
+        { "value": "LIFEWAY FOODS", "display": "Lifeway Foods", "count": 1 },
+        { "value": "PROCOM TECHNOLOGY", "display": "Procom Technology", "count": 1 },
+        { "value": "ACTIVISION", "display": "Activision", "count": 17 },
+        { "value": "NUANCE COMMUNICATIONS", "display": "Nuance Communications", "count": 4 },
+        { "value": "INFINERA", "display": "Infinera", "count": 2 }
+      ]
+    },
+    "Geo|geo:NEW YORK": {
+      "column": "geo",
+      "hasMore": true,
+      "items": [
+        { "value": "ALBUQUERQUE", "display": "Albuquerque", "count": 7 },
+        { "value": "ALISO VIEJO", "display": "Aliso Viejo", "count": 1 },
+        { "value": "ALTAMONTE SPRINGS", "display": "Altamonte Springs", "count": 1 },
+        { "value": "AMERSFOORT", "display": "Amersfoort", "count": 1 },
+        { "value": "AMOL", "display": "Amol", "count": 1 },
+        { "value": "ASHBY-DE-LA-ZOUCH", "display": "Ashby-de-la-Zouch", "count": 1 },
+        { "value": "ASHIKAGA", "display": "Ashikaga", "count": 1 },
+        { "value": "AUSTIN", "display": "Austin", "count": 1 },
+        { "value": "BELLEVUE", "display": "Bellevue", "count": 7 },
+        { "value": "BETHESDA", "display": "Bethesda", "count": 12 }
+      ]
+    },
+    "Person|geo:NEW YORK": {
+      "column": "person",
+      "hasMore": true,
+      "items": [
+        { "value": "ADRIAN KINGSLEY-HUGHES", "display": "Adrian Kingsley-Hughes", "count": 2 },
+        { "value": "ALEKSANDER MADRY", "display": "Aleksander Mądry", "count": 2 },
+        { "value": "AMY HOOD", "display": "Amy Hood", "count": 4 },
+        { "value": "ASHLEY MUIR", "display": "Ashley Muir", "count": 1 },
+        { "value": "BILL GATES", "display": "Bill Gates", "count": 34 },
+        { "value": "BLAIR DILLAWAY", "display": "Blair Dillaway", "count": 1 },
+        { "value": "BRAD LIGHTCAP", "display": "Brad Lightcap", "count": 2 },
+        { "value": "CATHERINE BROOKER", "display": "Catherine Brooker", "count": 1 },
+        { "value": "CHARLES SIMONYI", "display": "Charles Simonyi", "count": 4 },
+        { "value": "CHARLIE BARATT", "display": "Charlie Baratt", "count": 1 }
+      ]
+    },
+    "Company|geo:NEW YORK": {
+      "column": "company",
+      "hasMore": true,
+      "items": [
+        { "value": "MICROSOFT", "display": "Microsoft", "count": 98 },
+        { "value": "BETT", "display": "Bett", "count": 3 },
+        { "value": "KUJU", "display": "Kuju", "count": 4 },
+        { "value": "ACTIVISION", "display": "Activision", "count": 18 },
+        { "value": "CABELA'S", "display": "Cabela's", "count": 3 },
+        { "value": "GARTNER", "display": "Gartner", "count": 9 },
+        { "value": "FARSIGHT", "display": "Farsight", "count": 2 },
+        { "value": "AMF BOWLING", "display": "AMF Bowling", "count": 2 },
+        { "value": "CALIFORNIA SOFTWARE", "display": "California Software", "count": 1 },
+        { "value": "DCAP", "display": "DCAP", "count": 1 }
+      ]
+    },
+    "Geo|person:ERIC DUPONT": {
+      "column": "geo",
+      "hasMore": false,
+      "items": [
+        { "value": "AFRICA", "display": "Africa", "count": 1 },
+        { "value": "CHINA", "display": "China", "count": 1 },
+        { "value": "EUROPE", "display": "Europe", "count": 1 },
+        { "value": "GERMANY", "display": "Germany", "count": 1 },
+        { "value": "MIDDLE EAST", "display": "Middle East", "count": 1 },
+        { "value": "NEW YORK", "display": "New York", "count": 23 },
+        { "value": "PARIS", "display": "Paris", "count": 23 },
+        { "value": "UNITED STATES", "display": "United States", "count": 2 }
+      ]
+    },
+    "Person|person:ERIC DUPONT": {
+      "column": "person",
+      "hasMore": false,
+      "items": [
+        { "value": "ERIC DUPONT", "display": "Eric Dupont", "count": 23 },
+        { "value": "JOHN SMITH", "display": "John Smith", "count": 23 }
+      ]
+    },
+    "Company|person:ERIC DUPONT": {
+      "column": "company",
+      "hasMore": false,
+      "items": [
+        { "value": "SINEQUA", "display": "Sinequa", "count": 23 },
+        { "value": "IMANAGE", "display": "iManage", "count": 2 },
+        { "value": "DOCUMENTUM", "display": "Documentum", "count": 1 },
+        { "value": "MICROSOFT", "display": "Microsoft", "count": 20 },
+        { "value": "GOOGLE", "display": "Google", "count": 19 },
+        { "value": "AZURE", "display": "Azure", "count": 1 },
+        { "value": "ORACLE", "display": "Oracle", "count": 5 },
+        { "value": "SYBASE", "display": "Sybase", "count": 1 },
+        { "value": "SIEMENS", "display": "Siemens", "count": 1 },
+        { "value": "IBM", "display": "IBM", "count": 1 }
+      ]
+    },
+    "Geo|person:JOHN SMITH": {
+      "column": "geo",
+      "hasMore": true,
+      "items": [
+        { "value": "AACHEN", "display": "Aachen", "count": 1 },
+        { "value": "ABERYSTWYTH", "display": "Aberystwyth", "count": 1 },
+        { "value": "ALBANIA", "display": "Albania", "count": 1 },
+        { "value": "ALEXANDRIA", "display": "Alexandria", "count": 1 },
+        { "value": "ANJOU", "display": "Anjou", "count": 1 },
+        { "value": "ARAGON", "display": "Aragón", "count": 1 },
+        { "value": "ARMAGH", "display": "Armagh", "count": 1 },
+        { "value": "ATHENS", "display": "Athens", "count": 1 },
+        { "value": "AZERBAIJAN", "display": "Azerbaijan", "count": 1 },
+        { "value": "BADEN", "display": "Baden", "count": 1 }
+      ]
+    },
+    "Person|person:JOHN SMITH": {
+      "column": "person",
+      "hasMore": true,
+      "items": [
+        { "value": "ADAM BEDE", "display": "Adam Bede", "count": 1 },
+        { "value": "ALEXANDER BENING", "display": "Alexander Bening", "count": 1 },
+        { "value": "ALPHONSO PSALTER", "display": "Alphonso Psalter", "count": 1 },
+        { "value": "ANTHONY WOODVILLE", "display": "Anthony Woodville", "count": 1 },
+        { "value": "ANTONIO DE HOLANDA", "display": "António de Holanda", "count": 1 },
+        { "value": "APARNA WATAL", "display": "Aparna Watal", "count": 1 },
+        { "value": "ARIADNE ZORRO", "display": "Ariadne Zorro", "count": 1 },
+        { "value": "ATHELSTAN GOSPELS", "display": "Athelstan Gospels", "count": 1 },
+        { "value": "BARBARA STRIPLING", "display": "Barbara Stripling", "count": 1 },
+        { "value": "BARRY TAYLOR", "display": "Barry Taylor", "count": 1 }
+      ]
+    },
+    "Company|person:JOHN SMITH": {
+      "column": "company",
+      "hasMore": true,
+      "items": [
+        { "value": "SINEQUA", "display": "Sinequa", "count": 29 },
+        { "value": "IMANAGE", "display": "iManage", "count": 2 },
+        { "value": "CYBERGUARD", "display": "CyberGuard", "count": 1 },
+        { "value": "SYBASE", "display": "Sybase", "count": 3 },
+        { "value": "KUBLA KHAN", "display": "Kubla Khan", "count": 1 },
+        { "value": "ESCOM", "display": "Escom", "count": 1 },
+        { "value": "MICROSOFT", "display": "Microsoft", "count": 30 },
+        { "value": "ORACLE", "display": "Oracle", "count": 9 },
+        { "value": "GENESYS", "display": "Genesys", "count": 1 },
+        { "value": "DOCUMENTUM", "display": "Documentum", "count": 1 }
+      ]
+    },
+    "Geo|geo:PARIS": {
+      "column": "geo",
+      "hasMore": true,
+      "items": [
+        { "value": "AARHUS", "display": "Aarhus", "count": 4 },
+        { "value": "AGRA", "display": "Agra", "count": 2 },
+        { "value": "ALISO VIEJO", "display": "Aliso Viejo", "count": 1 },
+        { "value": "AMOL", "display": "Amol", "count": 1 },
+        { "value": "ANAHEIM", "display": "Anaheim", "count": 6 },
+        { "value": "ASHBY-DE-LA-ZOUCH", "display": "Ashby-de-la-Zouch", "count": 2 },
+        { "value": "ASHIKAGA", "display": "Ashikaga", "count": 2 },
+        { "value": "BEIJING", "display": "Beijing", "count": 13 },
+        { "value": "BELLEVUE", "display": "Bellevue", "count": 4 },
+        { "value": "BETHESDA", "display": "Bethesda", "count": 12 }
+      ]
+    },
+    "Person|geo:PARIS": {
+      "column": "person",
+      "hasMore": true,
+      "items": [
+        { "value": "A.W. BRUNA UITGEVERS", "display": "A.W. Bruna Uitgevers", "count": 1 },
+        { "value": "ADAM VANDELL", "display": "Adam Vandell", "count": 1 },
+        { "value": "AHMED MUSTAFA", "display": "Ahmed Mustafa", "count": 1 },
+        { "value": "ALAIN SOULOUMIAC", "display": "Alain Souloumiac", "count": 1 },
+        { "value": "ALEXANDER VODIANNIKOV", "display": "Alexander Vodiannikov", "count": 1 },
+        { "value": "ATSUSHI MATSUMOTO", "display": "Atsushi Matsumoto", "count": 1 },
+        { "value": "BEN KERRY", "display": "Ben Kerry", "count": 1 },
+        { "value": "BITFILM", "display": "Bitfilm", "count": 1 },
+        { "value": "BORIS VORSHEVSKY", "display": "Boris Vorshevsky", "count": 1 },
+        { "value": "BUD TUCKER", "display": "Bud Tucker", "count": 1 }
+      ]
+    },
+    "Company|geo:PARIS": {
+      "column": "company",
+      "hasMore": true,
+      "items": [
+        { "value": "SINEQUA", "display": "Sinequa", "count": 20 },
+        { "value": "BIGBEN-INTERACTIVE", "display": "Bigben-Interactive", "count": 5 },
+        { "value": "MICROSOFT", "display": "Microsoft", "count": 96 },
+        { "value": "IMANAGE", "display": "iManage", "count": 2 },
+        { "value": "DIGITAL BROS", "display": "Digital Bros", "count": 3 },
+        { "value": "CRYO", "display": "Cryo", "count": 4 },
+        { "value": "KALISTO", "display": "Kalisto", "count": 3 },
+        { "value": "PLAYLOGIC ENTERTAINMENT", "display": "Playlogic Entertainment", "count": 2 },
+        { "value": "STARBREEZE", "display": "Starbreeze", "count": 5 },
+        { "value": "INTERPLAY ENTERTAINMENT", "display": "Interplay Entertainment", "count": 6 }
+      ]
+    },
+    "Geo|geo:SEATTLE": {
+      "column": "geo",
+      "hasMore": true,
+      "items": [
+        { "value": "ALBUQUERQUE", "display": "Albuquerque", "count": 11 },
+        { "value": "ALISO VIEJO", "display": "Aliso Viejo", "count": 1 },
+        { "value": "ALTAMONTE SPRINGS", "display": "Altamonte Springs", "count": 1 },
+        { "value": "AMERSFOORT", "display": "Amersfoort", "count": 1 },
+        { "value": "AMOL", "display": "Amol", "count": 1 },
+        { "value": "ANAHEIM", "display": "Anaheim", "count": 6 },
+        { "value": "ASHBY-DE-LA-ZOUCH", "display": "Ashby-de-la-Zouch", "count": 1 },
+        { "value": "ASHIKAGA", "display": "Ashikaga", "count": 1 },
+        { "value": "BELLEVUE", "display": "Bellevue", "count": 10 },
+        { "value": "BETHESDA", "display": "Bethesda", "count": 11 }
+      ]
+    },
+    "Person|geo:SEATTLE": {
+      "column": "person",
+      "hasMore": true,
+      "items": [
+        { "value": "AARON REYNOLDS", "display": "Aaron Reynolds", "count": 2 },
+        { "value": "ADAM WARBY", "display": "Adam Warby", "count": 1 },
+        { "value": "ALEXEY PAZHITNOV", "display": "Alexey Pazhitnov", "count": 1 },
+        { "value": "ALFRED BORCOVER", "display": "Alfred Borcover", "count": 1 },
+        { "value": "AMY HOOD", "display": "Amy Hood", "count": 4 },
+        { "value": "ANNA OLSEN", "display": "Anna Olsen", "count": 2 },
+        { "value": "ASHOK KRISHNAMURTHI", "display": "Ashok Krishnamurthi", "count": 2 },
+        { "value": "BENJAMIN GIRAUD", "display": "Benjamin Giraud", "count": 1 },
+        { "value": "BILL GATES", "display": "Bill Gates", "count": 41 },
+        { "value": "BOB WALLACE", "display": "Bob Wallace", "count": 2 }
+      ]
+    },
+    "Company|geo:SEATTLE": {
+      "column": "company",
+      "hasMore": true,
+      "items": [
+        { "value": "MICROSOFT", "display": "Microsoft", "count": 100 },
+        { "value": "BETT", "display": "Bett", "count": 3 },
+        { "value": "DATA I/O", "display": "Data I/O", "count": 2 },
+        { "value": "NUANCE COMMUNICATIONS", "display": "Nuance Communications", "count": 4 },
+        { "value": "AXON", "display": "Axon", "count": 2 },
+        { "value": "FARSIGHT", "display": "Farsight", "count": 2 },
+        { "value": "KUJU", "display": "Kuju", "count": 3 },
+        { "value": "TEREX", "display": "Terex", "count": 2 },
+        { "value": "ACTIVISION", "display": "Activision", "count": 14 },
+        { "value": "ACE", "display": "Ace", "count": 4 }
+      ]
+    },
+    "Geo|company:MICROSOFT": {
+      "column": "geo",
+      "hasMore": true,
+      "items": [
+        { "value": "ABU DHABI", "display": "Abu Dhabi", "count": 2 },
+        { "value": "ALBUQUERQUE", "display": "Albuquerque", "count": 4 },
+        { "value": "ALEPPO", "display": "Aleppo", "count": 1 },
+        { "value": "AMOL", "display": "Amol", "count": 1 },
+        { "value": "ANAHEIM", "display": "Anaheim", "count": 4 },
+        { "value": "ASIA-PACIFIC", "display": "Asia-Pacific", "count": 5 },
+        { "value": "AUSTRALIA", "display": "Australia", "count": 20 },
+        { "value": "AUSTRIA", "display": "Austria", "count": 9 },
+        { "value": "BARCELONA", "display": "Barcelona", "count": 4 },
+        { "value": "BELLEVUE", "display": "Bellevue", "count": 5 }
+      ]
+    },
+    "Person|company:MICROSOFT": {
+      "column": "person",
+      "hasMore": true,
+      "items": [
+        { "value": "AARON TILLEY", "display": "Aaron Tilley", "count": 2 },
+        { "value": "AMY BARZDUKAS", "display": "Amy Barzdukas", "count": 1 },
+        { "value": "AMY HOOD", "display": "Amy Hood", "count": 3 },
+        { "value": "ANDERS INGEMAN", "display": "Anders Ingeman", "count": 1 },
+        { "value": "ANDREA LEWIS", "display": "Andrea Lewis", "count": 1 },
+        { "value": "BEN KERRY", "display": "Ben Kerry", "count": 1 },
+        { "value": "BEN SLIVKA", "display": "Ben Slivka", "count": 1 },
+        { "value": "BILL GATES", "display": "Bill Gates", "count": 33 },
+        { "value": "BOB GREENBERG", "display": "Bob Greenberg", "count": 2 },
+        { "value": "BOBBY KOTICK", "display": "Bobby Kotick", "count": 6 }
+      ]
+    },
+    "Company|company:MICROSOFT": {
+      "column": "company",
+      "hasMore": true,
+      "items": [
+        { "value": "MICROSOFT", "display": "Microsoft", "count": 100 },
+        { "value": "EXPEDIA", "display": "Expedia", "count": 8 },
+        { "value": "NUANCE COMMUNICATIONS", "display": "Nuance Communications", "count": 5 },
+        { "value": "BETT", "display": "Bett", "count": 3 },
+        { "value": "NAVISION", "display": "Navision", "count": 3 },
+        { "value": "LINKEDIN", "display": "LinkedIn", "count": 13 },
+        { "value": "GARTNER", "display": "Gartner", "count": 9 },
+        { "value": "ACTIVISION", "display": "Activision", "count": 15 },
+        { "value": "NOVELL", "display": "Novell", "count": 13 },
+        { "value": "CASCADE", "display": "Cascade", "count": 1 }
+      ]
+    },
+    "Geo|company:APPLE": {
+      "column": "geo",
+      "hasMore": true,
+      "items": [
+        { "value": "ABINGDON", "display": "Abingdon", "count": 1 },
+        { "value": "ABU DHABI", "display": "Abu Dhabi", "count": 2 },
+        { "value": "ALBUQUERQUE", "display": "Albuquerque", "count": 4 },
+        { "value": "AMOL", "display": "Amol", "count": 1 },
+        { "value": "ANAHEIM", "display": "Anaheim", "count": 3 },
+        { "value": "APPLETON", "display": "Appleton", "count": 1 },
+        { "value": "ASIA-PACIFIC", "display": "Asia-Pacific", "count": 4 },
+        { "value": "ATLANTA", "display": "Atlanta", "count": 6 },
+        { "value": "AUSTRALIA", "display": "Australia", "count": 22 },
+        { "value": "AUSTRIA", "display": "Austria", "count": 11 }
+      ]
+    },
+    "Person|company:APPLE": {
+      "column": "person",
+      "hasMore": true,
+      "items": [
+        { "value": "ADAM SOHN", "display": "Adam Sohn", "count": 1 },
+        { "value": "ADAM TWARDOCH", "display": "Adam Twardoch", "count": 1 },
+        { "value": "AMIR HAQUE", "display": "Amir Haque", "count": 1 },
+        { "value": "AMITABH SRIVASTAVA", "display": "Amitabh Srivastava", "count": 3 },
+        { "value": "AMY HOOD", "display": "Amy Hood", "count": 3 },
+        { "value": "ANDREA LEWIS", "display": "Andrea Lewis", "count": 1 },
+        { "value": "BEATRICE DWORKIN", "display": "Beatrice Dworkin", "count": 1 },
+        { "value": "BEN KERRY", "display": "Ben Kerry", "count": 1 },
+        { "value": "BILL GATES", "display": "Bill Gates", "count": 36 },
+        { "value": "BILL VEGHTE", "display": "Bill Veghte", "count": 2 }
+      ]
+    },
+    "Company|company:APPLE": {
+      "column": "company",
+      "hasMore": true,
+      "items": [
+        { "value": "APPLE", "display": "Apple", "count": 100 },
+        { "value": "MICROSOFT", "display": "Microsoft", "count": 99 },
+        { "value": "NOVELL", "display": "Novell", "count": 19 },
+        { "value": "BETT", "display": "Bett", "count": 3 },
+        { "value": "NUANCE COMMUNICATIONS", "display": "Nuance Communications", "count": 4 },
+        { "value": "INTEL", "display": "Intel", "count": 39 },
+        { "value": "GARTNER", "display": "Gartner", "count": 9 },
+        { "value": "EXPEDIA", "display": "Expedia", "count": 5 },
+        { "value": "CASCADE", "display": "Cascade", "count": 1 },
+        { "value": "NOKIA", "display": "Nokia", "count": 20 }
+      ]
+    },
+    "Geo|company:INTEL": {
+      "column": "geo",
+      "hasMore": true,
+      "items": [
+        { "value": "ABU DHABI", "display": "Abu Dhabi", "count": 2 },
+        { "value": "ALBUQUERQUE", "display": "Albuquerque", "count": 4 },
+        { "value": "ALEPPO", "display": "Aleppo", "count": 1 },
+        { "value": "ALTAMONTE SPRINGS", "display": "Altamonte Springs", "count": 1 },
+        { "value": "AMOL", "display": "Amol", "count": 1 },
+        { "value": "ANAHEIM", "display": "Anaheim", "count": 1 },
+        { "value": "ANN ARBOR", "display": "Ann Arbor", "count": 1 },
+        { "value": "ASIA-PACIFIC", "display": "Asia-Pacific", "count": 2 },
+        { "value": "AUCKLAND", "display": "Auckland", "count": 1 },
+        { "value": "BANGALORE", "display": "Bangalore", "count": 1 }
+      ]
+    },
+    "Person|company:INTEL": {
+      "column": "person",
+      "hasMore": true,
+      "items": [
+        { "value": "AARON REYNOLDS", "display": "Aaron Reynolds", "count": 2 },
+        { "value": "AARON TILLEY", "display": "Aaron Tilley", "count": 2 },
+        { "value": "AMIR HAQUE", "display": "Amir Haque", "count": 1 },
+        { "value": "AMITABH SRIVASTAVA", "display": "Amitabh Srivastava", "count": 4 },
+        { "value": "AMY HOOD", "display": "Amy Hood", "count": 3 },
+        { "value": "ANDREA LEWIS", "display": "Andrea Lewis", "count": 1 },
+        { "value": "ANDREW UPDEGROVE", "display": "Andrew Updegrove", "count": 1 },
+        { "value": "ANDY UPDEGROVE", "display": "Andy Updegrove", "count": 2 },
+        { "value": "AOI KYOJIN", "display": "Aoi Kyojin", "count": 1 },
+        { "value": "AURELIA VAN DEN BERG", "display": "Aurelia van den Berg", "count": 1 }
+      ]
+    },
+    "Company|company:INTEL": {
+      "column": "company",
+      "hasMore": true,
+      "items": [
+        { "value": "INTEL", "display": "Intel", "count": 100 },
+        { "value": "MICROSOFT", "display": "Microsoft", "count": 100 },
+        { "value": "NOVELL", "display": "Novell", "count": 19 },
+        { "value": "GARTNER", "display": "Gartner", "count": 12 },
+        { "value": "BETT", "display": "Bett", "count": 3 },
+        { "value": "GUANGNAN", "display": "Guangnan", "count": 2 },
+        { "value": "SAFENET", "display": "Safenet", "count": 2 },
+        { "value": "SUN MICROSYSTEMS", "display": "Sun Microsystems", "count": 13 },
+        { "value": "CASCADE", "display": "Cascade", "count": 1 },
+        { "value": "CDV SOFTWARE", "display": "CDV Software", "count": 1 }
+      ]
+    },
+    "Geo|company:IBM": {
+      "column": "geo",
+      "hasMore": true,
+      "items": [
+        { "value": "AARHUS", "display": "Aarhus", "count": 1 },
+        { "value": "ABINGDON", "display": "Abingdon", "count": 1 },
+        { "value": "ALBUQUERQUE", "display": "Albuquerque", "count": 4 },
+        { "value": "ALMERIA", "display": "Almeria", "count": 1 },
+        { "value": "ALTAMONTE SPRINGS", "display": "Altamonte Springs", "count": 1 },
+        { "value": "AMOL", "display": "Amol", "count": 1 },
+        { "value": "ANAHEIM", "display": "Anaheim", "count": 2 },
+        { "value": "BARCELONA", "display": "Barcelona", "count": 4 },
+        { "value": "BARI", "display": "Bari", "count": 1 },
+        { "value": "BEAVERTON", "display": "Beaverton", "count": 1 }
+      ]
+    },
+    "Person|company:IBM": {
+      "column": "person",
+      "hasMore": true,
+      "items": [
+        { "value": "AARON REYNOLDS", "display": "Aaron Reynolds", "count": 2 },
+        { "value": "ABBY OHLHEISER", "display": "Abby Ohlheiser", "count": 1 },
+        { "value": "ALEX BROWN", "display": "Alex Brown", "count": 2 },
+        { "value": "ALEX HUDSON", "display": "Alex Hudson", "count": 1 },
+        { "value": "ALI LOKHANDWALA", "display": "Ali Lokhandwala", "count": 1 },
+        { "value": "AMY HOOD", "display": "Amy Hood", "count": 4 },
+        { "value": "ANDREW UPDEGROVE", "display": "Andrew Updegrove", "count": 1 },
+        { "value": "ANDY UPDEGROVE", "display": "Andy Updegrove", "count": 2 },
+        { "value": "BEATRICE DWORKIN", "display": "Beatrice Dworkin", "count": 1 },
+        { "value": "BILL GATES", "display": "Bill Gates", "count": 40 }
+      ]
+    },
+    "Company|company:IBM": {
+      "column": "company",
+      "hasMore": true,
+      "items": [
+        { "value": "IBM", "display": "IBM", "count": 100 },
+        { "value": "NOVELL", "display": "Novell", "count": 30 },
+        { "value": "MICROSOFT", "display": "Microsoft", "count": 99 },
+        { "value": "INTEL", "display": "Intel", "count": 48 },
+        { "value": "SUN MICROSYSTEMS", "display": "Sun Microsystems", "count": 18 },
+        { "value": "BETT", "display": "Bett", "count": 3 },
+        { "value": "GARTNER", "display": "Gartner", "count": 11 },
+        { "value": "ORACLE", "display": "Oracle", "count": 22 },
+        { "value": "APPLE", "display": "Apple", "count": 56 },
+        { "value": "SCO", "display": "SCO", "count": 5 }
+      ]
+    },
+    "Geo|company:SINEQUA": {
+      "column": "geo",
+      "hasMore": true,
+      "items": [
+        { "value": "AFRICA", "display": "Africa", "count": 1 },
+        { "value": "AMERICA", "display": "America", "count": 1 },
+        { "value": "CHINA", "display": "China", "count": 11 },
+        { "value": "EUROPE", "display": "Europe", "count": 1 },
+        { "value": "FRANCE", "display": "France", "count": 1 },
+        { "value": "GERMANY", "display": "Germany", "count": 8 },
+        { "value": "JAKARTA", "display": "Jakarta", "count": 1 },
+        { "value": "MIDDLE EAST", "display": "Middle East", "count": 1 },
+        { "value": "MONACO", "display": "Monaco", "count": 1 },
+        { "value": "NEW YORK", "display": "New York", "count": 18 }
+      ]
+    },
+    "Person|company:SINEQUA": {
+      "column": "person",
+      "hasMore": true,
+      "items": [
+        { "value": "BARBARA JONES", "display": "Barbara Jones", "count": 1 },
+        { "value": "ELIZABETH BROWN", "display": "Elizabeth Brown", "count": 1 },
+        { "value": "ERIC DUPONT", "display": "Eric Dupont", "count": 18 },
+        { "value": "JENNIFER DAVIS", "display": "Jennifer Davis", "count": 1 },
+        { "value": "JOHN DOE", "display": "John Doe", "count": 4 },
+        { "value": "JOHN SMITH", "display": "John Smith", "count": 21 },
+        { "value": "LINDA WILLIAMS", "display": "Linda Williams", "count": 1 },
+        { "value": "MARGARET MOORE", "display": "Margaret Moore", "count": 1 },
+        { "value": "MARIA MILLER", "display": "Maria Miller", "count": 1 },
+        { "value": "MARY SMITH", "display": "Mary Smith", "count": 1 }
+      ]
+    },
+    "Company|company:SINEQUA": {
+      "column": "company",
+      "hasMore": true,
+      "items": [
+        { "value": "SINEQUA", "display": "Sinequa", "count": 100 },
+        { "value": "MICROSOFT", "display": "Microsoft", "count": 99 },
+        { "value": "IMANAGE", "display": "iManage", "count": 2 },
+        { "value": "AZURE", "display": "Azure", "count": 5 },
+        { "value": "GOOGLE", "display": "Google", "count": 86 },
+        { "value": "DOCUMENTUM", "display": "Documentum", "count": 3 },
+        { "value": "SYBASE", "display": "Sybase", "count": 2 },
+        { "value": "SOFTWARE AG", "display": "Software AG", "count": 1 },
+        { "value": "ORACLE", "display": "Oracle", "count": 9 },
+        { "value": "SYMANTEC", "display": "Symantec", "count": 2 }
+      ]
+    },
+    "Geo|company:GOOGLE": {
+      "column": "geo",
+      "hasMore": true,
+      "items": [
+        { "value": "ABU DHABI", "display": "Abu Dhabi", "count": 3 },
+        { "value": "ALBUQUERQUE", "display": "Albuquerque", "count": 3 },
+        { "value": "ANAHEIM", "display": "Anaheim", "count": 4 },
+        { "value": "APPLETON", "display": "Appleton", "count": 1 },
+        { "value": "ASIA-PACIFIC", "display": "Asia-Pacific", "count": 3 },
+        { "value": "ATLANTA", "display": "Atlanta", "count": 4 },
+        { "value": "AUCKLAND", "display": "Auckland", "count": 1 },
+        { "value": "AUSTRALIA", "display": "Australia", "count": 18 },
+        { "value": "BARCELONA", "display": "Barcelona", "count": 3 },
+        { "value": "BEIJING", "display": "Beijing", "count": 4 }
+      ]
+    },
+    "Person|company:GOOGLE": {
+      "column": "person",
+      "hasMore": true,
+      "items": [
+        { "value": "AARON TILLEY", "display": "Aaron Tilley", "count": 2 },
+        { "value": "ADAM TWARDOCH", "display": "Adam Twardoch", "count": 1 },
+        { "value": "ADRIAN KINGSLEY-HUGHES", "display": "Adrian Kingsley-Hughes", "count": 2 },
+        { "value": "ALEC MEER", "display": "Alec Meer", "count": 3 },
+        { "value": "AMY BARZDUKAS", "display": "Amy Barzdukas", "count": 1 },
+        { "value": "AMY HOOD", "display": "Amy Hood", "count": 3 },
+        { "value": "ANDREA LEWIS", "display": "Andrea Lewis", "count": 1 },
+        { "value": "ASHLEY FENIELLO", "display": "Ashley Feniello", "count": 1 },
+        { "value": "BALLMER", "display": "Ballmer", "count": 1 },
+        { "value": "BEATRICE DWORKIN", "display": "Beatrice Dworkin", "count": 1 }
+      ]
+    },
+    "Company|company:GOOGLE": {
+      "column": "company",
+      "hasMore": true,
+      "items": [
+        { "value": "GOOGLE", "display": "Google", "count": 100 },
+        { "value": "MICROSOFT", "display": "Microsoft", "count": 100 },
+        { "value": "BETT", "display": "Bett", "count": 3 },
+        { "value": "GARTNER", "display": "Gartner", "count": 11 },
+        { "value": "GUANGNAN", "display": "Guangnan", "count": 2 },
+        { "value": "NOKIA", "display": "Nokia", "count": 25 },
+        { "value": "LINKEDIN", "display": "LinkedIn", "count": 14 },
+        { "value": "RESCO", "display": "Resco", "count": 2 },
+        { "value": "NUANCE COMMUNICATIONS", "display": "Nuance Communications", "count": 4 },
+        { "value": "LENOVO", "display": "Lenovo", "count": 12 }
+      ]
+    },
+    "Geo|geo:EUROPE": {
+      "column": "geo",
+      "hasMore": true,
+      "items": [
+        { "value": "AARHUS", "display": "Aarhus", "count": 1 },
+        { "value": "ALMERIA", "display": "Almeria", "count": 1 },
+        { "value": "ASHBY-DE-LA-ZOUCH", "display": "Ashby-de-la-Zouch", "count": 1 },
+        { "value": "AUSTIN", "display": "Austin", "count": 1 },
+        { "value": "BARCELONA", "display": "Barcelona", "count": 7 },
+        { "value": "BELLEVUE", "display": "Bellevue", "count": 6 },
+        { "value": "BERMUDA", "display": "Bermuda", "count": 5 },
+        { "value": "BETHESDA", "display": "Bethesda", "count": 17 },
+        { "value": "BOCHUM", "display": "Bochum", "count": 1 },
+        { "value": "BOURNEMOUTH", "display": "Bournemouth", "count": 1 }
+      ]
+    },
+    "Person|geo:EUROPE": {
+      "column": "person",
+      "hasMore": true,
+      "items": [
+        { "value": "AARON GREENBERG", "display": "Aaron Greenberg", "count": 6 },
+        { "value": "ALAN HARTMAN", "display": "Alan Hartman", "count": 2 },
+        { "value": "ALBERT PENELLO", "display": "Albert Penello", "count": 3 },
+        { "value": "ALICE SOFT", "display": "Alice Soft", "count": 1 },
+        { "value": "ALLAN B. LISS", "display": "Allan B. Liss", "count": 1 },
+        { "value": "AMY HOOD", "display": "Amy Hood", "count": 3 },
+        { "value": "ARVID WICKSTROM", "display": "Arvid Wickström", "count": 1 },
+        { "value": "BILL GATES", "display": "Bill Gates", "count": 21 },
+        { "value": "BLACKJACK", "display": "Blackjack", "count": 1 },
+        { "value": "BRAD SMITH", "display": "Brad Smith", "count": 5 }
+      ]
+    },
+    "Company|geo:EUROPE": {
+      "column": "company",
+      "hasMore": true,
+      "items": [
+        { "value": "ACTIVISION", "display": "Activision", "count": 28 },
+        { "value": "UBISOFT", "display": "UbiSoft", "count": 21 },
+        { "value": "MICROSOFT", "display": "Microsoft", "count": 99 },
+        { "value": "KUJU", "display": "Kuju", "count": 5 },
+        { "value": "BIGBEN-INTERACTIVE", "display": "Bigben-Interactive", "count": 4 },
+        { "value": "EIDOS", "display": "Eidos", "count": 9 },
+        { "value": "FARSIGHT", "display": "Farsight", "count": 3 },
+        { "value": "MAJESCO ENTERTAINMENT", "display": "Majesco Entertainment", "count": 6 },
+        { "value": "AMF BOWLING", "display": "AMF Bowling", "count": 3 },
+        { "value": "INTERPLAY ENTERTAINMENT", "display": "Interplay Entertainment", "count": 6 }
+      ]
+    },
+    "Geo|geo:UNITED KINGDOM": {
+      "column": "geo",
+      "hasMore": true,
+      "items": [
+        { "value": "ALHAMBRA", "display": "Alhambra", "count": 1 },
+        { "value": "ASHBY-DE-LA-ZOUCH", "display": "Ashby-de-la-Zouch", "count": 1 },
+        { "value": "ASIA-PACIFIC", "display": "Asia-Pacific", "count": 5 },
+        { "value": "AUSTIN", "display": "Austin", "count": 1 },
+        { "value": "AUSTRALIA", "display": "Australia", "count": 42 },
+        { "value": "AUSTRIA", "display": "Austria", "count": 16 },
+        { "value": "BANGALORE", "display": "Bangalore", "count": 3 },
+        { "value": "BELGIUM", "display": "Belgium", "count": 17 },
+        { "value": "BELLEVUE", "display": "Bellevue", "count": 5 },
+        { "value": "BERMUDA", "display": "Bermuda", "count": 4 }
+      ]
+    },
+    "Person|geo:UNITED KINGDOM": {
+      "column": "person",
+      "hasMore": true,
+      "items": [
+        { "value": "AARON GREENBERG", "display": "Aaron Greenberg", "count": 4 },
+        { "value": "ADAM SEGAL", "display": "Adam Segal", "count": 1 },
+        { "value": "ADAM SOHN", "display": "Adam Sohn", "count": 1 },
+        { "value": "ALAN HARTMAN", "display": "Alan Hartman", "count": 2 },
+        { "value": "ALEX CARLSON", "display": "Alex Carlson", "count": 1 },
+        { "value": "ANDREW CUBITT", "display": "Andrew Cubitt", "count": 1 },
+        { "value": "ANDREW UPDEGROVE", "display": "Andrew Updegrove", "count": 1 },
+        { "value": "AOI NAMIDA", "display": "Aoi Namida", "count": 1 },
+        { "value": "ARNE SCHONBOHM", "display": "Arne Schönbohm", "count": 1 },
+        { "value": "BEN KERRY", "display": "Ben Kerry", "count": 1 }
+      ]
+    },
+    "Company|geo:UNITED KINGDOM": {
+      "column": "company",
+      "hasMore": true,
+      "items": [
+        { "value": "MICROSOFT", "display": "Microsoft", "count": 99 },
+        { "value": "ACTIVISION", "display": "Activision", "count": 20 },
+        { "value": "GARTNER", "display": "Gartner", "count": 11 },
+        { "value": "TAKE-TWO INTERACTIVE SOFTWARE", "display": "Take-Two Interactive Software", "count": 2 },
+        { "value": "EIDOS", "display": "Eidos", "count": 7 },
+        { "value": "UBISOFT", "display": "UbiSoft", "count": 13 },
+        { "value": "NUANCE COMMUNICATIONS", "display": "Nuance Communications", "count": 4 },
+        { "value": "CABELA'S", "display": "Cabela's", "count": 3 },
+        { "value": "CONVERA", "display": "Convera", "count": 1 },
+        { "value": "DCAP", "display": "DCAP", "count": 1 }
+      ]
+    },
+    "Geo|geo:CHINA": {
+      "column": "geo",
+      "hasMore": true,
+      "items": [
+        { "value": "ALEPPO", "display": "Aleppo", "count": 1 },
+        { "value": "ANAHEIM", "display": "Anaheim", "count": 2 },
+        { "value": "ASIA-PACIFIC", "display": "Asia-Pacific", "count": 6 },
+        { "value": "AUSTIN", "display": "Austin", "count": 1 },
+        { "value": "AUSTRALIA", "display": "Australia", "count": 28 },
+        { "value": "BARCELONA", "display": "Barcelona", "count": 8 },
+        { "value": "BETHESDA", "display": "Bethesda", "count": 4 },
+        { "value": "BOCHUM", "display": "Bochum", "count": 2 },
+        { "value": "BONAIRE", "display": "Bonaire", "count": 1 },
+        { "value": "BOURNEMOUTH", "display": "Bournemouth", "count": 1 }
+      ]
+    },
+    "Person|geo:CHINA": {
+      "column": "person",
+      "hasMore": true,
+      "items": [
+        { "value": "AARON GREENBERG", "display": "Aaron Greenberg", "count": 4 },
+        { "value": "ABBY OHLHEISER", "display": "Abby Ohlheiser", "count": 1 },
+        { "value": "ADAM WARBY", "display": "Adam Warby", "count": 1 },
+        { "value": "ADRIAN DILLON", "display": "Adrian Dillon", "count": 1 },
+        { "value": "ADRIANO NEVES", "display": "Adriano Neves", "count": 1 },
+        { "value": "ADRIENNE HALL", "display": "Adrienne Hall", "count": 1 },
+        { "value": "ALEX KAZIM", "display": "Alex Kazim", "count": 1 },
+        { "value": "AMY BARZDUKAS", "display": "Amy Barzdukas", "count": 1 },
+        { "value": "ANDREW UPDEGROVE", "display": "Andrew Updegrove", "count": 1 },
+        { "value": "AOI KYOJIN", "display": "Aoi Kyojin", "count": 1 }
+      ]
+    },
+    "Company|geo:CHINA": {
+      "column": "company",
+      "hasMore": true,
+      "items": [
+        { "value": "MICROSOFT", "display": "Microsoft", "count": 100 },
+        { "value": "NOKIA", "display": "Nokia", "count": 29 },
+        { "value": "ACCESS PLANS", "display": "Access Plans", "count": 2 },
+        { "value": "GUANGNAN", "display": "Guangnan", "count": 2 },
+        { "value": "NET2PHONE", "display": "Net2Phone", "count": 2 },
+        { "value": "AZURE", "display": "Azure", "count": 3 },
+        { "value": "NAVTEQ", "display": "Navteq", "count": 3 },
+        { "value": "ARTESYN TECHNOLOGIES", "display": "Artesyn Technologies", "count": 1 },
+        { "value": "MAMMA.COM", "display": "Mamma.com", "count": 1 },
+        { "value": "ZOO DIGITAL", "display": "Zoo Digital", "count": 1 }
+      ]
+    },
+    "Geo|geo:JAPAN": {
+      "column": "geo",
+      "hasMore": true,
+      "items": [
+        { "value": "AMOL", "display": "Amol", "count": 1 },
+        { "value": "ASHBY-DE-LA-ZOUCH", "display": "Ashby-de-la-Zouch", "count": 1 },
+        { "value": "ASIA-PACIFIC", "display": "Asia-Pacific", "count": 6 },
+        { "value": "AUSTRALIA", "display": "Australia", "count": 43 },
+        { "value": "AUSTRIA", "display": "Austria", "count": 18 },
+        { "value": "BEAVERTON", "display": "Beaverton", "count": 1 },
+        { "value": "BELGIUM", "display": "Belgium", "count": 15 },
+        { "value": "BELLEVUE", "display": "Bellevue", "count": 6 },
+        { "value": "BETHESDA", "display": "Bethesda", "count": 13 },
+        { "value": "BOCHUM", "display": "Bochum", "count": 1 }
+      ]
+    },
+    "Person|geo:JAPAN": {
+      "column": "person",
+      "hasMore": true,
+      "items": [
+        { "value": "AARON GREENBERG", "display": "Aaron Greenberg", "count": 7 },
+        { "value": "ADAM TWARDOCH", "display": "Adam Twardoch", "count": 1 },
+        { "value": "ADRIENNE HALL", "display": "Adrienne Hall", "count": 1 },
+        { "value": "ALAN HARTMAN", "display": "Alan Hartman", "count": 2 },
+        { "value": "ALBERT PENELLO", "display": "Albert Penello", "count": 3 },
+        { "value": "ALEX CARLSON", "display": "Alex Carlson", "count": 1 },
+        { "value": "ALEX YUSUPOV", "display": "Alex Yusupov", "count": 1 },
+        { "value": "AMY HOOD", "display": "Amy Hood", "count": 3 },
+        { "value": "ANDREA LEWIS", "display": "Andrea Lewis", "count": 1 },
+        { "value": "ARNE SCHONBOHM", "display": "Arne Schönbohm", "count": 1 }
+      ]
+    },
+    "Company|geo:JAPAN": {
+      "column": "company",
+      "hasMore": true,
+      "items": [
+        { "value": "MICROSOFT", "display": "Microsoft", "count": 100 },
+        { "value": "ACTIVISION", "display": "Activision", "count": 25 },
+        { "value": "UBISOFT", "display": "UbiSoft", "count": 16 },
+        { "value": "BETT", "display": "Bett", "count": 3 },
+        { "value": "ACCESS PLANS", "display": "Access Plans", "count": 2 },
+        { "value": "EIDOS", "display": "Eidos", "count": 7 },
+        { "value": "NOVELL", "display": "Novell", "count": 15 },
+        { "value": "SEGA", "display": "Sega", "count": 21 },
+        { "value": "NUANCE COMMUNICATIONS", "display": "Nuance Communications", "count": 4 },
+        { "value": "BROADVISION", "display": "BroadVision", "count": 2 }
+      ]
+    },
+    "Geo|geo:CANADA": {
+      "column": "geo",
+      "hasMore": true,
+      "items": [
+        { "value": "ALHAMBRA", "display": "Alhambra", "count": 1 },
+        { "value": "ASIA-PACIFIC", "display": "Asia-Pacific", "count": 5 },
+        { "value": "AUSTIN", "display": "Austin", "count": 1 },
+        { "value": "AUSTRALIA", "display": "Australia", "count": 45 },
+        { "value": "AUSTRIA", "display": "Austria", "count": 15 },
+        { "value": "BELGIUM", "display": "Belgium", "count": 18 },
+        { "value": "BELLEVUE", "display": "Bellevue", "count": 4 },
+        { "value": "BETHESDA", "display": "Bethesda", "count": 9 },
+        { "value": "BOCHUM", "display": "Bochum", "count": 1 },
+        { "value": "BRAZIL", "display": "Brazil", "count": 30 }
+      ]
+    },
+    "Person|geo:CANADA": {
+      "column": "person",
+      "hasMore": true,
+      "items": [
+        { "value": "AARON GREENBERG", "display": "Aaron Greenberg", "count": 4 },
+        { "value": "ADAM SEGAL", "display": "Adam Segal", "count": 1 },
+        { "value": "ADAM SOHN", "display": "Adam Sohn", "count": 1 },
+        { "value": "ALEX KIPMAN", "display": "Alex Kipman", "count": 3 },
+        { "value": "AMY FERRERO", "display": "Amy Ferrero", "count": 1 },
+        { "value": "ANDREW UPDEGROVE", "display": "Andrew Updegrove", "count": 1 },
+        { "value": "AOI KYOJIN", "display": "Aoi Kyojin", "count": 1 },
+        { "value": "AOI NAMIDA", "display": "Aoi Namida", "count": 1 },
+        { "value": "ARVID WICKSTROM", "display": "Arvid Wickström", "count": 1 },
+        { "value": "BEN KERRY", "display": "Ben Kerry", "count": 1 }
+      ]
+    },
+    "Company|geo:CANADA": {
+      "column": "company",
+      "hasMore": true,
+      "items": [
+        { "value": "MICROSOFT", "display": "Microsoft", "count": 100 },
+        { "value": "KUJU", "display": "Kuju", "count": 5 },
+        { "value": "FARSIGHT", "display": "Farsight", "count": 3 },
+        { "value": "NAVTEQ", "display": "Navteq", "count": 4 },
+        { "value": "EIDOS", "display": "Eidos", "count": 7 },
+        { "value": "BIGBEN-INTERACTIVE", "display": "Bigben-Interactive", "count": 3 },
+        { "value": "STARBREEZE", "display": "Starbreeze", "count": 4 },
+        { "value": "NUANCE COMMUNICATIONS", "display": "Nuance Communications", "count": 4 },
+        { "value": "ACTIVISION", "display": "Activision", "count": 16 },
+        { "value": "UBISOFT", "display": "UbiSoft", "count": 12 }
+      ]
+    },
+    "Geo|geo:UK": {
+      "column": "geo",
+      "hasMore": true,
+      "items": [
+        { "value": "AARHUS", "display": "Aarhus", "count": 1 },
+        { "value": "AMOL", "display": "Amol", "count": 1 },
+        { "value": "ASHBY-DE-LA-ZOUCH", "display": "Ashby-de-la-Zouch", "count": 1 },
+        { "value": "AUSTIN", "display": "Austin", "count": 1 },
+        { "value": "AUSTRALIA", "display": "Australia", "count": 29 },
+        { "value": "BELLEVUE", "display": "Bellevue", "count": 6 },
+        { "value": "BERMUDA", "display": "Bermuda", "count": 4 },
+        { "value": "BETHESDA", "display": "Bethesda", "count": 11 },
+        { "value": "BONAIRE", "display": "Bonaire", "count": 1 },
+        { "value": "BOURNEMOUTH", "display": "Bournemouth", "count": 1 }
+      ]
+    },
+    "Person|geo:UK": {
+      "column": "person",
+      "hasMore": true,
+      "items": [
+        { "value": "AARON GREENBERG", "display": "Aaron Greenberg", "count": 9 },
+        { "value": "ALAN HARTMAN", "display": "Alan Hartman", "count": 2 },
+        { "value": "ALEX ABDO", "display": "Alex Abdo", "count": 1 },
+        { "value": "ALLIE HENZE", "display": "Allie Henze", "count": 1 },
+        { "value": "AMITABH SRIVASTAVA", "display": "Amitabh Srivastava", "count": 3 },
+        { "value": "AMY FERRERO", "display": "Amy Ferrero", "count": 1 },
+        { "value": "ANDREW CUBITT", "display": "Andrew Cubitt", "count": 1 },
+        { "value": "ARNE SCHONBOHM", "display": "Arne Schönbohm", "count": 1 },
+        { "value": "BARBARA WEINGARTEN-GUERRA", "display": "Barbara Weingarten-Guerra", "count": 1 },
+        { "value": "BEN KERRY", "display": "Ben Kerry", "count": 1 }
+      ]
+    },
+    "Company|geo:UK": {
+      "column": "company",
+      "hasMore": true,
+      "items": [
+        { "value": "MICROSOFT", "display": "Microsoft", "count": 99 },
+        { "value": "ACTIVISION", "display": "Activision", "count": 21 },
+        { "value": "KUJU", "display": "Kuju", "count": 4 },
+        { "value": "UBISOFT", "display": "UbiSoft", "count": 14 },
+        { "value": "ACCESS PLANS", "display": "Access Plans", "count": 2 },
+        { "value": "BIGBEN-INTERACTIVE", "display": "Bigben-Interactive", "count": 3 },
+        { "value": "CYTATION", "display": "Cytation", "count": 1 },
+        { "value": "GARTNER", "display": "Gartner", "count": 9 },
+        { "value": "FARSIGHT", "display": "Farsight", "count": 2 },
+        { "value": "NAVTEQ", "display": "Navteq", "count": 3 }
+      ]
+    },
+    "Geo|geo:REDMOND": {
+      "column": "geo",
+      "hasMore": true,
+      "items": [
+        { "value": "AARHUS", "display": "Aarhus", "count": 2 },
+        { "value": "ALISO VIEJO", "display": "Aliso Viejo", "count": 1 },
+        { "value": "AMERSFOORT", "display": "Amersfoort", "count": 1 },
+        { "value": "ASHBY-DE-LA-ZOUCH", "display": "Ashby-de-la-Zouch", "count": 2 },
+        { "value": "ASHIKAGA", "display": "Ashikaga", "count": 2 },
+        { "value": "BELLEVUE", "display": "Bellevue", "count": 15 },
+        { "value": "BETHESDA", "display": "Bethesda", "count": 9 },
+        { "value": "BLAYDON", "display": "Blaydon", "count": 1 },
+        { "value": "BOTHELL", "display": "Bothell", "count": 6 },
+        { "value": "BRIDGEND", "display": "Bridgend", "count": 1 }
+      ]
+    },
+    "Person|geo:REDMOND": {
+      "column": "person",
+      "hasMore": true,
+      "items": [
+        { "value": "ADAM RUPRECHT", "display": "Adam Ruprecht", "count": 1 },
+        { "value": "ALAN HARTMAN", "display": "Alan Hartman", "count": 2 },
+        { "value": "AMOS ESCHEL", "display": "Amos Eschel", "count": 1 },
+        { "value": "AMOS ESHEL", "display": "Amos Eshel", "count": 1 },
+        { "value": "AMY HOOD", "display": "Amy Hood", "count": 4 },
+        { "value": "ANDREW CUBITT", "display": "Andrew Cubitt", "count": 1 },
+        { "value": "ANNA OLSEN", "display": "Anna Olsen", "count": 2 },
+        { "value": "ARCHANA GHOSH", "display": "Archana Ghosh", "count": 1 },
+        { "value": "ARVIND RANA", "display": "Arvind Rana", "count": 1 },
+        { "value": "BECCA OLSEN", "display": "Becca Olsen", "count": 1 }
+      ]
+    },
+    "Company|geo:REDMOND": {
+      "column": "company",
+      "hasMore": true,
+      "items": [
+        { "value": "MICROSOFT", "display": "Microsoft", "count": 99 },
+        { "value": "DATA I/O", "display": "Data I/O", "count": 3 },
+        { "value": "DIGITAL BROS", "display": "Digital Bros", "count": 3 },
+        { "value": "TEREX", "display": "Terex", "count": 3 },
+        { "value": "BETT", "display": "Bett", "count": 3 },
+        { "value": "SAFENET", "display": "Safenet", "count": 2 },
+        { "value": "IGATE", "display": "iGATE", "count": 1 },
+        { "value": "ONVIA", "display": "Onvia", "count": 1 },
+        { "value": "SHURGARD STORAGE CENTERS", "display": "Shurgard Storage Centers", "count": 1 },
+        { "value": "SUMTOTAL SYSTEMS", "display": "SumTotal Systems", "count": 1 }
+      ]
+    },
+    "Geo|geo:CALIFORNIA": {
+      "column": "geo",
+      "hasMore": true,
+      "items": [
+        { "value": "AARHUS", "display": "Aarhus", "count": 1 },
+        { "value": "ACAPULCO", "display": "Acapulco", "count": 1 },
+        { "value": "ALBUQUERQUE", "display": "Albuquerque", "count": 6 },
+        { "value": "ALEPPO", "display": "Aleppo", "count": 1 },
+        { "value": "ANAHEIM", "display": "Anaheim", "count": 5 },
+        { "value": "ASIA-PACIFIC", "display": "Asia-Pacific", "count": 5 },
+        { "value": "AUSTIN", "display": "Austin", "count": 1 },
+        { "value": "BELLEVUE", "display": "Bellevue", "count": 6 },
+        { "value": "BETHESDA", "display": "Bethesda", "count": 11 },
+        { "value": "BOCHUM", "display": "Bochum", "count": 1 }
+      ]
+    },
+    "Person|geo:CALIFORNIA": {
+      "column": "person",
+      "hasMore": true,
+      "items": [
+        { "value": "ALAN HARTMAN", "display": "Alan Hartman", "count": 2 },
+        { "value": "ALFRED BORCOVER", "display": "Alfred Borcover", "count": 1 },
+        { "value": "AMY BARZDUKAS", "display": "Amy Barzdukas", "count": 1 },
+        { "value": "AMY HOOD", "display": "Amy Hood", "count": 3 },
+        { "value": "ANDERS HEJLSBERG-LINQ", "display": "Anders Hejlsberg-Linq", "count": 1 },
+        { "value": "ANDERS HEJLSBERG-MORE", "display": "Anders Hejlsberg-More", "count": 1 },
+        { "value": "ANDERS HEJLSBERG-WIKIPEDIA", "display": "Anders Hejlsberg-Wikipedia", "count": 1 },
+        { "value": "ANDREW CUBITT", "display": "Andrew Cubitt", "count": 1 },
+        { "value": "ASHTON TATE", "display": "Ashton Tate", "count": 2 },
+        { "value": "BALLMER", "display": "Ballmer", "count": 1 }
+      ]
+    },
+    "Company|geo:CALIFORNIA": {
+      "column": "company",
+      "hasMore": true,
+      "items": [
+        { "value": "MICROSOFT", "display": "Microsoft", "count": 98 },
+        { "value": "NOVELL", "display": "Novell", "count": 18 },
+        { "value": "ACTIVISION", "display": "Activision", "count": 18 },
+        { "value": "GUANGNAN", "display": "Guangnan", "count": 2 },
+        { "value": "NEW FRONTIER MEDIA", "display": "New Frontier Media", "count": 1 },
+        { "value": "CYGNUS", "display": "Cygnus", "count": 1 },
+        { "value": "DCAP", "display": "DCAP", "count": 1 },
+        { "value": "PREVIO", "display": "Previo", "count": 1 },
+        { "value": "LUCENT TECHNOLOGIES", "display": "Lucent Technologies", "count": 4 },
+        { "value": "SUN", "display": "Sun", "count": 5 }
+      ]
+    },
+    "Geo|person:PHIL SPENCER": {
+      "column": "geo",
+      "hasMore": true,
+      "items": [
+        { "value": "AARHUS", "display": "Aarhus", "count": 1 },
+        { "value": "ACAPULCO", "display": "Acapulco", "count": 1 },
+        { "value": "ALBUQUERQUE", "display": "Albuquerque", "count": 3 },
+        { "value": "ALEPPO", "display": "Aleppo", "count": 1 },
+        { "value": "AMERICA", "display": "America", "count": 25 },
+        { "value": "ANTARCTICA", "display": "Antarctica", "count": 3 },
+        { "value": "ASHBY-DE-LA-ZOUCH", "display": "Ashby-de-la-Zouch", "count": 1 },
+        { "value": "BELLEVUE", "display": "Bellevue", "count": 5 },
+        { "value": "BETHESDA", "display": "Bethesda", "count": 35 },
+        { "value": "BONAIRE", "display": "Bonaire", "count": 1 }
+      ]
+    },
+    "Person|person:PHIL SPENCER": {
+      "column": "person",
+      "hasMore": true,
+      "items": [
+        { "value": "AARON GREENBERG", "display": "Aaron Greenberg", "count": 11 },
+        { "value": "ADAM ISGREEN", "display": "Adam Isgreen", "count": 2 },
+        { "value": "ALAN HARTMAN", "display": "Alan Hartman", "count": 2 },
+        { "value": "ALAN WAKE", "display": "Alan Wake", "count": 6 },
+        { "value": "ALEX EVANS", "display": "Alex Evans", "count": 2 },
+        { "value": "AMY HOOD", "display": "Amy Hood", "count": 3 },
+        { "value": "ANDREW SHOULDICE", "display": "Andrew Shouldice", "count": 2 },
+        { "value": "ANDY CHALK", "display": "Andy Chalk", "count": 2 },
+        { "value": "BOBBY KOTICK", "display": "Bobby Kotick", "count": 11 },
+        { "value": "BONNIE ROSS", "display": "Bonnie Ross", "count": 6 }
+      ]
+    },
+    "Company|person:PHIL SPENCER": {
+      "column": "company",
+      "hasMore": true,
+      "items": [
+        { "value": "ACTIVISION", "display": "Activision", "count": 41 },
+        { "value": "UBISOFT", "display": "UbiSoft", "count": 27 },
+        { "value": "SEGA", "display": "Sega", "count": 33 },
+        { "value": "MICROSOFT", "display": "Microsoft", "count": 87 },
+        { "value": "SONY", "display": "Sony", "count": 46 },
+        { "value": "BETT", "display": "Bett", "count": 3 },
+        { "value": "ACCESS PLANS", "display": "Access Plans", "count": 2 },
+        { "value": "AKSYS GAMES", "display": "Aksys Games", "count": 3 },
+        { "value": "EIDOS", "display": "Eidos", "count": 6 },
+        { "value": "GAMESTOP", "display": "Gamestop", "count": 7 }
+      ]
+    },
+    "Geo|company:NEW YORK TIMES": {
+      "column": "geo",
+      "hasMore": true,
+      "items": [
+        { "value": "ABINGDON", "display": "Abingdon", "count": 1 },
+        { "value": "ACAPULCO", "display": "Acapulco", "count": 1 },
+        { "value": "ALBUQUERQUE", "display": "Albuquerque", "count": 4 },
+        { "value": "ALEPPO", "display": "Aleppo", "count": 1 },
+        { "value": "AMOL", "display": "Amol", "count": 1 },
+        { "value": "AUSTIN", "display": "Austin", "count": 1 },
+        { "value": "BANGALORE", "display": "Bangalore", "count": 2 },
+        { "value": "BELLEVUE", "display": "Bellevue", "count": 5 },
+        { "value": "BELLINGHAM", "display": "Bellingham", "count": 1 },
+        { "value": "BERKELEY", "display": "Berkeley", "count": 6 }
+      ]
+    },
+    "Person|company:NEW YORK TIMES": {
+      "column": "person",
+      "hasMore": true,
+      "items": [
+        { "value": "ALEKSANDER MADRY", "display": "Aleksander Mądry", "count": 2 },
+        { "value": "ANDREW CHAIKIVSKY", "display": "Andrew Chaikivsky", "count": 1 },
+        { "value": "ASHLEY GORSKI", "display": "Ashley Gorski", "count": 1 },
+        { "value": "BILL GATES", "display": "Bill Gates", "count": 38 },
+        { "value": "BILL WHYMAN", "display": "Bill Whyman", "count": 1 },
+        { "value": "BRAD LIGHTCAP", "display": "Brad Lightcap", "count": 2 },
+        { "value": "BRAD SMITH", "display": "Brad Smith", "count": 7 },
+        { "value": "BRIAN MACDONALD", "display": "Brian MacDonald", "count": 1 },
+        { "value": "CATHERINE BROOKER", "display": "Catherine Brooker", "count": 1 },
+        { "value": "CHARLIE BARRETT", "display": "Charlie Barrett", "count": 1 }
+      ]
+    },
+    "Company|company:NEW YORK TIMES": {
+      "column": "company",
+      "hasMore": true,
+      "items": [
+        { "value": "NEW YORK TIMES", "display": "New York Times", "count": 100 },
+        { "value": "MICROSOFT", "display": "Microsoft", "count": 100 },
+        { "value": "SCO", "display": "SCO", "count": 6 },
+        { "value": "ELECTRONIC CLEARING HOUSE", "display": "Electronic Clearing House", "count": 1 },
+        { "value": "NOVELL", "display": "Novell", "count": 14 },
+        { "value": "GARTNER", "display": "Gartner", "count": 9 },
+        { "value": "ARTESYN TECHNOLOGIES", "display": "Artesyn Technologies", "count": 1 },
+        { "value": "DCAP", "display": "DCAP", "count": 1 },
+        { "value": "BETT", "display": "Bett", "count": 2 },
+        { "value": "FORRESTER RESEARCH", "display": "Forrester Research", "count": 4 }
+      ]
+    },
+    "Geo|geo:GERMANY": {
+      "column": "geo",
+      "hasMore": true,
+      "items": [
+        { "value": "AARHUS", "display": "Aarhus", "count": 1 },
+        { "value": "ALMERIA", "display": "Almeria", "count": 1 },
+        { "value": "AMOL", "display": "Amol", "count": 1 },
+        { "value": "AUSTRALIA", "display": "Australia", "count": 48 },
+        { "value": "AUSTRIA", "display": "Austria", "count": 21 },
+        { "value": "BARCELONA", "display": "Barcelona", "count": 7 },
+        { "value": "BEAVERTON", "display": "Beaverton", "count": 1 },
+        { "value": "BELGIUM", "display": "Belgium", "count": 21 },
+        { "value": "BELLEVUE", "display": "Bellevue", "count": 6 },
+        { "value": "BETHESDA", "display": "Bethesda", "count": 8 }
+      ]
+    },
+    "Person|geo:GERMANY": {
+      "column": "person",
+      "hasMore": true,
+      "items": [
+        { "value": "AARON GREENBERG", "display": "Aaron Greenberg", "count": 4 },
+        { "value": "ADAM SEGAL", "display": "Adam Segal", "count": 1 },
+        { "value": "ADAM WARBY", "display": "Adam Warby", "count": 1 },
+        { "value": "ADRIANO NEVES", "display": "Adriano Neves", "count": 1 },
+        { "value": "ADRIENNE HALL", "display": "Adrienne Hall", "count": 1 },
+        { "value": "ADRIENNE VOGT", "display": "Adrienne Vogt", "count": 1 },
+        { "value": "ALEXANDER DREILING", "display": "Alexander Dreiling", "count": 1 },
+        { "value": "ALEXEY IVANOV", "display": "Alexey Ivanov", "count": 1 },
+        { "value": "ALEXEY PAZHITNOV", "display": "Alexey Pazhitnov", "count": 1 },
+        { "value": "AMY HOOD", "display": "Amy Hood", "count": 3 }
+      ]
+    },
+    "Company|geo:GERMANY": {
+      "column": "company",
+      "hasMore": true,
+      "items": [
+        { "value": "MICROSOFT", "display": "Microsoft", "count": 100 },
+        { "value": "BETT", "display": "Bett", "count": 3 },
+        { "value": "MOSAIC SOFTWARE", "display": "Mosaic Software", "count": 1 },
+        { "value": "NUANCE COMMUNICATIONS", "display": "Nuance Communications", "count": 4 },
+        { "value": "ICBC", "display": "ICBC", "count": 3 },
+        { "value": "NAVTEQ", "display": "Navteq", "count": 3 },
+        { "value": "AQUILO", "display": "Aquilo", "count": 1 },
+        { "value": "CONVERA", "display": "Convera", "count": 1 },
+        { "value": "MAMMA.COM", "display": "Mamma.com", "count": 1 },
+        { "value": "NOVELL", "display": "Novell", "count": 13 }
+      ]
+    },
+    "Geo|geo:FRANCE": {
+      "column": "geo",
+      "hasMore": true,
+      "items": [
+        { "value": "AARHUS", "display": "Aarhus", "count": 2 },
+        { "value": "ALISO VIEJO", "display": "Aliso Viejo", "count": 1 },
+        { "value": "AMERSFOORT", "display": "Amersfoort", "count": 1 },
+        { "value": "AMOL", "display": "Amol", "count": 1 },
+        { "value": "ASHBY-DE-LA-ZOUCH", "display": "Ashby-de-la-Zouch", "count": 1 },
+        { "value": "ASHIKAGA", "display": "Ashikaga", "count": 1 },
+        { "value": "AUSTRALIA", "display": "Australia", "count": 59 },
+        { "value": "AUSTRIA", "display": "Austria", "count": 20 },
+        { "value": "BELGIUM", "display": "Belgium", "count": 25 },
+        { "value": "BELLEVUE", "display": "Bellevue", "count": 7 }
+      ]
+    },
+    "Person|geo:FRANCE": {
+      "column": "person",
+      "hasMore": true,
+      "items": [
+        { "value": "AARON GREENBERG", "display": "Aaron Greenberg", "count": 4 },
+        { "value": "ADAM WARBY", "display": "Adam Warby", "count": 1 },
+        { "value": "ALEXEY PAZHITNOV", "display": "Alexey Pazhitnov", "count": 1 },
+        { "value": "AMY HOOD", "display": "Amy Hood", "count": 3 },
+        { "value": "ANAND ESWARAN", "display": "Anand Eswaran", "count": 1 },
+        { "value": "BARBARA WEINGARTEN-GUERRA", "display": "Barbara Weingarten-Guerra", "count": 1 },
+        { "value": "BILL GATES", "display": "Bill Gates", "count": 22 },
+        { "value": "BOGDAN ION", "display": "Bogdan Ion", "count": 1 },
+        { "value": "BRAD SMITH", "display": "Brad Smith", "count": 6 },
+        { "value": "CALEB WELLUM", "display": "Caleb Wellum", "count": 1 }
+      ]
+    },
+    "Company|geo:FRANCE": {
+      "column": "company",
+      "hasMore": true,
+      "items": [
+        { "value": "INTERPLAY ENTERTAINMENT", "display": "Interplay Entertainment", "count": 8 },
+        { "value": "MICROSOFT", "display": "Microsoft", "count": 98 },
+        { "value": "EIDOS", "display": "Eidos", "count": 10 },
+        { "value": "BIGBEN-INTERACTIVE", "display": "Bigben-Interactive", "count": 4 },
+        { "value": "ACTIVISION", "display": "Activision", "count": 21 },
+        { "value": "FARSIGHT", "display": "Farsight", "count": 3 },
+        { "value": "CABELA'S", "display": "Cabela's", "count": 4 },
+        { "value": "NAVTEQ", "display": "Navteq", "count": 4 },
+        { "value": "BETT", "display": "Bett", "count": 3 },
+        { "value": "UBISOFT", "display": "UbiSoft", "count": 14 }
+      ]
+    },
+    "Geo|geo:AUSTRALIA": {
+      "column": "geo",
+      "hasMore": true,
+      "items": [
+        { "value": "ABU DHABI", "display": "Abu Dhabi", "count": 4 },
+        { "value": "ASIA-PACIFIC", "display": "Asia-Pacific", "count": 8 },
+        { "value": "AUSTRALIA", "display": "Australia", "count": 100 },
+        { "value": "AUSTRIA", "display": "Austria", "count": 20 },
+        { "value": "BARCELONA", "display": "Barcelona", "count": 6 },
+        { "value": "BEAVERTON", "display": "Beaverton", "count": 1 },
+        { "value": "BELGIUM", "display": "Belgium", "count": 19 },
+        { "value": "BELLEVUE", "display": "Bellevue", "count": 4 },
+        { "value": "BETHESDA", "display": "Bethesda", "count": 15 },
+        { "value": "BOCHUM", "display": "Bochum", "count": 1 }
+      ]
+    },
+    "Person|geo:AUSTRALIA": {
+      "column": "person",
+      "hasMore": true,
+      "items": [
+        { "value": "AARON GREENBERG", "display": "Aaron Greenberg", "count": 6 },
+        { "value": "ALEXANDER DREILING", "display": "Alexander Dreiling", "count": 1 },
+        { "value": "AMY HOOD", "display": "Amy Hood", "count": 3 },
+        { "value": "AOI KYOJIN", "display": "Aoi Kyojin", "count": 1 },
+        { "value": "AOI NAMIDA", "display": "Aoi Namida", "count": 1 },
+        { "value": "AUSTIN ALCALA", "display": "Austin Alcala", "count": 1 },
+        { "value": "BEN KERRY", "display": "Ben Kerry", "count": 1 },
+        { "value": "BILL GATES", "display": "Bill Gates", "count": 19 },
+        { "value": "BILL LARGENT", "display": "Bill Largent", "count": 1 },
+        { "value": "BILL WHYMAN", "display": "Bill Whyman", "count": 1 }
+      ]
+    },
+    "Company|geo:AUSTRALIA": {
+      "column": "company",
+      "hasMore": true,
+      "items": [
+        { "value": "MICROSOFT", "display": "Microsoft", "count": 98 },
+        { "value": "UBISOFT", "display": "UbiSoft", "count": 18 },
+        { "value": "ACTIVISION", "display": "Activision", "count": 22 },
+        { "value": "EIDOS", "display": "Eidos", "count": 9 },
+        { "value": "BETT", "display": "Bett", "count": 3 },
+        { "value": "XTREME", "display": "Xtreme", "count": 6 },
+        { "value": "BIGBEN-INTERACTIVE", "display": "Bigben-Interactive", "count": 3 },
+        { "value": "NUANCE COMMUNICATIONS", "display": "Nuance Communications", "count": 4 },
+        { "value": "SEGA", "display": "Sega", "count": 20 },
+        { "value": "NOKIA", "display": "Nokia", "count": 23 }
+      ]
+    },
+    "Geo|company:SONY": {
+      "column": "geo",
+      "hasMore": true,
+      "items": [
+        { "value": "AARHUS", "display": "Aarhus", "count": 2 },
+        { "value": "ADEN", "display": "Aden", "count": 1 },
+        { "value": "ALBUQUERQUE", "display": "Albuquerque", "count": 4 },
+        { "value": "ALMERIA", "display": "Almeria", "count": 1 },
+        { "value": "ASHBY-DE-LA-ZOUCH", "display": "Ashby-de-la-Zouch", "count": 1 },
+        { "value": "AUSTRALIA", "display": "Australia", "count": 32 },
+        { "value": "BARCELONA", "display": "Barcelona", "count": 7 },
+        { "value": "BARI", "display": "Bari", "count": 1 },
+        { "value": "BEAVERTON", "display": "Beaverton", "count": 1 },
+        { "value": "BELLEVUE", "display": "Bellevue", "count": 5 }
+      ]
+    },
+    "Person|company:SONY": {
+      "column": "person",
+      "hasMore": true,
+      "items": [
+        { "value": "AARON GREENBERG", "display": "Aaron Greenberg", "count": 6 },
+        { "value": "ALAN HARTMAN", "display": "Alan Hartman", "count": 2 },
+        { "value": "ALDO BAIOCCHI", "display": "Aldo Baiocchi", "count": 1 },
+        { "value": "ALEKSANDER MADRY", "display": "Aleksander Mądry", "count": 2 },
+        { "value": "ALICE SOFT", "display": "Alice Soft", "count": 1 },
+        { "value": "AMY HOOD", "display": "Amy Hood", "count": 3 },
+        { "value": "ANDREW BARNABAS", "display": "Andrew Barnabas", "count": 1 },
+        { "value": "BOBBY KOTICK", "display": "Bobby Kotick", "count": 7 },
+        { "value": "BORIS SALCHOW", "display": "Boris Salchow", "count": 1 },
+        { "value": "BRAD LIGHTCAP", "display": "Brad Lightcap", "count": 2 }
+      ]
+    },
+    "Company|company:SONY": {
+      "column": "company",
+      "hasMore": true,
+      "items": [
+        { "value": "SONY", "display": "Sony", "count": 100 },
+        { "value": "ACTIVISION", "display": "Activision", "count": 32 },
+        { "value": "UBISOFT", "display": "UbiSoft", "count": 24 },
+        { "value": "MICROSOFT", "display": "Microsoft", "count": 99 },
+        { "value": "SEGA", "display": "Sega", "count": 31 },
+        { "value": "XTREME", "display": "Xtreme", "count": 8 },
+        { "value": "BETT", "display": "Bett", "count": 3 },
+        { "value": "SIMS", "display": "Sims", "count": 12 },
+        { "value": "ACCESS PLANS", "display": "Access Plans", "count": 2 },
+        { "value": "TAKE-TWO INTERACTIVE SOFTWARE", "display": "Take-Two Interactive Software", "count": 2 }
+      ]
+    },
+    "Geo|company:NOVELL": {
+      "column": "geo",
+      "hasMore": true,
+      "items": [
+        { "value": "AARHUS", "display": "Aarhus", "count": 1 },
+        { "value": "ABU DHABI", "display": "Abu Dhabi", "count": 2 },
+        { "value": "ALBUQUERQUE", "display": "Albuquerque", "count": 3 },
+        { "value": "ALMERIA", "display": "Almeria", "count": 1 },
+        { "value": "ANDALUSIA", "display": "Andalusia", "count": 1 },
+        { "value": "ANDOVER", "display": "Andover", "count": 1 },
+        { "value": "BARI", "display": "Bari", "count": 1 },
+        { "value": "BELLEVUE", "display": "Bellevue", "count": 3 },
+        { "value": "BERKELEY", "display": "Berkeley", "count": 6 },
+        { "value": "BERMUDA", "display": "Bermuda", "count": 3 }
+      ]
+    },
+    "Person|company:NOVELL": {
+      "column": "person",
+      "hasMore": true,
+      "items": [
+        { "value": "ALEXANDR EVSTIGNEEV", "display": "Alexandr Evstigneev", "count": 1 },
+        { "value": "AMY HOOD", "display": "Amy Hood", "count": 3 },
+        { "value": "ANDREA LEWIS", "display": "Andrea Lewis", "count": 1 },
+        { "value": "ANDREW UPDEGROVE", "display": "Andrew Updegrove", "count": 1 },
+        { "value": "ANDY UPDEGROVE", "display": "Andy Updegrove", "count": 2 },
+        { "value": "ANIK GANGULY", "display": "Anik Ganguly", "count": 1 },
+        { "value": "ANSON LEE", "display": "Anson Lee", "count": 1 },
+        { "value": "BALLMER", "display": "Ballmer", "count": 1 },
+        { "value": "BARRY SPENCER", "display": "Barry Spencer", "count": 1 },
+        { "value": "BEATRICE DWORKIN", "display": "Beatrice Dworkin", "count": 1 }
+      ]
+    },
+    "Company|company:NOVELL": {
+      "column": "company",
+      "hasMore": true,
+      "items": [
+        { "value": "NOVELL", "display": "Novell", "count": 100 },
+        { "value": "MICROSOFT", "display": "Microsoft", "count": 97 },
+        { "value": "SUN MICROSYSTEMS", "display": "Sun Microsystems", "count": 23 },
+        { "value": "IBM", "display": "IBM", "count": 67 },
+        { "value": "SCO", "display": "SCO", "count": 8 },
+        { "value": "SUN", "display": "Sun", "count": 8 },
+        { "value": "RED HAT", "display": "Red Hat", "count": 6 },
+        { "value": "BETT", "display": "Bett", "count": 3 },
+        { "value": "INTEL", "display": "Intel", "count": 43 },
+        { "value": "ALTIRIS", "display": "Altiris", "count": 2 }
+      ]
+    },
+    "Geo|company:ACTIVISION": {
+      "column": "geo",
+      "hasMore": true,
+      "items": [
+        { "value": "AARHUS", "display": "Aarhus", "count": 1 },
+        { "value": "ALHAMBRA", "display": "Alhambra", "count": 1 },
+        { "value": "ALISO VIEJO", "display": "Aliso Viejo", "count": 1 },
+        { "value": "AMERSFOORT", "display": "Amersfoort", "count": 1 },
+        { "value": "ASHBY-DE-LA-ZOUCH", "display": "Ashby-de-la-Zouch", "count": 2 },
+        { "value": "ASHIKAGA", "display": "Ashikaga", "count": 1 },
+        { "value": "BELLEVUE", "display": "Bellevue", "count": 8 },
+        { "value": "BETHESDA", "display": "Bethesda", "count": 51 },
+        { "value": "BOTHELL", "display": "Bothell", "count": 1 },
+        { "value": "BURNABY", "display": "Burnaby", "count": 1 }
+      ]
+    },
+    "Person|company:ACTIVISION": {
+      "column": "person",
+      "hasMore": true,
+      "items": [
+        { "value": "AARON GREENBERG", "display": "Aaron Greenberg", "count": 6 },
+        { "value": "ALAN HARTMAN", "display": "Alan Hartman", "count": 3 },
+        { "value": "ALAN WAKE", "display": "Alan Wake", "count": 5 },
+        { "value": "ALBERT PENELLO", "display": "Albert Penello", "count": 3 },
+        { "value": "ALDO BAIOCCHI", "display": "Aldo Baiocchi", "count": 1 },
+        { "value": "ALICE SOFT", "display": "Alice Soft", "count": 1 },
+        { "value": "AMY HOOD", "display": "Amy Hood", "count": 3 },
+        { "value": "BOBBY KOTICK", "display": "Bobby Kotick", "count": 8 },
+        { "value": "BRAD SMITH", "display": "Brad Smith", "count": 6 },
+        { "value": "BRENT ERICKSON", "display": "Brent Erickson", "count": 2 }
+      ]
+    },
+    "Company|company:ACTIVISION": {
+      "column": "company",
+      "hasMore": true,
+      "items": [
+        { "value": "ACTIVISION", "display": "Activision", "count": 100 },
+        { "value": "UBISOFT", "display": "UbiSoft", "count": 49 },
+        { "value": "SEGA", "display": "Sega", "count": 55 },
+        { "value": "EIDOS", "display": "Eidos", "count": 18 },
+        { "value": "MIDWAY GAMES", "display": "Midway Games", "count": 17 },
+        { "value": "INTERPLAY ENTERTAINMENT", "display": "Interplay Entertainment", "count": 13 },
+        { "value": "CABELA'S", "display": "Cabela's", "count": 9 },
+        { "value": "SIMS", "display": "Sims", "count": 24 },
+        { "value": "KUJU", "display": "Kuju", "count": 8 },
+        { "value": "MAJESCO ENTERTAINMENT", "display": "Majesco Entertainment", "count": 10 }
+      ]
+    },
+    "Geo|person:TOM WARREN": {
+      "column": "geo",
+      "hasMore": true,
+      "items": [
+        { "value": "ABU DHABI", "display": "Abu Dhabi", "count": 1 },
+        { "value": "AFRICA", "display": "Africa", "count": 2 },
+        { "value": "ALEPPO", "display": "Aleppo", "count": 1 },
+        { "value": "AMERICA", "display": "America", "count": 3 },
+        { "value": "AMSTERDAM", "display": "Amsterdam", "count": 1 },
+        { "value": "ASIA", "display": "Asia", "count": 1 },
+        { "value": "ASIA-PACIFIC", "display": "Asia-Pacific", "count": 1 },
+        { "value": "AUSTRALIA", "display": "Australia", "count": 5 },
+        { "value": "BARCELONA", "display": "Barcelona", "count": 1 },
+        { "value": "BETHESDA", "display": "Bethesda", "count": 1 }
+      ]
+    },
+    "Person|person:TOM WARREN": {
+      "column": "person",
+      "hasMore": true,
+      "items": [
+        { "value": "ADDY OSMANI", "display": "Addy Osmani", "count": 1 },
+        { "value": "ALASTAIR STEVENSON", "display": "Alastair Stevenson", "count": 1 },
+        { "value": "ALEC MEER", "display": "Alec Meer", "count": 2 },
+        { "value": "ALEX BATTAGLIA", "display": "Alex Battaglia", "count": 1 },
+        { "value": "ALLISA JAMES", "display": "Allisa James", "count": 1 },
+        { "value": "ALLISON BROWN", "display": "Allison Brown", "count": 1 },
+        { "value": "ANDREW LEES", "display": "Andrew Lees", "count": 1 },
+        { "value": "ANDY VANDERVELL", "display": "Andy Vandervell", "count": 1 },
+        { "value": "ANNE SCHLOSSER", "display": "Anne Schlosser", "count": 1 },
+        { "value": "BEN KERRY", "display": "Ben Kerry", "count": 1 }
+      ]
+    },
+    "Company|person:TOM WARREN": {
+      "column": "company",
+      "hasMore": true,
+      "items": [
+        { "value": "ARTESYN TECHNOLOGIES", "display": "Artesyn Technologies", "count": 1 },
+        { "value": "QUALCOMM", "display": "QUALCOMM", "count": 10 },
+        { "value": "LENOVO", "display": "Lenovo", "count": 6 },
+        { "value": "GUANGNAN", "display": "Guangnan", "count": 1 },
+        { "value": "MICROSOFT", "display": "Microsoft", "count": 26 },
+        { "value": "ALPHABET", "display": "Alphabet", "count": 3 },
+        { "value": "INTEL", "display": "Intel", "count": 13 },
+        { "value": "SAMSUNG", "display": "Samsung", "count": 8 },
+        { "value": "NOKIA", "display": "Nokia", "count": 7 },
+        { "value": "PEGATRON", "display": "Pegatron", "count": 1 }
+      ]
+    },
+    "Geo|company:NOKIA": {
+      "column": "geo",
+      "hasMore": true,
+      "items": [
+        { "value": "ABU DHABI", "display": "Abu Dhabi", "count": 4 },
+        { "value": "ANDALUSIA", "display": "Andalusia", "count": 1 },
+        { "value": "ANGUILLA", "display": "Anguilla", "count": 2 },
+        { "value": "ANTIGUA AND BARBUDA", "display": "Antigua and Barbuda", "count": 2 },
+        { "value": "ARUBA", "display": "Aruba", "count": 2 },
+        { "value": "BARCELONA", "display": "Barcelona", "count": 8 },
+        { "value": "BEAVERTON", "display": "Beaverton", "count": 1 },
+        { "value": "BELLEVUE", "display": "Bellevue", "count": 3 },
+        { "value": "BERMUDA", "display": "Bermuda", "count": 5 },
+        { "value": "BETHESDA", "display": "Bethesda", "count": 9 }
+      ]
+    },
+    "Person|company:NOKIA": {
+      "column": "person",
+      "hasMore": true,
+      "items": [
+        { "value": "AARON TILLEY", "display": "Aaron Tilley", "count": 2 },
+        { "value": "ADRIAN ROSELLI", "display": "Adrian Roselli", "count": 1 },
+        { "value": "ALASTAIR STEVENSON", "display": "Alastair Stevenson", "count": 2 },
+        { "value": "ALLAN GROPPER", "display": "Allan Gropper", "count": 1 },
+        { "value": "AMY HOOD", "display": "Amy Hood", "count": 3 },
+        { "value": "ANDREA LEWIS", "display": "Andrea Lewis", "count": 1 },
+        { "value": "ANDY VANDERVELL", "display": "Andy Vandervell", "count": 2 },
+        { "value": "ANIK GANGULY", "display": "Anik Ganguly", "count": 1 },
+        { "value": "ARTO NUMMELA", "display": "Arto Nummela", "count": 2 },
+        { "value": "ARVID WICKSTROM", "display": "Arvid Wickström", "count": 1 }
+      ]
+    },
+    "Company|company:NOKIA": {
+      "column": "company",
+      "hasMore": true,
+      "items": [
+        { "value": "NOKIA", "display": "Nokia", "count": 100 },
+        { "value": "MICROSOFT", "display": "Microsoft", "count": 99 },
+        { "value": "NAVTEQ", "display": "Navteq", "count": 5 },
+        { "value": "QUALCOMM", "display": "QUALCOMM", "count": 24 },
+        { "value": "BETT", "display": "Bett", "count": 3 },
+        { "value": "NETWORK INSTALLATION", "display": "Network Installation", "count": 1 },
+        { "value": "ALCATEL", "display": "Alcatel", "count": 7 },
+        { "value": "GARTNER", "display": "Gartner", "count": 10 },
+        { "value": "ARCHOS", "display": "Archos", "count": 4 },
+        { "value": "NUANCE COMMUNICATIONS", "display": "Nuance Communications", "count": 4 }
+      ]
+    },
+    "Geo|person:JOE BELFIORE": {
+      "column": "geo",
+      "hasMore": true,
+      "items": [
+        { "value": "AFRICA", "display": "Africa", "count": 2 },
+        { "value": "ALBUQUERQUE", "display": "Albuquerque", "count": 1 },
+        { "value": "AMERICA", "display": "America", "count": 1 },
+        { "value": "ANAHEIM", "display": "Anaheim", "count": 1 },
+        { "value": "ARGENTINA", "display": "Argentina", "count": 1 },
+        { "value": "ASIA", "display": "Asia", "count": 3 },
+        { "value": "AUSTRALIA", "display": "Australia", "count": 2 },
+        { "value": "AUSTRIA", "display": "Austria", "count": 1 },
+        { "value": "BARCELONA", "display": "Barcelona", "count": 4 },
+        { "value": "BELGIUM", "display": "Belgium", "count": 1 }
+      ]
+    },
+    "Person|person:JOE BELFIORE": {
+      "column": "person",
+      "hasMore": true,
+      "items": [
+        { "value": "AKILA SOMASEGAR", "display": "Akila Somasegar", "count": 1 },
+        { "value": "ALVARO FERNANDEZ", "display": "Álvaro Fernández", "count": 1 },
+        { "value": "AMY HOOD", "display": "Amy Hood", "count": 3 },
+        { "value": "ANDREA LEWIS", "display": "Andrea Lewis", "count": 1 },
+        { "value": "ANDREAS IVANSCHITZ", "display": "Andreas Ivanschitz", "count": 1 },
+        { "value": "ANDY ROSE", "display": "Andy Rose", "count": 1 },
+        { "value": "ANU NADELLA", "display": "Anu Nadella", "count": 1 },
+        { "value": "BRAD CHACOS", "display": "Brad Chacos", "count": 1 },
+        { "value": "BRIAN MULLAN", "display": "Brian Mullan", "count": 1 },
+        { "value": "BRIAN SCHMETZER", "display": "Brian Schmetzer", "count": 1 }
+      ]
+    },
+    "Company|person:JOE BELFIORE": {
+      "column": "company",
+      "hasMore": true,
+      "items": [
+        { "value": "ARTESYN TECHNOLOGIES", "display": "Artesyn Technologies", "count": 1 },
+        { "value": "MAPFRE", "display": "Mapfre", "count": 1 },
+        { "value": "NOKIA", "display": "Nokia", "count": 8 },
+        { "value": "BETT", "display": "Bett", "count": 1 },
+        { "value": "ALCATEL", "display": "Alcatel", "count": 2 },
+        { "value": "MICROSOFT", "display": "Microsoft", "count": 17 },
+        { "value": "PEGATRON", "display": "Pegatron", "count": 1 },
+        { "value": "API", "display": "Api", "count": 1 },
+        { "value": "GROUPON", "display": "Groupon", "count": 1 },
+        { "value": "NUANCE COMMUNICATIONS", "display": "Nuance Communications", "count": 1 }
+      ]
+    },
+    "Geo|geo:BRAZIL": {
+      "column": "geo",
+      "hasMore": true,
+      "items": [
+        { "value": "ARGENTINA", "display": "Argentina", "count": 21 },
+        { "value": "AUSTRALIA", "display": "Australia", "count": 54 },
+        { "value": "AUSTRIA", "display": "Austria", "count": 23 },
+        { "value": "BANGALORE", "display": "Bangalore", "count": 4 },
+        { "value": "BARCELONA", "display": "Barcelona", "count": 8 },
+        { "value": "BELGIUM", "display": "Belgium", "count": 27 },
+        { "value": "BETHESDA", "display": "Bethesda", "count": 5 },
+        { "value": "BRAZIL", "display": "Brazil", "count": 100 },
+        { "value": "CANADA", "display": "Canada", "count": 58 },
+        { "value": "CASTILLA LA MANCHA", "display": "Castilla la Mancha", "count": 1 }
+      ]
+    },
+    "Person|geo:BRAZIL": {
+      "column": "person",
+      "hasMore": true,
+      "items": [
+        { "value": "AARON GREENBERG", "display": "Aaron Greenberg", "count": 6 },
+        { "value": "ADAM SEGAL", "display": "Adam Segal", "count": 1 },
+        { "value": "ADAM WARBY", "display": "Adam Warby", "count": 1 },
+        { "value": "ALEX HUNTER", "display": "Alex Hunter", "count": 1 },
+        { "value": "ALEX J. MANDL", "display": "Alex J. Mandl", "count": 1 },
+        { "value": "AMY BARZDUKAS", "display": "Amy Barzdukas", "count": 1 },
+        { "value": "ANASTASIA SANTORENEOS", "display": "Anastasia Santoreneos", "count": 1 },
+        { "value": "ANDREW UPDEGROVE", "display": "Andrew Updegrove", "count": 1 },
+        { "value": "ANNIKA WILCOX", "display": "Annika Wilcox", "count": 1 },
+        { "value": "ANTON VAN DEN HENGEL", "display": "Anton Van Den Hengel", "count": 1 }
+      ]
+    },
+    "Company|geo:BRAZIL": {
+      "column": "company",
+      "hasMore": true,
+      "items": [
+        { "value": "MICROSOFT", "display": "Microsoft", "count": 98 },
+        { "value": "NAVTEQ", "display": "Navteq", "count": 4 },
+        { "value": "UBISOFT", "display": "UbiSoft", "count": 14 },
+        { "value": "ACCESS PLANS", "display": "Access Plans", "count": 2 },
+        { "value": "SAFENET", "display": "Safenet", "count": 2 },
+        { "value": "COUNTERPATH SOLUTIONS", "display": "CounterPath Solutions", "count": 1 },
+        { "value": "ELECTRONIC CLEARING HOUSE", "display": "Electronic Clearing House", "count": 1 },
+        { "value": "NETWORK INSTALLATION", "display": "Network Installation", "count": 1 },
+        { "value": "SIFY TECHNOLOGIES", "display": "Sify Technologies", "count": 1 },
+        { "value": "NOKIA", "display": "Nokia", "count": 24 }
+      ]
+    },
+    "Geo|geo:INDIA": {
+      "column": "geo",
+      "hasMore": true,
+      "items": [
+        { "value": "ALISO VIEJO", "display": "Aliso Viejo", "count": 1 },
+        { "value": "AMERSFOORT", "display": "Amersfoort", "count": 1 },
+        { "value": "AMOL", "display": "Amol", "count": 1 },
+        { "value": "ASHBY-DE-LA-ZOUCH", "display": "Ashby-de-la-Zouch", "count": 1 },
+        { "value": "ASHIKAGA", "display": "Ashikaga", "count": 1 },
+        { "value": "ASIA-PACIFIC", "display": "Asia-Pacific", "count": 9 },
+        { "value": "BANGALORE", "display": "Bangalore", "count": 7 },
+        { "value": "BARCELONA", "display": "Barcelona", "count": 8 },
+        { "value": "BELGIUM", "display": "Belgium", "count": 19 },
+        { "value": "BELLEVUE", "display": "Bellevue", "count": 5 }
+      ]
+    },
+    "Person|geo:INDIA": {
+      "column": "person",
+      "hasMore": true,
+      "items": [
+        { "value": "ADAM WARBY", "display": "Adam Warby", "count": 1 },
+        { "value": "ADRIENNE HALL", "display": "Adrienne Hall", "count": 1 },
+        { "value": "AMANDA K. DAMARIN", "display": "Amanda K. Damarin", "count": 1 },
+        { "value": "ANASTASIA SANTORENEOS", "display": "Anastasia Santoreneos", "count": 1 },
+        { "value": "ANDREW UPDEGROVE", "display": "Andrew Updegrove", "count": 1 },
+        { "value": "ANKUR JAIN", "display": "Ankur Jain", "count": 1 },
+        { "value": "APOLLO TELEMEDICINE", "display": "Apollo Telemedicine", "count": 1 },
+        { "value": "ARNE SCHONBOHM", "display": "Arne Schönbohm", "count": 1 },
+        { "value": "ARVID WICKSTROM", "display": "Arvid Wickström", "count": 1 },
+        { "value": "ASHOK KRISHNAMURTHI", "display": "Ashok Krishnamurthi", "count": 2 }
+      ]
+    },
+    "Company|geo:INDIA": {
+      "column": "company",
+      "hasMore": true,
+      "items": [
+        { "value": "MICROSOFT", "display": "Microsoft", "count": 100 },
+        { "value": "NAVTEQ", "display": "Navteq", "count": 5 },
+        { "value": "IGATE", "display": "iGATE", "count": 1 },
+        { "value": "SUMTOTAL SYSTEMS", "display": "SumTotal Systems", "count": 1 },
+        { "value": "TECHLABS", "display": "Techlabs", "count": 1 },
+        { "value": "NOKIA", "display": "Nokia", "count": 25 },
+        { "value": "RED HAT", "display": "Red Hat", "count": 5 },
+        { "value": "ARTESYN TECHNOLOGIES", "display": "Artesyn Technologies", "count": 1 },
+        { "value": "MAMMA.COM", "display": "Mamma.com", "count": 1 },
+        { "value": "COMPUTER ASSOCIATES", "display": "Computer Associates", "count": 2 }
+      ]
+    },
+    "Geo|geo:NORTH AMERICA": {
+      "column": "geo",
+      "hasMore": true,
+      "items": [
+        { "value": "ASHBY-DE-LA-ZOUCH", "display": "Ashby-de-la-Zouch", "count": 1 },
+        { "value": "ASIA", "display": "Asia", "count": 29 },
+        { "value": "ASIA-PACIFIC", "display": "Asia-Pacific", "count": 6 },
+        { "value": "AUSTIN", "display": "Austin", "count": 1 },
+        { "value": "AUSTRALIA", "display": "Australia", "count": 34 },
+        { "value": "BARCELONA", "display": "Barcelona", "count": 8 },
+        { "value": "BELLEVUE", "display": "Bellevue", "count": 2 },
+        { "value": "BETHESDA", "display": "Bethesda", "count": 13 },
+        { "value": "BOCHUM", "display": "Bochum", "count": 2 },
+        { "value": "BONAIRE", "display": "Bonaire", "count": 1 }
+      ]
+    },
+    "Person|geo:NORTH AMERICA": {
+      "column": "person",
+      "hasMore": true,
+      "items": [
+        { "value": "AARON GREENBERG", "display": "Aaron Greenberg", "count": 8 },
+        { "value": "ADAM SEGAL", "display": "Adam Segal", "count": 1 },
+        { "value": "ADAM WARBY", "display": "Adam Warby", "count": 1 },
+        { "value": "ALBERT PENELLO", "display": "Albert Penello", "count": 3 },
+        { "value": "ALEXIS LEZIN", "display": "Alexis Lezin", "count": 1 },
+        { "value": "AMY BARZDUKAS", "display": "Amy Barzdukas", "count": 1 },
+        { "value": "ARNE SCHONBOHM", "display": "Arne Schönbohm", "count": 1 },
+        { "value": "ARVID WICKSTROM", "display": "Arvid Wickström", "count": 1 },
+        { "value": "BARBARA WEINGARTEN-GUERRA", "display": "Barbara Weingarten-Guerra", "count": 1 },
+        { "value": "BEN KERRY", "display": "Ben Kerry", "count": 1 }
+      ]
+    },
+    "Company|geo:NORTH AMERICA": {
+      "column": "company",
+      "hasMore": true,
+      "items": [
+        { "value": "UBISOFT", "display": "UbiSoft", "count": 20 },
+        { "value": "MICROSOFT", "display": "Microsoft", "count": 97 },
+        { "value": "ACTIVISION", "display": "Activision", "count": 25 },
+        { "value": "SEGA", "display": "Sega", "count": 27 },
+        { "value": "XTREME", "display": "Xtreme", "count": 6 },
+        { "value": "ACCESS PLANS", "display": "Access Plans", "count": 2 },
+        { "value": "TAKE-TWO INTERACTIVE SOFTWARE", "display": "Take-Two Interactive Software", "count": 2 },
+        { "value": "MAJESCO ENTERTAINMENT", "display": "Majesco Entertainment", "count": 5 },
+        { "value": "SONY", "display": "Sony", "count": 36 },
+        { "value": "EIDOS", "display": "Eidos", "count": 6 }
+      ]
+    },
+    "Geo|geo:SAN FRANCISCO": {
+      "column": "geo",
+      "hasMore": true,
+      "items": [
+        { "value": "AGAT", "display": "Agat", "count": 1 },
+        { "value": "ALISO VIEJO", "display": "Aliso Viejo", "count": 1 },
+        { "value": "AMERSFOORT", "display": "Amersfoort", "count": 1 },
+        { "value": "ANAHEIM", "display": "Anaheim", "count": 9 },
+        { "value": "ASHBY-DE-LA-ZOUCH", "display": "Ashby-de-la-Zouch", "count": 1 },
+        { "value": "ASHIKAGA", "display": "Ashikaga", "count": 1 },
+        { "value": "BANGALORE", "display": "Bangalore", "count": 5 },
+        { "value": "BELLEVUE", "display": "Bellevue", "count": 7 },
+        { "value": "BETHESDA", "display": "Bethesda", "count": 12 },
+        { "value": "BOTHELL", "display": "Bothell", "count": 3 }
+      ]
+    },
+    "Person|geo:SAN FRANCISCO": {
+      "column": "person",
+      "hasMore": true,
+      "items": [
+        { "value": "ALBERTO DEMICHELIS", "display": "Alberto Demichelis", "count": 1 },
+        { "value": "ANDREAS GAL", "display": "Andreas Gal", "count": 2 },
+        { "value": "ANNA OLSEN", "display": "Anna Olsen", "count": 2 },
+        { "value": "BALLMER", "display": "Ballmer", "count": 1 },
+        { "value": "BILL GATES", "display": "Bill Gates", "count": 27 },
+        { "value": "BJORN MYHRHAUG", "display": "Bjørn Myhrhaug", "count": 1 },
+        { "value": "BOYD COOPER", "display": "Boyd Cooper", "count": 1 },
+        { "value": "BRAD SMITH", "display": "Brad Smith", "count": 5 },
+        { "value": "BRIAN FRANK", "display": "Brian Frank", "count": 1 },
+        { "value": "CARL SASSENRATH", "display": "Carl Sassenrath", "count": 1 }
+      ]
+    },
+    "Company|geo:SAN FRANCISCO": {
+      "column": "company",
+      "hasMore": true,
+      "items": [
+        { "value": "MICROSOFT", "display": "Microsoft", "count": 100 },
+        { "value": "CABELA'S", "display": "Cabela's", "count": 5 },
+        { "value": "MAJESCO ENTERTAINMENT", "display": "Majesco Entertainment", "count": 7 },
+        { "value": "MIDWAY GAMES", "display": "Midway Games", "count": 8 },
+        { "value": "ELECTRONIC CLEARING HOUSE", "display": "Electronic Clearing House", "count": 1 },
+        { "value": "NEW FRONTIER MEDIA", "display": "New Frontier Media", "count": 1 },
+        { "value": "DATA I/O", "display": "Data I/O", "count": 2 },
+        { "value": "ACTIVISION", "display": "Activision", "count": 16 },
+        { "value": "UBISOFT", "display": "UbiSoft", "count": 12 },
+        { "value": "EIDOS", "display": "Eidos", "count": 6 }
+      ]
+    },
+    "Geo|person:PAUL ALLEN": {
+      "column": "geo",
+      "hasMore": true,
+      "items": [
+        { "value": "AGRA", "display": "Agra", "count": 1 },
+        { "value": "ALBUQUERQUE", "display": "Albuquerque", "count": 17 },
+        { "value": "ALDRIDGE", "display": "Aldridge", "count": 1 },
+        { "value": "AMOL", "display": "Amol", "count": 1 },
+        { "value": "ARECIBO", "display": "Arecibo", "count": 1 },
+        { "value": "ARIMA", "display": "Arima", "count": 1 },
+        { "value": "AYDIN", "display": "Aydin", "count": 1 },
+        { "value": "BELLEVUE", "display": "Bellevue", "count": 10 },
+        { "value": "BELLINGHAM", "display": "Bellingham", "count": 2 },
+        { "value": "BERKELEY", "display": "Berkeley", "count": 9 }
+      ]
+    },
+    "Person|person:PAUL ALLEN": {
+      "column": "person",
+      "hasMore": true,
+      "items": [
+        { "value": "AARON REYNOLDS", "display": "Aaron Reynolds", "count": 2 },
+        { "value": "ADAM SELIPSKY", "display": "Adam Selipsky", "count": 2 },
+        { "value": "ADRIAN HANAUER", "display": "Adrian Hanauer", "count": 3 },
+        { "value": "ALEXANDER BURAWA", "display": "Alexander Burawa", "count": 2 },
+        { "value": "AMY HOOD", "display": "Amy Hood", "count": 5 },
+        { "value": "ANDY FRANK", "display": "Andy Frank", "count": 1 },
+        { "value": "ANDY GIEGERICH", "display": "Andy Giegerich", "count": 1 },
+        { "value": "ANDY HOBSBAWM", "display": "Andy Hobsbawm", "count": 1 },
+        { "value": "ANDY ROSE", "display": "Andy Rose", "count": 1 },
+        { "value": "ANDY SAENZ", "display": "Andy Saenz", "count": 1 }
+      ]
+    },
+    "Company|person:PAUL ALLEN": {
+      "column": "company",
+      "hasMore": true,
+      "items": [
+        { "value": "MICROSOFT", "display": "Microsoft", "count": 99 },
+        { "value": "OPTICOM", "display": "OptiCom", "count": 3 },
+        { "value": "ZYMOGENETICS", "display": "ZymoGenetics", "count": 3 },
+        { "value": "PACCAR", "display": "PACCAR", "count": 5 },
+        { "value": "CORIXA", "display": "Corixa", "count": 2 },
+        { "value": "BETT", "display": "Bett", "count": 3 },
+        { "value": "ECOLAB", "display": "EcoLab", "count": 3 },
+        { "value": "INTERSHOP COMMUNICATIONS", "display": "Intershop Communications", "count": 1 },
+        { "value": "ONVIA", "display": "Onvia", "count": 1 },
+        { "value": "SHURGARD STORAGE CENTERS", "display": "Shurgard Storage Centers", "count": 1 }
+      ]
+    },
+    "Geo|person:TONY HAWK": {
+      "column": "geo",
+      "hasMore": true,
+      "items": [
+        { "value": "ALBANY", "display": "Albany", "count": 5 },
+        { "value": "ALISO VIEJO", "display": "Aliso Viejo", "count": 1 },
+        { "value": "AMERSFOORT", "display": "Amersfoort", "count": 1 },
+        { "value": "ANAHEIM", "display": "Anaheim", "count": 4 },
+        { "value": "APELDOORN", "display": "Apeldoorn", "count": 1 },
+        { "value": "ASHBY-DE-LA-ZOUCH", "display": "Ashby-de-la-Zouch", "count": 1 },
+        { "value": "ASHIKAGA", "display": "Ashikaga", "count": 1 },
+        { "value": "BELLEVUE", "display": "Bellevue", "count": 4 },
+        { "value": "BETHESDA", "display": "Bethesda", "count": 32 },
+        { "value": "BEVERLY HILLS", "display": "Beverly Hills", "count": 3 }
+      ]
+    },
+    "Person|person:TONY HAWK": {
+      "column": "person",
+      "hasMore": true,
+      "items": [
+        { "value": "AARON BOULDING", "display": "Aaron Boulding", "count": 2 },
+        { "value": "AARON HAMEL", "display": "Aaron Hamel", "count": 2 },
+        { "value": "ALAN WAKE", "display": "Alan Wake", "count": 8 },
+        { "value": "ALEX KIDD", "display": "Alex Kidd", "count": 4 },
+        { "value": "ANDREW REYNOLDS", "display": "Andrew Reynolds", "count": 3 },
+        { "value": "ANDRZEJ BARTKOWIAK", "display": "Andrzej Bartkowiak", "count": 2 },
+        { "value": "ATHENA SWORD", "display": "Athena Sword", "count": 2 },
+        { "value": "BILL HEINEMANN", "display": "Bill Heinemann", "count": 2 },
+        { "value": "BOB BURNQUIST", "display": "Bob Burnquist", "count": 3 },
+        { "value": "BOBBY KOTICK", "display": "Bobby Kotick", "count": 11 }
+      ]
+    },
+    "Company|person:TONY HAWK": {
+      "column": "company",
+      "hasMore": true,
+      "items": [
+        { "value": "ACTIVISION", "display": "Activision", "count": 71 },
+        { "value": "EIDOS", "display": "Eidos", "count": 24 },
+        { "value": "UBISOFT", "display": "UbiSoft", "count": 40 },
+        { "value": "SIMS", "display": "Sims", "count": 34 },
+        { "value": "SEGA", "display": "Sega", "count": 52 },
+        { "value": "MIDWAY GAMES", "display": "Midway Games", "count": 17 },
+        { "value": "MAJESCO ENTERTAINMENT", "display": "Majesco Entertainment", "count": 12 },
+        { "value": "INFOGRAMES", "display": "Infogrames", "count": 14 },
+        { "value": "CABELA'S", "display": "Cabela's", "count": 8 },
+        { "value": "BIGBEN-INTERACTIVE", "display": "Bigben-Interactive", "count": 7 }
+      ]
+    },
+    "Geo|person:STEVE JOBS": {
+      "column": "geo",
+      "hasMore": true,
+      "items": [
+        { "value": "AGAT", "display": "Agat", "count": 1 },
+        { "value": "ALBUQUERQUE", "display": "Albuquerque", "count": 3 },
+        { "value": "ALSACE", "display": "Alsace", "count": 1 },
+        { "value": "AMMAN", "display": "Amman", "count": 1 },
+        { "value": "AMOL", "display": "Amol", "count": 1 },
+        { "value": "ASIA-PACIFIC", "display": "Asia-Pacific", "count": 4 },
+        { "value": "AYDIN", "display": "Aydin", "count": 1 },
+        { "value": "BANGALORE", "display": "Bangalore", "count": 3 },
+        { "value": "BELLEVUE", "display": "Bellevue", "count": 4 },
+        { "value": "BERKELEY", "display": "Berkeley", "count": 12 }
+      ]
+    },
+    "Person|person:STEVE JOBS": {
+      "column": "person",
+      "hasMore": true,
+      "items": [
+        { "value": "ADAM COROLLA", "display": "Adam Corolla", "count": 1 },
+        { "value": "ADAM LYONS", "display": "Adam Lyons", "count": 1 },
+        { "value": "AJIT BALAKRISHNAN", "display": "Ajit Balakrishnan", "count": 1 },
+        { "value": "ALEC OXENFORD", "display": "Alec Oxenford", "count": 1 },
+        { "value": "ALEXANDER SHPUNT", "display": "Alexander Shpunt", "count": 1 },
+        { "value": "ANDREAS GAL", "display": "Andreas Gal", "count": 3 },
+        { "value": "ANDREW CONRU", "display": "Andrew Conru", "count": 1 },
+        { "value": "ANDY HERTZFELD", "display": "Andy Hertzfeld", "count": 6 },
+        { "value": "ARI BIXHORN", "display": "Ari Bixhorn", "count": 1 },
+        { "value": "ASHLEY QUALLS", "display": "Ashley Qualls", "count": 1 }
+      ]
+    },
+    "Company|person:STEVE JOBS": {
+      "column": "company",
+      "hasMore": true,
+      "items": [
+        { "value": "APPLE", "display": "Apple", "count": 95 },
+        { "value": "MICROSOFT", "display": "Microsoft", "count": 94 },
+        { "value": "WORKSPACE", "display": "Workspace", "count": 4 },
+        { "value": "ADOBE", "display": "Adobe", "count": 27 },
+        { "value": "XEROX", "display": "Xerox", "count": 18 },
+        { "value": "HP", "display": "HP", "count": 23 },
+        { "value": "PALM", "display": "Palm", "count": 7 },
+        { "value": "INTEL", "display": "Intel", "count": 45 },
+        { "value": "MACROMEDIA", "display": "Macromedia", "count": 7 },
+        { "value": "INTERSHOP COMMUNICATIONS", "display": "Intershop Communications", "count": 1 }
+      ]
+    },
+    "Geo|company:FACEBOOK": {
+      "column": "geo",
+      "hasMore": true,
+      "items": [
+        { "value": "ABU DHABI", "display": "Abu Dhabi", "count": 3 },
+        { "value": "ALBUQUERQUE", "display": "Albuquerque", "count": 5 },
+        { "value": "AMOL", "display": "Amol", "count": 1 },
+        { "value": "ARAGON", "display": "Aragón", "count": 1 },
+        { "value": "ASIA-PACIFIC", "display": "Asia-Pacific", "count": 4 },
+        { "value": "BARCELONA", "display": "Barcelona", "count": 5 },
+        { "value": "BELLEVUE", "display": "Bellevue", "count": 7 },
+        { "value": "BERMUDA", "display": "Bermuda", "count": 4 },
+        { "value": "BETHESDA", "display": "Bethesda", "count": 7 },
+        { "value": "BETHLEHEM", "display": "Bethlehem", "count": 1 }
+      ]
+    },
+    "Person|company:FACEBOOK": {
+      "column": "person",
+      "hasMore": true,
+      "items": [
+        { "value": "ADRIAN DILLON", "display": "Adrian Dillon", "count": 1 },
+        { "value": "ADRIAN KINGSLEY-HUGHES", "display": "Adrian Kingsley-Hughes", "count": 2 },
+        { "value": "ADRIAN ROSELLI", "display": "Adrian Roselli", "count": 1 },
+        { "value": "ALEX KAZIM", "display": "Alex Kazim", "count": 1 },
+        { "value": "AMY HOOD", "display": "Amy Hood", "count": 3 },
+        { "value": "ANDREA LEWIS", "display": "Andrea Lewis", "count": 1 },
+        { "value": "ANDY LEES", "display": "Andy Lees", "count": 2 },
+        { "value": "ANNA OLSEN", "display": "Anna Olsen", "count": 2 },
+        { "value": "BILL WHYMAN", "display": "Bill Whyman", "count": 1 },
+        { "value": "CAMERON A. MYHRVOLD", "display": "Cameron A. Myhrvold", "count": 1 }
+      ]
+    },
+    "Company|company:FACEBOOK": {
+      "column": "company",
+      "hasMore": true,
+      "items": [
+        { "value": "FACEBOOK", "display": "Facebook", "count": 100 },
+        { "value": "LINKEDIN", "display": "LinkedIn", "count": 25 },
+        { "value": "TWITTER", "display": "Twitter", "count": 29 },
+        { "value": "MICROSOFT", "display": "Microsoft", "count": 98 },
+        { "value": "BETT", "display": "Bett", "count": 3 },
+        { "value": "NOKIA", "display": "Nokia", "count": 27 },
+        { "value": "IGATE", "display": "iGATE", "count": 1 },
+        { "value": "SUMTOTAL SYSTEMS", "display": "SumTotal Systems", "count": 1 },
+        { "value": "TECHLABS", "display": "Techlabs", "count": 1 },
+        { "value": "DATA I/O", "display": "Data I/O", "count": 2 }
+      ]
+    },
+    "Geo|person:PAUL THURROTT": {
+      "column": "geo",
+      "hasMore": true,
+      "items": [
+        { "value": "AFRICA", "display": "Africa", "count": 2 },
+        { "value": "ALBANIA", "display": "Albania", "count": 1 },
+        { "value": "ARMENIA", "display": "Armenia", "count": 2 },
+        { "value": "ASIA", "display": "Asia", "count": 2 },
+        { "value": "ASIA-PACIFIC", "display": "Asia-Pacific", "count": 1 },
+        { "value": "AUSTRALIA", "display": "Australia", "count": 5 },
+        { "value": "BANGLADESH", "display": "Bangladesh", "count": 1 },
+        { "value": "BERLIN", "display": "Berlin", "count": 1 },
+        { "value": "BOLIVIA", "display": "Bolivia", "count": 1 },
+        { "value": "BRAZIL", "display": "Brazil", "count": 1 }
+      ]
+    },
+    "Person|person:PAUL THURROTT": {
+      "column": "person",
+      "hasMore": true,
+      "items": [
+        { "value": "AARON GREENBERG", "display": "Aaron Greenberg", "count": 1 },
+        { "value": "ADAM BARR", "display": "Adam Barr", "count": 1 },
+        { "value": "AMITABH SRIVASTAVA", "display": "Amitabh Srivastava", "count": 3 },
+        { "value": "ASA DOTZLER", "display": "Asa Dotzler", "count": 1 },
+        { "value": "AXEL SPRINGER", "display": "Axel Springer", "count": 1 },
+        { "value": "BARRY GOFFE", "display": "Barry Goffe", "count": 1 },
+        { "value": "BEN BETZ", "display": "Ben Betz", "count": 1 },
+        { "value": "BILL GATES", "display": "Bill Gates", "count": 10 },
+        { "value": "BLAIR DILLAWAY", "display": "Blair Dillaway", "count": 1 },
+        { "value": "BRIAN VALENTINE", "display": "Brian Valentine", "count": 3 }
+      ]
+    },
+    "Company|person:PAUL THURROTT": {
+      "column": "company",
+      "hasMore": true,
+      "items": [
+        { "value": "GUANGNAN", "display": "Guangnan", "count": 1 },
+        { "value": "SAFENET", "display": "Safenet", "count": 1 },
+        { "value": "FORRESTER RESEARCH", "display": "Forrester Research", "count": 2 },
+        { "value": "MICROSOFT", "display": "Microsoft", "count": 23 },
+        { "value": "KEY TRONIC", "display": "Key Tronic", "count": 1 },
+        { "value": "GARTNER", "display": "Gartner", "count": 3 },
+        { "value": "RSA SECURITY", "display": "RSA Security", "count": 1 },
+        { "value": "HP", "display": "HP", "count": 5 },
+        { "value": "DOUBLECLICK", "display": "DoubleClick", "count": 1 },
+        { "value": "LENOVO", "display": "Lenovo", "count": 3 }
+      ]
+    },
+    "Geo|geo:NETHERLANDS": {
+      "column": "geo",
+      "hasMore": true,
+      "items": [
+        { "value": "AARHUS", "display": "Aarhus", "count": 2 },
+        { "value": "ALISO VIEJO", "display": "Aliso Viejo", "count": 1 },
+        { "value": "ARGENTINA", "display": "Argentina", "count": 20 },
+        { "value": "ASHBY-DE-LA-ZOUCH", "display": "Ashby-de-la-Zouch", "count": 2 },
+        { "value": "ASHIKAGA", "display": "Ashikaga", "count": 2 },
+        { "value": "AUSTRALIA", "display": "Australia", "count": 59 },
+        { "value": "AUSTRIA", "display": "Austria", "count": 31 },
+        { "value": "BELGIUM", "display": "Belgium", "count": 38 },
+        { "value": "BLAYDON", "display": "Blaydon", "count": 1 },
+        { "value": "BOTHELL", "display": "Bothell", "count": 2 }
+      ]
+    },
+    "Person|geo:NETHERLANDS": {
+      "column": "person",
+      "hasMore": true,
+      "items": [
+        { "value": "ADAM CARTER", "display": "Adam Carter", "count": 1 },
+        { "value": "ALEXANDER VODIANNIKOV", "display": "Alexander Vodiannikov", "count": 1 },
+        { "value": "ANDREW BIGLOWE", "display": "Andrew Biglowe", "count": 1 },
+        { "value": "ANDREW HEYBRUCH", "display": "Andrew Heybruch", "count": 1 },
+        { "value": "BEN GUTSCHER", "display": "Ben Gutscher", "count": 1 },
+        { "value": "BEN KLEMENS", "display": "Ben Klemens", "count": 1 },
+        { "value": "BRIAN HANLEY", "display": "Brian Hanley", "count": 1 },
+        { "value": "BRYAN PALMA", "display": "Bryan Palma", "count": 1 },
+        { "value": "BUI THI HA THANH", "display": "Bùi Thị Hà Thanh", "count": 1 },
+        { "value": "BYRON HINSON", "display": "Byron Hinson", "count": 1 }
+      ]
+    },
+    "Company|geo:NETHERLANDS": {
+      "column": "company",
+      "hasMore": true,
+      "items": [
+        { "value": "MICROSOFT", "display": "Microsoft", "count": 98 },
+        { "value": "NAVTEQ", "display": "Navteq", "count": 4 },
+        { "value": "BIGBEN-INTERACTIVE", "display": "Bigben-Interactive", "count": 3 },
+        { "value": "ACACIA TECHNOLOGIES", "display": "Acacia Technologies", "count": 1 },
+        { "value": "COUNTERPATH SOLUTIONS", "display": "CounterPath Solutions", "count": 1 },
+        { "value": "SIFY TECHNOLOGIES", "display": "Sify Technologies", "count": 1 },
+        { "value": "THALAMUS", "display": "Thalamus", "count": 1 },
+        { "value": "DIGITAL BROS", "display": "Digital Bros", "count": 2 },
+        { "value": "NOKIA", "display": "Nokia", "count": 23 },
+        { "value": "ENCORE", "display": "Encore", "count": 2 }
+      ]
+    },
+    "Geo|geo:EUROPEAN UNION": {
+      "column": "geo",
+      "hasMore": true,
+      "items": [
+        { "value": "ANTALYA", "display": "Antalya", "count": 1 },
+        { "value": "AUSTRALIA", "display": "Australia", "count": 33 },
+        { "value": "AZERBAIJAN", "display": "Azerbaijan", "count": 6 },
+        { "value": "BANGALORE", "display": "Bangalore", "count": 3 },
+        { "value": "BELGIUM", "display": "Belgium", "count": 15 },
+        { "value": "BELLEVUE", "display": "Bellevue", "count": 4 },
+        { "value": "BERMUDA", "display": "Bermuda", "count": 5 },
+        { "value": "BETHESDA", "display": "Bethesda", "count": 8 },
+        { "value": "BHUTAN", "display": "Bhutan", "count": 4 },
+        { "value": "BRAGA", "display": "Braga", "count": 1 }
+      ]
+    },
+    "Person|geo:EUROPEAN UNION": {
+      "column": "person",
+      "hasMore": true,
+      "items": [
+        { "value": "ADAM RAFF", "display": "Adam Raff", "count": 1 },
+        { "value": "AIDAN CONNOR", "display": "Aidan Connor", "count": 1 },
+        { "value": "ALAIN SOULOUMIAC", "display": "Alain Souloumiac", "count": 1 },
+        { "value": "ALLAN VERMEULEN", "display": "Allan Vermeulen", "count": 1 },
+        { "value": "AMIN BADR", "display": "Amin Badr", "count": 1 },
+        { "value": "AMY HOOD", "display": "Amy Hood", "count": 3 },
+        { "value": "AUDREY LEPRINCE", "display": "Audrey Leprince", "count": 1 },
+        { "value": "AUGUST DVORAK", "display": "August Dvorak", "count": 2 },
+        { "value": "BARBARA GRANT", "display": "Barbara Grant", "count": 1 },
+        { "value": "BEN KLEMENS", "display": "Ben Klemens", "count": 1 }
+      ]
+    },
+    "Company|geo:EUROPEAN UNION": {
+      "column": "company",
+      "hasMore": true,
+      "items": [
+        { "value": "MICROSOFT", "display": "Microsoft", "count": 100 },
+        { "value": "NOVELL", "display": "Novell", "count": 18 },
+        { "value": "SUN MICROSYSTEMS", "display": "Sun Microsystems", "count": 19 },
+        { "value": "GARTNER", "display": "Gartner", "count": 12 },
+        { "value": "APPLE", "display": "Apple", "count": 65 },
+        { "value": "RED HAT", "display": "Red Hat", "count": 6 },
+        { "value": "BETT", "display": "Bett", "count": 3 },
+        { "value": "GOOGLE", "display": "Google", "count": 72 },
+        { "value": "ACACIA TECHNOLOGIES", "display": "Acacia Technologies", "count": 1 },
+        { "value": "ORACLE", "display": "Oracle", "count": 23 }
+      ]
+    }
+  }
+}

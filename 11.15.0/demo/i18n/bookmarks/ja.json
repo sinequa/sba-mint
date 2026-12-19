@@ -1,0 +1,14 @@
+{
+  "label": "ブックマーク",
+  "addBookmark": "ブックマークを追加",
+  "bookmarkAdded": "ブックマークを追加しました",
+  "bookmarkDocument": "このドキュメントをブックマーク",
+  "bookmarkRemoved": "ブックマークを削除しました",
+  "noBookmarks": "ブックマークはまだありません",
+  "noBookmarksHint": "ドキュメントをブックマークすると、すぐに見つけられます。",
+  "removeBookmark": "ブックマークを削除",
+  "myBookmarks": "マイブックマーク",
+  "openBookmark": "ブックマークを開く",
+  "outdated": "このブックマークは古いため、開くことができません",
+  "outdatedDescription": "記録が見つかりません！"
+}
